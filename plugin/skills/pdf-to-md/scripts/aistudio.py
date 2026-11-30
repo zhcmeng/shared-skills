@@ -216,19 +216,21 @@ class TokenPool:
 
     def cool(self, token, seconds):
         with self._lock:
-            try:
-                index = self._tokens.index(token)
-            except ValueError:
-                return False
-            if index in self._retired:
+            indexes = [index for index, value in enumerate(self._tokens)
+                       if value == token and index not in self._retired]
+            if not indexes:
                 return False
             now = time.monotonic()
-            self._cool_until[index] = now + seconds
+            # 同值的多个位置是同一把 KEY，服务按 KEY 限流：必须一起冷却，
+            # 不然没冷却的那个位置会被一直选中、反复打同一个限流的 KEY。
+            for index in indexes:
+                self._cool_until[index] = now + seconds
+            shown = self._index if self._index in indexes else indexes[0]
             nxt = self._next_available(now)
             if nxt is not None:
-                print(f"KEY {index + 1} 被限流，改用 KEY {nxt + 1}")
+                print(f"KEY {shown + 1} 被限流，改用 KEY {nxt + 1}")
             else:
-                print(f"KEY {index + 1} 被限流，暂时没有可用 KEY")
+                print(f"KEY {shown + 1} 被限流，暂时没有可用 KEY")
             return True
 
     def label(self, token):
@@ -401,6 +403,9 @@ def poll(job_id, token, on_progress=None):
                 continue
             raise exc
         data = _data_of(body)
+        # 能正常拿到一次任务状态，说明 KEY 现在是可用的；之前的限流
+        # 不该继续占用重试次数，否则长任务会被零星限流提前判死。
+        limited = 0
         state = data.get("state")
 
         if state == "failed":

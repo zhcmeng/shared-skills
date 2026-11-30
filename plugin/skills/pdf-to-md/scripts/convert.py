@@ -384,10 +384,14 @@ def _submit_with_pool(target, model, pool, optional_payload=None):
                                              optional_payload)
                     return job_id, token
                 except aistudio.SubmitRejected as again:
+                    again_kind = aistudio.classify_rejection(again)
+                    if again_kind == aistudio.REJECTION_RATE_LIMITED:
+                        pool.cool(token, aistudio.RATE_LIMIT_COOLDOWN)
+                        continue
                     # 第二次已经明确是额度用完或 KEY 失效，照样换下一个：
                     # 「限流层先回 429、稍后配额层回 12001」是一条现实序列，
                     # 这时候把 KEY 留在池子里，这一趟永远换不到下一个。
-                    if (aistudio.classify_rejection(again)
+                    if (again_kind
                             not in (aistudio.REJECTION_UNKNOWN_429,
                                     aistudio.REJECTION_QUOTA,
                                     aistudio.REJECTION_KEY_DEAD)):

@@ -1582,11 +1582,35 @@ class TestTokenPool(unittest.TestCase):
         self.assertIn("KEY 1 被限流，改用 KEY 2", out.getvalue())
         self.assertNotIn("secret-a", out.getvalue())
 
-    def test_duplicate_tokens_cool_independently(self):
+    def test_duplicate_tokens_cool_together(self):
+        # 同值的两个位置是同一把 KEY，服务按 KEY 限流，要一起冷却；
+        # 只冷却第一个位置时，第二个会被无限选中、一直打限流的 KEY。
         pool = aistudio.TokenPool(["a", "a"])
         self.assertEqual(pool.current(), "a")
         pool.cool("a", 60)
-        self.assertEqual(pool.current(), "a")
+        with self.assertRaises(aistudio.NoTokenAvailable):
+            pool.current()
+
+    def test_threads_cooling_all_tokens_converge(self):
+        pool = aistudio.TokenPool(["a", "b", "c"])
+        barrier = threading.Barrier(3)
+
+        def work(token):
+            barrier.wait()
+            pool.cool(token, 60)
+            try:
+                pool.current()
+            except aistudio.NoTokenAvailable:
+                pass
+
+        threads = [threading.Thread(target=work, args=(token,))
+                   for token in ("a", "b", "c")]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        with self.assertRaises(aistudio.NoTokenAvailable):
+            pool.current()
 
 
 class TestClassifyRejection(unittest.TestCase):
@@ -2010,6 +2034,24 @@ class TestPoll(unittest.TestCase):
             with self.assertRaises(SubmitRejected):
                 aistudio.poll("j1", "t")
         self.assertEqual(sleeps, [])
+
+    def test_poll_limit_count_resets_after_a_successful_answer(self):
+        seq = [
+            FakeResponse(status_code=429, body={"code": 12002}),
+            FakeResponse(body={"code": 0, "data": {"state": "pending"}}),
+            FakeResponse(status_code=429, body={"code": 12002}),
+            FakeResponse(body={"code": 0, "data": {"state": "pending"}}),
+            FakeResponse(status_code=429, body={"code": 12002}),
+            FakeResponse(body={"code": 0, "data": {"state": "pending"}}),
+            FakeResponse(status_code=429, body={"code": 12002}),
+            FakeResponse(body={"code": 0, "data": {
+                "state": "done", "resultUrl": {"jsonUrl": "u"}}}),
+        ]
+        sleeps = []
+        with mock.patch.object(requests, "get", lambda *a, **k: seq.pop(0)), \
+             mock.patch.object(aistudio.time, "sleep", sleeps.append):
+            self.assertEqual(aistudio.poll("j1", "t"), "u")
+        self.assertEqual(sleeps.count(aistudio.POLL_RATE_LIMIT_WAIT), 4)
 
 
 class TestFetch(unittest.TestCase):
@@ -2545,6 +2587,49 @@ class TestSubmitWithPool(unittest.TestCase):
             with self.assertRaises(aistudio.AllTokensExhausted):
                 convert._submit_with_pool("x.pdf", "m", pool)
         self.assertEqual(sleeps, [])
+
+    def test_duplicate_key_rate_limited_gives_up_instead_of_looping(self):
+        fake, calls = self.submit([SubmitRejected(429, code=12002)] * 10)
+        pool = aistudio.TokenPool(["a", "a"])
+        sleeps = []
+        with mock.patch.object(aistudio, "submit", fake), \
+             mock.patch.object(convert.time, "sleep", sleeps.append):
+            with self.assertRaises(aistudio.AllTokensExhausted):
+                convert._submit_with_pool("x.pdf", "m", pool)
+        self.assertEqual(calls, ["a"])
+        self.assertEqual(len(sleeps), 3)
+
+    def test_unknown_429_then_rate_limit_switches_key(self):
+        fake, calls = self.submit([
+            SubmitRejected(429), SubmitRejected(429, code=12002), "j1"])
+        pool = aistudio.TokenPool(["a", "b"])
+        with mock.patch.object(aistudio, "submit", fake):
+            self.assertEqual(
+                convert._submit_with_pool("x.pdf", "m", pool), ("j1", "b"))
+        self.assertEqual(calls, ["a", "a", "b"])
+
+    def test_threads_each_wait_three_rounds_independently(self):
+        def fake(target, model, token, optional_payload=None):
+            raise SubmitRejected(429, code=12002)
+
+        pool = aistudio.TokenPool(["a", "b"])
+        done = []
+        sleeps = []
+
+        def work():
+            try:
+                convert._submit_with_pool("x.pdf", "m", pool)
+            except aistudio.AllTokensExhausted:
+                done.append(1)
+
+        with mock.patch.object(aistudio, "submit", fake), \
+             mock.patch.object(convert.time, "sleep", sleeps.append):
+            threads = [threading.Thread(target=work) for _ in range(3)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join()
+        self.assertEqual(len(done), 3)
 
     def test_unknown_429_is_retried_once_on_the_same_token(self):
         fake, calls = self.submit([SubmitRejected(429), "j1"])
