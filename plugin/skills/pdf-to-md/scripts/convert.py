@@ -350,18 +350,33 @@ def _debug_error(debug_dir):
 
 
 def _submit_with_pool(target, model, pool, optional_payload=None):
-    """按池里的顺序提交，额度类拒绝就换下一个 KEY。
+    """按池里的顺序提交，限流或额度类拒绝就换下一个 KEY。
 
     返回 `(job_id, 提交成功的那个 token)`：调用方要用这个 token 轮询，
     不能再用池子的当前值——池子可能已经往前走了。
+
+    被限流的 KEY 先冷却，冷却结束还能再用；全部 KEY 都在冷却时等
+    ALL_KEYS_LIMITED_WAIT 再试，连续 RATE_LIMIT_ROUNDS 轮都拿不到
+    可用 KEY 才报错。
     """
+    waits = 0
     while True:
-        token = pool.current()
+        try:
+            token = pool.current()
+        except aistudio.NoTokenAvailable as exc:
+            waits += 1
+            if waits > aistudio.RATE_LIMIT_ROUNDS:
+                raise aistudio.AllTokensExhausted(exc.reasons)
+            time.sleep(aistudio.ALL_KEYS_LIMITED_WAIT)
+            continue
         try:
             job_id = aistudio.submit(target, model, token, optional_payload)
             return job_id, token
         except aistudio.SubmitRejected as exc:
             kind = aistudio.classify_rejection(exc)
+            if kind == aistudio.REJECTION_RATE_LIMITED:
+                pool.cool(token, aistudio.RATE_LIMIT_COOLDOWN)
+                continue
             if kind == aistudio.REJECTION_UNKNOWN_429:
                 time.sleep(UNKNOWN_429_WAIT)
                 try:

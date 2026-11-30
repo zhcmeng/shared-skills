@@ -2444,13 +2444,65 @@ class TestSubmitWithPool(unittest.TestCase):
                 convert._submit_with_pool("x.pdf", "m", pool), ("j1", "b"))
         self.assertEqual(calls, ["a", "b"])
 
-    def test_rate_limit_is_raised_without_switching(self):
-        fake, calls = self.submit([SubmitRejected(429, code=12002)])
+    def test_rate_limit_switches_to_the_next_key(self):
+        fake, calls = self.submit([SubmitRejected(429, code=12002), "j1"])
         pool = aistudio.TokenPool(["a", "b"])
         with mock.patch.object(aistudio, "submit", fake):
-            with self.assertRaises(SubmitRejected):
+            self.assertEqual(
+                convert._submit_with_pool("x.pdf", "m", pool), ("j1", "b"))
+        self.assertEqual(calls, ["a", "b"])
+
+    def test_rate_limited_key_is_reused_after_cooldown(self):
+        clock = iter([0.0, 0.0, 0.0, 10.0, 10.0])
+        fake, calls = self.submit([
+            SubmitRejected(429, code=12002),
+            SubmitRejected(429, code=12002),
+            "j1",
+        ])
+        pool = aistudio.TokenPool(["a", "b"])
+        with mock.patch.object(aistudio, "submit", fake), \
+             mock.patch.object(aistudio.time, "monotonic",
+                               lambda: next(clock)), \
+             mock.patch.object(convert.time, "sleep", lambda s: None):
+            self.assertEqual(
+                convert._submit_with_pool("x.pdf", "m", pool), ("j1", "a"))
+        self.assertEqual(calls, ["a", "b", "a"])
+
+    def test_all_keys_rate_limited_waits_three_rounds_then_raises(self):
+        fake, calls = self.submit([SubmitRejected(429, code=12002)] * 10)
+        pool = aistudio.TokenPool(["a", "b"])
+        sleeps = []
+        with mock.patch.object(aistudio, "submit", fake), \
+             mock.patch.object(convert.time, "sleep", sleeps.append):
+            with self.assertRaises(aistudio.AllTokensExhausted) as ctx:
                 convert._submit_with_pool("x.pdf", "m", pool)
-        self.assertEqual(calls, ["a"])
+        self.assertEqual(calls, ["a", "b"])
+        self.assertEqual(sleeps, [aistudio.ALL_KEYS_LIMITED_WAIT] * 3)
+        self.assertIn("限流", str(ctx.exception))
+
+    def test_one_key_rate_limited_waits_three_rounds_then_raises(self):
+        fake, calls = self.submit([SubmitRejected(429, code=12002)] * 10)
+        pool = aistudio.TokenPool(["only"])
+        sleeps = []
+        with mock.patch.object(aistudio, "submit", fake), \
+             mock.patch.object(convert.time, "sleep", sleeps.append):
+            with self.assertRaises(aistudio.AllTokensExhausted):
+                convert._submit_with_pool("x.pdf", "m", pool)
+        self.assertEqual(calls, ["only"])
+        self.assertEqual(len(sleeps), 3)
+
+    def test_all_keys_retired_raises_without_waiting(self):
+        fake, calls = self.submit([
+            SubmitRejected(403, code=12001),
+            SubmitRejected(403, code=12001),
+        ])
+        pool = aistudio.TokenPool(["a", "b"])
+        sleeps = []
+        with mock.patch.object(aistudio, "submit", fake), \
+             mock.patch.object(convert.time, "sleep", sleeps.append):
+            with self.assertRaises(aistudio.AllTokensExhausted):
+                convert._submit_with_pool("x.pdf", "m", pool)
+        self.assertEqual(sleeps, [])
 
     def test_unknown_429_is_retried_once_on_the_same_token(self):
         fake, calls = self.submit([SubmitRejected(429), "j1"])
