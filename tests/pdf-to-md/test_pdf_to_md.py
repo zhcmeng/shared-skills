@@ -1,4 +1,5 @@
 import argparse
+import contextlib
 import dataclasses
 import io
 import json
@@ -7,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from concurrent.futures import Future
 from unittest import mock
@@ -1543,6 +1545,48 @@ class TestTokenPool(unittest.TestCase):
         pool = aistudio.TokenPool(["secret-a"])
         self.assertEqual(pool.label("secret-a"), "KEY 1")
         self.assertNotIn("secret", pool.label("secret-a"))
+
+    def test_rate_limited_token_is_skipped_then_comes_back(self):
+        pool = aistudio.TokenPool(["a", "b"])
+        self.assertEqual(pool.current(), "a")
+        pool.cool("a", 0.01)
+        self.assertEqual(pool.current(), "b")
+        time.sleep(0.02)
+        pool.retire("b", SubmitRejected(403, code=12001))
+        self.assertEqual(pool.current(), "a")
+
+    def test_all_tokens_cooling_raises_no_token_available(self):
+        pool = aistudio.TokenPool(["a", "b"])
+        pool.cool("a", 60)
+        pool.cool("b", 60)
+        with self.assertRaises(aistudio.NoTokenAvailable) as ctx:
+            pool.current()
+        text = str(ctx.exception)
+        self.assertIn("KEY 1", text)
+        self.assertIn("KEY 2", text)
+        self.assertIn("限流", text)
+
+    def test_all_tokens_retired_raises_all_exhausted_not_no_token(self):
+        pool = aistudio.TokenPool(["a", "b"])
+        pool.retire("a", SubmitRejected(403, code=12001))
+        pool.retire("b", SubmitRejected(403, code=12001))
+        with self.assertRaises(aistudio.AllTokensExhausted):
+            pool.current()
+
+    def test_cool_logs_the_switch_without_the_token(self):
+        pool = aistudio.TokenPool(["secret-a", "secret-b"])
+        self.assertEqual(pool.current(), "secret-a")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            pool.cool("secret-a", 60)
+        self.assertIn("KEY 1 被限流，改用 KEY 2", out.getvalue())
+        self.assertNotIn("secret-a", out.getvalue())
+
+    def test_duplicate_tokens_cool_independently(self):
+        pool = aistudio.TokenPool(["a", "a"])
+        self.assertEqual(pool.current(), "a")
+        pool.cool("a", 60)
+        self.assertEqual(pool.current(), "a")
 
 
 class TestClassifyRejection(unittest.TestCase):
