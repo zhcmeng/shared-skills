@@ -19,13 +19,14 @@ bash scripts/package.sh [输出目录]
 - 输出目录不存在会建；路径被一个文件占着就停。
 - 包名固定 `shared-skills.zip`，同名的旧包会被覆盖；输出目录里的其它文件不动。
 - 脚本要用 `git`、`unzip` 与 Python 3；缺了会直接说缺什么。
+- **打什么由 `include.json` 决定**：技能目录下的 `include.json` 列出要进包的路径（相对仓库根），清单外的内容一概不进包。加减技能或规则就改这个文件。
 
 ## 它做什么
 
 1. **只取已提交的内容。** `.claude-plugin/` 与 `plugin/` 这两处有未提交的改动时，它把这些改动列出来并停下——先提交，再打包。包只从仓库最近一次提交（`HEAD`）取，工作区里没提交的东西不会进包。
 2. **核对两份清单的版本号。** `.claude-plugin/marketplace.json` 与 `plugin/.claude-plugin/plugin.json` 里的版本号不一致就停。
-3. **打包。** 顶层是 `shared-skills/`，里面只有 `.claude-plugin/` 与 `plugin/`。
-4. **核对包里的东西。** 顶层只有一个 `shared-skills/`；`checks/`、`docs/`、`evals/`、`tests/` 一个没进；`SKILL.md` 的份数与仓库里一致；包内两份清单的版本号与仓库一致。
+3. **按清单打包。** 只把 `include.json` 里列出的路径打进包，顶层是 `shared-skills/`。清单里有没有路径在 `HEAD` 里不存在，直接停。
+4. **核对包里的东西。** 顶层只有一个 `shared-skills/`；清单外的东西一个没进；清单里的每项都进了；`SKILL.md` 的份数与清单里列出的技能数一致；包内两份清单的版本号与仓库一致。
 5. **再验一遍清单。** 机器上有 `claude` 命令时，跑一次 `claude plugin validate`。
 6. **核对都过了才落盘。** 中途失败不会在输出目录留下半个包。
 
@@ -47,5 +48,5 @@ bash scripts/package.sh [输出目录]
 
 - **不改版本号。** 抬版本号是交付前的另一件事，见仓库 `README.md` 的「维护」一节；这个技能只管打包。
 - **不碰 `plugin/`。** 这个技能住在 `.claude/skills/` 下，是给本仓库维护者用的，不随插件发出去。
-- **不把开发目录打进包。** 包只含 `.claude-plugin/` 与 `plugin/`；`checks/`、`docs/`、`evals/`、`tests/` 都不进。
+- **不把开发目录打进包。** 包只含 `include.json` 里列出的路径；`checks/`、`docs/`、`evals/`、`tests/` 都不进。
 - **失败就停。** 清单版本不一致、有未提交改动、包里的东西对不上，都直接报错退出；不猜、不凑一个包。

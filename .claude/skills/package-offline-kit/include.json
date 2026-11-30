@@ -1,0 +1,30 @@
+{
+  "include": [
+    ".claude-plugin",
+    "plugin/.claude-plugin",
+    "plugin/hooks",
+    "plugin/statusline",
+    "plugin/rules/chinese-thinking-and-answers.md",
+    "plugin/rules/cost-is-not-a-criterion.md",
+    "plugin/rules/file-edits.md",
+    "plugin/rules/file-names.md",
+    "plugin/rules/large-file-reads.md",
+    "plugin/rules/main-dir-stays-on-main-branch.md",
+    "plugin/rules/no-commit-attribution.md",
+    "plugin/rules/no-non-bmp.md",
+    "plugin/rules/no-time-estimates.md",
+    "plugin/rules/powershell-from-bash.md",
+    "plugin/rules/search-artifacts.md",
+    "plugin/rules/shell-commands.md",
+    "plugin/rules/temp-files.md",
+    "plugin/rules/waiting.md",
+    "plugin/rules/检索强度.md",
+    "plugin/skills/agent-desktop",
+    "plugin/skills/plain-language",
+    "plugin/skills/skill-judge",
+    "plugin/skills/test-case-design",
+    "plugin/skills/token-counter",
+    "plugin/skills/translate-docs",
+    "plugin/skills/whatis"
+  ]
+}
