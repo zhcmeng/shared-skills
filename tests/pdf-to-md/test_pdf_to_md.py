@@ -1969,6 +1969,48 @@ class TestPoll(unittest.TestCase):
             self.assertEqual(aistudio.poll("j1", "t"), "u")
         self.assertEqual(len(calls), 3)
 
+    def test_rate_limited_poll_waits_then_asks_again(self):
+        seq = [
+            FakeResponse(status_code=429, body={"code": 12002}),
+            FakeResponse(body={"code": 0, "data": {
+                "state": "done", "resultUrl": {"jsonUrl": "u"}}}),
+        ]
+        sleeps = []
+        with mock.patch.object(requests, "get", lambda *a, **k: seq.pop(0)), \
+             mock.patch.object(aistudio.time, "sleep", sleeps.append):
+            self.assertEqual(aistudio.poll("j1", "t"), "u")
+        self.assertEqual(sleeps, [aistudio.POLL_RATE_LIMIT_WAIT])
+
+    def test_poll_gives_up_after_three_rate_limited_answers(self):
+        resp = FakeResponse(status_code=429, body={"code": 12002})
+        sleeps = []
+        with mock.patch.object(requests, "get", lambda *a, **k: resp), \
+             mock.patch.object(aistudio.time, "sleep", sleeps.append):
+            with self.assertRaises(SubmitRejected):
+                aistudio.poll("j1", "t")
+        self.assertEqual(len(sleeps), aistudio.POLL_RATE_LIMIT_ATTEMPTS)
+
+    def test_poll_with_bare_429_waits_like_rate_limit(self):
+        seq = [
+            FakeResponse(status_code=429, body={}),
+            FakeResponse(body={"code": 0, "data": {
+                "state": "done", "resultUrl": {"jsonUrl": "u"}}}),
+        ]
+        sleeps = []
+        with mock.patch.object(requests, "get", lambda *a, **k: seq.pop(0)), \
+             mock.patch.object(aistudio.time, "sleep", sleeps.append):
+            self.assertEqual(aistudio.poll("j1", "t"), "u")
+        self.assertEqual(sleeps, [aistudio.POLL_RATE_LIMIT_WAIT])
+
+    def test_quota_rejection_during_poll_raises_without_waiting(self):
+        resp = FakeResponse(status_code=403, body={"code": 12001})
+        sleeps = []
+        with mock.patch.object(requests, "get", lambda *a, **k: resp), \
+             mock.patch.object(aistudio.time, "sleep", sleeps.append):
+            with self.assertRaises(SubmitRejected):
+                aistudio.poll("j1", "t")
+        self.assertEqual(sleeps, [])
+
 
 class TestFetch(unittest.TestCase):
     def test_jsonl_is_returned_as_text(self):

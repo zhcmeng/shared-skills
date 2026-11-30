@@ -20,6 +20,10 @@ RETRY_ATTEMPTS = 3
 RETRY_DELAY = 2.0
 POLL_INTERVAL = 3.0
 
+# 轮询被限流时等多久再问、最多问几次。不换 KEY：任务号属于提交它的账号。
+POLL_RATE_LIMIT_WAIT = 5.0
+POLL_RATE_LIMIT_ATTEMPTS = 3
+
 # 图片地址带签名会过期，重试别拖太久
 IMAGE_RETRY_ATTEMPTS = 2
 IMAGE_RETRY_DELAY = 1.0
@@ -380,6 +384,7 @@ def poll(job_id, token, on_progress=None):
     却没给地址、报了没见过的状态，抛 JobFailed；连不上服务抛 NetworkError。
     """
     headers = {"Authorization": f"bearer {token}"}
+    limited = 0
     while True:
         resp = _retry(
             lambda: requests.get(f"{JOB_URL}/{job_id}", headers=headers,
@@ -387,7 +392,14 @@ def poll(job_id, token, on_progress=None):
             "轮询")
         body = _body_of(resp)
         if resp.status_code != 200 or not body or body.get("code"):
-            raise _rejected_from(resp, "轮询")
+            exc = _rejected_from(resp, "轮询")
+            kind = classify_rejection(exc)
+            if (kind in (REJECTION_RATE_LIMITED, REJECTION_UNKNOWN_429)
+                    and limited < POLL_RATE_LIMIT_ATTEMPTS):
+                limited += 1
+                time.sleep(POLL_RATE_LIMIT_WAIT)
+                continue
+            raise exc
         data = _data_of(body)
         state = data.get("state")
 
