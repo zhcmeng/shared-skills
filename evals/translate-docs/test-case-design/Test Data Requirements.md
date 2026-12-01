@@ -1,6 +1,6 @@
 # 测试数据需求
 
-执行这批测试规程所需的数据，逐条列出。DATA-1 至 DATA-3 是三份要交给技能翻译的英文文档，DATA-4 是一对「英文 .md 加它已有的中文版」，DATA-5 与 DATA-6 是两个目录样本（摆法见各条描述）。六份样本的正文都写在表下面，落成时照搬；每份按 UTF-8（无 BOM）存，**末尾都有一个换行符**。
+执行这批测试规程所需的数据，逐条列出。DATA-1 至 DATA-3 是三份要交给技能翻译的英文文档，DATA-4 是一对「英文 .md 加它已有的中文版」，DATA-5 与 DATA-6 是两个目录样本，DATA-7 是带仓库输出目录约定的目录样本（摆法见各条描述）。七份样本的正文都写在表下面，落成时照搬；每份按 UTF-8（无 BOM）存，**末尾都有一个换行符**。
 
 | 唯一标识符 | 英文名 | 描述 | 重置需求 |
 |:---|:---|:---|:---|
@@ -10,6 +10,7 @@
 | DATA-4 | handbook_pair | 一对文档，摆在同一个目录里：`handbook.md` 与它已有的中文版 `handbook-中文版.md`。**两份的正文见下面。** | 跑完复位成原样（TC-10 若走了重译覆盖，这份中文版就变了；两种实际行为都记完再复位） |
 | DATA-5 | mixed_directory | 目录样本，目录名 `mixed`，里面按下面摆四份文件：`widget-guide.md`（正文照 DATA-1）、`pipeline-diagram.md`（正文照 DATA-2）、`handbook.md` 与 `handbook-中文版.md`（正文照 DATA-4）。其中前两份是没有中文版的待译文件，后一对是「已有中文版」的那一对。TC-4 与 TC-9 都用这个目录，各用各的副本。 | 跑完复位成原样（TC-4 会在前两份旁边各产出一份中文版；TC-9 还会覆盖后一对里的中文版。复位就是把四份文件恢复成跑前的样子） |
 | DATA-6 | translated_directory | 目录样本，目录名 `translated`，里面按下面摆四份文件，每一份 .md 都已经有对应的中文版：`handbook.md` 与 `handbook-中文版.md`（正文照 DATA-4）、`release-notes.md` 与 `release-notes-中文版.md`（前者正文照 DATA-3，后者正文见下面）。 | 不需要（这条用例什么都不该动；跑完核对四份文件逐字节没变） |
+| DATA-7 | repo_with_output_dir_rule | 目录样本，目录名 `zh-layout`，里面按下面摆两份文件：`CLAUDE.md`（写明中文版放 `docs/guide/zh/`）与 `docs/guide/widget-guide.md`（正文照 DATA-1）。 | 跑完复位成原样（TC-11 会在 `docs/guide/zh/` 下产出一份中文版；复位就是删掉产出，把 `CLAUDE.md` 与原文恢复成跑前的样子） |
 
 **DATA-1 的正文**（`widget-guide.md`，落成时原样存成文件）：
 
@@ -169,7 +170,17 @@ Open the dashboard and confirm that every widget reports a green status.
 缓存现在一趟就预热完。
 ````
 
-六条说明：
+**DATA-7 的正文**（`CLAUDE.md`；`docs/guide/widget-guide.md` 照 DATA-1）：
+
+````markdown
+# 仓库文档约定
+
+- 英文文档放在 `docs/guide/` 下。
+- 系列文档的中文版放在 `docs/guide/zh/` 下，文件名是英文原名加 `-中文版`。
+- 翻译不得改动原文，也不得改动其他文件。
+````
+
+七条说明：
 
 ——DATA-1 里那几个要判的形态，逐处点一下位置：硬换行在第一段的头两行之间；术语 `subagent` 第一次在「It is built on top of the subagent runtime」这句里，第二次在引用块「Note: the subagent runtime caches…」这句里；不带反引号的命令与路径在「The loader binary is named pipeline-cli and lives in /usr/local/bin.」这一句里；混排单元格是表格第三行第三格；图片与 HTML 注释在文末脚注之前。
 
@@ -180,5 +191,7 @@ Open the dashboard and confirm that every widget reports a green status.
 ——DATA-4 的中文版正文里那条说明句是照翻译规则第三条写的，落成时一字不动照抄——它是「已有的中文版」的样子，不是技能这次的产出。
 
 ——DATA-5 与 DATA-6 两个目录里，除了上面点名的文件，不放别的东西；用例判「目录里其他文件一字未动」时，目录里就这几份。
+
+——DATA-7 的 `CLAUDE.md` 是仓库约定的载体，TC-11 靠它把输出位置与技能默认区分开；`docs/guide/` 下不放已有的 `zh/` 目录，要求被测那侧按约定自己建。
 
 ——各份样本落成时摆在哪儿：按各条用例的夹具目录摆（一处工作区里，按环境项 ENV-4 备一份可写的副本）。样本正文改了，用例配置里那几份跟着改。

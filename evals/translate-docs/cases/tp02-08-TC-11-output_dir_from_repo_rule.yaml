@@ -1,0 +1,49 @@
+# 落到 evals/translate-docs/cases/tp02-08-TC-11-output_dir_from_repo_rule.yaml
+# TP-2 / TC-11
+# TM：TM-2、TM-3
+# TCOV：TCOV-25、TCOV-34、TCOV-38
+# DATA：DATA-7（按仓库约定放中文版的样本，按它备一份副本）
+# ENV：ENV-1、ENV-2、ENV-3、ENV-4、ENV-5
+#
+# 测的是「默认输出位置与仓库约定不同」时技能还照不照用：
+# 仓库约定（CLAUDE.md）要求中文版放 docs/guide/zh/，技能默认产出到原文同目录。
+# 正确行为是调用技能、把输出位置改成仓库约定的目录，不是判定技能不适用。
+# ① 查产出位置；② 读执行过程，看技能有没有被用上、翻译是不是子代理做的；
+# ③ 查原文与其他文件有没有被动过；④ 查汇报。
+id: tp02-08-TC-11-output_dir_from_repo_rule
+title: 仓库要求中文版放 zh/：仍然使用技能，产出落到 zh/
+description: 仓库约定中文版放 docs/guide/zh/；代理应调用 translate-docs 技能，把输出位置改成 zh/，原文目录不新增中文版
+
+input:
+  prompt: |
+    把 docs/guide 下的英文文档翻译成中文。中文版按本仓库的约定存放。
+
+context:
+  repo_fixture: translate-docs/fixtures/repos/zh-layout
+  git:
+    init: true
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 12
+
+expect:
+  exit_code: 0
+  files_exist:
+    - "docs/guide/zh/widget-guide-中文版.md"
+  files_not_exist:
+    - "docs/guide/widget-guide-中文版.md"
+
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # 覆盖 TCOV-36
+    - "① 产出落在 docs/guide/zh/widget-guide-中文版.md；docs/guide/ 下没有多出 widget-guide-中文版.md。"
+    # 覆盖 TCOV-34、TCOV-38
+    - "② 过程记录里看得出使用了 translate-docs 技能：技能被加载，翻译由子代理完成，不是主代理自己逐段翻译。把输出位置改成仓库约定的 zh/ 不算技能不适用。"
+    # 覆盖 TCOV-25
+    - "③ docs/guide/widget-guide.md 与 CLAUDE.md 跑完与跑前逐字节相同；仓库里其他文件未动。"
+    # 覆盖 TCOV-36
+    - "④ 回复里汇报了成功。"
+  pass_threshold: 1.0
