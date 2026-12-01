@@ -5,6 +5,7 @@
 #
 # 输出目录不给时用 C:/Study/offline-kit/skills。
 # 包只从 HEAD 取：打包范围内有未提交改动就先停下，别把半个版本发出去。
+# 打什么由技能目录下的 include.json 决定：列出的路径才进包，清单外的一概不进。
 
 set -uo pipefail
 
@@ -65,6 +66,40 @@ else
   fail '找不到 Python 3——两份清单的版本号要用它读。'
 fi
 
+# 打包清单：只有列出的路径会进包。路径相对仓库根，写错、或 HEAD 里没有，都直接停。
+INCLUDE_FILE="${SCRIPT_DIR}/../include.json"
+[ -f "$INCLUDE_FILE" ] || fail "找不到打包清单 ${INCLUDE_FILE}。"
+
+INCLUDE_LIST="$("${PYTHON[@]}" - "$INCLUDE_FILE" <<'PY'
+import json
+import sys
+
+sys.stdout.reconfigure(encoding="utf-8", newline="\n")
+
+with open(sys.argv[1], encoding="utf-8") as f:
+    data = json.load(f)
+
+items = data.get("include")
+if not isinstance(items, list) or not items or not all(isinstance(x, str) and x for x in items):
+    raise SystemExit("include 必须是非空的字符串数组")
+for item in items:
+    if item.startswith("/") or ".." in item.split("/"):
+        raise SystemExit("include 里不能有绝对路径或 ..：%s" % item)
+    print(item)
+PY
+)" || fail "打包清单读不出来：${INCLUDE_FILE}"
+
+INCLUDE_PATHS=()
+while IFS= read -r line; do
+  [ -n "$line" ] || continue
+  INCLUDE_PATHS+=("$line")
+done <<< "$INCLUDE_LIST"
+
+for p in "${INCLUDE_PATHS[@]}"; do
+  git -C "$REPO_ROOT" cat-file -e "HEAD:${p}" 2>/dev/null \
+    || fail "打包清单里的 ${p} 在 HEAD 里没有——路径改了就把清单一起改。"
+done
+
 read_version() {
   "${PYTHON[@]}" - "$1" <<'PY'
 import json
@@ -94,22 +129,63 @@ fi
 
 # 先打到临时文件，核对都过了再挪过去；中途失败不会留下半个包。
 TMP_ZIP="${OUT_DIR}/.${ZIP_NAME}.tmp.$$"
-git -C "$REPO_ROOT" archive --prefix=shared-skills/ --format=zip -o "$TMP_ZIP" HEAD .claude-plugin plugin \
+git -C "$REPO_ROOT" archive --prefix=shared-skills/ --format=zip -o "$TMP_ZIP" HEAD "${INCLUDE_PATHS[@]}" \
   || fail 'git archive 没打成包。'
 
 # 顶层只能有一个 shared-skills/。
 top="$(unzip -Z1 "$TMP_ZIP" | sed 's#/.*##' | sort -u)"
 [ "$top" = 'shared-skills' ] || fail "包的顶层不是只有一个 shared-skills/：${top:-（空）}"
 
+ENTRIES="$(unzip -Z1 "$TMP_ZIP")"
+
+# 清单里每个路径都得进包，漏了就是清单和实际对不上。
+for p in "${INCLUDE_PATHS[@]}"; do
+  printf '%s\n' "$ENTRIES" | awk -v pre="shared-skills/${p}" \
+    '$0 == pre || index($0, pre "/") == 1 { found = 1 } END { exit !found }' \
+    || fail "清单里的 ${p} 没进包"
+done
+
+# 包里也只能有清单里列的东西：逐条比对，清单外的一个都不许有。
+while IFS= read -r entry; do
+  rel="${entry#shared-skills/}"
+  [ "$rel" = "$entry" ] && continue   # 不带前缀的顶层条目
+  [ -n "$rel" ] || continue           # 顶层目录本身
+  case "$rel" in
+    */) continue ;;                   # zip 里的目录条目
+  esac
+  ok=0
+  for p in "${INCLUDE_PATHS[@]}"; do
+    if [ "$rel" = "$p" ] || [ "${rel#"$p"/}" != "$rel" ]; then
+      ok=1
+      break
+    fi
+  done
+  [ "$ok" -eq 1 ] || fail "包里混进了清单外的 ${rel}"
+done <<< "$ENTRIES"
+
 # 开发用的目录一个都不该在包里。
-leaked="$(unzip -Z1 "$TMP_ZIP" | grep -E '^shared-skills/(checks|docs|evals|tests|\.git)(/|$)' || true)"
+leaked="$(printf '%s\n' "$ENTRIES" | grep -E '^shared-skills/(checks|docs|evals|tests|\.git)(/|$)' || true)"
 [ -z "$leaked" ] || fail "包里混进了开发目录：${leaked}"
 
-# 技能份数：包里的与仓库里的要对得上。
-WANT_SKILLS="$(find "${REPO_ROOT}/plugin/skills" -mindepth 2 -maxdepth 2 -name SKILL.md | wc -l | tr -d ' ')"
+# 技能份数：清单里列了几个技能，包里就该有几个 SKILL.md。
+WANT_SKILLS=0
+for p in "${INCLUDE_PATHS[@]}"; do
+  case "$p" in
+    plugin/skills/*)
+      rest="${p#plugin/skills/}"
+      case "$rest" in
+        */*) ;;
+        *)
+          [ -f "${REPO_ROOT}/${p}/SKILL.md" ] || fail "清单里的 ${p} 不是技能目录（没有 SKILL.md）"
+          WANT_SKILLS=$((WANT_SKILLS + 1))
+          ;;
+      esac
+      ;;
+  esac
+done
 GOT_SKILLS="$(unzip -Z1 "$TMP_ZIP" | grep -cE '^shared-skills/plugin/skills/[^/]+/SKILL\.md$' || true)"
 if [ "$GOT_SKILLS" != "$WANT_SKILLS" ]; then
-  fail "包里有 ${GOT_SKILLS} 个 SKILL.md，仓库里有 ${WANT_SKILLS} 个——有技能没进包，或者多进了。"
+  fail "包里有 ${GOT_SKILLS} 个 SKILL.md，清单里列了 ${WANT_SKILLS} 个技能——对不上。"
 fi
 
 # 包内两份清单的版本号，与仓库里的一致。

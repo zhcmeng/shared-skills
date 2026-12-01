@@ -20,6 +20,10 @@ RETRY_ATTEMPTS = 3
 RETRY_DELAY = 2.0
 POLL_INTERVAL = 3.0
 
+# 轮询被限流时等多久再问、最多问几次。不换 KEY：任务号属于提交它的账号。
+POLL_RATE_LIMIT_WAIT = 5.0
+POLL_RATE_LIMIT_ATTEMPTS = 3
+
 # 图片地址带签名会过期，重试别拖太久
 IMAGE_RETRY_ATTEMPTS = 2
 IMAGE_RETRY_DELAY = 1.0
@@ -89,6 +93,12 @@ REJECTION_RATE_LIMITED = "rate_limited"
 REJECTION_UNKNOWN_429 = "unknown_429"
 REJECTION_OTHER = "other"
 
+# 限流相关的时间参数。官方文档没有公开 12002 的触发窗口和恢复时间，
+# 这几个数是待实测的可调值，不是官方数字。
+RATE_LIMIT_COOLDOWN = 5.0      # 单个 KEY 被限流后冷却几秒
+ALL_KEYS_LIMITED_WAIT = 30.0   # 全部 KEY 都不可用时等几秒再试
+RATE_LIMIT_ROUNDS = 3          # 全池连续等几轮仍不可用就报错
+
 
 def classify_rejection(exc):
     """判断一次提交被拒该不该换 KEY。
@@ -110,41 +120,117 @@ def classify_rejection(exc):
 
 
 class AllTokensExhausted(Exception):
-    """所有 KEY 都用完了。消息里只出现序号，不出现 KEY 值。"""
+    """没有可用的 KEY 了。消息里只出现序号，不出现 KEY 值。"""
 
     def __init__(self, reasons):
-        lines = ["所有 KEY 都用完了："]
+        lines = ["没有可用的 KEY："]
+        for index in sorted(reasons):
+            lines.append(f"  KEY {index + 1}：{reasons[index]}")
+        super().__init__("\n".join(lines))
+
+
+class NoTokenAvailable(Exception):
+    """当前没有可用的 KEY，但冷却结束后可能恢复。
+
+    与 AllTokensExhausted 的区别：这里还有 KEY 只是都在冷却，等一会儿
+    再试可能就能用；AllTokensExhausted 是全都永久划掉了。
+    """
+
+    def __init__(self, reasons):
+        self.reasons = reasons
+        lines = ["所有 KEY 都暂时不可用："]
         for index in sorted(reasons):
             lines.append(f"  KEY {index + 1}：{reasons[index]}")
         super().__init__("\n".join(lines))
 
 
 class TokenPool:
-    """按顺序消耗的 KEY 池，线程安全。"""
+    """按顺序消耗的 KEY 池，线程安全。
+
+    被限流的 KEY 进入冷却，冷却结束后可以再次被选中；额度用完或无效的
+    KEY 用 retire 永久划掉。
+    """
 
     def __init__(self, tokens):
         self._tokens = list(tokens)
         self._index = 0
+        self._retired = set()
         self._reasons = {}
+        self._cool_until = {}
         self._lock = threading.Lock()
+
+    def _next_available(self, now):
+        """从当前位置环形找第一个未划掉、不在冷却中的位置。"""
+        for step in range(len(self._tokens)):
+            index = (self._index + step) % len(self._tokens)
+            if index in self._retired:
+                continue
+            if self._cool_until.get(index, 0.0) > now:
+                continue
+            return index
+        return None
+
+    def _reasons_now(self, now):
+        reasons = {}
+        for index in range(len(self._tokens)):
+            if index in self._retired:
+                reasons[index] = self._reasons.get(index, "不可用")
+            elif self._cool_until.get(index, 0.0) > now:
+                reasons[index] = "被限流"
+        return reasons
+
+    def _reason_word(self, reason):
+        kind = (classify_rejection(reason)
+                if isinstance(reason, SubmitRejected) else None)
+        return {REJECTION_QUOTA: "额度不足",
+                REJECTION_KEY_DEAD: "无效"}.get(kind, "不可用")
 
     def current(self):
         with self._lock:
-            if self._index >= len(self._tokens):
-                raise AllTokensExhausted(dict(self._reasons))
-            return self._tokens[self._index]
+            now = time.monotonic()
+            index = self._next_available(now)
+            if index is not None:
+                self._index = index
+                return self._tokens[index]
+            reasons = self._reasons_now(now)
+            if len(self._retired) < len(self._tokens):
+                raise NoTokenAvailable(reasons)
+            raise AllTokensExhausted(reasons)
 
     def retire(self, token, reason):
         with self._lock:
             if (self._index >= len(self._tokens)
                     or self._tokens[self._index] != token):
                 return False
-            self._reasons[self._index] = reason
-            self._index += 1
-            if self._index < len(self._tokens):
-                print(f"KEY {self._index} 额度不足，改用 KEY {self._index + 1}")
+            index = self._index
+            self._retired.add(index)
+            self._reasons[index] = reason
+            self._index = (index + 1) % len(self._tokens)
+            word = self._reason_word(reason)
+            nxt = self._next_available(time.monotonic())
+            if nxt is not None:
+                print(f"KEY {index + 1} {word}，改用 KEY {nxt + 1}")
             else:
-                print(f"KEY {self._index} 额度不足，没有更多 KEY 了")
+                print(f"KEY {index + 1} {word}，没有更多 KEY 了")
+            return True
+
+    def cool(self, token, seconds):
+        with self._lock:
+            indexes = [index for index, value in enumerate(self._tokens)
+                       if value == token and index not in self._retired]
+            if not indexes:
+                return False
+            now = time.monotonic()
+            # 同值的多个位置是同一把 KEY，服务按 KEY 限流：必须一起冷却，
+            # 不然没冷却的那个位置会被一直选中、反复打同一个限流的 KEY。
+            for index in indexes:
+                self._cool_until[index] = now + seconds
+            shown = self._index if self._index in indexes else indexes[0]
+            nxt = self._next_available(now)
+            if nxt is not None:
+                print(f"KEY {shown + 1} 被限流，改用 KEY {nxt + 1}")
+            else:
+                print(f"KEY {shown + 1} 被限流，暂时没有可用 KEY")
             return True
 
     def label(self, token):
@@ -300,6 +386,7 @@ def poll(job_id, token, on_progress=None):
     却没给地址、报了没见过的状态，抛 JobFailed；连不上服务抛 NetworkError。
     """
     headers = {"Authorization": f"bearer {token}"}
+    limited = 0
     while True:
         resp = _retry(
             lambda: requests.get(f"{JOB_URL}/{job_id}", headers=headers,
@@ -307,8 +394,18 @@ def poll(job_id, token, on_progress=None):
             "轮询")
         body = _body_of(resp)
         if resp.status_code != 200 or not body or body.get("code"):
-            raise _rejected_from(resp, "轮询")
+            exc = _rejected_from(resp, "轮询")
+            kind = classify_rejection(exc)
+            if (kind in (REJECTION_RATE_LIMITED, REJECTION_UNKNOWN_429)
+                    and limited < POLL_RATE_LIMIT_ATTEMPTS):
+                limited += 1
+                time.sleep(POLL_RATE_LIMIT_WAIT)
+                continue
+            raise exc
         data = _data_of(body)
+        # 能正常拿到一次任务状态，说明 KEY 现在是可用的；之前的限流
+        # 不该继续占用重试次数，否则长任务会被零星限流提前判死。
+        limited = 0
         state = data.get("state")
 
         if state == "failed":
