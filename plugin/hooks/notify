@@ -11,6 +11,11 @@
 # 任何异常都静默退出 —— 通知弹不出来是小事，挡住 Claude 是大事。
 set -uo pipefail
 
+# 本机关掉通知：设了 CLAUDE_NOTIFY_DISABLE=1 就一条都不弹。开关放在读输入之前，
+# PostToolUse 这类高频事件也只是起一次进程就退出。改这里而不是改 hooks.json，
+# 插件更新时才不会被带回来。
+[ "${CLAUDE_NOTIFY_DISABLE:-}" = "1" ] && exit 0
+
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 NOTIFY_PS1="${SCRIPT_DIR}/notify.ps1"
 
