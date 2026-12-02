@@ -19,12 +19,13 @@ Label: wayfinder:map
 ## Decisions so far
 
 - **已确认的根决策**：终点只定拆分与职责边界，不写技能正文；技能定位为知识提供者，但每门要写清使用顺序；使用者不区分是否熟悉目标语言，判据要自足（数量、方向、出处）；语言范围先做 Erlang，后续逐语言加。见 [issues/01-confirmed-root-decisions.md](issues/01-confirmed-root-decisions.md)。
+- **改动范围**：本地图只新增或修改本仓库自有技能及配套内容。第三方技能（包括 `mattpocock-skills:wayfinder`、`superpowers:brainstorming`、`superpowers:writing-plans`）一律不改，按其原有约定调用；不通过自有技能或流程规则擅自覆盖第三方技能的要求，不擅自给其管控的产物增加格式、字段或状态。给 `writing-plans` 的实施计划添加自定义 `Status:` 的提案已撤回。当前仅更新地图与决策票，规则与技能的实际改动留到后续实施阶段。
 
 ## Not yet specified
 
 - 每门技能的具体英文名与 description 触发语。等票 02 的结构定稿后再定。
 - 多个语言加入后，通用审查方法是否从 `language-idioms` 抽成单独技能。
-- 审查报告的具体格式与字段。依赖票 03 与票 06。
+- 审查执行与完成条件见票 06；新增文档、状态枚举及是否需要独立审查报告见 [issues/07-confirm-documents-and-statuses.md](issues/07-confirm-documents-and-statuses.md)。新增票中区分已定边界与待确认提案，不改第三方技能及其产物格式。
 
 ## Out of scope
 
