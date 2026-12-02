@@ -52,3 +52,14 @@ plan.md（按设计依赖拆成阶段）
 - 本流程的设计文档与实施计划放上表位置，不放 `docs/superpowers/`。
 - 子阶段用小数编号，文件名同步（`stage-design-3.1.md`）。
 - 目录名与 ticket 文件名用英文小写连字符，正文用中文。
+
+## 3. Issue、triage 与领域文档
+
+新工程跑完 `/mattpocock-skills:setup-matt-pocock-skills` 后，把生成的 `## Agent skills` 段另存为 `.claude/rules/mattpocock-skills.md`，内容照 setup 生成的不改；`docs/agents/` 下的 `issue-tracker.md`、`triage-labels.md`、`domain.md` 保持原位。
+
+存量约定：
+
+- **Issue 与 spec**：放 `.scratch/<feature>/` 下的 Markdown。spec 是 `spec.md`，ticket 是 `issues/NN-<英文短名>.md`，一个 ticket 一个文件。`.scratch/` 纳入 git 管理，随仓库一起提交，不写进 `.gitignore`。
+- **Triage 状态**：写在 ticket 顶部的 `Status:` 行，沿用五个角色名：`needs-triage`、`needs-info`、`ready-for-agent`、`ready-for-human`、`wontfix`。
+- **领域文档**：单上下文，仓库根一个 `GLOSSARY.md`，加 `docs/adr/`；输出里给领域概念命名时照 GLOSSARY 的用词。
+- **何时读**：建 issue、写 spec、取回 ticket 时读 `docs/agents/issue-tracker.md`；应用或读取 triage 状态时读 `docs/agents/triage-labels.md`；探索代码、给领域概念命名时读 `docs/agents/domain.md`。
