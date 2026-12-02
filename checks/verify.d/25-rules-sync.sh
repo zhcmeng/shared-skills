@@ -3,7 +3,7 @@
 # 而插件安装目录带版本号、指不得，所以只能靠 session-start 每次会话同步过去。
 # 这一步断了，表现是静默的：规则不再进上下文，会话照开，没有任何报错。
 # test_home 与 rules_src 由入口提供。
-# watch: plugin/hooks/session-start plugin/rules/
+# watch: plugin/hooks/session-start plugin/rules/ .claude/rules/
 test_cfg="${test_home}/.claude"
 
 # 自己先跑一次，别指望 20 跑过：单独跑这一块时 20 不会执行
@@ -65,3 +65,13 @@ done
 if [ -d "${home_alt}/.claude/rules" ]; then
   fail "设了 CLAUDE_CONFIG_DIR 时仍往 HOME/.claude/rules 写了"
 fi
+
+# 有这三个规则同时存在两份：项目级副本 .claude/rules/（本工程直接加载）与
+# 插件级源 plugin/rules/（随插件发出去）。两份内容必须逐字一致，改一处漏一处
+# 会让本工程读到的和插件发出去的变成两套。
+for dual_name in coding-workflow.md mattpocock-skills.md superpowers.md; do
+  dual_local="${REPO_ROOT}/.claude/rules/${dual_name}"
+  [ -f "$dual_local" ] || fail "缺项目级副本 .claude/rules/${dual_name}"
+  cmp -s "$dual_local" "${rules_src}/${dual_name}" \
+    || fail ".claude/rules/${dual_name} 与 plugin/rules/${dual_name} 内容不一致——改一处时把另一处一起改"
+done
