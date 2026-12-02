@@ -16,7 +16,9 @@ target machine. Dependency strategy at first run:
      huggingface_hub when loading from a local file, verified on a clean
      venv without huggingface_hub (2026-09-04)
   3. else (non-Windows / other arch) fall back to a networked
-     `pip install tokenizers==0.22.2`
+     `pip install --no-deps tokenizers==0.22.2`: same reasoning as step 2,
+     the engine never imports its huggingface_hub dependency, so pulling
+     the whole dependency tree only slows the first run down
 
 Usage:
     count_tokens.py <file>            # count tokens of a UTF-8 text file
@@ -51,7 +53,8 @@ def ensure_tokenizers() -> None:
             return
     sys.stderr.write(f"Installing tokenizers=={PINNED} from PyPI ...\n")
     subprocess.run(
-        [sys.executable, "-m", "pip", "install", "-q", f"tokenizers=={PINNED}"],
+        [sys.executable, "-m", "pip", "install", "--no-deps", "-q",
+         f"tokenizers=={PINNED}"],
         check=True,
     )
 

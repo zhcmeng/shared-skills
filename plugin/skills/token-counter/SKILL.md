@@ -22,7 +22,7 @@ cat file.txt | python <skill目录>/scripts/count_tokens.py
 
 输出两行：`tokens: N`（DeepSeek token 精确数）与 `chars: M`（UTF-8 字符数）。用户只问 token 量时，报告 `N` 即可。
 
-skill 完全自包含，首次运行无需联网：官方词表已入库（`tokenizer.json`，随 skill 分发），引擎 wheel 已打包（`wheels/`）。目标机未装 `tokenizers` 时脚本自动安装：优先装打包 wheel（离线、`--no-deps`——该引擎从本地文件加载不 import `huggingface_hub`，已在无该库的干净 venv 实测通过），仅当平台不符（非 Windows x64 / CPython <3.9）才联网 `pip install tokenizers==0.22.2` 作为最后的办法。
+skill 完全自包含，首次运行无需联网：官方词表已入库（`tokenizer.json`，随 skill 分发），引擎 wheel 已打包（`wheels/`）。目标机未装 `tokenizers` 时脚本自动安装：优先装打包 wheel（离线、`--no-deps`——该引擎从本地文件加载不 import `huggingface_hub`，已在无该库的干净 venv 实测通过），仅当平台不符（非 Windows x64 / CPython <3.9）才联网 `pip install --no-deps tokenizers==0.22.2` 作为最后的办法——同样只装引擎，不拉依赖。
 
 ## 口径与边界（务必遵守）
 

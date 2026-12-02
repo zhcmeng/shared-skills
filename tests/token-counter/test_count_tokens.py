@@ -39,12 +39,14 @@
 复制到临时目录再改副本，测试项本身一个字都不动。
 """
 
+import atexit
 import contextlib
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -113,18 +115,43 @@ def samples_dir():
         shutil.rmtree(d, ignore_errors=True)
 
 
+_BASE_VENV = None  # 基础干净解释器所在目录：进程内建一次，之后每条用例复制一份
+
+
+def _base_venv():
+    """建出那一份基础干净解释器；同一次运行里只建一次。
+
+    建一次 `python -m venv`（Windows 上约 3 秒，大头是 ensurepip 装 pip），
+    之后每条用例只复制它（约 0.7 秒）。复制出来的那份同样导入不了引擎、pip
+    照常可用，ENV-5 要的「干净」不受影响。进程退出时把这一份删掉。
+    """
+    global _BASE_VENV
+    if _BASE_VENV is None:
+        d = Path(tempfile.mkdtemp(prefix="tc-venv-base-"))
+        venv = d / "venv"
+        subprocess.run([sys.executable, "-m", "venv", str(venv)],
+                       check=True, capture_output=True)
+        _BASE_VENV = venv
+        atexit.register(shutil.rmtree, d, ignore_errors=True)
+    return _BASE_VENV
+
+
 @contextlib.contextmanager
 def clean_env():
     """按 ENV-5 现建一个干净解释器（临时目录里新建、不在库里留）；用完删掉。
 
     建出来的解释器路径按平台取：Windows 在 `Scripts/` 下，别的在 `bin/` 下。
+    先复制基础那份（见 `_base_venv`）；复制不成就退回现建。
     """
     d = Path(tempfile.mkdtemp(prefix="tc-venv-"))
     venv = d / "venv"
-    subprocess.run([sys.executable, "-m", "venv", str(venv)],
-                   check=True, capture_output=True)
-    exe = venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     try:
+        try:
+            shutil.copytree(_base_venv(), venv)
+        except OSError:
+            subprocess.run([sys.executable, "-m", "venv", str(venv)],
+                           check=True, capture_output=True)
+        exe = venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
         yield exe
     finally:
         shutil.rmtree(d, ignore_errors=True)
@@ -512,21 +539,45 @@ CASES = [
 ]
 
 
+# 安装道那三条各用独立 venv 副本、互不相干，可以同时跑。它们占全量耗时的
+# 大头，串行跑纯粹是等。其余用例照旧按顺序串行跑，跟这三条同时进行。
+PARALLEL_CASES = {"TC-23", "TC-24", "TC-25"}
+
+
+def _run_case(fn):
+    """跑一条用例；测试自己崩了也记成这条的原因，不拖垮整轮。"""
+    try:
+        return fn()
+    except Exception as exc:  # noqa: BLE001
+        return ["测试自己崩了：%r" % (exc,)]
+
+
 def main():
     print("跑 %d 条用例（TP-1、TP-2；批一）\n" % len(CASES))
     bad = 0
-    for tc, fn in CASES:
-        try:
-            problems = fn()
-        except Exception as exc:  # noqa: BLE001
-            problems = ["测试自己崩了：%r" % (exc,)]
-        if problems:
-            bad += 1
-            print("[失败] %s %s" % (tc, fn.__doc__.strip().splitlines()[0].split("：", 1)[-1]))
-            for p in problems:
-                print("       %s" % p)
-        else:
-            print("[通过] %s" % tc)
+    # 线程数：一个建基础 venv，三个等它建好再各自复制、跑安装道
+    with ThreadPoolExecutor(max_workers=len(PARALLEL_CASES) + 1) as pool:
+        warm = pool.submit(_base_venv)
+
+        def install_case(fn):
+            try:
+                warm.result()   # 基础那份建好再复制，别三条同时去建
+            except Exception as exc:  # noqa: BLE001
+                return ["基础 venv 建不起来：%r" % (exc,)]
+            return _run_case(fn)
+
+        futures = {tc: pool.submit(install_case, fn)
+                   for tc, fn in CASES if tc in PARALLEL_CASES}
+        for tc, fn in CASES:
+            problems = (futures[tc].result() if tc in futures
+                        else _run_case(fn))
+            if problems:
+                bad += 1
+                print("[失败] %s %s" % (tc, fn.__doc__.strip().splitlines()[0].split("：", 1)[-1]))
+                for p in problems:
+                    print("       %s" % p)
+            else:
+                print("[通过] %s" % tc)
     print()
     if bad:
         print("%d 条没过" % bad)
