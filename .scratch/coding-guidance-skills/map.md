@@ -19,11 +19,12 @@ Label: wayfinder:map
 ## Decisions so far
 
 - **已确认的根决策**：终点只定拆分与职责边界，不写技能正文；技能定位为知识提供者，但每门要写清使用顺序；使用者不区分是否熟悉目标语言，判据要自足（数量、方向、出处）；语言范围先做 Erlang，后续逐语言加。见 [issues/01-confirmed-root-decisions.md](issues/01-confirmed-root-decisions.md)。
+- **技能拆分与阶段文件分工**：确定 4 门新技能，架构、高层、详细设计分别作为阶段 1、2、3..N；所有阶段都产出阶段设计和实施计划，`language-idioms` 全程参与。全局架构、高层设计分别由 `architecture-design.md`、`high-level-design.md` 保存唯一真相，阶段设计文件只负责当前阶段落地，不复制全局正文。纯需求文档与非功能约束的产出方式留在后续票确认；不调用第三方 `to-spec`，不产出 `spec.md`。见 [issues/02-confirm-skill-structure.md](issues/02-confirm-skill-structure.md)。
+- **语言范式技能范围**：`language-idioms` 的 description 只写何时使用；不加入机械门禁、linter、严格模式或编译警告；只提供目标语言上下文，按需由设计技能读取。Erlang 参考内容与文件组织仍待确认。见 [issues/04-language-idioms-scope.md](issues/04-language-idioms-scope.md)。
 - **改动范围**：本地图只新增或修改本仓库自有技能及配套内容。第三方技能（包括 `mattpocock-skills:wayfinder`、`superpowers:brainstorming`、`superpowers:writing-plans`）一律不改，按其原有约定调用；不通过自有技能或流程规则擅自覆盖第三方技能的要求，不擅自给其管控的产物增加格式、字段或状态。给 `writing-plans` 的实施计划添加自定义 `Status:` 的提案已撤回。当前仅更新地图与决策票，规则与技能的实际改动留到后续实施阶段。
 
 ## Not yet specified
 
-- 每门技能的具体英文名与 description 触发语。等票 02 的结构定稿后再定。
 - 多个语言加入后，通用审查方法是否从 `language-idioms` 抽成单独技能。
 - 审查执行与完成条件见票 06；新增文档、状态枚举及是否需要独立审查报告见 [issues/07-confirm-documents-and-statuses.md](issues/07-confirm-documents-and-statuses.md)。新增票中区分已定边界与待确认提案，不改第三方技能及其产物格式。
 

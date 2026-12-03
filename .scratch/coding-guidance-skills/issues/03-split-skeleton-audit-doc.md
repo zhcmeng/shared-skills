@@ -1,7 +1,7 @@
 # 骨架审查文档拆分进技能
 
 Type: grilling
-Status: open
+Status: resolved
 Blocked by: 02
 
 ## Question
@@ -53,4 +53,20 @@ Blocked by: 02
 
 ## Answer
 
-（待解）
+2026-12-03 确认以下结论：
+
+1. **原文的定位**：`AI编码-骨架审查.md` 只作为理解背景的参考资料，不规定新技能的格式、章节或固定交付物。取消「八种骨架格式」作为通用要求，也不把原文的章节结构搬进技能。
+2. **四门技能的职责边界**：
+   - `architecture-design`：系统边界、模块责任划分、依赖方向、变化范围、技术和部署层面的重要约束；不描述按时间顺序的完整业务流程。
+   - `high-level-design`：跨组件、跨模块的完整场景数据流，按时间顺序描述触发条件、参与组件、数据或消息流转顺序、每步输入输出、持久化与事务边界、成功/失败/超时的流转。
+   - `detailed-design`：场景中单个模块的内部处理逻辑，包括接口输入输出、数据结构、状态转换、算法与判断顺序、错误处理、可测试的行为边界；不重新复制完整场景。
+   - `language-idioms`：目标语言的事实、惯例、反模式与气味判据，横向支持前三门技能；不决定需求、架构、业务流程或接口。
+3. **不新增独立审查技能**：不建立 `skeleton-review` 或本项目自己的实现后复审。设计检查依据由四门技能分别提供；审查动作、审核子代理、修复循环和最终审核沿用 `superpowers:executing-plans` 与 `superpowers:subagent-driven-development` 的既有机制，不修改第三方技能。
+4. **检查范围**：阶段 1、2、3..N 的设计都检查，且都按需参考 `language-idioms`。阶段 1、2 的框架代码与后续功能代码使用同一套语言判据，不因是框架代码而跳过。
+5. **模板**：`architecture-design` 与 `high-level-design` 各提供一个独立模板文件（放在各自技能的 `references/` 下），按需加载；模板由对应技能的 `SKILL.md` 指向，`coding-workflow.md` 只规定必须产出哪份全局文档，不保存模板正文。`detailed-design` 不提供固定模板，只提供设计问题与判据。
+6. **`language-idioms` 的接入方式**：定位与 `requirement-clarification` 相同——上下文提供者，不发起对话、不写文件、不接管流程。阶段 1、2、N 的 `superpowers:brainstorming` 设计时按需加载；影响设计的语言约束写入对应设计文档。
+7. **与第三方计划、审核的衔接**：
+   - `superpowers:writing-plans` 读取已批准的设计文档，把已确定的语言约束带入 `Global Constraints` 或 `Review Focus`；
+   - `executing-plans` / `subagent-driven-development` 的审核代理按设计文档与实施计划审核，不新增本项目复审；
+   - 计划阶段发现会改变设计的语言问题，回到 `brainstorming` 修改设计，不由计划技能自行决定。
+8. **对票 06 的影响**：「审查由谁执行」已有答案——由第三方执行技能既有的审核机制执行，不新增独立报告目录；票 06 只剩审查完成条件需要确认。

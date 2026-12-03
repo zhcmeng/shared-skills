@@ -4,6 +4,8 @@
 
 每个需求都从 wayfinder 开始。模型不能自行调用，需求到手后先请用户输入 `/mattpocock-skills:wayfinder`。
 
+wayfinder 完成后，按阶段依赖编写 `plan.md`，再进入各阶段的设计与实施计划。是否需要独立的纯需求文档、文件名及产出方式，由对应需求决策确定；不默认调用第三方 `to-spec`，也不默认生成 `spec.md`。
+
 没有待定决策时，`map.md`、`issues/` 建出来是空的也照常继续，下一步写 `plan.md`。
 
 是否建 ticket、是否建 `glossary.md` 不预先判断，由执行过程决定：有需要定夺的决策才建 ticket，同一个东西出现多种叫法才建 `glossary.md`。这两项不要求用户事先说明。
@@ -59,7 +61,7 @@ plan.md（按设计依赖拆成阶段）
 
 存量约定：
 
-- **Issue 与 spec**：放 `.scratch/<feature>/` 下的 Markdown。spec 是 `spec.md`，ticket 是 `issues/NN-<英文短名>.md`，一个 ticket 一个文件。`.scratch/` 纳入 git 管理，随仓库一起提交，不写进 `.gitignore`。
+- **Issue 与需求文档**：需求文档放 `.scratch/<feature>/` 下，具体文件名、内容范围与产出方式由需求决策确定；ticket 是 `issues/NN-<英文短名>.md`，一个 ticket 一个文件。`.scratch/` 纳入 git 管理，随仓库一起提交，不写进 `.gitignore`。
 - **Triage 状态**：写在 ticket 顶部的 `Status:` 行，沿用五个角色名：`needs-triage`、`needs-info`、`ready-for-agent`、`ready-for-human`、`wontfix`。
 - **领域文档**：单上下文，仓库根一个 `GLOSSARY.md`，加 `docs/adr/`；输出里给领域概念命名时照 GLOSSARY 的用词。
 - **何时读**：建 issue、写 spec、取回 ticket 时读 `docs/agents/issue-tracker.md`；应用或读取 triage 状态时读 `docs/agents/triage-labels.md`；探索代码、给领域概念命名时读 `docs/agents/domain.md`。
