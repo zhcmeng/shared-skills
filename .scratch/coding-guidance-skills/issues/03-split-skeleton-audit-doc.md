@@ -64,7 +64,7 @@ Blocked by: 02
 3. **不新增独立审查技能**：不建立 `skeleton-review` 或本项目自己的实现后复审。设计检查依据由四门技能分别提供；审查动作、审核子代理、修复循环和最终审核沿用 `superpowers:executing-plans` 与 `superpowers:subagent-driven-development` 的既有机制，不修改第三方技能。
 4. **检查范围**：阶段 1、2、3..N 的设计都检查，且都按需参考 `language-idioms`。阶段 1、2 的框架代码与后续功能代码使用同一套语言判据，不因是框架代码而跳过。
 5. **模板**：`architecture-design` 与 `high-level-design` 各提供一个独立模板文件（放在各自技能的 `references/` 下），按需加载；模板由对应技能的 `SKILL.md` 指向，`coding-workflow.md` 只规定必须产出哪份全局文档，不保存模板正文。`detailed-design` 不提供固定模板，只提供设计问题与判据。
-6. **`language-idioms` 的接入方式**：定位与 `requirement-clarification` 相同——上下文提供者，不发起对话、不写文件、不接管流程。阶段 1、2、N 的 `superpowers:brainstorming` 设计时按需加载；影响设计的语言约束写入对应设计文档。
+6. **`language-idioms` 的接入方式**：定位与 `nonfunctional-requirements`（原 `requirement-clarification`）相同——上下文提供者，不发起对话、不写文件、不接管流程。阶段 1、2、N 的 `superpowers:brainstorming` 设计时按需加载；影响设计的语言约束写入对应设计文档。
 7. **与第三方计划、审核的衔接**：
    - `superpowers:writing-plans` 读取已批准的设计文档，把已确定的语言约束带入 `Global Constraints` 或 `Review Focus`；
    - `executing-plans` / `subagent-driven-development` 的审核代理按设计文档与实施计划审核，不新增本项目复审；
