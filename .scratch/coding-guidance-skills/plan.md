@@ -61,7 +61,7 @@
 
 **完成判据**
 
-- `bash checks/verify.sh requirements-doc` 通过。
+- `bash checks/verify.sh --changed` 通过，挑到 `70-version-consistency` 与 `90-test-case-design`，无 FAIL。
 - `SKILL.md` 里没有机械门禁、linter、严格模式或编译警告的内容。
 - `evals/requirements-doc/test-case-design/` 下七份文档齐全，`test-case-design` 的终检跑到零错。
 - `skill-up run` 实际跑过，用例通过；`bash checks/verify.sh test-case-design` 通过。
@@ -94,7 +94,7 @@
 
 **完成判据**
 
-- `bash checks/verify.sh nonfunctional-requirements` 通过。
+- `bash checks/verify.sh --changed` 通过，挑到 `70-version-consistency` 与 `90-test-case-design`，无 FAIL。
 - `references/` 下 `checklist.md` 与模板并存，两份内容不重复。
 - `evals/nonfunctional-requirements/test-case-design/` 下七份文档齐全，`test-case-design` 的终检跑到零错。
 - `skill-up run` 实际跑过，用例通过；`bash checks/verify.sh test-case-design` 通过。
@@ -125,7 +125,7 @@
 
 **完成判据**
 
-- `bash checks/verify.sh architecture-design` 通过。
+- `bash checks/verify.sh --changed` 通过，挑到 `70-version-consistency` 与 `90-test-case-design`，无 FAIL。
 - 模板里的栏目与票 02 的全局设计文档分工一致。
 - `evals/architecture-design/test-case-design/` 下七份文档齐全，`test-case-design` 的终检跑到零错。
 - `skill-up run` 实际跑过，用例通过；`bash checks/verify.sh test-case-design` 通过。
@@ -155,7 +155,7 @@
 
 **完成判据**
 
-- `bash checks/verify.sh high-level-design` 通过。
+- `bash checks/verify.sh --changed` 通过，挑到 `70-version-consistency` 与 `90-test-case-design`，无 FAIL。
 - 模板里没有模块内部算法或状态转换的栏目。
 - `evals/high-level-design/test-case-design/` 下七份文档齐全，`test-case-design` 的终检跑到零错。
 - `skill-up run` 实际跑过，用例通过；`bash checks/verify.sh test-case-design` 通过。
@@ -185,7 +185,7 @@
 
 **完成判据**
 
-- `bash checks/verify.sh detailed-design` 通过。
+- `bash checks/verify.sh --changed` 通过，挑到 `70-version-consistency` 与 `90-test-case-design`，无 FAIL。
 - `references/` 下没有固定模板文件。
 - `evals/detailed-design/test-case-design/` 下七份文档齐全，`test-case-design` 的终检跑到零错。
 - `skill-up run` 实际跑过，用例通过；`bash checks/verify.sh test-case-design` 通过。
@@ -218,7 +218,7 @@
 
 **完成判据**
 
-- `bash checks/verify.sh language-idioms` 通过。
+- `bash checks/verify.sh --changed` 通过，挑到 `70-version-consistency` 与 `90-test-case-design`，无 FAIL。
 - 37 条齐全，条目数与票 04 的四组分布一致。
 - `evals/language-idioms/test-case-design/` 下七份文档齐全，`test-case-design` 的终检跑到零错。
 - `skill-up run` 实际跑过，用例通过；`bash checks/verify.sh test-case-design` 通过。
