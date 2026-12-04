@@ -22,8 +22,18 @@
   - `plugin/skills/high-level-design/`（新建）
   - `plugin/skills/detailed-design/`（新建）
   - `plugin/skills/language-idioms/`（新建）
-- 现状：`plugin/skills/requirement-clarification/` 已存在，含 `SKILL.md`、`references/checklist.md`（18 条非功能约束问题）、`README.md`。
+- 现状：`plugin/skills/requirement-clarification/` 已存在，含 `SKILL.md`、`references/checklist.md`（18 条非功能约束问题）、`README.md`。它此前没跑过测试方案与跑测，阶段 2 一并补上。
 - 每门技能自包含：改哪门就读它自己的 `SKILL.md`；同一目录下的 `README.md` 是写给人看的，技能运行时不会读它。
+
+### 每门技能都要过测试
+
+阶段 1 至 6 每建完一门技能，都要先出测试方案、再落成配置并实际跑过：
+
+1. **出方案**：`shared-skills:test-case-design` 产出六份设计文档——测试模型规格说明、测试用例规格说明、测试规程规格说明、测试数据需求、测试环境需求、决策依据——加第七份实施方案规格说明，写入 `evals/<技能名>/test-case-design/`。
+2. **落成并跑测**：`/skill-upper` 照第七份把配置与夹具摆到盘上（`evals/<技能名>/eval.yaml`、`cases/`、`fixtures/`），再跑 `skill-up run`。
+3. **按结果改**：跑测暴露的问题回头改技能，改完重跑。
+
+`test-case-design` 只出文档、不写可跑的测试代码也不执行；落成只摆配置不跑测，跑测是 `skill-upper` 的活。产出目录沿用仓库既有约定，格式照 `evals/token-counter/` 与 `evals/plain-language/` 的样子。
 
 ## 阶段 1：requirements-doc
 
@@ -37,6 +47,8 @@
 
 - 新增 `plugin/skills/requirements-doc/SKILL.md`
 - 新增 `plugin/skills/requirements-doc/references/requirements-template.md`
+- 新增 `evals/requirements-doc/test-case-design/`（七份设计文档）
+- 新增 `evals/requirements-doc/eval.yaml`、`cases/`、`fixtures/`
 
 **关键实现点**
 
@@ -44,11 +56,15 @@
 2. 正文四部分：这门技能做什么、怎么用、模板路径、与其它技能的分界。
 3. 模板八个栏目：`Status`、范围内、范围外、触发条件、输入边界、正常结果、异常结果、验收口径；每栏写「这一栏写什么」，不写具体问题。
 4. 分界写明：不提供问题清单、不发起提问、不判定需求是否完整、不写文件。
+5. 用 `shared-skills:test-case-design` 出六份设计文档加第七份实施方案规格说明，写入 `evals/requirements-doc/test-case-design/`。
+6. 用 `/skill-upper` 照第七份落成 `eval.yaml`、`cases/`、`fixtures/`，跑 `skill-up run`；跑测暴露的问题回头改技能。
 
 **完成判据**
 
 - `bash checks/verify.sh requirements-doc` 通过。
 - `SKILL.md` 里没有机械门禁、linter、严格模式或编译警告的内容。
+- `evals/requirements-doc/test-case-design/` 下七份文档齐全，`test-case-design` 的终检跑到零错。
+- `skill-up run` 实际跑过，用例通过；`bash checks/verify.sh test-case-design` 通过。
 
 ## 阶段 2：nonfunctional-requirements
 
@@ -64,6 +80,8 @@
 - `plugin/skills/nonfunctional-requirements/SKILL.md`
 - 新增 `plugin/skills/nonfunctional-requirements/references/nonfunctional-requirements-template.md`
 - `README.md` 技能表格里对应那一行
+- 新增 `evals/nonfunctional-requirements/test-case-design/`（七份设计文档）
+- 新增 `evals/nonfunctional-requirements/eval.yaml`、`cases/`、`fixtures/`
 
 **关键实现点**
 
@@ -71,11 +89,15 @@
 2. 既有 `references/checklist.md`（18 条）原样保留，模板与它并列。
 3. 模板栏目与清单的五类对齐：数据规模、性能上限、并发与超时、资源边界、失败与重试；只写栏目名，不重复那 18 条问题。
 4. `SKILL.md` 的「与其它技能的分界」补一句：文档模板由本技能提供，文档本身由宿主写。
+5. 这门技能此前没跑过测试方案与跑测，本次一并补上：用 `shared-skills:test-case-design` 出六份加第七份，写入 `evals/nonfunctional-requirements/test-case-design/`。
+6. 用 `/skill-upper` 落成配置并跑 `skill-up run`；跑测暴露的问题回头改技能。
 
 **完成判据**
 
 - `bash checks/verify.sh nonfunctional-requirements` 通过。
 - `references/` 下 `checklist.md` 与模板并存，两份内容不重复。
+- `evals/nonfunctional-requirements/test-case-design/` 下七份文档齐全，`test-case-design` 的终检跑到零错。
+- `skill-up run` 实际跑过，用例通过；`bash checks/verify.sh test-case-design` 通过。
 
 ## 阶段 3：architecture-design
 
@@ -89,6 +111,8 @@
 
 - 新增 `plugin/skills/architecture-design/SKILL.md`
 - 新增 `plugin/skills/architecture-design/references/architecture-design-template.md`
+- 新增 `evals/architecture-design/test-case-design/`（七份设计文档）
+- 新增 `evals/architecture-design/eval.yaml`、`cases/`、`fixtures/`
 
 **关键实现点**
 
@@ -96,11 +120,15 @@
 2. 模板按票 02 定的分工：全局架构设计的唯一真相，记录跨阶段约束。
 3. 判据供设计阶段的 builder check 使用，条目可直接摘出。
 4. `SKILL.md` 写明不发起对话、不接管流程、不写文件。
+5. 用 `shared-skills:test-case-design` 出六份加第七份，写入 `evals/architecture-design/test-case-design/`。
+6. 用 `/skill-upper` 落成配置并跑 `skill-up run`；跑测暴露的问题回头改技能。
 
 **完成判据**
 
 - `bash checks/verify.sh architecture-design` 通过。
 - 模板里的栏目与票 02 的全局设计文档分工一致。
+- `evals/architecture-design/test-case-design/` 下七份文档齐全，`test-case-design` 的终检跑到零错。
+- `skill-up run` 实际跑过，用例通过；`bash checks/verify.sh test-case-design` 通过。
 
 ## 阶段 4：high-level-design
 
@@ -114,17 +142,23 @@
 
 - 新增 `plugin/skills/high-level-design/SKILL.md`
 - 新增 `plugin/skills/high-level-design/references/high-level-design-template.md`
+- 新增 `evals/high-level-design/test-case-design/`（七份设计文档）
+- 新增 `evals/high-level-design/eval.yaml`、`cases/`、`fixtures/`
 
 **关键实现点**
 
 1. 职责范围：跨组件、跨模块的完整场景数据流，按时间顺序描述触发条件、参与组件、数据或消息流转顺序、每步输入输出、持久化与事务边界、成功/失败/超时的流转。
 2. 模板按票 02 定的分工：全局高层设计的唯一真相，记录跨阶段数据约束。
 3. 明确写出「场景中单个模块的内部处理逻辑归 `detailed-design`」，不重复完整场景。
+4. 用 `shared-skills:test-case-design` 出六份加第七份，写入 `evals/high-level-design/test-case-design/`。
+5. 用 `/skill-upper` 落成配置并跑 `skill-up run`；跑测暴露的问题回头改技能。
 
 **完成判据**
 
 - `bash checks/verify.sh high-level-design` 通过。
 - 模板里没有模块内部算法或状态转换的栏目。
+- `evals/high-level-design/test-case-design/` 下七份文档齐全，`test-case-design` 的终检跑到零错。
+- `skill-up run` 实际跑过，用例通过；`bash checks/verify.sh test-case-design` 通过。
 
 ## 阶段 5：detailed-design
 
@@ -138,17 +172,23 @@
 
 - 新增 `plugin/skills/detailed-design/SKILL.md`
 - 新增 `plugin/skills/detailed-design/references/`（按需放判据清单，不放固定模板）
+- 新增 `evals/detailed-design/test-case-design/`（七份设计文档）
+- 新增 `evals/detailed-design/eval.yaml`、`cases/`、`fixtures/`
 
 **关键实现点**
 
 1. 职责范围：场景中单个模块的内部处理逻辑，包括接口输入输出、数据结构、状态转换、算法与判断顺序、错误处理、可测试的行为边界。
 2. 不提供固定模板——`stage-design-N.md` 由 `superpowers:brainstorming` 按当前功能切片编写。
 3. 明确写出「不重新复制完整场景」，引用高层流程中的场景或步骤。
+4. 用 `shared-skills:test-case-design` 出六份加第七份，写入 `evals/detailed-design/test-case-design/`。
+5. 用 `/skill-upper` 落成配置并跑 `skill-up run`；跑测暴露的问题回头改技能。
 
 **完成判据**
 
 - `bash checks/verify.sh detailed-design` 通过。
 - `references/` 下没有固定模板文件。
+- `evals/detailed-design/test-case-design/` 下七份文档齐全，`test-case-design` 的终检跑到零错。
+- `skill-up run` 实际跑过，用例通过；`bash checks/verify.sh test-case-design` 通过。
 
 ## 阶段 6：language-idioms
 
@@ -162,6 +202,8 @@
 
 - 新增 `plugin/skills/language-idioms/SKILL.md`
 - 新增 `plugin/skills/language-idioms/references/erlang.md`
+- 新增 `evals/language-idioms/test-case-design/`（七份设计文档）
+- 新增 `evals/language-idioms/eval.yaml`、`cases/`、`fixtures/`
 
 **关键实现点**
 
@@ -171,11 +213,15 @@
 4. 37 条按四组组织：第一档 A 会出错或丢数据 27 条、第一档 B 只是性能退化 5 条、第二档默认做法 3 条、第三档设计时考虑 2 条。
 5. 每条写法：条目名 + 语言特性事实 + 判据 + 后果；只在能消除歧义时加最小代码示例。
 6. 不带官方文档出处——核对记录留在票 04。
+7. 用 `shared-skills:test-case-design` 出六份加第七份，写入 `evals/language-idioms/test-case-design/`。
+8. 用 `/skill-upper` 落成配置并跑 `skill-up run`；跑测暴露的问题回头改技能。
 
 **完成判据**
 
 - `bash checks/verify.sh language-idioms` 通过。
 - 37 条齐全，条目数与票 04 的四组分布一致。
+- `evals/language-idioms/test-case-design/` 下七份文档齐全，`test-case-design` 的终检跑到零错。
+- `skill-up run` 实际跑过，用例通过；`bash checks/verify.sh test-case-design` 通过。
 
 ## 阶段 7：改 coding-workflow.md
 
@@ -205,12 +251,48 @@
 - 两份副本内容一致。
 - 规则里引用的六个技能名与 `plugin/skills/` 下的目录名逐字相同。
 
+## 阶段 8：端到端验收
+
+> 结论来源：[票 02](./issues/02-confirm-skill-structure.md) 至 [票 09](./issues/09-coding-workflow-changes.md)。
+
+**目的**
+
+证明六门技能在流程里真的能被调用、模板可用、判据能交给 builder check——不只是文件存在。
+
+**改哪些文件**
+
+- `README.md`：技能表格补六门技能各一行。
+- `plugin/.claude-plugin/plugin.json`、`.claude-plugin/marketplace.json`：版本号抬中间那位，两处一致。
+- 试跑产物放 `.tmp/coding-guidance-acceptance/`，验收完删掉，不提交。
+
+**关键实现点**
+
+1. 静态校验：`bash checks/verify.sh` 全量跑，不带 `--changed`。
+2. 技能自包含：六门技能目录各有 `SKILL.md`，frontmatter 的 name 与目录名逐字相同，`references/` 下该有的模板与参考文件齐全。
+3. 规则与技能一致：`coding-workflow.md` 里引用的六个技能名与 `plugin/skills/` 下的目录名逐字相同；规则里的产物清单与四份自有文档的文件名一致。
+4. 流程试跑：用一个临时小需求走一遍 wayfinder → 需求环节 → `plan.md` → 阶段 1 架构设计，核对四件事：
+   - `nonfunctional-requirements` 的清单被读取，只问缺项；
+   - `requirements-doc` 与 `nonfunctional-requirements` 的模板能产出两份文档，栏目齐全；
+   - `architecture-design` 的模板与判据能交给 builder check；
+   - `language-idioms` 的 Erlang 参考在设计时被按需读取，引用判据时能写出条目名。
+5. README 技能表格补六门技能各一行，技能名与目录名逐字相同；版本号抬中间那位，两处 `plugin.json` 与 `marketplace.json` 一起抬。
+
+**完成判据**
+
+- `bash checks/verify.sh` 全部通过。
+- 六门技能的 name 与目录名逐字相同，规则引用的技能名与目录名逐字相同。
+- 试跑走完需求环节与阶段 1 的设计，六门技能的模板与判据都被实际读取过。
+- 试跑产物只在 `.tmp/coding-guidance-acceptance/` 下，`git status` 里没有本次遗留的临时文件。
+- 仓库 README 的技能表格有六门技能各一行，表格里的技能名与 `plugin/skills/` 下的目录名逐字相同。
+- `plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 的版本号一致，且比本次改动前抬了中间那位（五门新增技能、一门改名，按仓库约定新增功能抬中间那位）。
+- 六门技能各有一份 `evals/<技能名>/eval.yaml` 与七份 `test-case-design/` 文档，`skill-up run` 都实际跑过且用例通过。
+
 ## 依赖关系
 
 ```text
 阶段 1 ─┐
 阶段 2 ─┤
-阶段 3 ─┼─→ 各自独立，可并行 ─→ 阶段 7
+阶段 3 ─┼─→ 各自独立，可并行 ─→ 阶段 7 ─→ 阶段 8
 阶段 4 ─┤
 阶段 5 ─┤
 阶段 6 ─┘
@@ -219,10 +301,11 @@
 - 阶段 1 至 6 之间没有设计依赖：票已定完各自的职责边界、命名与文件组织，实施时不需要知道其他技能的结论。一个技能一个阶段是为了评审规模。
 - 阶段 2 是改名加模板，不改动既有 `checklist.md` 的内容，与其他阶段无代码依赖。
 - 阶段 7 依赖阶段 1 至 6 全部完成：规则要引用六门技能的名字与职责，不在中间状态改，避免规则指向半套技能。
+- 阶段 8 依赖阶段 7：验收要核对规则与技能一致，规则得先改完。
 
 ## 范围外
 
 - 第三方技能：`mattpocock-skills`、`superpowers` 一律不改，按其原有约定调用。
 - 四份自有文档的模板由对应技能提供，但文档本身（`requirements.md` 等）是流程产物，不在本次建技能时创建。
 - `plan.md` 的格式约定留在票 08，不写进 `coding-workflow.md`。
-- 仓库 README 的技能表格在各阶段完成后统一补；版本号在全部阶段完成后抬一次中间那位。
+- 试跑用临时需求，不动本仓库的真实需求与真实工程；试跑产物不提交。
