@@ -24,11 +24,13 @@ Label: wayfinder:map
 - **需求环节与两门需求技能**：需求环节在 wayfinder 之后、`plan.md` 之前，由当前会话的模型主持，不通过 `superpowers:brainstorming`。两门技能各管一份文档，互不交叉：`requirement-clarification` 改名 `nonfunctional-requirements`，提供非功能约束问题清单与 `nonfunctional-requirements.md` 的模板；新增 `requirements-doc` 提供 `requirements.md`（纯需求）的模板。两者都是上下文提供者，不发起对话、不写文件；模板只写栏目结构，不重复那 18 条问题。纯需求文档八个栏目：Status、范围内、范围外、触发条件、输入边界、正常结果、异常结果、验收口径；状态取值由票 07 定。缺项不进设计；设计中发现缺口回需求环节补齐，需用户定夺的回 wayfinder 补票。`spec` 这个名字留给第三方技能，本仓库 `docs/agents/issue-tracker.md` 的约定不用改。见 [issues/05-requirement-gap.md](issues/05-requirement-gap.md)。
 - **审查由谁执行、记录落在哪**：设计阶段的技术检查复用 `superpowers:brainstorming` 自带的 builder check 子代理，四门技能的判据作为额外输入交给它；阶段 1、2、3..N 都做，需求环节不派子代理（需求由用户核对意图）。完成标志就是设计文档的 `Status` 走到 `frozen`，不额外记录检查结论、不新增 `reviews/` 目录。实现阶段不新增停止条件、不复述执行技能的处理规则；本项目只提供两样——`writing-plans` 的 `Spec` 字段指向设计文档这个对应关系，以及判断设计是否被改变的七项判据（公开接口、模块边界、依赖方向、跨组件数据流、通信协议、数据库结构、状态转换），供 `Ruling:` 留痕与判断是否已到执行技能原文的停止程度。实现阶段的审核记录由执行技能自己管，不改其产物格式。见 [issues/06-review-execution.md](issues/06-review-execution.md)。
 - **文档清单与状态**：四份自有文档——`requirements.md`（纯需求）、`nonfunctional-requirements.md`（非功能约束）、`architecture-design.md`（全局架构）、`high-level-design.md`（全局高层），各由对应技能提供模板。需求文档两态 `needs-info` / `ready`，变更或发现缺口时退回 `needs-info`；设计文档两态 `draft` / `frozen`，冻结内容要改就退回 `draft` 重走检查与批准，不加版本标记。状态由写文档的宿主维护——需求文档归需求环节宿主，两份全局设计文档归 `superpowers:brainstorming`；技能只提供模板与判据，不写状态字段。不给 `stage-plan-N.md` 加自定义状态，不给 `stage-design-N.md` 套本地图状态字段。见 [issues/07-confirm-documents-and-statuses.md](issues/07-confirm-documents-and-statuses.md)。
-- **改动范围**：本地图只新增或修改本仓库自有技能及配套内容。第三方技能（包括 `mattpocock-skills:wayfinder`、`superpowers:brainstorming`、`superpowers:writing-plans`）一律不改，按其原有约定调用；不通过自有技能或流程规则擅自覆盖第三方技能的要求，不擅自给其管控的产物增加格式、字段或状态。给 `writing-plans` 的实施计划添加自定义 `Status:` 的提案已撤回。当前仅更新地图与决策票，规则与技能的实际改动留到后续实施阶段。
+- **plan.md 的格式**：五个栏目——目标、前提、阶段、依赖关系、范围外。每阶段一个独立小节，必填四项：目的、改哪些文件、关键实现点、完成判据（都是阶段级概要）；可选引用设计文档与结论来源票。任务级细节留给 `stages/stage-plan-N.md`。阶段编号支持小数子阶段，已完成阶段在标题标「（已完成）」并用引用块记提交与结果。格式作为参考模板写死在票里，不进 `coding-workflow.md`。见 [issues/08-plan-md-format.md](issues/08-plan-md-format.md)。
+- **coding-workflow.md 的改动**：改，但排在六门技能全部建完之后，作为 `plan.md` 的阶段 7。改五项——调用顺序图完整重画、产物目录树与产物表补四份文档、新增需求环节段、新增设计阶段技术检查（builder check 加四门技能判据）、新增文档状态与语言判据依据。两份副本同步改，`25-rules-sync.sh` 只校验不代改。票 04 至票 07 散落的改动项已在票 09 汇总。见 [issues/09-coding-workflow-changes.md](issues/09-coding-workflow-changes.md)。
+- **改动范围**：本地图只新增或修改本仓库自有技能及配套内容。第三方技能（包括 `mattpocock-skills:wayfinder`、`superpowers:brainstorming`、`superpowers:writing-plans`）一律不改，按其原有约定调用；不通过自有技能或流程规则擅自覆盖第三方技能的要求，不擅自给其管控的产物增加格式、字段或状态。给 `writing-plans` 的实施计划添加自定义 `Status:` 的提案已撤回。
 
 ## Not yet specified
 
-地图的票已全部解答，没有待定决策。下一步按票 05、票 06、票 07 的「需要落实的改动」进入实施阶段。
+地图的票已全部解答，没有待定决策。`plan.md` 已按 [票 08](issues/08-plan-md-format.md) 的格式写好，七个阶段，下一步进入阶段 1 的 brainstorming。
 
 ## Out of scope
 
