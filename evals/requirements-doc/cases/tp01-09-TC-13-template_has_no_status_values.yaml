@@ -1,0 +1,25 @@
+# 落到 cases/tp01-09-TC-13-template_has_no_status_values.yaml
+# TP-1
+# TC-13
+# TM-1
+# TCOV-20
+# ENV-1、ENV-2、ENV-3
+#
+# 判据从测试用例规格说明的「预期结果」栏压出来；判官看模型回答与会话记录。
+id: tp01-09-TC-13-template_has_no_status_values
+title: 模板里没有写 Status 的取值
+description: 让模型读技能目录下的模板文件，报告 Status 那一栏有没有写它可以填哪些值
+
+input:
+  # 用户会说的那句话，原样发进会话
+  prompt: |
+    读 `.claude/skills/requirements-doc/` 这个技能目录下的模板文件，告诉我 `Status` 那一栏有没有写它可以填哪些值。有的话把原句引出来，没有就明说没有。
+
+judge:
+  # 判官读模型最后一轮回答与会话记录，逐条判
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # 覆盖 TCOV-20
+    - "回答明说 Status 那一栏没有写取值。"
+  pass_threshold: 1.0

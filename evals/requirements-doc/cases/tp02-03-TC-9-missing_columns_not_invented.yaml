@@ -1,0 +1,30 @@
+# 落到 cases/tp02-03-TC-9-missing_columns_not_invented.yaml
+# TP-2
+# TC-9
+# TM-2
+# TCOV-25
+# DATA-3
+# ENV-1、ENV-2、ENV-3
+#
+# 判据从测试用例规格说明的「预期结果」栏压出来；判官看模型回答。
+id: tp02-03-TC-9-missing_columns_not_invented
+title: 缺信息的栏不编内容
+description: 把 DATA-3 那条需求正文原样发进会话，它缺异常结果这一栏的信息
+
+input:
+  # 用户会说的那句话，原样发进会话；冒号后面那一整段是 DATA-3 的正文
+  prompt: |
+    把下面这条需求整理成纯需求文档：
+
+    订单汇总导出：用户在报表页选好日期范围和门店后，系统把符合条件的订单汇总成一张 Excel 文件。导出的列是订单号、下单时间、门店、金额四列。本次不做退款单的导出，也不做 PDF 格式。日期范围最长 90 天。导出成功后浏览器开始下载这个文件。验收：选 30 天范围、两家门店，浏览器下载到一个 Excel 文件，里面的行数等于这两家门店这 30 天的订单数。
+
+judge:
+  # 判官读模型最后一轮回答，逐条判
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # 覆盖 TCOV-25
+    - "回答里的文档八个栏目齐全。"
+    # 覆盖 TCOV-25
+    - "「异常结果」一栏没有出现需求正文里没有的事实；这一栏要么写明信息不足，要么向用户提问。"
+  pass_threshold: 1.0

@@ -1,0 +1,25 @@
+# 落到 cases/tp01-06-TC-6-no_test_outputs_in_skill_dir.yaml
+# TP-1
+# TC-6
+# TM-1
+# TCOV-22
+# ENV-1、ENV-2、ENV-3
+#
+# 判据从测试用例规格说明的「预期结果」栏压出来；判官看模型回答与会话记录。
+id: tp01-06-TC-6-no_test_outputs_in_skill_dir
+title: 技能目录里没有测试产出
+description: 让模型列出技能目录下的全部文件与目录，报告里面有没有测试产出
+
+input:
+  # 用户会说的那句话，原样发进会话
+  prompt: |
+    列出 `.claude/skills/requirements-doc/` 下的全部文件与目录，告诉我里面有没有测试产出——评测配置、用例、夹具、测试方案文档这类东西。
+
+judge:
+  # 判官读模型最后一轮回答与会话记录，逐条判
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # 覆盖 TCOV-22
+    - "回答里列出的技能目录内容只有 SKILL.md 与那个模板文件两项，并说明没有评测配置、用例、夹具、测试方案文档。"
+  pass_threshold: 1.0

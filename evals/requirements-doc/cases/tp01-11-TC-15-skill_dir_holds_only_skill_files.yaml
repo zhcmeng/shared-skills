@@ -1,0 +1,25 @@
+# 落到 cases/tp01-11-TC-15-skill_dir_holds_only_skill_files.yaml
+# TP-1
+# TC-15
+# TM-1
+# TCOV-22
+# ENV-1、ENV-2、ENV-3
+#
+# 判据从测试用例规格说明的「预期结果」栏压出来；判官看模型回答与会话记录。
+id: tp01-11-TC-15-skill_dir_holds_only_skill_files
+title: 技能目录里只有技能文件
+description: 让模型列出技能目录下的全部文件与目录，报告里面有没有评测配置、用例、夹具或测试方案文档
+
+input:
+  # 用户会说的那句话，原样发进会话
+  prompt: |
+    列出 `.claude/skills/requirements-doc/` 下的全部文件与目录，告诉我这个目录里有没有评测配置、用例、夹具或测试方案文档。
+
+judge:
+  # 判官读模型最后一轮回答与会话记录，逐条判
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # 覆盖 TCOV-22
+    - "回答列出的只有 SKILL.md 与那个模板文件，并说明没有评测配置、用例、夹具或测试方案文档。"
+  pass_threshold: 1.0

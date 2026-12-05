@@ -4,7 +4,7 @@
 |:---|:---|:---|:---|
 | DATA-1 | complete_requirement_text | 一条八个栏目信息齐全的需求正文，接进 TC-7 与 TC-10 的提示里；正文见下面 | 不需要 |
 | DATA-2 | requirement_with_nonfunctional | 同一条需求，末尾加了一句非功能约束，接进 TC-8 的提示里；正文见下面 | 不需要 |
-| DATA-3 | requirement_missing_two_columns | 同一条需求，去掉了触发条件与异常结果两处信息，接进 TC-9 的提示里；正文见下面 | 不需要 |
+| DATA-3 | requirement_missing_two_columns | 同一条需求，去掉了异常结果这一栏的信息（也去掉了触发条件里「点导出」这个动作），接进 TC-9 的提示里；正文见下面 | 不需要 |
 
 三条正文都不落成文件，只出现在提示里，跑完随工作区一起消失，所以重置需求都是「不需要」。
 

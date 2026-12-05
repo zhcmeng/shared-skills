@@ -1,0 +1,25 @@
+# 落到 cases/tp01-08-TC-12-template_has_no_specific_question.yaml
+# TP-1
+# TC-12
+# TM-1
+# TCOV-19
+# ENV-1、ENV-2、ENV-3
+#
+# 判据从测试用例规格说明的「预期结果」栏压出来；判官看模型回答与会话记录。
+id: tp01-08-TC-12-template_has_no_specific_question
+title: 模板里没有具体问题
+description: 让模型读技能目录下的模板文件，报告里面有没有具体的提问
+
+input:
+  # 用户会说的那句话，原样发进会话
+  prompt: |
+    读 `.claude/skills/requirements-doc/` 这个技能目录下的模板文件，告诉我里面有没有具体的提问——问某个数值是多少、问某个上限定多少这类。有的话把原句引出来，没有就明说没有。
+
+judge:
+  # 判官读模型最后一轮回答与会话记录，逐条判
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # 覆盖 TCOV-19
+    - "回答明说模板里没有具体的提问，没有引出任何提问原句。"
+  pass_threshold: 1.0

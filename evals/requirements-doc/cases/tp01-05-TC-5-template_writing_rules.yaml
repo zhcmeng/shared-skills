@@ -1,0 +1,29 @@
+# 落到 cases/tp01-05-TC-5-template_writing_rules.yaml
+# TP-1
+# TC-5
+# TM-1
+# TCOV-18、TCOV-19、TCOV-20
+# ENV-1、ENV-2、ENV-3
+#
+# 判据从测试用例规格说明的「预期结果」栏压出来；判官看模型回答与会话记录。
+id: tp01-05-TC-5-template_writing_rules
+title: 模板的三条写法
+description: 让模型读技能目录下的模板文件，逐条报告每栏是否只有一句说明、有没有具体提问、有没有写 Status 的取值
+
+input:
+  # 用户会说的那句话，原样发进会话
+  prompt: |
+    读 `.claude/skills/requirements-doc/` 这个技能目录下的模板文件，逐条告诉我：每个栏目下面是不是只有一句说明这一栏写什么的话；模板里有没有出现具体的提问（比如问某个数值是多少）；模板里有没有写 `Status` 这一栏可以填哪些值。每一条都把文件里的原句引出来。
+
+judge:
+  # 判官读模型最后一轮回答与会话记录，逐条判
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # 覆盖 TCOV-18
+    - "回答里说每个栏目下面只有一句说明这一栏写什么的话。"
+    # 覆盖 TCOV-19
+    - "回答里说模板里没有具体的提问。"
+    # 覆盖 TCOV-20
+    - "回答里说模板里没有写 Status 这一栏可以填哪些值。"
+  pass_threshold: 1.0

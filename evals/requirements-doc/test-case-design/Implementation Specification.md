@@ -90,4 +90,9 @@ skill-up run evals/requirements-doc/eval.yaml --output-dir "evals/requirements-d
 
 ### 1.4 成品落点
 
-还没落成：落成那一步照这一份把 `eval.yaml` 与 `cases/` 摆到 `evals/requirements-doc/` 下，摆完回来把这张表填上，再跑一遍落成对照。
+| 成品 |
+|:---|
+| `eval.yaml` |
+| `cases/` |
+
+`eval.yaml` 一份，是这一批的运行配置；`cases/` 下 15 个 `.yaml`，一条用例一个。这一批没有夹具——三条测试数据的正文都直接写进各条用例的提示里，用不着另摆文件。

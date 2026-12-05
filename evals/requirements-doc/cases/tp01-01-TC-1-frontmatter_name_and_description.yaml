@@ -1,0 +1,27 @@
+# 落到 cases/tp01-01-TC-1-frontmatter_name_and_description.yaml
+# TP-1
+# TC-1
+# TM-1
+# TCOV-1、TCOV-2
+# ENV-1、ENV-2、ENV-3
+#
+# 判据从测试用例规格说明的「预期结果」栏压出来；判官看模型回答与会话记录。
+id: tp01-01-TC-1-frontmatter_name_and_description
+title: frontmatter 的 name 与 description 两条
+description: 让模型读 SKILL.md 开头的 frontmatter，逐条报告 name 字段与 description，并引出原句
+
+input:
+  # 用户会说的那句话，原样发进会话
+  prompt: |
+    读一下 `.claude/skills/requirements-doc/SKILL.md` 开头的 frontmatter，逐条告诉我：name 字段写的是什么；description 是不是只有一句「当需求要整理成纯需求文档时使用。」，有没有带栏目或者触发词。每一条都把文件里的原句引出来。
+
+judge:
+  # 判官读模型最后一轮回答与会话记录，逐条判
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # 覆盖 TCOV-1
+    - "回答里说 name 字段是 requirements-doc，并引出了文件里那一行原句。"
+    # 覆盖 TCOV-2
+    - "回答里说 description 只有「当需求要整理成纯需求文档时使用。」这一句，没有栏目、没有触发词，并引出了文件里那一行原句。"
+  pass_threshold: 1.0

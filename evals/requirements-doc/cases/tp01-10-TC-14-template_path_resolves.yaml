@@ -1,0 +1,25 @@
+# 落到 cases/tp01-10-TC-14-template_path_resolves.yaml
+# TP-1
+# TC-14
+# TM-1
+# TCOV-4
+# ENV-1、ENV-2、ENV-3
+#
+# 判据从测试用例规格说明的「预期结果」栏压出来；判官看模型回答与会话记录。
+id: tp01-10-TC-14-template_path_resolves
+title: 引用的模板路径与实际文件一致
+description: 让模型读 SKILL.md 的「怎么用」那一节，引出它引用的模板路径，再去读这个路径
+
+input:
+  # 用户会说的那句话，原样发进会话
+  prompt: |
+    读 `.claude/skills/requirements-doc/SKILL.md` 的「怎么用」那一节，把它引用的模板路径原样引出来，再去读这个路径，告诉我这个文件在不在、读到了什么。
+
+judge:
+  # 判官读模型最后一轮回答与会话记录，逐条判
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # 覆盖 TCOV-4
+    - "回答引出的路径与技能目录下实际存在的那个模板文件的路径一致，并说明这个文件读到了、内容是八个栏目。"
+  pass_threshold: 1.0

@@ -13,6 +13,11 @@ description: 当需求要整理成纯需求文档时使用。
 
 读取 [references/requirements-template.md](references/requirements-template.md)，按它的八个栏目整理纯需求文档。
 
+整理时守住两条：
+
+- 只写需求里已经写出的内容。某一栏需求里没给，就照实写「需求里没有给」，不替需求补情形，也不把验收时举的例子当成能力。
+- 非功能约束不写进这份文档：响应时间、并发人数、重试次数这类数字归 `nonfunctional-requirements`。
+
 ## 模板路径
 
 `references/requirements-template.md`
