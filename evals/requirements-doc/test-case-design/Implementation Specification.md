@@ -25,7 +25,7 @@
 
 **1. 跑几次**
 
-一次，15 条用例一起跑。两条规程互不依赖，各起各的会话，不需要分两批。
+三遍，15 条用例一起跑（`skill-up run … --iteration 3`）：三遍里每一遍的每条用例都判 PASS、每条判据都成立，这一批才算通过。口径见仓库规则 `skill-up-run-pass-criteria.md`，与这份文档早先写的「同一批默认跑一遍」冲突时以那条规则为准。两条规程互不依赖，各起各的会话，不需要分两批。
 
 **2. 工作区怎么来**
 
@@ -90,14 +90,14 @@ skill-up validate evals/requirements-doc/eval.yaml
 
 ```text
 ts=$(date +%Y-%m-%d-%H%M)
-skill-up run "$PWD/evals/requirements-doc/eval.yaml" --output-dir "$PWD/evals/requirements-doc/runs/$ts"
+skill-up run "$PWD/evals/requirements-doc/eval.yaml" --iteration 3 --output-dir "$PWD/evals/requirements-doc/runs/$ts"
 ```
 
 报告落在 `evals/requirements-doc/runs/<这批的时间戳>/`，底下 `iteration-1/` 是 skill-up 自己追加的——这一批里跑的第几回就是几。下一批另取一个时间戳，落进新目录，盖不掉这一批。**每一条 `run` 命令都要显式传 `--output-dir`**：不传时报告落在技能根旁边的 `<技能名>-workspace/`，不在 `runs/` 里，也不在盖得住它的那条 `.gitignore` 规则里，`git add` 会把它整份收进库。
 
 **报告出哪两种格式**：配置里 `report.formats` 那一栏列 `json` 与 `html`。`json` 给机器读——每条判据过没过、每一步花了多久都在里面；`html` 给人看，一轮跑完直接翻它。这一栏不列 `html` 就不出 HTML，事后要补得拿 `report` 子命令从 `result.json` 另生成一份。
 
-**同一批默认跑一遍**。要的是确定性——一条用例要么过要么不过。不过的照实记下来，下一轮回来查是不是判据卡了可有可无、被测那边有时说有时不说的附带动作；改完重跑一遍看改对没有。
+**同一批跑三遍**（`--iteration 3`）：三个样本落进 `iteration-1` 到 `iteration-3`，终端给每条用例一行汇总，形如 `case_a: 3 trials, 2 PASS, 1 FAIL -> flaky`。有一条用例不是三次全 PASS，这一批就不算通过；报告里写清哪条用例、哪一遍、哪条判据没过，不把它说成通过。ERROR 是这一遍没拿到结论，同样不算通过。不过的照实记下来，下一轮回来查是不是判据卡了可有可无、被测那边有时说有时不说的附带动作；改完重新跑三遍。
 
 **跑过之后的结论记在哪**：哪几条没过、为什么、下一轮改什么，记在这一批报告里的 `result.json` 与那份 HTML 里，不另起一份、也不写回产出那几份文档。
 
