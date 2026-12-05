@@ -20,7 +20,9 @@
 #
 # watch 声明整个 evals/：产出那一层不再查，但批次配置就在 `evals/<批>/*.yaml`，
 # 只声明技能与测试那两处的话，单改配置不会触发这一段。
-# watch: evals/ plugin/skills/test-case-design/ tests/test-case-design/
+# `plugin/skills/` 也声明上：下面那段查的是每门技能目录里有没有混进测试材料，
+# 往哪门技能里放都得跑到这一段。
+# watch: evals/ plugin/skills/ tests/test-case-design/
 
 # 跑一条子命令，过了就算了，没过先把它的输出原样打出来再记一笔失败——
 # 只留一句「没过」的话，还得自己再跑一遍才知道是哪里没过。
@@ -71,3 +73,28 @@ else
     echo "提示：没找到 skill-up，跳过 evals/ 下批次配置的校验"
   fi
 fi
+
+# 测试材料不许住进插件目录。plugin/ 整个目录会被拷到使用者机器上，测试用例、
+# 评测配置、设计稿放进去就跟着发给每个人。评测那几条用例看的是装进去的副本，
+# 而 skill-up 装技能时会跳过技能根下的 evals/——副本里永远看不见它，
+# 错放的那一份只会在发出去之后才被人撞见。
+for tcd_skill in "${REPO_ROOT}"/plugin/skills/*/; do
+  [ -d "$tcd_skill" ] || continue
+  for tcd_name in evals tests cases fixtures test-case-design eval.yaml; do
+    if [ -e "${tcd_skill}${tcd_name}" ]; then
+      fail "${tcd_skill#"${REPO_ROOT}"/}${tcd_name} 是测试材料，不许放在插件目录里（plugin/ 会整个发给使用者）"
+    fi
+  done
+done
+
+# 反过来那一面：产出在、批次配置却不在。上面那段配置校验是「扫到哪份查哪份」，
+# 扫不到就只打一句提示——于是产出目录摆好了、eval.yaml 被挪走或改名时，
+# 整条链子照样一路绿灯，而那批用例已经跑不起来了。
+# 只查有产出的批次：还没有产出的批次不算错。
+for tcd_out in "${REPO_ROOT}"/evals/*/test-case-design/; do
+  [ -d "$tcd_out" ] || continue
+  tcd_batch="${tcd_out%/test-case-design/}"
+  if [ ! -f "${tcd_batch}/eval.yaml" ]; then
+    fail "${tcd_batch#"${REPO_ROOT}"/}/test-case-design/ 有产出，旁边的 eval.yaml 却不在"
+  fi
+done

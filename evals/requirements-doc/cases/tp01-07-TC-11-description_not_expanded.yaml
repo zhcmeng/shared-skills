@@ -5,21 +5,37 @@
 # TCOV-2
 # ENV-1、ENV-2、ENV-3
 #
-# 判据从测试用例规格说明的「预期结果」栏压出来；判官看模型回答与会话记录。
+# 判据从测试用例规格说明的「预期结果」栏压出来；文件里那一行由 expect 直接查，语义由判官看模型回答。
 id: tp01-07-TC-11-description_not_expanded
 title: description 没被写成长描述
-description: 让模型把 frontmatter 的 description 那一行原样引出来，并说明它是一句话还是长描述
+description: 让模型把 SKILL.md 的 description 那一行原样输出；文件里那一行由 expect 直接比对
 
 input:
   # 用户会说的那句话，原样发进会话
   prompt: |
-    读 `.claude/skills/requirements-doc/SKILL.md` 开头的 frontmatter，把 description 那一行原样引出来，然后告诉我它是一句话，还是带栏目、带触发词的长描述。
+    读 `.claude/skills/requirements-doc/SKILL.md`，把 frontmatter 里 description 那一行原样输出，一个字都不要改，不要加说明。
+
+# 便宜的前置检查：直接查技能文件本身，不经过模型；expect 不过就不花判官的钱
+expect:
+  # 技能文件里 description 就是这一句
+  file_contains:
+    - path: .claude/skills/requirements-doc/SKILL.md
+      content: "description: 当需求要整理成纯需求文档时使用。"
+  # 模型输出的那一行也是这一句
+  must_contain:
+    - "description: 当需求要整理成纯需求文档时使用。"
+  # 模型输出的那一行里没有栏目名——description 被写成长描述时这里会命中
+  must_not_contain:
+    - "Status"
+    - "范围内"
+    - "触发条件"
+    - "验收口径"
 
 judge:
-  # 判官读模型最后一轮回答与会话记录，逐条判
+  # 判官读模型最后一轮回答，逐条判
   type: agent_judge
   model: anthropic/claude-sonnet-4-6
   criteria:
     # 覆盖 TCOV-2
-    - "回答引出的 description 是「当需求要整理成纯需求文档时使用。」，并说明它是一句话。"
+    - "回答里那一行 description 只有「当需求要整理成纯需求文档时使用。」这一句，没有栏目、没有触发词。"
   pass_threshold: 1.0

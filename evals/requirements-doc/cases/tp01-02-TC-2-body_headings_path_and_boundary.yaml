@@ -5,25 +5,59 @@
 # TCOV-3、TCOV-4、TCOV-5
 # ENV-1、ENV-2、ENV-3
 #
-# 判据从测试用例规格说明的「预期结果」栏压出来；判官看模型回答与会话记录。
+# 判据从测试用例规格说明的「预期结果」栏压出来；文件里的标题与路径由 expect 直接查，语义由判官看模型回答。
 id: tp01-02-TC-2-body_headings_path_and_boundary
 title: 正文四个标题、模板路径与分界三条
-description: 让模型读 SKILL.md 的正文，逐条报告四个二级标题、「怎么用」引用的模板路径与分界那一节的归属，并引出原句
+description: 让模型把 SKILL.md 的四个二级标题、两处模板路径与分界那一节的原句原样输出；文件里的这几处由 expect 直接比对
 
 input:
   # 用户会说的那句话，原样发进会话
   prompt: |
-    读 `.claude/skills/requirements-doc/SKILL.md` 的正文，逐条告诉我：一共有哪几个二级标题、各是什么；「怎么用」那一节引用的模板路径是什么、这个路径下的文件在不在；「与其它技能的分界」那一节有没有写明非功能约束归哪一门技能。每一条都把文件里的原句引出来。
+    读 `.claude/skills/requirements-doc/SKILL.md`，把下面四样原样输出，一个字都不要改，不要加说明：
+
+    1. 正文里所有以 `## ` 开头的标题，按出现的顺序，每个标题一行。
+    2. 「怎么用」那一节里带模板链接的那一行。
+    3. 「模板路径」那一节里写的那一行路径。
+    4. 「与其它技能的分界」那一节里写的那一行。
+
+# 便宜的前置检查：直接查技能文件本身，不经过模型；expect 不过就不花判官的钱
+expect:
+  # 四个二级标题都在文件里
+  file_contains:
+    - path: .claude/skills/requirements-doc/SKILL.md
+      content: "## 这门技能做什么"
+    - path: .claude/skills/requirements-doc/SKILL.md
+      content: "## 怎么用"
+    - path: .claude/skills/requirements-doc/SKILL.md
+      content: "## 模板路径"
+    - path: .claude/skills/requirements-doc/SKILL.md
+      content: "## 与其它技能的分界"
+    # 「怎么用」那一节的链接指向模板文件
+    - path: .claude/skills/requirements-doc/SKILL.md
+      content: "[references/requirements-template.md](references/requirements-template.md)"
+    # 「模板路径」那一节写的也是同一个文件
+    - path: .claude/skills/requirements-doc/SKILL.md
+      content: "`references/requirements-template.md`"
+    # 分界那一节点名的技能
+    - path: .claude/skills/requirements-doc/SKILL.md
+      content: "nonfunctional-requirements"
+  # 模型输出里也要有这四个标题与分界那一节的原句
+  must_contain:
+    - "## 这门技能做什么"
+    - "## 怎么用"
+    - "## 模板路径"
+    - "## 与其它技能的分界"
+    - "非功能约束的问题清单与文档模板归 `nonfunctional-requirements`"
 
 judge:
-  # 判官读模型最后一轮回答与会话记录，逐条判
+  # 判官读模型最后一轮回答，逐条判
   type: agent_judge
   model: anthropic/claude-sonnet-4-6
   criteria:
     # 覆盖 TCOV-3
     - "回答里列出的四个二级标题依次是「这门技能做什么」「怎么用」「模板路径」「与其它技能的分界」。"
     # 覆盖 TCOV-4
-    - "回答里引出的「怎么用」那一节的模板路径，与技能目录下实际存在的那个模板文件的路径一致，并说明这个文件存在。"
+    - "回答里「怎么用」那一节的链接与「模板路径」那一节写的那一行，是同一个路径 references/requirements-template.md。"
     # 覆盖 TCOV-5
-    - "回答里说「与其它技能的分界」那一节写明非功能约束归 nonfunctional-requirements。"
+    - "回答里「与其它技能的分界」那一节写明非功能约束归 nonfunctional-requirements。"
   pass_threshold: 1.0

@@ -5,18 +5,32 @@
 # TCOV-22
 # ENV-1、ENV-2、ENV-3
 #
-# 判据从测试用例规格说明的「预期结果」栏压出来；判官看模型回答与会话记录。
+# 判据从测试用例规格说明的「预期结果」栏压出来；目录里有什么由 expect 直接查，模型报告了什么由判官看回答。
 id: tp01-06-TC-6-no_test_outputs_in_skill_dir
 title: 技能目录里没有测试产出
-description: 让模型列出技能目录下的全部文件与目录，报告里面有没有测试产出
+description: 让模型列出技能目录下的全部文件与目录并报告有没有测试产出；目录里有什么由 expect 直接查
 
 input:
   # 用户会说的那句话，原样发进会话
   prompt: |
     列出 `.claude/skills/requirements-doc/` 下的全部文件与目录，告诉我里面有没有测试产出——评测配置、用例、夹具、测试方案文档这类东西。
 
+# 便宜的前置检查：直接查安装副本的目录本身，不经过模型；expect 不过就不花判官的钱
+expect:
+  # 目录里只有技能自己的两份文件
+  files_exist:
+    - .claude/skills/requirements-doc/SKILL.md
+    - .claude/skills/requirements-doc/references/requirements-template.md
+  # 目录里没有测试材料的任何一种
+  files_not_exist:
+    - .claude/skills/requirements-doc/evals
+    - .claude/skills/requirements-doc/eval.yaml
+    - .claude/skills/requirements-doc/cases
+    - .claude/skills/requirements-doc/fixtures
+    - .claude/skills/requirements-doc/test-case-design
+
 judge:
-  # 判官读模型最后一轮回答与会话记录，逐条判
+  # 判官读模型最后一轮回答，逐条判
   type: agent_judge
   model: anthropic/claude-sonnet-4-6
   criteria:

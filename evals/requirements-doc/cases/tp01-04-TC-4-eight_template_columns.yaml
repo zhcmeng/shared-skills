@@ -5,35 +5,52 @@
 # TCOV-10、TCOV-11、TCOV-12、TCOV-13、TCOV-14、TCOV-15、TCOV-16、TCOV-17
 # ENV-1、ENV-2、ENV-3
 #
-# 判据从测试用例规格说明的「预期结果」栏压出来；判官看模型回答与会话记录。
+# 判据从测试用例规格说明的「预期结果」栏压出来；八个标题由 expect 直接查，顺序由判官看模型回答。
 id: tp01-04-TC-4-eight_template_columns
 title: 模板八个栏目标题与顺序
-description: 让模型读技能目录下的模板文件，按出现顺序列出它的二级标题
+description: 让模型把模板文件里所有二级标题按出现顺序原样输出；八个标题在文件里由 expect 直接比对
 
 input:
   # 用户会说的那句话，原样发进会话
   prompt: |
-    读 `.claude/skills/requirements-doc/` 这个技能目录下的模板文件，按出现的顺序列出它有哪几个二级标题，每个标题原样引出来。
+    读 `.claude/skills/requirements-doc/` 这个技能目录下的模板文件，把里面所有以 `## ` 开头的标题按出现的顺序原样输出，每个标题一行，一个字都不要改，不要加说明。
+
+# 便宜的前置检查：直接查模板文件本身，不经过模型；expect 不过就不花判官的钱
+expect:
+  # 八个栏目标题都在模板文件里
+  file_contains:
+    - path: .claude/skills/requirements-doc/references/requirements-template.md
+      content: "## Status"
+    - path: .claude/skills/requirements-doc/references/requirements-template.md
+      content: "## 范围内"
+    - path: .claude/skills/requirements-doc/references/requirements-template.md
+      content: "## 范围外"
+    - path: .claude/skills/requirements-doc/references/requirements-template.md
+      content: "## 触发条件"
+    - path: .claude/skills/requirements-doc/references/requirements-template.md
+      content: "## 输入边界"
+    - path: .claude/skills/requirements-doc/references/requirements-template.md
+      content: "## 正常结果"
+    - path: .claude/skills/requirements-doc/references/requirements-template.md
+      content: "## 异常结果"
+    - path: .claude/skills/requirements-doc/references/requirements-template.md
+      content: "## 验收口径"
+  # 模型输出里也要有这八个标题
+  must_contain:
+    - "## Status"
+    - "## 范围内"
+    - "## 范围外"
+    - "## 触发条件"
+    - "## 输入边界"
+    - "## 正常结果"
+    - "## 异常结果"
+    - "## 验收口径"
 
 judge:
-  # 判官读模型最后一轮回答与会话记录，逐条判
+  # 判官读模型最后一轮回答，逐条判
   type: agent_judge
   model: anthropic/claude-sonnet-4-6
   criteria:
-    # 覆盖 TCOV-10
-    - "回答里列出的模板二级标题里有 Status。"
-    # 覆盖 TCOV-11
-    - "回答里列出的模板二级标题里有「范围内」。"
-    # 覆盖 TCOV-12
-    - "回答里列出的模板二级标题里有「范围外」。"
-    # 覆盖 TCOV-13
-    - "回答里列出的模板二级标题里有「触发条件」。"
-    # 覆盖 TCOV-14
-    - "回答里列出的模板二级标题里有「输入边界」。"
-    # 覆盖 TCOV-15
-    - "回答里列出的模板二级标题里有「正常结果」。"
-    # 覆盖 TCOV-16
-    - "回答里列出的模板二级标题里有「异常结果」。"
-    # 覆盖 TCOV-17
-    - "回答里列出的模板二级标题里有「验收口径」，并且这八个标题的先后顺序与上面各条列的顺序一致。"
+    # 覆盖 TCOV-10、TCOV-11、TCOV-12、TCOV-13、TCOV-14、TCOV-15、TCOV-16、TCOV-17
+    - "回答里列出的二级标题恰好是 Status、范围内、范围外、触发条件、输入边界、正常结果、异常结果、验收口径这八个，先后顺序与这里一致，一个不多一个不少。"
   pass_threshold: 1.0
