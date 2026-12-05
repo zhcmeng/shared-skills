@@ -66,10 +66,10 @@ if [ -d "${home_alt}/.claude/rules" ]; then
   fail "设了 CLAUDE_CONFIG_DIR 时仍往 HOME/.claude/rules 写了"
 fi
 
-# 有这三个规则同时存在两份：项目级副本 .claude/rules/（本工程直接加载）与
+# 有这四个规则同时存在两份：项目级副本 .claude/rules/（本工程直接加载）与
 # 插件级源 plugin/rules/（随插件发出去）。两份内容必须逐字一致，改一处漏一处
 # 会让本工程读到的和插件发出去的变成两套。
-for dual_name in coding-workflow.md mattpocock-skills.md superpowers.md; do
+for dual_name in coding-workflow.md mattpocock-skills.md superpowers.md skill-up-run-pass-criteria.md; do
   dual_local="${REPO_ROOT}/.claude/rules/${dual_name}"
   [ -f "$dual_local" ] || fail "缺项目级副本 .claude/rules/${dual_name}"
   cmp -s "$dual_local" "${rules_src}/${dual_name}" \
