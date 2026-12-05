@@ -63,6 +63,13 @@
 
 本机 `skill-up --version` 是 0.12.0，而这份技能里记着运行时行为的那份使用要点对着的版本是 0.14.0。上面第 1 至第 8 条里凡是从那份要点取的事实——钩子不生效、装技能跳过 `evals/`、装进去不等于会被唤起、`workspace_diff` 被静默省掉、判官按条计分——在 0.12.0 上没有逐条重跑，标「待确认」；落成后第一次跑测时按实际结果核。`run` 子命令的 `--output-dir`、`--no-delete`、`--iteration`、`--format` 四个参数在 0.12.0 的 `skill-up run --help` 上当场核过，都在。
 
+落成后按跑测的实际结果核到这四条：
+
+- 判官按条计分：确认。每条用例的 `grading.json` 里 `expectations` 逐条列出，每条给过没过。
+- 装进去不等于会被唤起：确认。同一批用例里宿主有时照模板答、有时把提示当评审请求答；提示里点明「按纯需求文档的八个栏目看」时才稳定唤起。
+- `--output-dir` 给相对路径时判官上下文物化失败：确认，见 1.3。
+- 钩子不生效、装技能跳过 `evals/`、`workspace_diff` 被静默省掉：跑测日志里没有相关记录，这三条仍标「待确认」。
+
 ### 1.3 怎么跑、报告落在哪
 
 在仓库根目录下执行。跑测前先校验整份配置：
@@ -71,11 +78,11 @@
 skill-up validate evals/requirements-doc/eval.yaml
 ```
 
-一批跑测共用一个时间戳目录：先取一次当前时刻，这一批的几条命令都拿它当 `--output-dir`。
+一批跑测共用一个时间戳目录：先取一次当前时刻，这一批的几条命令都拿它当 `--output-dir`。**`eval.yaml` 与 `--output-dir` 都给绝对路径**——本机 0.12.0 上给相对路径时，判官上下文物化会报 `judge context material path escapes context dir: "final_message.txt"`，这一批每条用例都是 ERROR。
 
 ```text
 ts=$(date +%Y-%m-%d-%H%M)
-skill-up run evals/requirements-doc/eval.yaml --output-dir "evals/requirements-doc/runs/$ts"
+skill-up run "$PWD/evals/requirements-doc/eval.yaml" --output-dir "$PWD/evals/requirements-doc/runs/$ts"
 ```
 
 报告落在 `evals/requirements-doc/runs/<这批的时间戳>/`，底下 `iteration-1/` 是 skill-up 自己追加的——这一批里跑的第几回就是几。下一批另取一个时间戳，落进新目录，盖不掉这一批。**每一条 `run` 命令都要显式传 `--output-dir`**：不传时报告落在技能根旁边的 `<技能名>-workspace/`，不在 `runs/` 里，也不在盖得住它的那条 `.gitignore` 规则里，`git add` 会把它整份收进库。
