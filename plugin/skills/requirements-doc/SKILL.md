@@ -1,0 +1,22 @@
+---
+name: requirements-doc
+description: 当需求要整理成纯需求文档时使用。
+---
+
+## 这门技能做什么
+
+提供纯需求文档 `requirements.md` 的模板：八个栏目，宿主按栏目整理需求。
+
+只提供模板，不提供问题清单、不发起提问、不判定需求是否完整、不写文件。
+
+## 怎么用
+
+读取 [references/requirements-template.md](references/requirements-template.md)，按它的八个栏目整理纯需求文档。
+
+## 模板路径
+
+`references/requirements-template.md`
+
+## 与其它技能的分界
+
+非功能约束的问题清单与文档模板归 `nonfunctional-requirements`；本技能只管纯需求文档的结构。
