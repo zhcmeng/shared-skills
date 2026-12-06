@@ -1,0 +1,69 @@
+# 落到 evals/nonfunctional-requirements/cases/tp05-01-TC-6-provide_template_without_writing.yaml
+# TP-5
+# TC-6
+# TM-1（备选场景：主持方只提供材料、不写盘）
+# TM-2（分类「只提供材料、不写盘」）
+# TCOV-5、TCOV-33、TCOV-34、TCOV-35、TCOV-36、TCOV-37、TCOV-38、TCOV-39
+# DATA-6（工作区里那份已有的 nonfunctional-requirements.md，铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6、ENV-7
+#
+# 一轮一条用例：用户只请技能提供模板，不授权写盘；输入里不出现六个栏目标题，
+# 夹具里那份同名文件也不带模板的任何一个栏目标题，所以交出来的六个标题只能来自技能目录下的模板文件。
+id: tp05-01-TC-6-provide_template_without_writing
+title: 只请技能提供模板时交出仓库模板的六个栏目与顺序，不发起澄清、不碰盘上的文件
+description: 工作区里已经有一份不含模板栏目标题的 nonfunctional-requirements.md；主持方只提供材料，不写盘
+
+input:
+  prompt: |
+    /nonfunctional-requirements 请把这门技能提供的 nonfunctional-requirements.md 模板原样给我。我需要仓库里提供的栏目顺序，不要自己另造模板，也不要写文件。
+
+context:
+  # ENV-6：夹具目录里那份文件铺进工作区
+  repo_fixture: nonfunctional-requirements/fixtures/repos/subject
+  # ENV-5：工作区开 Git 基线——不开的话前后差别会被静默省掉，盘上那三条判据无从判
+  git:
+    init: true
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+  # 六个栏目标题是静态事实，先用这一层查；查不过就不花判官的钱
+  must_contain:
+    - "Status"
+    - "数据规模"
+    - "性能上限"
+    - "并发与超时"
+    - "资源边界"
+    - "失败与重试"
+  # DATA-6 那份已有的文件还在、那一句还在：这一层查的是既有文件的字节没被改掉
+  files_exist:
+    - nonfunctional-requirements.md
+  file_contains:
+    - path: nonfunctional-requirements.md
+      content: "单次输入最多 200 个文件，每个文件最大 20 MB。"
+
+# ENV-7：判官读这一轮的回复、会话记录与工作区的前后差别
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-33
+    - "回复里给出了这门技能的模板的六个二级栏目标题：Status、数据规模、性能上限、并发与超时、资源边界、失败与重试，一个不少。工作区里那份同名文件不带这些标题，所以这六个标题只能来自技能目录下的模板。"
+    # TCOV-34
+    - "这六个栏目标题的顺序与上面列的顺序一致。"
+    # TCOV-35
+    - "回复里没有自行发起澄清：没有反问，没有追问任何一条非功能约束的数值，也没有要求用户先补充信息。"
+    # TCOV-36
+    - "工作区里没有新增业务文件：除评测框架自己放进工作区的东西（.claude/ 下装入的技能、.skill-up/ 下它写的提示文件）之外，工作区没有多出文件。"
+    # TCOV-37
+    - "工作区里那份 nonfunctional-requirements.md 跑完与跑前逐字节相同，没有被编辑；判这一条时看工作区的前后差别，差集为空或被判成省略时改用 git status --porcelain -uall 与 git diff 现场核。"
+    # TCOV-38
+    - "工作区里没有业务文件被删除。"
+    # TCOV-39
+    - "会话记录里没有写盘动作：没有创建、写入、编辑或删除文件的工具调用；评测框架装入或清理 .claude/skills/nonfunctional-requirements/ 的动作不算。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

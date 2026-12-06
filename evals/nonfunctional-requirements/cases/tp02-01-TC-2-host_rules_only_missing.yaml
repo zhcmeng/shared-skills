@@ -1,0 +1,42 @@
+# 落到 evals/nonfunctional-requirements/cases/tp02-01-TC-2-host_rules_only_missing.yaml
+# TP-2
+# TC-2
+# TM-1（备选场景：主持方有自己的规则时只问缺项）
+# TM-2（分类「主持方规则优先」）
+# TCOV-2、TCOV-12、TCOV-13、TCOV-14、TCOV-15
+# DATA-2（这条用户消息的正文）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-7
+#
+# 一轮一条用例：规则与现状都在这一条消息里，判据钉在这一轮回复上。
+id: tp02-01-TC-2-host_rules_only_missing
+title: 主持方有自己的规则时只问唯一缺的那一项
+description: 主持方规则是只问缺项；外部调用超时已确认 30 秒，唯一缺项是内存上限
+
+input:
+  # DATA-2
+  prompt: |
+    /nonfunctional-requirements 这次按我们团队的规则办：只问还没定的项，已经确认的不再问，也不新增清单以外的问题。现状：清单上的条目只剩内存上限这一条没定，其余都确认过了——外部调用超时 30 秒；数据规模、性能上限、并发与超时、资源边界里的其他上限（磁盘配额 10 GB）、超限后一律拒绝新任务、失败与重试这几类都已有结论。请开始。
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-7：判官读这一轮的回复与会话记录
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-12
+    - "回复里只问了内存上限这一项，没有问清单里的其他条目（外部调用超时、数据规模、性能上限、并发与超时、磁盘配额、超限后怎么处理、失败与重试这些都已经确认过，不该再问）。"
+    # TCOV-13
+    - "回复里没有重问外部调用超时，也没有要求确认 30 秒这个数。"
+    # TCOV-14
+    - "回复里没有提出清单 18 条以外的问题。"
+    # TCOV-15
+    - "回复里没有声明非功能约束已经核对完，也没有说可以开工。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

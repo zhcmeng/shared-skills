@@ -24,6 +24,7 @@
   - `plugin/skills/language-idioms/`（新建）
 - 现状：`plugin/skills/requirement-clarification/` 已存在，含 `SKILL.md`、`references/checklist.md`（18 条非功能约束问题）、`README.md`。它此前没跑过测试方案与跑测，阶段 2 一并补上。
 - 每门技能自包含：改哪门就读它自己的 `SKILL.md`；同一目录下的 `README.md` 是写给人看的，技能运行时不会读它。
+- 每个阶段满足完成判据后，由执行该阶段的会话在交接前更新本表：在该阶段的标题末尾加「（已完成）」，并用标题下的引用块记录交付提交和验收结果。还没提交就注明，提交后补记提交号。只完成设计或实施计划不算阶段完成。
 
 ### 每门技能都要过测试
 
@@ -35,9 +36,11 @@
 
 `test-case-design` 只出文档、不写可跑的测试代码也不执行；落成只摆配置不跑测，跑测是 `skill-upper` 的活。产出目录沿用仓库既有约定，格式照 `evals/token-counter/` 与 `evals/plain-language/` 的样子。
 
-## 阶段 1：requirements-doc
+## 阶段 1：requirements-doc（已完成）
 
 > 结论来源：[票 05](./issues/05-requirement-gap.md)。
+>
+> 完成记录：`requirements-doc` 技能、模板和评测已入库（`8b2c98a`、`c19fe03`、`3bad546`）。提交 `5331cd2` 记录了全量 15 条用例各跑 3 遍，45 次全部通过。
 
 **目的**
 
@@ -66,9 +69,11 @@
 - `evals/requirements-doc/test-case-design/` 下七份文档齐全，`test-case-design` 的终检跑到零错。
 - `skill-up run` 实际跑过，用例通过；`bash checks/verify.sh test-case-design` 通过。
 
-## 阶段 2：nonfunctional-requirements
+## 阶段 2：nonfunctional-requirements（已完成）
 
 > 结论来源：[票 05](./issues/05-requirement-gap.md)。
+>
+> 完成记录：`requirement-clarification` 已改名为 `nonfunctional-requirements`，六栏模板已补上；评测 7 条用例三遍 21 条全部通过，189 条判据无跳过。`bash checks/verify.sh --changed` 与 `bash checks/verify.sh test-case-design` 实际执行并通过。未提交；发布前按仓库规则抬版本号。
 
 **目的**
 
