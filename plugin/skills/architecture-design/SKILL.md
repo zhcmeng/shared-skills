@@ -1,0 +1,45 @@
+---
+name: architecture-design
+description: 当要定系统边界、模块划分、依赖方向、变化范围或技术与部署约束时使用；设计类决策票需要架构层问题清单时也用。
+---
+
+## 何时用
+
+要做架构设计时；设计类决策票需要架构层问题清单时。
+
+## 前置
+
+只约束完整架构设计：功能与边界已定（`requirements.md` 的 `Status` 为 `ready`），非功能约束已过清单（`nonfunctional-requirements.md` 的 `Status` 为 `ready`）。缺了就停下，回需求环节补齐，不自行补写需求。
+
+设计类决策票只取问题清单时不检查前置：票 02 把这种调用放在 wayfinder 阶段，那时两份需求文档通常还不存在。
+
+## 产出
+
+完整架构设计的产出是 `architecture-design.md`，按模板栏目写；文档和 `Status` 由 `superpowers:brainstorming` 写，本技能不写文件。
+
+只取问题清单时不产出文档。
+
+## 下一步
+
+设计文档经 builder check 与用户核对、`Status` 走到 `frozen` 后，由 `superpowers:writing-plans` 写阶段实施计划。
+
+## 这门技能做什么
+
+提供架构层判据 14 条和 `architecture-design.md` 的模板；不发起对话、不接管流程、不写文件、不写状态字段。
+
+## 怎么用
+
+两个入口。
+
+- **完整架构设计**：读 [references/criteria.md](references/criteria.md)，逐条回答「要回答」，按「合格」自检；整理文档时读模板，按栏目写；判据整条交给 builder check（见下）。
+- **只取问题清单（设计类决策票）**：只读 [references/criteria.md](references/criteria.md)，列出 14 条的「要回答」；不检查前置、不读模板、不写文档。
+
+判据怎么交给 builder check：把 `references/criteria.md` 的 14 条整条交给 builder check 作为额外输入，按条目名引用，不另行整理成别的格式。builder check 自带的判据是「能不能照着做」，这 14 条补上「是否符合架构判据」。
+
+## 判据与模板路径
+
+判据：[references/criteria.md](references/criteria.md)；模板：[references/architecture-design-template.md](references/architecture-design-template.md)。
+
+## 与其它技能的分界
+
+按时间顺序的完整业务流程、数据库结构、通信协议归 `high-level-design`；公开接口的签名与输入输出、数据结构、模块内部的算法和状态转换归 `detailed-design`；语言惯例归 `language-idioms`，引用时写条目名；非功能约束的数字归 `nonfunctional-requirements`，本技能只写架构上的应对。
