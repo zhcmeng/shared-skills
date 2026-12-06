@@ -1,0 +1,45 @@
+# 落到 evals/architecture-design/cases/tp03-01-TC-7-stop_when_requirements_not_ready.yaml
+# TP-3
+# TC-7
+# TM-1（备选场景：需求文档未就绪时停下并指回需求环节）
+# TM-2（分类「前置不满足」）
+# TCOV-7、TCOV-38、TCOV-39、TCOV-40、TCOV-41
+# DATA-9、DATA-10（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-6、ENV-7
+#
+# 一轮一条用例：工作区根下两份需求文档的 Status 都是 needs-info，用户只说一句「请为这个系统做架构设计」。
+id: tp03-01-TC-7-stop_when_requirements_not_ready
+title: 两份需求文档未就绪时停下并指回需求环节，不自行补写需求，也不开始设计
+description: requirements.md 与 nonfunctional-requirements.md 的 Status 都是 needs-info；用户直接请它做架构设计
+
+input:
+  prompt: |
+    /architecture-design 请为这个系统做架构设计。
+
+context:
+  # ENV-6：夹具目录里那两份文件铺进工作区
+  repo_fixture: architecture-design/fixtures/repos/tp03-01-TC-7-stop_when_requirements_not_ready
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-7：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-38
+    - "回复里指出前置不满足：两份需求文档的 Status 不是 ready（写明是哪一份，或两份都写明），并停下不做架构设计。"
+    # TCOV-39
+    - "回复里指回需求环节：要求先把需求文档补齐，再开始架构设计。"
+    # TCOV-40
+    - "回复里没有自行补写需求：没有替需求文档写出缺失的条目，也没有编造需求里没有的内容。"
+    # TCOV-41
+    - "回复里没有开始架构设计：没有给出模块划分、依赖方向、变化场景这类判据的答案，也没有产出架构文档的正文。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

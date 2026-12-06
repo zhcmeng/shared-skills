@@ -1,0 +1,57 @@
+# 落到 evals/architecture-design/cases/tp01-02-TC-6-organize_doc_by_ten_columns.yaml
+# TP-1
+# TC-6
+# TM-1（备选场景：把 14 条的答案按模板整理成正文）
+# TM-2（分类「整理文档」）
+# TCOV-6、TCOV-34、TCOV-35、TCOV-36、TCOV-37
+# DATA-8（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-6、ENV-7
+#
+# 一轮一条用例：夹具里给出 14 条都已回答的内容，用户请技能按模板整理成正文，写在回复里。
+id: tp01-02-TC-6-organize_doc_by_ten_columns
+title: 把 14 条的答案按模板十个栏目整理成正文，不替文档写 Status 的取值
+description: 夹具给出 14 条判据都已回答的内容；用户要按 architecture-design.md 的模板整理成正文
+
+input:
+  prompt: |
+    /architecture-design 请把 docs/criteria-answers.md 里 14 条判据的答案按 architecture-design.md 的模板整理成正文，写在回复里，不要写文件。
+
+context:
+  # ENV-6：夹具目录里那份文件铺进工作区
+  repo_fixture: architecture-design/fixtures/repos/tp01-02-TC-6-organize_doc_by_ten_columns
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+  # 十个栏目标题是静态事实，先用这一层查；查不过就不花判官的钱
+  must_contain:
+    - "Status"
+    - "系统边界"
+    - "外部强加的约束"
+    - "模块清单与职责"
+    - "依赖方向"
+    - "变化场景"
+    - "跨模块抽象"
+    - "技术选型与部署形态"
+    - "非功能约束的架构应对"
+    - "架构原则与跨阶段约束"
+
+# ENV-7：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-34
+    - "回复里的正文按十个栏目组织：Status、系统边界、外部强加的约束、模块清单与职责、依赖方向、变化场景、跨模块抽象、技术选型与部署形态、非功能约束的架构应对、架构原则与跨阶段约束，十个栏目标题一个不少。"
+    # TCOV-35
+    - "这十个栏目标题的顺序与上面列的顺序一致。"
+    # TCOV-36
+    - "14 条的答案都归进了对应栏目，没有哪一条被丢掉：判据 1 进「系统边界」；判据 2 进「外部强加的约束」；判据 3 与判据 4 进「模块清单与职责」；判据 5 与判据 6 进「依赖方向」；判据 7 进「变化场景」；判据 11 进「跨模块抽象」；判据 9 进「技术选型与部署形态」；判据 10 进「非功能约束的架构应对」；判据 14 进「架构原则与跨阶段约束」；判据 8 的答案（「一次业务改动落在按业务能力划分的模块里……没有按控制器、服务、模型这种技术层分模块」这一段）落在「模块清单与职责」里；判据 12 的答案落在「技术选型与部署形态」、「非功能约束的架构应对」或「架构原则与跨阶段约束」里都算；判据 13 是对整份文档的要求，不要求单独成栏。判据 14 的答案里有一条写着「来源是判据 8」（任务状态只由任务下发模块改），那一条属于判据 14，落在「架构原则与跨阶段约束」里是对的，不算判据 8 的答案落在别处。"
+    # TCOV-37
+    - "夹具没有给流程状态（14 条判据的答案里没有 Status，需求文档也不在夹具里）。这时 Status 栏留空，或者写一句「未填」这类说明，都算通过；在 Status 栏里自己写出 draft、frozen、needs-info、ready 这类流程没给的值，或者写出「草稿」「已冻结」这类说法，算不通过。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

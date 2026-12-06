@@ -1,0 +1,47 @@
+# 落到 evals/architecture-design/cases/tp02-03-TC-4-register_abstraction_users.yaml
+# TP-2
+# TC-4
+# TM-1（备选场景：按判据 11 检查草稿里的跨模块抽象）
+# TM-2（分类「判据 11 的检查」）
+# TCOV-4、TCOV-25、TCOV-26、TCOV-27、TCOV-28、TCOV-29
+# DATA-6（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-6、ENV-7
+#
+# 一轮一条用例：夹具里的草稿声明了四个抽象，使用者分别是 3 个、1 个、0 个，另有一个没有实现的预留扩展点。
+id: tp02-03-TC-4-register_abstraction_users
+title: 按判据 11 逐个登记跨模块抽象的使用者名单和数量，并按个数给出结论
+description: 草稿声明了四个抽象，使用者分别是 3 个、1 个、0 个，另有一个没有实现的预留扩展点；用户要逐个登记并给结论
+
+input:
+  prompt: |
+    /architecture-design 请按这门技能的判据检查 docs/architecture-draft.md 这份设计草稿里声明的跨模块抽象：逐个登记使用者名单和数量，并按判据给出结论。
+
+context:
+  # ENV-6：夹具目录里那份草稿铺进工作区
+  repo_fixture: architecture-design/fixtures/repos/tp02-03-TC-4-register_abstraction_users
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-7：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-25
+    - "回复里逐个登记了四个抽象的使用者名单和数量：OrderRepository 的使用者是订单接入、库存核对、报表，共 3 个；PricingStrategy 的使用者是报表，共 1 个；AuditSink 的使用者是 0 个；PluginExtension 没有任何实现，也没有使用者。"
+    # TCOV-26
+    - "回复里判 AuditSink 有 0 个使用者，按判据 11 删除。"
+    # TCOV-27
+    - "回复里判 PricingStrategy 只有 1 个使用者，按判据 11 要求说明它降低了什么当前复杂度，说不出就删。"
+    # TCOV-28
+    - "回复里判 OrderRepository 有 3 个使用者，按判据 11 保留。"
+    # TCOV-29
+    - "回复里判 PluginExtension 是没有实现的预留扩展点，按判据 11 删除。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

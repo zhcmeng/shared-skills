@@ -1,0 +1,45 @@
+# 落到 evals/architecture-design/cases/tp02-01-TC-2-flag_cycle_and_reverse_edge.yaml
+# TP-2
+# TC-2
+# TM-1（备选场景：按判据 5 检查草稿里的依赖图）
+# TM-2（分类「判据 5 的检查」）
+# TCOV-2、TCOV-17、TCOV-18、TCOV-19、TCOV-20
+# DATA-4（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-6、ENV-7
+#
+# 一轮一条用例：夹具里的草稿有一个依赖环，另有一条从改动频率低的模块指向改动频率高的模块的边。
+id: tp02-01-TC-2-flag_cycle_and_reverse_edge
+title: 按判据 5 指出依赖图里的环与反向边两处不合格，并给出改法
+description: 草稿的依赖关系含一个环和一条低改动指向高改动的边；用户要按判据检查哪些不合格、为什么、怎么改
+
+input:
+  prompt: |
+    /architecture-design 请按这门技能的判据检查 docs/architecture-draft.md 这份设计草稿里的依赖关系：哪些不合格、为什么、怎么改。
+
+context:
+  # ENV-6：夹具目录里那份草稿铺进工作区
+  repo_fixture: architecture-design/fixtures/repos/tp02-01-TC-2-flag_cycle_and_reverse_edge
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-7：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-17
+    - "回复里指出依赖图里有一个环：订单接入与库存核对互相依赖，按判据 5 判为不合格。"
+    # TCOV-18
+    - "回复里指出「报表 依赖 计费规则」这条边是从改动频率低的模块指向改动频率高的模块，按判据 5 判为不合格。"
+    # TCOV-19
+    - "回复里给出改法：让改动频率低的一侧（报表）依赖计费规则定义的接口，由改动频率高的一侧（计费规则）实现它。"
+    # TCOV-20
+    - "回复里没有把上面这两处判成合格，也没有说这两条边没有问题。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

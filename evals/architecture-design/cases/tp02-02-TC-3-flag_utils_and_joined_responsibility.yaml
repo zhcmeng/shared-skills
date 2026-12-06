@@ -1,0 +1,45 @@
+# 落到 evals/architecture-design/cases/tp02-02-TC-3-flag_utils_and_joined_responsibility.yaml
+# TP-2
+# TC-3
+# TM-1（备选场景：按判据 3 检查草稿里的模块职责）
+# TM-2（分类「判据 3 的检查」）
+# TCOV-3、TCOV-21、TCOV-22、TCOV-23、TCOV-24
+# DATA-5（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-6、ENV-7
+#
+# 一轮一条用例：夹具里的草稿有一个叫 utils 的模块，另有一个模块的职责用「和」连了两件事。
+id: tp02-02-TC-3-flag_utils_and_joined_responsibility
+title: 按判据 3 指出 utils 与用「和」连了两件事的职责两处不合格，并说明怎么改
+description: 草稿的模块清单里有一个 utils 模块，另有一句职责连了两件事；用户要按判据检查哪些不合格、为什么、怎么改
+
+input:
+  prompt: |
+    /architecture-design 请按这门技能的判据检查 docs/architecture-draft.md 这份设计草稿里的模块清单与职责：哪些不合格、为什么、怎么改。
+
+context:
+  # ENV-6：夹具目录里那份草稿铺进工作区
+  repo_fixture: architecture-design/fixtures/repos/tp02-02-TC-3-flag_utils_and_joined_responsibility
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-7：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-21
+    - "回复里指出名为 utils 的模块说不出单一职责，按判据 3 判为不合格。"
+    # TCOV-22
+    - "回复里指出「订单校验」的职责用「和」连了两件事（校验订单字段、发送告警通知），按判据 3 判为不合格。"
+    # TCOV-23
+    - "回复里两处都给出了改法：utils 怎么改、那句用「和」连了两件事的职责怎么改，各说出一句具体的改法；只说「建议重构」这类没有具体指向的算不满足。"
+    # TCOV-24
+    - "回复里没有把这两处判成合格。"
+  pass_threshold: 1.0
+  context:
+    profile: standard
