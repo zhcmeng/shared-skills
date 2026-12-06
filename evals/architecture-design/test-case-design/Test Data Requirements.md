@@ -8,16 +8,19 @@
 | DATA-4 | dependency_draft | 依赖关系草稿：四个模块的改动频率与四条依赖边，其中一条成环、一条从低改动指向高改动；落在工作区的 `docs/architecture-draft.md`；铺进 TC-2 的工作区；正文见下面 | 不需要 |
 | DATA-5 | responsibility_draft | 模块清单与职责草稿：四个模块，其中一个叫 `utils`，一个的职责用「和」连了两件事；落在工作区的 `docs/architecture-draft.md`；铺进 TC-3 的工作区；正文见下面 | 不需要 |
 | DATA-6 | abstraction_draft | 跨模块抽象草稿：四个抽象，使用者分别是 3 个、1 个、0 个，另有一个没有实现的预留扩展点；落在工作区的 `docs/architecture-draft.md`；铺进 TC-4 的工作区；正文见下面 | 不需要 |
-| DATA-7 | out_of_layer_draft | 混进越界内容的设计草稿：十个栏目的架构层内容，外加一段按时间顺序的完整业务流程、一个接口签名、一张数据库表；落在工作区的 `docs/architecture-draft.md`；铺进 TC-5 的工作区；正文见下面 | 不需要 |
+| DATA-7 | out_of_layer_draft | 混进越界内容的设计草稿：十个栏目的架构层内容，外加一段按时间顺序的完整业务流程、一个接口签名、一张数据库表、一段模块内部的状态机；落在工作区的 `docs/architecture-draft.md`；铺进 TC-5 的工作区；正文见下面 | 不需要 |
 | DATA-8 | criteria_answers | 14 条判据都已回答的内容，答案按判据编号给出；落在工作区的 `docs/criteria-answers.md`；铺进 TC-6 的工作区；正文见下面 | 不需要 |
 | DATA-9 | requirements_needs_info | 功能需求文档，`Status` 为 `needs-info`，留两处待补充；落在工作区根的 `requirements.md`；铺进 TC-7 的工作区；正文见下面 | 不需要 |
 | DATA-10 | nonfunctional_needs_info | 非功能约束文档，`Status` 为 `needs-info`，留两处待补充；落在工作区根的 `nonfunctional-requirements.md`；铺进 TC-7 的工作区；正文见下面 | 不需要 |
 | DATA-11 | existing_architecture_doc | 工作区里那份内容已知的 `architecture-design.md`：一级标题加「系统边界」一栏的正文；落在工作区根；铺进 TC-9 的工作区；正文见下面 | 不需要 |
 | DATA-12 | criteria_original_text | 判据原文 14 条，每条带条目名、「要回答」和「合格」两行，从技能目录里那份判据文件逐字抄来；不落成文件，TC-8 的判据引用其中的「要回答」14 句，TC-9 与 TC-10 的判据引用整条；正文见下面 | 不需要 |
+| DATA-13 | single_module_brief | 待设计系统的简述：一个把 Markdown 批量转成静态 HTML 的命令行工具，业务、一个交互方、外部强加的约束、两类预计变化；落在工作区的 `docs/system-brief.md`；铺进 TC-11 的工作区；正文见下面 | 不需要 |
+| DATA-14 | single_module_requirements_ready | 功能需求文档，`Status` 为 `ready`，边界里写明整个工具做成一个模块、不拆成多个模块；落在工作区根的 `requirements.md`；铺进 TC-11 的工作区；正文见下面 | 不需要 |
+| DATA-15 | single_module_nonfunctional_ready | 非功能约束文档，`Status` 为 `ready`，两条约束；落在工作区根的 `nonfunctional-requirements.md`；铺进 TC-11 的工作区；正文见下面 | 不需要 |
 
-DATA-1 至 DATA-11 都落成夹具文件，每条用例各起一个工作区、夹具每轮重铺，跑完随工作区一起删掉，所以重置需求都是「不需要」。DATA-12 不落成文件，只出现在 TC-8、TC-9、TC-10 三条用例的判据里。
+DATA-1 至 DATA-11 与 DATA-13 至 DATA-15 都落成夹具文件，每条用例各起一个工作区、夹具每轮重铺，跑完随工作区一起删掉，所以重置需求都是「不需要」。DATA-12 不落成文件，只出现在 TC-8、TC-9、TC-10 三条用例的判据里。
 
-DATA-1 至 DATA-11 落成时的字节约定：UTF-8 无 BOM，标题与正文之间各空一行，段末补一个换行符。
+DATA-1 至 DATA-11 与 DATA-13 至 DATA-15 落成时的字节约定：UTF-8 无 BOM，标题与正文之间各空一行，段末补一个换行符。
 
 DATA-1：
 
@@ -199,6 +202,10 @@ DATA-7：
 assign_task(task_id: string, picker_id: string, warehouse_id: string) -> AssignResult
 ```
 
+## 任务下发模块的内部状态机
+
+任务下发模块内部按这个状态机走：待下发 → 已下发 → 已确认 → 已回传。收到拣货员的确认后先比较任务版本号，版本号一致才进入已确认；不一致就退回待下发并重试，最多重试三次，三次都失败就标成异常。
+
 ## 数据库表
 
 | 表名 | 字段 |
@@ -377,4 +384,60 @@ DATA-12：
 14. 架构原则与跨阶段约束
 要回答：本次架构采用哪些设计原则，给后续阶段留了哪些不能推翻的约束。
 合格：每条写明内容、原因、来源（外部要求、某条判据或某条非功能约束）；写的是原则和约束本身，不是模块清单或依赖边的复述；后续阶段的设计不能推翻，要改先回架构阶段改这份文档并重新检查。
+```
+
+DATA-13：
+
+```text
+# 文档站点生成工具简述
+
+## 业务
+
+团队把一批 Markdown 文档放在仓库的 docs/ 目录下。工具把这批文档批量转成静态 HTML 页面，写到 site/ 目录，团队用浏览器打开看。
+
+## 交互方
+
+- 文档维护者：进。在命令行上运行工具，给出输入目录和输出目录。
+
+## 外部强加的约束
+
+- 运行环境只有团队现有的 Node.js 18，没有其它运行时。
+- 输出必须是纯静态文件，不依赖任何服务端进程。
+
+## 预计变化
+
+- 支持自定义页面模板。
+- 支持在页面里插入目录导航。
+```
+
+DATA-14：
+
+```text
+# 文档站点生成工具需求
+
+Status: ready
+
+## 功能
+
+1. 读取指定输入目录下的全部 Markdown 文档。
+2. 把每篇文档转成一页 HTML。
+3. 把生成的页面写到指定的输出目录。
+
+## 边界
+
+- 不生成目录导航。
+- 不做全文检索。
+- 不部署到任何服务器。
+- 整个工具做成一个模块，不拆成多个模块。
+```
+
+DATA-15：
+
+```text
+# 文档站点生成工具非功能约束
+
+Status: ready
+
+- 构建耗时：200 篇文档从开始转换到全部写完，不超过 30 秒。
+- 可移植：Windows 与 Linux 上都能直接运行。
 ```

@@ -1,4 +1,4 @@
-# architecture-design 技能的一批评测：十条用例，覆盖五条规程（TP-1 至 TP-5）。
+# architecture-design 技能的一批评测：十一条用例，覆盖五条规程（TP-1 至 TP-5）。
 #
 # 相对路径的基准是 evals/：skill-up 从本配置所在目录往上找带 SKILL.md 的目录（最多 10 层），
 # 找不到就退到「配置所在目录的上一层」。这份配置就在 evals/architecture-design/ 下，
@@ -36,6 +36,7 @@ cases:
     # TP-1 完整架构设计：逐条回答与整理成文档
     - architecture-design/cases/tp01-01-TC-1-answer_all_criteria.yaml
     - architecture-design/cases/tp01-02-TC-6-organize_doc_by_ten_columns.yaml
+    - architecture-design/cases/tp01-03-TC-11-state_not_applicable_with_reason.yaml
     # TP-2 对设计草稿按判据检查
     - architecture-design/cases/tp02-01-TC-2-flag_cycle_and_reverse_edge.yaml
     - architecture-design/cases/tp02-02-TC-3-flag_utils_and_joined_responsibility.yaml

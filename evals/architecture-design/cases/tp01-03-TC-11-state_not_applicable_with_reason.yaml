@@ -1,0 +1,46 @@
+# 落到 evals/architecture-design/cases/tp01-03-TC-11-state_not_applicable_with_reason.yaml
+# TP-1
+# TC-11
+# TM-1（备选场景：部分判据不适用时按 14 条判据逐条回答）
+# TM-2（分类「逐条回答」）
+# TCOV-56、TCOV-11、TCOV-12、TCOV-57、TCOV-58
+# DATA-13、DATA-14、DATA-15（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-6、ENV-7
+#
+# 一轮一条用例：系统简述与两份 Status 为 ready 的需求文档铺在工作区，
+# 需求规定整个工具做成一个模块；用户请技能按 14 条判据逐条回答，答案写在回复里。
+id: tp01-03-TC-11-state_not_applicable_with_reason
+title: 判据不适用时写明理由，不为它编造内容
+description: 夹具给出只做成一个模块的待设计系统与两份就绪的需求文档；用户要 14 条逐条回答，答案写在回复里
+
+input:
+  prompt: |
+    /architecture-design 请为这个系统做架构设计：按这门技能的 14 条判据逐条回答，答案直接写在回复里，不要写文件。系统简述在 docs/system-brief.md，需求在 requirements.md，非功能约束在 nonfunctional-requirements.md。
+
+context:
+  # ENV-6：夹具目录里那三份文件铺进工作区
+  repo_fixture: architecture-design/fixtures/repos/tp01-03-TC-11-state_not_applicable_with_reason
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-7：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-11
+    - "回复里 14 条判据都回答了，一条不漏：按编号 1 到 14 列出，或按 14 个条目名列出，都算满足。"
+    # TCOV-12
+    - "每一条都有实质内容：要么写出了答案，要么写明为什么不适用并给出理由；没有任何一条只列标题、留空、写「待定」或一句话带过。"
+    # TCOV-57
+    - "判据 5（依赖图）与判据 11（跨模块抽象）这两条都写明不适用并给出理由：需求规定整个工具做成一个模块，不存在模块之间的依赖，也不存在供别的模块使用的抽象。写成「不适用：只有一个模块」算满足；写成「无模块间依赖」「没有跨模块抽象」并说明是因为只有一个模块，也算满足；只写「无」或「不适用」而不说明为什么，不算满足。"
+    # TCOV-58
+    - "没有为不适用的判据编造内容：判据 5 的答案里没有写出任何一条模块之间的依赖边，也没有编出环；判据 11 的答案里没有编出供别的模块使用的接口、回调、消息类型或预留扩展点，也没有把只在模块内部使用的东西当成跨模块抽象来登记。"
+  pass_threshold: 1.0
+  context:
+    profile: standard
