@@ -30,7 +30,7 @@ Label: wayfinder:map
 
 ## Not yet specified
 
-地图的票已全部解答，没有待定决策。`plan.md` 已按 [票 08](issues/08-plan-md-format.md) 的格式写好，七个阶段，下一步进入阶段 1 的 brainstorming。
+地图的票已全部解答，没有待定决策。`plan.md` 已按 [票 08](issues/08-plan-md-format.md) 的格式写好，八个阶段，下一步进入阶段 1（`requirements-doc`）的 brainstorming。
 
 ## Out of scope
 
