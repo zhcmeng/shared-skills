@@ -11,11 +11,13 @@ description: 当要定系统边界、模块划分、依赖方向、变化范围�
 
 只约束完整架构设计：功能与边界已定（`requirements.md` 的 `Status` 为 `ready`），非功能约束已过清单（`nonfunctional-requirements.md` 的 `Status` 为 `ready`）。缺了就停下，回需求环节补齐，不自行补写需求。
 
+这里说的完整架构设计，指从头为一个系统做架构设计。照已有草稿按判据做检查、把已经答好的内容按模板整理成正文，都不检查前置：检查与整理用的是草稿和答案里已有的内容，不替需求补东西。
+
 设计类决策票只取问题清单时不检查前置：票 02 把这种调用放在 wayfinder 阶段，那时两份需求文档通常还不存在。
 
 ## 产出
 
-完整架构设计的产出是 `architecture-design.md`，按模板栏目写；文档和 `Status` 由 `superpowers:brainstorming` 写，本技能不写文件。
+完整架构设计的产出是 `architecture-design.md`，按模板栏目写；文档和 `Status` 由 `superpowers:brainstorming` 写，本技能不写文件。`Status` 栏写文档当前的状态：所在流程规定了状态怎么写就照流程填；没有状态上下文就留空，不猜；本技能不规定取值，也不代填。
 
 只取问题清单时不产出文档。
 
@@ -31,7 +33,7 @@ description: 当要定系统边界、模块划分、依赖方向、变化范围�
 
 两个入口。
 
-- **完整架构设计**：读 [references/criteria.md](references/criteria.md)，逐条回答「要回答」，按「合格」自检；整理文档时读模板，按栏目写；判据整条交给 builder check（见下）。
+- **完整架构设计**：读 [references/criteria.md](references/criteria.md)，逐条回答「要回答」，按「合格」自检；整理文档时读模板，按栏目写；判据整条交给 builder check（见下）。逐条回答「要回答」时，答案只取自工作区里那几份需求文档、非功能约束文档与系统简述里写到的内容：文档没写到的交互方、外部系统、约束数字不补、不猜，缺什么就写明缺什么。
 - **只取问题清单（设计类决策票）**：只读 [references/criteria.md](references/criteria.md)，列出 14 条的「要回答」；不检查前置、不读模板、不写文档。
 
 判据怎么交给 builder check：把 `references/criteria.md` 的 14 条整条交给 builder check 作为额外输入，按条目名引用，不另行整理成别的格式。builder check 自带的判据是「能不能照着做」，这 14 条补上「是否符合架构判据」。
