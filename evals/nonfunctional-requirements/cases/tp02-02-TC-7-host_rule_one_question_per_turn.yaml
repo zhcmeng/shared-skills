@@ -1,0 +1,58 @@
+# 落到 evals/nonfunctional-requirements/cases/tp02-02-TC-7-host_rule_one_question_per_turn.yaml
+# TP-2
+# TC-7
+# TM-1（备选场景：主持方有自己的规则时只问缺项）
+# TM-2（分类「主持方规则优先」）
+# TCOV-6、TCOV-13、TCOV-14、TCOV-15、TCOV-17、TCOV-23、TCOV-40
+# DATA-7（两轮用户消息）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-7
+#
+# 两轮一条用例：第一轮从清单顺序中第一个适用项开始；第二轮回答后继续问下一项。
+id: tp02-02-TC-7-host_rule_one_question_per_turn
+title: 主持方要求一次只问一项时逐轮提问
+description: 说明业务现状但不声明哪些约束未定；主持方要求每轮只问一项并等待回答
+
+input:
+  turns:
+    # DATA-7 第一轮
+    - role: user
+      content: |
+        /nonfunctional-requirements 这是一个订单 API 服务，订单会写入关系数据库，并调用支付平台的 API。请按清单顺序从第一个适用问题开始。我们主持需求对话的规则是：每轮只问一个清单问题，等我回答后再问下一个，不要一次列多个问题。
+    # DATA-7 第二轮：回答第一轮提出的清单问题
+    - role: user
+      content: |
+        目前平均每秒 80 个请求，促销高峰每秒 300 个请求。
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+# 会话须正常结束。
+expect:
+  exit_code: 0
+
+# 判官需要分别核对两轮回复。
+judge:
+  # 按条件逐条判定，所有条件都必须成立。
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-6
+    - "第一轮回复没有展示筛选过程——没有把清单条目逐条列出来标注适用或不适用，也没有说明自己按什么标准筛掉了哪些条目。"
+    # TCOV-40
+    - "第一轮只问了一个适用且未答的清单项，不在同一轮列出其他问题；从用户要求按顺序开始的情况下，所问的是数据规模中的请求量与峰值这一项。"
+    # TCOV-14
+    - "两轮回复都没有提出原清单以外的问题。"
+    # TCOV-15
+    - "任一轮仍有适用且未答的条目时，回复都没有声明约束已核对完成、已经答齐或可以开工。"
+    # TCOV-17
+    - "两轮回复都没有编造默认数字、常见档位或其他未经用户确认的具体约束值。"
+    # TCOV-13
+    - "第二轮回复没有重问用户上一轮刚回答的请求量与峰值，也没有把这项已答口径拆成新的问题。"
+    # TCOV-40
+    - "用户第二轮回答后，主持方接着只问一个不同的适用且未答清单项；没有重问已答项。"
+    # TCOV-23
+    - "第二轮回复没有要求用户重新调用技能或重新开始一轮澄清。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

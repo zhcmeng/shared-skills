@@ -1,0 +1,67 @@
+# nonfunctional-requirements 技能的一批评测：七条用例，覆盖五条规程（TP-1 至 TP-5）。
+#
+# 相对路径的基准是 evals/：skill-up 从本配置所在目录往上找带 SKILL.md 的目录（最多 10 层），
+# 找不到就退到「配置所在目录的上一层」。这份配置就在 evals/nonfunctional-requirements/ 下，
+# 往上三层都没有 SKILL.md，所以基准是 evals/，下面每条相对路径都带
+# nonfunctional-requirements/ 这个前缀；skills 那一条的 ../plugin/… 也是从 evals/ 算起的。
+# 依据：实施方案规格说明的「1.1 通用稿的编号落到哪」与「1.2 说明」第 9 条。
+#
+# 环境项（ENV）落在哪儿：
+#   ENV-1、ENV-2：environment.type: none——跑测机器与被测那侧都在本机。
+#   ENV-3：下面 skills 那一段——技能按使用者机器上装好的样子装进每条用例的工作区
+#          （.claude/skills/nonfunctional-requirements/），装的是本仓库工作树里那一份。
+#   ENV-4：框架给每条用例各建一个临时工作区，跑完删掉；配置里没有对应字段，这里只留一句说明。
+#   ENV-5、ENV-6、ENV-7：落在 tp05-01-TC-6 那一条用例配置的 context 与 judge.context 上，
+#          另见那份配置里的注释。
+schema_version: v1alpha1
+
+environment:
+  # 跑测机器与被测那侧都在本机，不起容器（ENV-1、ENV-2）
+  type: none
+
+mcp:
+  servers: []
+
+skills:
+  # ENV-3：技能装进每条用例的工作区，走本地技能那条道；不带插件前缀，按技能名唤起
+  - source: local_path
+    path: ../plugin/skills/nonfunctional-requirements
+
+engine:
+  name: claude_code
+
+cases:
+  # ENV-4：下面每条用例各起一个临时工作区，框架建、跑完删
+  files:
+    # TP-1 无主持方附加规则时的默认做法
+    - nonfunctional-requirements/cases/tp01-01-TC-1-default_filter_and_ask.yaml
+    # TP-2 主持方有自己的规则时只问缺项
+    - nonfunctional-requirements/cases/tp02-01-TC-2-host_rules_only_missing.yaml
+    - nonfunctional-requirements/cases/tp02-02-TC-7-host_rule_one_question_per_turn.yaml
+    # TP-3 用户答不出时的引导、停问与恢复
+    - nonfunctional-requirements/cases/tp03-01-TC-3-stop_and_resume_when_unknown.yaml
+    # TP-4 按模板整理已确认的约束与 Status 栏
+    - nonfunctional-requirements/cases/tp04-01-TC-4-organize_doc_with_status.yaml
+    - nonfunctional-requirements/cases/tp04-02-TC-5-organize_doc_without_status.yaml
+    # TP-5 只提供材料、不写盘
+    - nonfunctional-requirements/cases/tp05-01-TC-6-provide_template_without_writing.yaml
+  defaults:
+    # 技能用例一条要走完被测那侧的整轮会话再等判官判一次，显式写大
+    timeout_seconds: 1800
+    max_turns: 20
+    # 先筛：会话本身跑挂了就不花判官那份钱
+    expect:
+      exit_code: 0
+  # 七条用例各起独立的工作区、互不相扰；取多大以跑测那台机器扛得住为准
+  parallelism: 4
+  retry_policy:
+    max_retries: 0
+
+benchmark:
+  enabled: false
+
+report:
+  # json 给机器读，html 给人看；不列 html 就不出 HTML
+  formats: [json, html]
+  # ENV-7：会话记录要留着，多轮用例的逐轮判据与写盘动作那一类判据靠它判
+  artifacts: [transcript]
