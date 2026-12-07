@@ -12,8 +12,12 @@ paths:
 
 **用 skill-up 跑评测，默认跑 3 遍。3 遍里每一遍的每条用例都判 PASS、每条用例的每条判据都成立，这一批才算通过。**
 
-跑法是 `skill-up run <配置路径> --iteration 3`：三个样本落进 `iteration-1` 到 `iteration-3`，终端给每条用例一行汇总，
-形如 `case_a: 3 trials, 2 PASS, 1 FAIL -> flaky`。判定就看这些行——有一条用例不是 3 次全 PASS，这一批就不算通过。
+**分三遍跑，一遍一遍来。**每遍跑 `skill-up run <配置路径> --iteration 0 --output-dir <这一批的目录>`，三遍用同一个 `--output-dir`。
+`--iteration 0` 会接在目录里已有的 `iteration-N` 后面，所以三次分别落进 `iteration-1`、`iteration-2`、`iteration-3`。
+不用 `--iteration 3`：那条命令跑完三遍才返回，中间出了错停不下来。
+
+**每遍跑完先看结果，有错就停。**读 `<这一批的目录>/iteration-N/result.json` 的 `case_results`，只要有一条 `status` 不是 `PASS`，
+这一批就是没通过：停下，不跑下一遍。FAIL 照实记下哪条用例、哪条判据没过；ERROR 报报错原文、已经收集到的证据、可选做法。都等用户决定。
 
 **判据按条计分，`pass_threshold` 是过线的比例。**要每条判据都成立才算过，写 `pass_threshold: 1.0`。
 写成 0.7 这类值时，得分到了 0.7 就判 PASS，也就是允许有判据不成立，那不算 100% 通过。
