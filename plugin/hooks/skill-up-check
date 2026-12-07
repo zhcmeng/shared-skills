@@ -62,25 +62,52 @@ json_unescape() {
     printf '%s' "$out"
 }
 
-# sub_args <子命令>：按空白切词，跳过开头形如 NAME=value 的词，第一个剩下的词就是命令名。
-# 命令名去掉目录前缀和 .exe 后缀等于 skill-up 时，把它的参数每行一个打印出来并返回 0；
-# 否则返回 1。
+# sub_args <子命令>：按 shell 的规则把子命令切成词——单引号、双引号里的空白不算分隔符，
+# 反斜杠转义下一个字符；带引号的词去掉外层引号，里面的内容原样保留。
+# 跳过开头形如 NAME=value 的词，第一个剩下的词就是命令名：去掉目录前缀和 .exe 后缀等于
+# skill-up 时，把它的参数每行一个打印出来并返回 0；否则返回 1。
+#
+# 引号里的空白不算分隔符是承重的：`skill-up run --note "x -v y"` 的参数是 `x -v y` 这一个值，
+# 不是 `x`、`-v`、`y` 三个词——按空白硬切会把引号里的 `-v` 当成查版本的开关。
 sub_args() {
-    local rest="$1" word base seen=0 re_assign='^[A-Za-z_][A-Za-z0-9_]*='
-    while :; do
-        rest="${rest#"${rest%%[![:space:]]*}"}"    # 去掉前导空白
-        [ -n "$rest" ] || break
-        word="${rest%%[[:space:]]*}"                # 第一个词
-        rest="${rest#"$word"}"
-        if [ "$seen" -eq 0 ]; then
-            [[ $word =~ $re_assign ]] && continue   # 赋值前缀（SKILL_UP_VERSION=0.16.0）不是命令
-            base="${word##*/}"
-            base="${base%.exe}"
-            [ "$base" = "skill-up" ] || return 1
-            seen=1
-            continue
+    local s="$1" n=${#1} i=0 c q='' esc=0 cur='' inword=0 seen=0 base boundary=0
+    local re_assign='^[A-Za-z_][A-Za-z0-9_]*=' nl=$'\n' tab=$'\t'
+    while [ "$i" -le "$n" ]; do
+        # i 等于 n 时扫完了：当作词边界收尾，不管引号或转义停在什么状态
+        if [ "$i" -eq "$n" ]; then
+            c=''; boundary=1
+        else
+            c="${s:$i:1}"; boundary=0
+            if [ "$esc" -eq 1 ]; then
+                esc=0; cur="$cur$c"; inword=1
+            elif [ "$c" = "\\" ]; then
+                esc=1; inword=1
+            elif [ -n "$q" ]; then
+                if [ "$c" = "$q" ]; then q=''; else cur="$cur$c"; fi
+                inword=1
+            elif [ "$c" = "'" ] || [ "$c" = '"' ]; then
+                q="$c"; inword=1
+            elif [ "$c" = " " ] || [ "$c" = "$tab" ] || [ "$c" = "$nl" ]; then
+                boundary=1
+            else
+                cur="$cur$c"; inword=1
+            fi
         fi
-        printf '%s\n' "$word"
+        if [ "$boundary" -eq 1 ] && [ "$inword" -eq 1 ]; then
+            # 一个词切完了
+            if [ "$seen" -eq 0 ]; then
+                if ! [[ $cur =~ $re_assign ]]; then   # 赋值前缀（SKILL_UP_VERSION=0.16.0）不是命令
+                    base="${cur##*/}"
+                    base="${base%.exe}"
+                    [ "$base" = "skill-up" ] || return 1
+                    seen=1
+                fi
+            else
+                printf '%s\n' "$cur"
+            fi
+            cur=''; inword=0
+        fi
+        i=$((i + 1))
     done
     [ "$seen" -eq 1 ]
 }
