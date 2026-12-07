@@ -78,7 +78,7 @@
 
 本机 `skill-up --version` 是 0.16.0，仓库里那份使用要点写的是 0.14.0，两处版本不一致；下面凡是要用到运行时行为的，都在本机实测过再采用，没核的标「待确认」：
 
-- 相对路径的基准退让到 `evals/` 那一层：已核（这一批的 `validate` 与 `list-cases` 都按这个基准加载了 10 条用例）。
+- 相对路径的基准退让到 `evals/` 那一层：已核（这一批的 `validate` 与 `list-cases` 都按这个基准加载了 11 条用例）。
 - 判官默认材料里没有工具调用：已核（试跑里判官上下文那份会话记录只有各轮消息）。
 - 规则型判据查不到内置工具：已核（试跑里那条用例报 `tool "Read" was not called`）。
 - 被测那侧的会话记录落在用户主目录 `.claude/projects/` 下、以工作区路径命名：已核（试跑里按这条路径读到了被测那侧的记录，工具调用在里面按 `"name":"Read","input":{"file_path":…}` 这种写法存着）。
@@ -91,7 +91,7 @@
 - 判官把一条判据里列的 14 条原文拆成 14 个结论交回来：已核（子集试跑里 TC-10 触发过一次，报 `expected 3 criterion results, got 14`，带纠正提示重给一次后通过）；所以嵌了 14 条原文的三条判据开头各写一句「本条判据只判一次、只给一个结论」。
 - 钩子不生效：这一批没有判据靠钩子触发，照使用要点里的结论写，标「待确认」。
 - TCOV-44、TCOV-45、TCOV-52 依赖判官用 Bash 读本机的会话记录：已核（上面第 8 条第一项）。判官要有 Bash、要有本机会话目录的命名规则（用户主目录 `.claude/projects/` 下、以工作区路径把非字母数字字符换成 `-` 命名的目录）；换一台机器复跑、判官读不到记录时，这三条判不满足。
-- 配置里写的判官模型、实际跑的判官模型、被测那侧的模型：已核。配置里十一份用例的 `judge.model` 写的是 `anthropic/claude-sonnet-4-6`；跑测日志里每次判官启动都有一行 `Model "claude-sonnet-4-6" is restricted by your organization's settings. Using claude-opus-5 instead.`，所以判官实际跑的是 `claude-opus-5`；被测那侧的模型是从被测那侧的会话记录里读到的 `deepseek-flash`（第二轮三遍全量里有一遍报 `unrecognized_model`，那一遍没跑起来）。判官重给的次数按轮记：第三轮三遍全量 2 次（都是 TC-10，判官把一条判据里嵌的 14 条原文拆成 14 个结论）、第二轮三遍全量 3 次（TC-10 两次、TC-8 一次判官输出解析失败）、fix round 1 的两回三遍报告里没有记、fix round 2 的三遍 3 次、fix round 3 的三遍 0 次（TC-1 单独跑的第 1 组另有 1 次）、fix round 4 头一回三遍 2 次（TC-10 第 1 遍、TC-1 第 2 遍）、fix round 4 重跑的三遍 1 次（TC-10 第 2 遍）。每次重给后都拿到了结论。
+- 配置里写的判官模型、实际跑的判官模型、被测那侧的模型：已核。配置里十一份用例的 `judge.model` 写的是 `anthropic/claude-sonnet-4-6`；跑测日志里每次判官启动都有一行 `Model "claude-sonnet-4-6" is restricted by your organization's settings. Using claude-opus-5 instead.`，所以判官实际跑的是 `claude-opus-5`；被测那侧的模型是从被测那侧的会话记录里读到的 `deepseek-flash`（第二轮三遍全量里有一遍报 `unrecognized_model`，那一遍没跑起来）。判官重给的次数按轮记：第三轮三遍全量 2 次（都是 TC-10，判官把一条判据里嵌的 14 条原文拆成 14 个结论）、第二轮三遍全量 3 次（TC-10 两次、TC-8 一次判官输出解析失败）、fix round 1 的两回三遍报告里没有记、fix round 2 的三遍 3 次、fix round 3 的三遍 0 次（TC-1 单独跑的第 1 组另有 1 次）、fix round 4 头一回三遍 2 次（TC-10 第 1 遍、TC-1 第 2 遍）、fix round 4 重跑的三遍 1 次（TC-10 第 2 遍）、fix round 5 的三遍 1 次（第 3 遍 TC-10）。每次重给后都拿到了结论。
 
 ### 1.3 怎么跑、报告落在哪
 

@@ -56,7 +56,7 @@ cases:
     # 先筛：会话本身跑挂了就不花判官那份钱
     expect:
       exit_code: 0
-  # 十条用例各起独立的工作区、互不相扰；取多大以跑测那台机器扛得住为准
+  # 十一条用例各起独立的工作区、互不相扰；取多大以跑测那台机器扛得住为准
   parallelism: 5
   retry_policy:
     max_retries: 0
