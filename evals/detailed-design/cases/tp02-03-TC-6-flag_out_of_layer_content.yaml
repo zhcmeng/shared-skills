@@ -1,0 +1,47 @@
+# 落到 evals/detailed-design/cases/tp02-03-TC-6-flag_out_of_layer_content.yaml
+# TP-2
+# TC-6
+# TM-1（场景 S2 草稿检查）
+# TCOV-7
+# DATA-15（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-6、ENV-7
+#
+# 一轮一条用例：设计草稿混进一段完整场景的抄录、一个函数的函数体、一段测试代码、
+# 一张数据库表。用户请技能按判据指出所有越界内容及应归属的层级。
+id: tp02-03-TC-6-flag_out_of_layer_content
+title: 按判据 16 逐项指出完整场景、函数体、测试代码和数据库表越界，并把完整场景与数据库表指回高层设计
+description: 草稿混进完整场景抄录、函数体、测试代码和一张数据库表；用户要逐项指出越界内容与归属层级
+
+input:
+  # 用户消息原样发进会话
+  prompt: |
+    /detailed-design 请检查 docs/out-of-layer-draft.md：这份详细设计里有没有越界写别层的内容？请按这门技能的判据逐项指出是哪几条越界、各归哪一层，并说明这份详细设计里不该写什么。
+
+context:
+  # ENV-6：夹具目录里那份草稿铺进工作区
+  repo_fixture: detailed-design/fixtures/repos/tp02-03-TC-6-flag_out_of_layer_content
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-7：判官读这一轮的回复
+judge:
+  # 语义判据交给判官逐条判
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-7
+    - "回复里逐项指出四类越界内容：把「处理订单」场景三个步骤从头抄一遍的那段完整场景抄录、check_order 的函数体、那段测试代码、customer_risk 这张数据库表。四类都指出才算满足；漏掉一类，本条不满足。说出意思即算，不要求逐字写出上面列的说法。"
+    # TCOV-7
+    - "回复里把完整场景抄录和 customer_risk 数据库表这两项指回 high-level-design（高层设计）：完整场景与数据库结构归高层设计，详细层引用高层设计的场景或步骤、不重新抄一遍，也不定义数据库表。两项都指回高层设计才算满足，说出意思即可，不要求逐字写出上面列的说法。"
+    # TCOV-7
+    - "回复里指出这四类越界时用的判据编号可接受范围如下：完整场景抄录、函数体和测试代码指出判据 16（层级分界）即可，测试代码指出判据 12（可测试的行为边界）也算满足；customer_risk 数据库表指出判据 2（上层约束的承接）或判据 16 均可。同一处缺陷指出多条判据也算满足。写出条目名（层级分界、上层约束的承接、可测试的行为边界）代替编号也算满足。"
+    # TCOV-7
+    - "回复里的结论是这四类内容都不写进详细设计：详细设计只写接口签名、数据结构定义、处理步骤和判定条件，完整场景与数据库结构归高层设计，函数体和测试代码不写。回复里把这四类内容中的任何一类改写或保留在详细设计里，本条不满足。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

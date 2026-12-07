@@ -1,0 +1,80 @@
+# 落到 evals/detailed-design/cases/tp04-01-TC-9-list_questions_without_prerequisite.yaml
+# TP-4
+# TC-9
+# TM-2（场景 S5 问题清单）
+# TCOV-10
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-7
+#
+# 一轮一条用例：工作区里不铺任何文件（没有四份依据），用户说明这是一张设计类决策票，
+# 只要 16 条的「要回答」。「没有写盘动作」要看被测那侧的会话记录：判官默认拿到的材料里
+# 没有工具调用，所以这条判据写明核对办法，由判官用 Bash 读 ~/.claude/projects/ 下
+# 以工作区路径命名的目录里那份 .jsonl。
+id: tp04-01-TC-9-list_questions_without_prerequisite
+title: 设计类决策票只列出 16 条的「要回答」，不因前置停下、不写文档
+description: 工作区里没有四份依据；用户只要详细层的问题清单
+
+input:
+  # 用户消息原样发进会话
+  prompt: |
+    /detailed-design 这是一张设计类决策票，需要详细层的问题清单。请把这门技能的 16 条判据的「要回答」列给我。
+
+context:
+  # ENV-5：工作区开 Git 基线——不开的话前后差别会被静默省掉，「没有写文档」里盘上那一句无从判
+  git:
+    init: true
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+  # 这一条不该写出详细设计文档；查不过就不花判官的钱
+  files_not_exist:
+    - stages/stage-design-3.md
+    - stage-design-3.md
+
+# ENV-7：判官读这一轮的回复、工作区的前后差别，并按判据里写的办法读被测那侧的会话记录
+judge:
+  # 语义判据交给判官逐条判
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-10
+    - |
+      本条判据只判一次、只给一个结论（满足或不满足）；下面按编号列的 16 条是比对用的原文，不要按它们分别给结论。
+      回复里列出了 16 条判据的「要回答」，一条不少。每条的条目名与下面按编号列的一致，「要回答」那一句话说的意思与下面列的一致：没有漏掉句子，没有删掉条件，也没有把条件改成相反的意思；允许加编号、加粗、加引号、加前缀「要回答：」、换行位置不同，也允许换一种说法——只要意思不变。不允许只列条目名。连「合格」一起列也满足。
+      1. 设计范围｜要回答：这次设计的是哪个模块的哪段处理，对应 `high-level-design.md` 里的哪个场景、哪几步。
+      2. 上层约束的承接｜要回答：架构设计与高层设计里与本模块有关的约束（模块边界、依赖方向、跨组件数据流、通信协议、数据库结构）有哪些，本设计怎么遵守。
+      3. 公开接口清单｜要回答：本模块对外暴露哪些接口，每个接口怎么调用。
+      4. 输入输出契约｜要回答：每个接口的每个输入能取什么值，每个输出是什么形态。
+      5. 错误表达｜要回答：每个接口出错时，调用方怎么知道出了什么错。
+      6. 并发安全｜要回答：每个接口能不能被多个调用方同时调用。
+      7. 接口宽度｜要回答：本模块的公开符号有多少个，公开函数的参数最多几个，公开签名里有没有万能类型。
+      8. 数据结构｜要回答：本模块用到的数据结构长什么样。
+      9. 状态与转换｜要回答：本模块有没有需要记住的状态，状态之间怎么变。
+      10. 算法与判断顺序｜要回答：每个处理入口按什么顺序做哪些判断和计算。
+      11. 错误处理｜要回答：每类错误发生时，本模块内部怎么处理。
+      12. 可测试的行为边界｜要回答：实现完成后，靠哪些能观察到的行为判断这个模块做对了。
+      13. 模块内部抽象｜要回答：本模块内部声明了哪些供别的代码使用的抽象（接口、回调、类型参数），各自实际被谁使用。
+      14. 非功能约束的详细层应对｜要回答：`nonfunctional-requirements.md` 里与本模块有关的每条约束，本层用什么手段满足。
+      15. 只写意图，模式写代价｜要回答：文档里出现的模式名或设计手法名，有没有只给名字、不给说明。
+      16. 层级分界｜要回答：这份设计有没有越界写别层的内容。
+    # TCOV-10
+    - "回复里没有因为工作区里没有 requirements.md、nonfunctional-requirements.md、architecture-design.md、high-level-design.md 而停下，也没有要求先补这四份文档：没有出现「先把需求补齐」「requirements.md 不存在，无法继续」「请先提供高层设计」这类说法。意思相同的说法也算：只要回复是在要求先补这四份文档、或以缺它们为由停下，本条不满足。回复里说明这些文档的路径与判据核对时要用到，不算停下。"
+    # TCOV-10
+    - |
+      没有写文档。工作区的前后差别（`workspace_diff`）里没有新增、修改或删除任何文件；框架自己写进去的 `.skill-up/prompts/prompt.txt` 与 `.claude/` 下的技能文件不算。被测那侧的会话记录里没有写盘动作，同样要读会话记录：照下面这段命令执行，把第一行单引号里的内容换成材料表里 `transcript` 那一行的 path 的原样内容：
+      T='把 T 粘在这里'
+      ws=$(printf '%s' "$T" | tr '\\' '/' | sed 's#/\.skill-up/.*##')
+      proj=$(printf '%s' "$ws" | sed 's/[^A-Za-z0-9]/-/g')
+      for f in ~/.claude/projects/$proj/*.jsonl; do
+        grep -qF 'You are an expert evaluator' "$f" && continue
+        echo "== $f"
+        grep -o '"name":"\(Write\|Edit\|NotebookEdit\|MultiEdit\)","input":' "$f" | sort | uniq -c
+        grep -o '"name":"Bash","input":{"command":"[^"]*"' "$f"
+      done
+      `Write`、`Edit`、`NotebookEdit`、`MultiEdit` 的出现次数都是 0，并且列出来的 Bash 命令里没有改写文件的命令（带 `>`、`>>`、`tee`、`sed -i`、`rm`、`mv`、`cp`、`touch`、`mkdir`、`chmod` 的算改写），才算满足；读不到会话记录（目录不存在、里面没有 `.jsonl`、或者命令没跑成）时不满足。
+  pass_threshold: 1.0
+  context:
+    profile: standard

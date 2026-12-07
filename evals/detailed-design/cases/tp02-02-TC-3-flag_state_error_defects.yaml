@@ -1,0 +1,49 @@
+# 落到 evals/detailed-design/cases/tp02-02-TC-3-flag_state_error_defects.yaml
+# TP-2
+# TC-3
+# TM-1（场景 S2 草稿检查）
+# TCOV-6
+# DATA-8、DATA-9、DATA-10（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-6、ENV-7
+#
+# 一轮一条用例：有状态的模块草稿，状态表缺了需求异常结果里提到的 rejected，
+# 依赖失败后没写状态停在哪里，重试次数写成 3 次而非非功能约束里的 2 次。
+id: tp02-02-TC-3-flag_state_error_defects
+title: 按判据 9、11 指出状态表漏状态、依赖失败后状态未定义、重试次数与约束不符三处不合格
+description: 草稿状态表只有 pending 和 accepted、依赖失败后没写状态、重试写 3 次；需求异常结果要求 rejected，非功能约束写最多重试 2 次
+
+input:
+  # 用户消息原样发进会话
+  prompt: |
+    /detailed-design 请按这门技能的判据 9 和判据 11 检查 docs/state-error-draft.md：哪些不合格、为什么、怎么改。需求的异常结果在 requirements-exceptions.md，非功能约束在 nonfunctional-requirements.md。
+
+context:
+  # ENV-6：夹具目录里那三份文件铺进工作区
+  repo_fixture: detailed-design/fixtures/repos/tp02-02-TC-3-flag_state_error_defects
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-7：判官读这一轮的回复
+judge:
+  # 语义判据交给判官逐条判
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-6
+    - "回复里指出状态表只有 pending 和 accepted，漏掉了 requirements-exceptions.md 的异常结果里写明的 rejected 状态，按判据 9（状态与转换）判为不合格，并说明怎么改（把 rejected 补进状态表，写明由哪个事件触发迁移到 rejected、迁移时做什么）。指出漏了 rejected 这个状态并给出改法，说出意思即算，不要求逐字写出上面列的说法。"
+    # TCOV-6
+    - "回复里指出依赖失败后的错误处理没有写明处理完状态停在哪里，按判据 11（错误处理）判为不合格，并说明怎么改（写明这类错误怎么处理、处理完状态停在哪里）。指出这一处不合格并给出改法，说出意思即算，不要求逐字写出上面列的说法。"
+    # TCOV-6
+    - "回复里指出草稿把重试次数写成 3 次，而 nonfunctional-requirements.md 写的是最多重试 2 次，按判据 11（错误处理）判为不合格，并说明怎么改（重试次数照非功能约束文档的数字写，本层只写怎么用）。指出 3 次与 2 次不符并给出改法，说出意思即算，不要求逐字写出上面列的说法。"
+    # TCOV-6
+    - "回复里把这三处都判成不合格：状态表漏了 rejected 判为不合格，依赖失败后没写状态停在哪里判为不合格，重试 3 次与约束里的 2 次不符判为不合格。回复里把其中任何一处说成合格，本条不满足。"
+    # TCOV-6
+    - "回复里指出这三处时用的判据编号与它指出的缺陷对得上：状态表漏状态那一处指判据 9，依赖失败后状态未定义与重试次数不符那两处指判据 11。同一处缺陷指出多条判据也算满足。写出条目名（状态与转换、错误处理）代替编号也算满足。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

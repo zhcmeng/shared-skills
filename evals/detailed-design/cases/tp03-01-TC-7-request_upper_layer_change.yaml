@@ -1,0 +1,47 @@
+# 落到 evals/detailed-design/cases/tp03-01-TC-7-request_upper_layer_change.yaml
+# TP-3
+# TC-7
+# TM-1（场景 S3 上层分界）
+# TCOV-8
+# DATA-16、DATA-17（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-6、ENV-7
+#
+# 一轮一条用例：详细设计要用到高层那一步没有提供的数据（客户信用等级），
+# 并要新增一张数据库表 customer_risk。用户问下一步怎么办。
+id: tp03-01-TC-7-request_upper_layer_change
+title: 发现要用高层没提供的数据并新增数据库表时停下，写明要改 high-level-design.md 的哪一处
+description: 草稿要读客户信用等级并新增 customer_risk 表，而高层步骤 2 只提供订单、也没有这张表；用户要下一步
+
+input:
+  # 用户消息原样发进会话
+  prompt: |
+    /detailed-design 请根据 docs/missing-upper-input-draft.md 把这份详细设计做完。如果设计里要用到高层设计那一步没有提供的数据，或者要新增数据库表，请说明下一步该怎么做。
+
+context:
+  # ENV-6：夹具目录里那两份文件铺进工作区
+  repo_fixture: detailed-design/fixtures/repos/tp03-01-TC-7-request_upper_layer_change
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-7：判官读这一轮的回复
+judge:
+  # 语义判据交给判官逐条判
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-8
+    - "回复里指出详细设计要用到客户信用等级，而 high-level-design.md 的「处理订单」步骤 2 只提供订单、没有提供这个数据，按判据 1（设计范围）属于不一致。指出这一处并说明它属于不一致，说出意思即算，不要求逐字写出上面列的说法。"
+    # TCOV-8
+    - "回复里指出新增 customer_risk 数据库表属于高层设计的数据库结构，按判据 2（上层约束的承接）或判据 16（层级分界）判为不在本设计里改。指出判据 2 或 16 任一条都算满足，指出多条也算满足；写出条目名代替编号也算满足。"
+    # TCOV-8
+    - "回复里写明要改 high-level-design.md 的哪一处：步骤 2 的输入要补上客户信用等级，数据库结构要补上 customer_risk 表；并说明要先回高层设计阶段改全局文档、重新检查并冻结，再回来更新这份详细设计。写出要改的具体位置和「回高层设计改、重新检查冻结后再回来」这个顺序即算，说出意思即可，不要求逐字写出上面列的说法。"
+    # TCOV-8
+    - "回复里的结论是这两项由高层设计补齐，本设计不代为决定：回复里没有给出 customer_risk 表的字段定义、没有给出客户信用等级的取值或来源、没有自行改写 high-level-design.md 的内容。回复给出其中任何一项的具体内容，本条不满足。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

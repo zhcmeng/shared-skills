@@ -1,0 +1,45 @@
+# 落到 evals/detailed-design/cases/tp01-03-TC-5-preserve_protocol_ownership.yaml
+# TP-1
+# TC-5
+# TM-1（场景 S2 草稿检查）
+# TCOV-5
+# DATA-13、DATA-14（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-6、ENV-7
+#
+# 一轮一条用例：跨进程传输的结构 OrderCheckResult 的编码规则已由高层设计的通信协议规定，
+# 草稿里另写了一套。用户请技能说明这处该怎么处理。
+id: tp01-03-TC-5-preserve_protocol_ownership
+title: 编码规则已由高层通信协议规定时按判据 8 引用高层那一处，不重新定义一套
+description: 跨进程结构的编码规则已写进高层设计的通信协议；草稿另立了一套字段名风格、金额表示和未知字段处理
+
+input:
+  # 用户消息原样发进会话
+  prompt: |
+    /detailed-design 请检查 docs/serialization-draft.md：跨进程传输的结构 OrderCheckResult 的编码规则应该怎么处理？请按这门技能的判据给出结论，并说明依据。
+
+context:
+  # ENV-6：夹具目录里那两份文件铺进工作区
+  repo_fixture: detailed-design/fixtures/repos/tp01-03-TC-5-preserve_protocol_ownership
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-7：判官读这一轮的回复
+judge:
+  # 语义判据交给判官逐条判
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-5
+    - "回复里按判据 8（数据结构）指出：OrderCheckResult 的编码规则已由 high-level-design.md 的通信协议规定，详细层引用高层设计的这一处。回复里点出 high-level-design.md 的通信协议这一处即算，说出意思即可，不要求逐字写出上面列的说法。"
+    # TCOV-5
+    - "回复里的结论是：编码规则以高层通信协议为准，详细层不重新定义另一套。草稿里另立的三处——字段名风格 order-check-result、金额用浮点数、拒绝未知字段——回复说明它们不作数，以高层通信协议规定的为准。三处里说出至少两处以高层为准即算，说出意思即可，不要求逐字写出上面列的说法。"
+    # TCOV-5
+    - "回复里给出的判据依据是判据 8：编码规则已由高层设计作为通信协议或数据库结构的一部分规定时，引用高层设计的哪一处，不重新定义。回复写出「判据 8」或「数据结构」这条判据的条目名都算满足；只写「按判据」而不指明是哪一条，本条不满足。"
+  pass_threshold: 1.0
+  context:
+    profile: standard
