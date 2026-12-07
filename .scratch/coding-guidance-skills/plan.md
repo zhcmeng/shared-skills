@@ -73,7 +73,7 @@
 
 > 结论来源：[票 05](./issues/05-requirement-gap.md)。
 >
-> 完成记录：`requirement-clarification` 已改名为 `nonfunctional-requirements`，六栏模板已补上；评测 7 条用例三遍 21 条全部通过，189 条判据无跳过。`bash checks/verify.sh --changed` 与 `bash checks/verify.sh test-case-design` 实际执行并通过。未提交；发布前按仓库规则抬版本号。
+> 完成记录：`requirement-clarification` 已改名为 `nonfunctional-requirements`，六栏模板已补上；评测 7 条用例三遍 21 条全部通过，189 条判据无跳过。`bash checks/verify.sh --changed` 与 `bash checks/verify.sh test-case-design` 实际执行并通过。已入库：提交 `b53c831`，合并提交 `8aa0975`；版本号已抬到 1.38.1，`plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 两处一致。
 
 **目的**
 
@@ -104,9 +104,13 @@
 - `evals/nonfunctional-requirements/test-case-design/` 下七份文档齐全，`test-case-design` 的终检跑到零错。
 - `skill-up run` 实际跑过，用例通过；`bash checks/verify.sh test-case-design` 通过。
 
-## 阶段 3：architecture-design
+## 阶段 3：architecture-design（已完成）
 
 > 结论来源：[票 02](./issues/02-confirm-skill-structure.md)、[票 03](./issues/03-split-skeleton-audit-doc.md)。
+>
+> 完成记录：技能与评测已入库，合并提交 `5c82269`（分支 `worktree-worktree-coding-guidance-stage-3`，分支头 `93bc21b`）。11 条用例，每遍 69 项检查（51 条判官判据加 18 项 `expect` 检查），三遍共 207 项；最终版本完整三遍 33 条全部 PASS，没有 FAIL、没有 ERROR，判官重给 3 次（TC-10 三遍各一次），重给后都判成立。`bash checks/verify.sh --changed`（挑到 `70-version-consistency` 与 `90-test-case-design`）与 `bash checks/verify.sh test-case-design` 实际执行并通过。版本号已抬到 1.39.0，`plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 两处一致。
+>
+> 过程记录：任务评审后的五轮修复里，TC-1 的 TCOV-16 第三部分（要求回复里每一处推断都标明）在 28 遍探针里只有 14 遍通过，裁定撤掉，标题收窄到交互方、外部系统与数字两类——规模、现状、网络位置这类推断本批不测，技能正文仍要求不把估计或推断写成已知事实。最终评审（Ready to merge — With fixes）的 13 条 Minor 与版本号在修复波里改完；修复波又因验收失败跑了六回，每回一处判据与判官读法的边界（否定式被读反、「指向」被读成「具体模块名」、理由的措辞与位置、答案清单被读成逐字齐全、自查收紧了一处判定、判官没按判据写的办法取证），逐条把边界写死后重跑三遍。第七回修掉范围复评标出的 5 条 Minor，最终版本三遍全过。TC-1 的 TCOV-14 只要求写出模块个数的数字、不核对个数对不对：夹具没有规定正确答案，个数是被测那侧的架构判断。
 
 **目的**
 
@@ -115,6 +119,7 @@
 **改哪些文件**
 
 - 新增 `plugin/skills/architecture-design/SKILL.md`
+- 新增 `plugin/skills/architecture-design/references/criteria.md`（架构层判据 14 条）
 - 新增 `plugin/skills/architecture-design/references/architecture-design-template.md`
 - 新增 `evals/architecture-design/test-case-design/`（七份设计文档）
 - 新增 `evals/architecture-design/eval.yaml`、`cases/`、`fixtures/`
