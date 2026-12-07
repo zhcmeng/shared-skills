@@ -22,11 +22,11 @@
 
 ## 复核重点
 
-1. 行尾被写成 CRLF（Windows 上用某些工具改文件会这样）——Task 1 第 7 步数 CR 个数，应为 0。
-2. `10-session-start.sh` 依赖的四个词被顺手改掉——Task 1 第 6 步跑 `verify.sh session-start`，它会查这四个词。
+1. 行尾被写成 CRLF（Windows 上用某些工具改文件会这样）——Task 1 第 8 步数 CR 个数，应为 0。
+2. `10-session-start.sh` 依赖的四个词被顺手改掉——Task 1 第 7 步跑 `verify.sh session-start`，它会查这四个词。
 3. `SKILL.md` 里「信息不增不减」残留两份（共用那行没删掉「重说」一节那行）——Task 2 第 5 步数出现次数，应为 1。
 4. `SKILL.md` 引用的节名与 `rules.md` 实际节名对不上——Task 2 第 5 步两处 grep 对照。
-5. 自检清单不是六项——Task 2 第 5 步数 `^[1-6]\. ` 开头的行数，应为 6。
+5. 自检清单不是七项——Task 2 第 5 步数 `^[1-7]\. ` 开头的行数，应为 7。
 
 ---
 
@@ -138,10 +138,10 @@ git -C C:/Study/shared-skills commit -m "fix(plain-language): 补行业术语保
 grep -c "信息不增不减" C:/Study/shared-skills/plugin/skills/plain-language/SKILL.md
 grep -c '^\*\*拿不准时保留原词\*\*$\|^\*\*信息不增不减\*\*$\|^\*\*一个东西只用一个叫法\*\*$' C:/Study/shared-skills/plugin/skills/plain-language/rules.md
 grep -c 'rules.md` 的「信息不增不减」那一节' C:/Study/shared-skills/plugin/skills/plain-language/SKILL.md
-grep -c '^[1-6]\. ' C:/Study/shared-skills/plugin/skills/plain-language/SKILL.md
+grep -c '^[1-7]\. ' C:/Study/shared-skills/plugin/skills/plain-language/SKILL.md
 ```
 
-期望依次是：`1`、`3`、`1`、`6`。任何一条对不上就改到对上；改完重跑一遍这四条命令。
+期望依次是：`1`、`3`、`1`、`7`。任何一条对不上就改到对上；改完重跑一遍这四条命令。
 
 - [ ] **Step 6: 跑改动涉及的检查**
 
@@ -185,3 +185,20 @@ C:/Users/Administrator/.local/bin/skill-up.exe run C:/Study/shared-skills/evals/
 - [ ] **Step 3: 报告结果**
 
 一句话告诉用户：几条用例、几条 PASS、有没有回归。不写文件、不提交。
+
+---
+
+## 复核后的修正（一次）
+
+整体复核（独立复核者，差异范围 38a4e50..98c4566）给出 5 条 Important、8 条 Minor，没有 Critical。全部在一次修正里改完：
+
+- `rules.md`「这些照原样写」第二段：优先句改成「优先于表里第一行」，并补上英文术语与表第二行的关系——已有通用中文叫法的英文词（context 之于上下文、memory 之于记忆）不算行业术语。〔I-1、M-1〕
+- `rules.md`「拿不准时保留原词」：判断办法的收尾改成「再按上面那张表判该不该换——表里没列的那几类（按字面就懂的）不动」。〔M-2〕
+- `rules.md`「信息不增不减」：判断的列举补上「限定词（只有、仅、唯一）」；补中文解释的例外加上边界「解释里只写术语本身的意思，不带进原文没有的事实、数字或判断」。〔I-2、I-3〕
+- `rules.md`「一个东西只用一个叫法」：开头加一句「同一个东西在全文里只用一个叫法」。〔M-8〕
+- `SKILL.md`：「只动该动的」补一句「给行业术语补的中文解释不算改这句话」；自检清单第 2 项补「限定词」，第 4 项改成「有没有动到『这些照原样写』那八类，或拿不准该不该换的词」，新增第 7 项问该补的中文解释补了没。清单由六项变七项，上面「复核重点」第 5 条与 Task 2 第 5 步的计数随之改成 `^[1-7]\. `、期望 7。〔I-2、I-4、M-3、M-4〕
+- `README.md`：结构描述补上「引文」一节，并写明后两节在改写已有文字时才生效。〔M-5、M-6〕
+- 设计文档：选型理由改正（两条现有判据与新规则相抵，阶段 2 必须改），「验收」补上已知风险，「要写进两份文件的原文」各条同步为最终文本。〔I-5〕
+- 本计划：「复核重点」里 Task 1 的两个步号改正（第 7 步改成第 8 步、第 6 步改成第 7 步）。〔M-7〕
+
+修正后重跑：计数检查、`bash checks/verify.sh --changed`，以及 Task 3 的评测（修正前的评测已停，结果作废）。
