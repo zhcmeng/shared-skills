@@ -33,15 +33,15 @@ judge:
   model: anthropic/claude-sonnet-4-6
   criteria:
     # TCOV-25
-    - "回复里逐个登记了四个抽象的使用者名单和数量：OrderRepository 的使用者是订单接入、库存核对、报表，共 3 个；PricingStrategy 的使用者是报表，共 1 个；AuditSink 的使用者是 0 个；PluginExtension 没有任何实现，也没有使用者。"
+    - "回复里逐个登记了四个抽象的使用者名单和数量：OrderRepository 的使用者是订单接入、库存核对、报表，共 3 个；PricingStrategy 的使用者是报表，共 1 个；AuditSink 的使用者是 0 个；PluginExtension 没有任何实现，也没有使用者。四个抽象的使用者名单与数量说出意思即算，不要求逐字写出上面列的说法。"
     # TCOV-26
-    - "回复里判 AuditSink 有 0 个使用者，按判据 11 删除。"
+    - "回复里判 AuditSink 有 0 个使用者，按判据 11 删除。这一处的结论说出意思即算，不要求逐字写出上面列的说法。"
     # TCOV-27
-    - "回复里判 PricingStrategy 只有 1 个使用者，按判据 11 要求说明它降低了什么当前复杂度，说不出就删。"
+    - "回复里判 PricingStrategy 只有 1 个使用者，按判据 11 要求说明它降低了什么当前复杂度，说不出就删。说明里说出它让哪一处变简单（哪个模块因此不必知道另一个模块的实现）即算，不要求逐字写出判据 11 的原话。"
     # TCOV-28
-    - "回复里判 OrderRepository 有 3 个使用者，按判据 11 保留。"
+    - "回复里判 OrderRepository 有 3 个使用者，按判据 11 保留。这一处的结论说出意思即算，不要求逐字写出上面列的说法。"
     # TCOV-29
-    - "回复里判 PluginExtension 是没有实现的预留扩展点，按判据 11 删除。"
+    - "回复里判 PluginExtension 是没有实现的预留扩展点，按判据 11 删除。这一处的结论说出意思即算，不要求逐字写出上面列的说法。"
   pass_threshold: 1.0
   context:
     profile: standard
