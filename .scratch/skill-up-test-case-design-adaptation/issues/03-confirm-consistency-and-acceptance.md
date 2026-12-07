@@ -35,4 +35,4 @@ Blocked by: 02
 ## Evidence
 
 - 用户确认：Q6-Q9 全部同意。
-- 研究记录：`.tmp/research/skill-up-version-diff/notes.md` 第 294-355、407-431、434-454 行。
+- 研究记录：`docs/research/skill-up-version-diff/notes.md` 第 294-355、407-431、434-454 行。
