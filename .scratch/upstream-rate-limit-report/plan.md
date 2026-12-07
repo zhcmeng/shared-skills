@@ -1,0 +1,92 @@
+# 评测出错时停下报告
+
+## 目标
+
+跑评测时遇到上游限流（额度上限、HTTP 529 容量不足）或评测出现 ERROR，模型把报错原文、已有证据和可选做法报给用户，等用户决定。不自行改运行配置，不改测试设计，不预授权后续改动。
+
+评测分三遍跑，任一遍出现 FAIL 或 ERROR 就停下报告，不跑下一遍；三遍都全过才算通过。
+
+## 前提
+
+- 决策来源：2026-12-07 的对话。没有待定决策，所以没有 `map.md` 与 `issues/`。
+- 落点：不新增规则文件，只改 [../../plugin/rules/skill-up-run-pass-criteria.md](../../plugin/rules/skill-up-run-pass-criteria.md)。
+- `paths:` 保持不变，约束只在碰到评测配置文件与结果文件时加载；评测以外的场景不归它管。
+- 规则正文要写死的内容：
+  - 报告三样：报错原文、已有证据、可选做法。
+  - 禁止三样：改运行配置、改测试设计、预授权后续改动。
+- 现有最后一段对 ERROR 的说明：整段压成一句，并进新加的那段。
+- 版本号：对原有内容的修改，按 README「维护」一节抬最后一位，1.39.0 抬到 1.39.1，两处一起抬。
+- 提交前检查：`bash checks/verify.sh rules`（盯 `plugin/rules/`）与 `bash checks/verify.sh test-case-design`（盯 `plugin/skills/`）。
+- 另一个 effort [skill-up-version-notice](../skill-up-version-notice/plan.md) 也在抬版本号（新增 hook，抬中间位）。两边同时存在时，以交付时实际版本为准，不写死 1.39.1。
+- 本阶段按仓库流程走：先 `brainstorming` 出设计文档（`stages/stage-design-1.md`），设计获批后 `writing-plans` 出实施计划（`stages/stage-plan-1.md`），确认后执行。
+- 阶段 2 的决策同样来自 2026-12-07 的对话，事实依据是本机 skill-up 0.16.0 的行为：
+  - `--iteration 0` 扫 `--output-dir` 里已有的 `iteration-N` 目录，取最大编号加一；目录不存在或里面没有 `iteration-N` 时取 1（`C:\Study\skill-up\internal\runner\runner.go:891`）。所以三次都跑 `--iteration 0` 加同一个 `--output-dir`，分别落进 iteration-1、2、3。
+  - 每遍的结果在 `<output-dir>/iteration-N/result.json`，`case_results` 里每条有 `status`，取值 `PASS` / `FAIL` / `ERROR`。
+  - `--iteration` 大于 1 时才打印汇总行，所以分遍跑要读 `result.json` 判断这一遍有没有出错。
+
+## 阶段
+
+### 阶段 1：规则正文
+
+- **目的**：让「上游限流、容量不足、评测 ERROR 时停下报告」成为跑评测时生效的约束，并去掉全仓四处把它往重跑上推的话。
+- **设计文档**：[stages/stage-design-1.md](stages/stage-design-1.md)
+- **改哪些文件**：
+  - [../../plugin/rules/skill-up-run-pass-criteria.md](../../plugin/rules/skill-up-run-pass-criteria.md)：末尾一段换成两段
+  - [../../.claude/rules/skill-up-run-pass-criteria.md](../../.claude/rules/skill-up-run-pass-criteria.md)：整份复制成与上一份逐字一致
+  - [../../plugin/skills/test-case-design/references/文档模板.md](../../plugin/skills/test-case-design/references/文档模板.md)：第 427 行那段末尾
+  - [../../plugin/skills/test-case-design/references/文档示例.md](../../plugin/skills/test-case-design/references/文档示例.md)：第 294 行那段末尾
+  - [../../plugin/skills/test-case-design/references/评测方案/skill-up/usage-notes.md](../../plugin/skills/test-case-design/references/评测方案/skill-up/usage-notes.md)：第 84 行那条
+  - [../../plugin/.claude-plugin/plugin.json](../../plugin/.claude-plugin/plugin.json) 与 [../../.claude-plugin/marketplace.json](../../.claude-plugin/marketplace.json)：版本号
+- **阶段设计要定的事**：
+  - 规则文件新加的两段正文。
+  - 三处技能文档里那句改写成什么。
+  - 规则正文与技能文档都按 [../../plugin/skills/plain-language/rules.md](../../plugin/skills/plain-language/rules.md) 的要求写。
+- **完成判据**：
+  - `plugin/` 下搜不到「重跑一遍通常就有结论」。
+  - 规则文件末尾是四段：ERROR 是结果不是原因、原因在上游、原因在自己这边、拿不出证据。
+  - 规则文件的 `paths:` 声明与现在一致。
+  - `bash checks/verify.sh rules` 与 `bash checks/verify.sh test-case-design` 通过。
+  - 两处版本号一致。
+  - 正文不含 emoji 这类非 BMP 字符。
+- **执行结果**：规则文件与项目级副本、三处技能文档共五处文字已改，版本号 1.39.0 抬到 1.39.1；`verify.sh rules`、`verify.sh test-case-design`、`verify.sh version-consistency`、`verify.sh --changed` 全部通过；未提交。
+
+### 阶段 2：分遍跑，出错即停
+
+- **目的**：评测不再一次跑完三遍。分三遍跑，任一遍出现 FAIL 或 ERROR 就停下报告，不跑下一遍。口径不变：三遍都全过才算通过。
+- **设计文档**：[stages/stage-design-2.md](stages/stage-design-2.md)
+- **改哪些文件**：
+  - [../../plugin/rules/skill-up-run-pass-criteria.md](../../plugin/rules/skill-up-run-pass-criteria.md)：跑法那段
+  - [../../.claude/rules/skill-up-run-pass-criteria.md](../../.claude/rules/skill-up-run-pass-criteria.md)：整份复制成与上一份逐字一致
+  - [../../plugin/skills/test-case-design/references/文档模板.md](../../plugin/skills/test-case-design/references/文档模板.md)、[文档示例.md](../../plugin/skills/test-case-design/references/文档示例.md)、[评测方案/skill-up/usage-notes.md](../../plugin/skills/test-case-design/references/评测方案/skill-up/usage-notes.md)：三处提到跑法的地方
+  - 版本号阶段 1 已抬过，阶段 2 不再抬：一批内容共用一个号。
+- **阶段设计要定的事**：
+  - 规则里跑法那段写成什么：三次都跑 `skill-up run <配置路径> --iteration 0 --output-dir <同一目录>`，每遍后读 `<目录>/iteration-N/result.json` 的 `case_results`，有哪条 `status` 不是 `PASS` 就停下。
+  - 停下后 FAIL 与 ERROR 各报告什么：FAIL 照实记下哪条用例、哪条判据没过；ERROR 报报错原文、已有证据、可选做法。都等用户决定。
+  - 三处技能文档里的跑法怎么改。
+- **完成判据**：
+  - 规则与三处技能文档里不再出现 `--iteration 3`。
+  - 规则里写明分遍跑的命令、每遍后读 `result.json`、有非 `PASS` 就停。
+  - 口径「三遍都全过才算通过」与现在一致。
+  - 两份规则副本逐字一致。
+  - `bash checks/verify.sh rules` 与 `bash checks/verify.sh test-case-design` 通过。
+  - 正文不含 emoji 这类非 BMP 字符。
+
+## 依赖关系
+
+```text
+阶段 1：规则正文（已执行完，未提交）
+   |
+   v
+阶段 2：分遍跑，出错即停
+```
+
+阶段 2 改的是阶段 1 改过的同一批文件的同一段，替换以阶段 1 的结果为起点。阶段 2 的设计不依赖阶段 1 里报告三样、禁止四样这些措辞。
+
+## 范围外
+
+- 不新增规则文件，不动规则条数。
+- 不去掉 `paths:`，不管评测以外的场景。
+- 不加 hook 拦配置修改：当时改的是评测配置和一句授权，hook 分不清哪次修改属于这种情况。
+- 不改这四处以外的任何文字：test-case-design 技能里其他提到 ERROR、并发、重跑的地方保持原样。
+- 不改 skill-up 工具本身：`C:\Study\skill-up` 是 alibaba/skill-up 的克隆，0.16.0 没有提前停止的选项；这次靠分遍跑实现早停。
+- 不改 `references/异常处理.md`。
