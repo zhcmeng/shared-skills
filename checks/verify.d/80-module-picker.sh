@@ -158,6 +158,16 @@ else
   case "$out_git" in
     *30-c.sh*) fail "被忽略的文件不该勾中 30-c.sh，却勾中了（实际挑了：${out_git:-无}）" ;;
   esac
+
+  # 四、带着提交前钩子的环境变量跑：git 在钩子里会设 GIT_DIR、GIT_INDEX_FILE。入口不把它们
+  # 清掉的话，下面这条会落到别处去，挑不出模块——而钩子里跑 80 时，落到的是真仓库。
+  git_change "src/中文.txt" v
+  out_git="$( cd "$gits" && GIT_DIR="${gits}/没有这个目录" GIT_INDEX_FILE="${gits}/没有这个索引" \
+      bash checks/verify.sh --changed --list 2>&1 )"
+  case "$out_git" in
+    *20-b.sh*) ;;
+    *) fail "带着 GIT_DIR 跑：没挑中 20-b.sh（实际挑了：${out_git:-无}）" ;;
+  esac
 fi
 
 # 声明本身必须站得住（模块缺 watch 就报错、声明了不存在的路径就报错）这一条不在

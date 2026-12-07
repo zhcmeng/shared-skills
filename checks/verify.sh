@@ -12,6 +12,16 @@
 # 子 shell 里改的东西传不出来（30 那块里记着同一类坑）。
 set -uo pipefail
 
+# 提交前钩子里 git 会设 GIT_DIR、GIT_INDEX_FILE、GIT_WORK_TREE、GIT_PREFIX（外加作者与
+# 提交者那几个）。带着它们跑模块，模块里任何 git 命令都落在真实仓库上：80 在临时目录里
+# git init / git config / git add / git commit，会把仓库改成 bare、覆盖 user 段，还在当前
+# 分支上提交一个删光跟踪文件的 init 提交（2026-12-07 踩过）。入口先把它们清掉，模块才只
+# 认自己所在的目录。
+unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX GIT_COMMON_DIR \
+      GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_NAMESPACE \
+      GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_AUTHOR_DATE \
+      GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL GIT_COMMITTER_DATE
+
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 PLUGIN_DIR="${REPO_ROOT}/plugin"   # 插件根：会跟着插件发出去的那部分
