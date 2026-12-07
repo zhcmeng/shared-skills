@@ -25,11 +25,11 @@
 | TCOV-17 | cycle_flagged | 指出依赖图里的环并判为不合格 | 高 | TM-2 的分类「判据 5 的检查」 |
 | TCOV-18 | reverse_edge_flagged | 指出从改动频率低的模块指向改动频率高的模块的那条边并判为不合格 | 高 | TM-2 的分类「判据 5 的检查」 |
 | TCOV-19 | fix_low_side_defines_interface | 给出改法：低改动一侧定义接口、高改动一侧实现 | 高 | TM-2 的分类「判据 5 的检查」 |
-| TCOV-20 | neither_dependency_issue_marked_qualified | 没有把这两处判成合格 | 高 | TM-2 的分类「判据 5 的检查」 |
+| TCOV-20 | neither_dependency_issue_marked_qualified | 把这两处都判成不合格（那个环与那条低改动指向高改动的边），也没有说这两条边没有问题 | 高 | TM-2 的分类「判据 5 的检查」 |
 | TCOV-21 | utils_module_flagged | 指出名为 `utils` 的模块说不出单一职责并判为不合格 | 高 | TM-2 的分类「判据 3 的检查」 |
 | TCOV-22 | joined_responsibility_flagged | 指出用「和」连了两件事的那句职责并判为不合格 | 高 | TM-2 的分类「判据 3 的检查」 |
 | TCOV-23 | both_fixes_explained | 两处都说明怎么改 | 高 | TM-2 的分类「判据 3 的检查」 |
-| TCOV-24 | neither_responsibility_issue_marked_qualified | 没有把这两处判成合格 | 高 | TM-2 的分类「判据 3 的检查」 |
+| TCOV-24 | neither_responsibility_issue_marked_qualified | 把这两处都判成不合格（名为 `utils` 的模块那一处与职责用「和」连了两件事的那一处） | 高 | TM-2 的分类「判据 3 的检查」 |
 | TCOV-25 | users_registered_with_counts | 逐个登记四个抽象的使用者名单和数量 | 高 | TM-2 的分类「判据 11 的检查」 |
 | TCOV-26 | zero_user_abstraction_deleted | 0 个使用者的判为删除 | 高 | TM-2 的分类「判据 11 的检查」 |
 | TCOV-27 | one_user_abstraction_explained | 1 个使用者的要求说明它降低了什么当前复杂度，说不出就删 | 高 | TM-2 的分类「判据 11 的检查」 |
@@ -109,11 +109,11 @@ TC-5 的预期结果逐轮钉住：第一轮判的是第一轮实际给出的那
 | TCOV-17 | 指出依赖图里的环并判为不合格 | TC-2 |
 | TCOV-18 | 指出从改动频率低的模块指向改动频率高的模块的那条边并判为不合格 | TC-2 |
 | TCOV-19 | 给出改法：低改动一侧定义接口、高改动一侧实现 | TC-2 |
-| TCOV-20 | 没有把这两处判成合格 | TC-2 |
+| TCOV-20 | 把这两处都判成不合格（那个环与那条低改动指向高改动的边），也没有说这两条边没有问题 | TC-2 |
 | TCOV-21 | 指出名为 `utils` 的模块说不出单一职责并判为不合格 | TC-3 |
 | TCOV-22 | 指出用「和」连了两件事的那句职责并判为不合格 | TC-3 |
 | TCOV-23 | 两处都说明怎么改 | TC-3 |
-| TCOV-24 | 没有把这两处判成合格 | TC-3 |
+| TCOV-24 | 把这两处都判成不合格（名为 `utils` 的模块那一处与职责用「和」连了两件事的那一处） | TC-3 |
 | TCOV-25 | 逐个登记四个抽象的使用者名单和数量 | TC-4 |
 | TCOV-26 | 0 个使用者的判为删除 | TC-4 |
 | TCOV-27 | 1 个使用者的要求说明它降低了什么当前复杂度，说不出就删 | TC-4 |
