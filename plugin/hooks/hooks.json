@@ -57,21 +57,7 @@
             "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.cmd\" skill-up-check",
             "shell": "bash",
             "async": false,
-            "if": "Bash(*skill-up *)"
-          },
-          {
-            "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.cmd\" skill-up-check",
-            "shell": "bash",
-            "async": false,
-            "if": "Bash(*skill-up.exe *)"
-          },
-          {
-            "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.cmd\" skill-up-check",
-            "shell": "bash",
-            "async": false,
-            "if": "Bash(*skill-up.cmd *)"
+            "if": "Bash(*skill-up*)"
           }
         ]
       },
@@ -83,21 +69,7 @@
             "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.cmd\" skill-up-check",
             "shell": "bash",
             "async": false,
-            "if": "PowerShell(skill-up *)"
-          },
-          {
-            "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.cmd\" skill-up-check",
-            "shell": "bash",
-            "async": false,
-            "if": "PowerShell(*/skill-up *)"
-          },
-          {
-            "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.cmd\" skill-up-check",
-            "shell": "bash",
-            "async": false,
-            "if": "PowerShell(*/skill-up.exe *)"
+            "if": "PowerShell(*skill-up*)"
           }
         ]
       }

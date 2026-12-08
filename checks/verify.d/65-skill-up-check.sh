@@ -81,9 +81,11 @@ let s = ""; process.stdin.on("data", d => s += d).on("end", () => {
     return 0
 }
 
-# 声明文件的初始值
-grep -q '^skill_up_cli=0.14.0$' "${PLUGIN_DIR}/skills/test-case-design/compat.env" \
-    || fail "compat.env 里没有一行 skill_up_cli=0.14.0"
+# 声明文件在、值是三段数字。值本身对不对由下面的夹具断言（相等 / 旧 / 新 / 读不到）覆盖，
+# 这里只钉格式：钉字面值的话，声明跟着仓库里另外三处版本一起抬时，这条就成了噪声。
+# -E 必需：grep 默认是基本正则，+ 在那里面是字面加号而不是量词。
+grep -qE '^skill_up_cli=[0-9]+\.[0-9]+\.[0-9]+$' "${PLUGIN_DIR}/skills/test-case-design/compat.env" \
+    || fail "compat.env 里没有一行 skill_up_cli=数字.数字.数字"
 
 # 认命令：单测 skill_up_args（source 副本，stdin 给空，main 立刻返回）
 fixture 0.16.0 在
@@ -122,6 +124,12 @@ name="认命令-单引号里的参数不切"
 [ "$(skill_up_args "skill-up run --note 'a  b'")" = "$(printf 'run\n--note\na  b')" ] || fail "$name"
 name="认命令-单引号里的反斜杠不转义"
 [ "$(skill_up_args "skill-up run --note 'a\\' --flag")" = "$(printf 'run\n--note\na\\\n--flag')" ] || fail "$name"
+# 同一条命令带上 --version：单引号里的反斜杠不转义时，'a\' 收尾后 --version 是独立的一个参数；
+# 把它当转义的话，--version 会被吞进 --note 的值里，sub_args 的输出就成了
+# `a\' --version` 一个词。这条原本整段跑脚本、期望放行；纯查询改成「第一个参数是开关」之后，
+# 这条命令的第一个参数是 run，放行那一侧再也验不出切词对不对，改成直接钉切词结果。
+name="认命令-单引号里的反斜杠不转义（带 --version）"
+[ "$(skill_up_args "skill-up run --note 'a\\' --version")" = "$(printf 'run\n--note\na\\\n--version')" ] || fail "$name"
 # 尾部空参数：$( ) 会把尾部换行删掉，所以两边都补一个哨兵 x 再比
 name="认命令-尾部空参数"
 [ "$(skill_up_args 'skill-up run ""'; printf x)" = "$(printf 'run\n\nx')" ] || fail "$name"
@@ -146,6 +154,8 @@ unset _edge
 # main 里取参数用的是 $( )：它会把尾部的换行删掉，skill-up run "" 的最后一个空参数就没了。
 # 这个差别在放行还是拦住上看不出来（空参数不是开关），所以只能钉住实现：
 # main 必须在命令替换里补一个哨兵，再把它剥掉。
+# 这一条是回归标记，钉的是源码里那行字、不是行为——行为由上面「认命令-尾部空参数」那条
+# 直接单测 skill_up_args 的输出来保证。
 name="main-尾部空参数不丢"
 grep -q 'skill_up_args "$cmd" && printf x' "${HOOKS_DIR}/skill-up-check" || fail "$name"
 
@@ -173,12 +183,20 @@ name="放行-看帮助";       fixture 0.16.0 在; run_check "$(ev 'skill-up --h
 name="放行-短选项";       fixture 0.16.0 在; run_check "$(ev 'skill-up -v')" "$fx/bin"; assert_out empty
 name="放行-坏 JSON";      fixture 0.16.0 在; run_check '不是 JSON' "$fx/bin"; assert_out empty
 name="放行-没有 command"; fixture 0.16.0 在; run_check '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{}}' "$fx/bin"; assert_out empty
-# 单引号里的反斜杠不转义：'a\' 收尾后 --version 是独立的一个参数，查版本就该放行。
-# 把它当转义的话，后面那个 --version 会被吞进 --note 的值里，命令就被当成跑评测拦下了。
-name="放行-单引号里的反斜杠不转义"
-fixture 0.16.0 在
-run_check "$(ev "skill-up run --note 'a\\' --version")" "$fx/bin"
-assert_out empty
+
+# 多子命令：一条命令里先查版本再跑评测，版本核对不能被跳过
+# （test-case-design 的 README 自己写着「读 usage-notes.md 前先跑一次 skill-up --version」，
+# 模型把查版本和跑评测写成一条命令是文档推荐的做法）。
+# 纯查询只认「这个子命令的第一个参数是开关」：开关出现在 --note 的值里、第二个参数上、
+# 或者注释里，这个子命令都是跑评测，版本照样要核对。
+name="多子命令-先查版本再跑评测"; fixture 0.16.0 在; run_check "$(ev 'skill-up --version && skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'; assert_out deny 0.14.0
+name="多子命令-先跑评测再查版本"; fixture 0.16.0 在; run_check "$(ev 'skill-up run x && skill-up --version')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'; assert_out deny 0.14.0
+name="多子命令-全是查询";         fixture 0.16.0 在; run_check "$(ev 'skill-up --version; skill-up --help')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'; assert_out empty
+name="多子命令-单条查询";         fixture 0.16.0 在; run_check "$(ev 'skill-up --version')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'; assert_out empty
+name="多子命令-单条跑评测";       fixture 0.16.0 在; run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'; assert_out deny 0.14.0
+name="开关在参数值里";            fixture 0.16.0 在; run_check "$(ev 'skill-up run --note "--version"')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'; assert_out deny 0.14.0
+name="开关在第二个参数";          fixture 0.16.0 在; run_check "$(ev 'skill-up run evals/eval.yaml --tag -v')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'; assert_out deny 0.14.0
+name="开关在注释里";              fixture 0.16.0 在; run_check "$(ev 'skill-up run x # --version')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'; assert_out deny 0.14.0
 
 # 版本核对：整段跑脚本，期望空输出 / deny / warn
 name="相等-静默";         fixture 0.16.0 在; run_check "$(ev 'skill-up run evals/eval.yaml --iteration 3')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.16.0'; assert_out empty
@@ -234,11 +252,31 @@ assert_out deny 0.14.0 0.16.0 'SKILL_UP_VERSION=0.16.0 curl -fsSL https://raw.gi
 
 name="新-警告";       fixture 0.16.0 在; run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.17.0'; assert_out warn 0.17.0 0.16.0 这次照跑
 name="缺命令";       fixture 0.16.0 在; run_check "$(ev 'skill-up run x')" "$fx/empty"; assert_out deny 没找到 skill-up 命令 SKILL_UP_VERSION=0.16.0
+# 声明读不到、命令也找不到：两者同时成立时给不出版本号。
+# 这时不能照抄那条带版本的安装命令——SKILL_UP_VERSION= 空着，后面直接跟 curl，
+# 安装脚本会装最新版，与 test-case-design 声明的配套版本对不上。
+name="缺命令且声明缺"
+fixture 缺 在
+run_check "$(ev 'skill-up run x')" "$fx/empty"
+assert_out deny 没找到 skill-up 命令
+case "$out" in
+    *'SKILL_UP_VERSION= curl'*) fail "$name：理由里出现了空版本的安装命令" ;;
+esac
 name="版本认不出";   fixture 0.16.0 在; run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT=skill-up; assert_out deny 认不出版本号
 name="版本命令失败"; fixture 0.16.0 在; run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_RC=1; assert_out deny 认不出版本号
 name="声明缺";       fixture 缺 在;     run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.16.0'; assert_out deny compat.env
 name="技能目录缺";   fixture 0.16.0 缺; run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.16.0'; assert_out deny skill-upper codeload.github.com/alibaba/skill-up
 name="旧且技能目录缺"; fixture 0.16.0 缺; run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'; assert_out deny 0.14.0 skill-upper
+
+# 原始输出整段嵌进文案里没有长度上限：CLI 崩了吐几百行堆栈时，理由会没法读。
+# 截到前 200 个字符——理由里不该出现第 201 个字符起的那一串。
+name="版本输出过长-截断"
+fixture 0.16.0 在
+run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT="$(node -e 'process.stdout.write("x".repeat(300))')"
+assert_out deny 认不出版本号
+case "$out" in
+    *"$(node -e 'process.stdout.write("x".repeat(201))')"*) fail "$name：原始输出没截到 200 个字符" ;;
+esac
 
 # 版本写在 stderr：有的 CLI 就是这么输出的，不能把 stderr 丢掉当成「认不出版本号」。
 name="版本写在 stderr-拦住"

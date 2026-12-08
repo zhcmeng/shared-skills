@@ -5,6 +5,9 @@
 #
 # 只用 bash 内建命令；不设 set -e 与 set -u（未定义变量会让脚本以非零码退出，hook 就不静默了）。
 # 结尾固定 main "$@" || true，main 里用 return 不用 exit：校验模块要 source 这个脚本单测函数。
+#
+# 按 bash 3.2 兼容的写法写（macOS 自带的就是 3.2）：不用关联数组、mapfile、${var,,}，
+# 正则放变量里再比。但只在 bash 5.3 上实测过，没有在 3.2 上跑过。
 
 # 插件根：脚本住在 hooks/ 下，父目录就是插件根。
 # 不用 dirname（外部命令）：${0%/*} 取目录那一截，$0 里没有斜杠时是按名字调起的，取当前目录。
@@ -88,6 +91,9 @@ backslash_escapes() {
 # 引号里的空白不算分隔符是承重的：`skill-up run --note "x -v y"` 的参数是 `x -v y` 这一个值，
 # 不是 `x`、`-v`、`y` 三个词——按空白硬切会把引号里的 `-v` 当成查版本的开关。
 #
+# 词首未加引号的 # 是注释：`skill-up run x # --version` 真正执行的就是 `skill-up run x`，
+# 注释里的开关不该算数。# 不在词首时是普通字符（`skill-up#run`、`a#b`）。
+#
 # 已知边界：只看第一个词，命令名前面挂了别的东西就认不出来——`sudo`、`env`、`time`、`nohup`、
 # `npx` 前缀，以及 `bash -c "skill-up …"`。这些是有意不认的：hook 要拦的是模型直接调 skill-up
 # 的写法，这些包装要么是别的工具在跑，要么引号里那串根本不是这一行要执行的命令。
@@ -109,6 +115,9 @@ sub_args() {
                 inword=1
             elif [ "$c" = "'" ] || [ "$c" = '"' ]; then
                 q="$c"; inword=1
+            elif [ "$c" = "#" ] && [ "$inword" -eq 0 ]; then
+                # 注释开始：inword 为 0 时没有切到一半的词，后面的内容一个词都不算
+                break
             elif [ "$c" = " " ] || [ "$c" = "$tab" ] || [ "$c" = "$nl" ]; then
                 boundary=1
             else
@@ -136,12 +145,14 @@ sub_args() {
     [ "$seen" -eq 1 ]
 }
 
-# skill_up_args <command>：找到第一个以 skill-up 为命令的子命令，把它的参数每行一个打印出来
-# 并返回 0；找不到返回 1。
-# 从左到右扫一遍：跟踪单引号、双引号与反斜杠转义（反斜杠在单引号外转义下一个字符，所以 \"
-# 既不开引号也不关引号；单引号里它是普通字符）；未加引号的 ; & | 换行 ( ) ` 处切子命令。
-skill_up_args() {
+# collect_subs <command>：按 shell 的规则把整条命令切成子命令，放进全局数组 SUBS（一项一个）。
+# 未加引号的 ; & | 换行 ( ) ` 处切；跟踪单引号、双引号与反斜杠转义（反斜杠在单引号外转义
+# 下一个字符，所以 \" 既不开引号也不关引号；单引号里它是普通字符）。
+# 结果放数组不靠 $( ) 往返：命令替换会做一轮展开，路径里的反斜杠（Windows 上
+# C:\Users\…）会被吃掉，子命令名就认不出来了。
+collect_subs() {
     local cmd="$1" n=${#1} i=0 start=0 c q='' esc=0 nl=$'\n'
+    SUBS=()
     while [ "$i" -lt "$n" ]; do
         c="${cmd:$i:1}"
         if [ "$esc" -eq 1 ]; then
@@ -155,14 +166,47 @@ skill_up_args() {
         else
             case "$c" in
                 ';' | '&' | '|' | '(' | ')' | '`' | "$nl")
-                    sub_args "${cmd:$start:$((i - start))}" && return 0
+                    SUBS+=("${cmd:$start:$((i - start))}")
                     start=$((i + 1))
                     ;;
             esac
         fi
         i=$((i + 1))
     done
-    sub_args "${cmd:$start:$((n - start))}"
+    SUBS+=("${cmd:$start:$((n - start))}")
+}
+
+# skill_up_args <command>：找到第一个以 skill-up 为命令的子命令，把它的参数每行一个打印出来
+# 并返回 0；找不到返回 1。
+skill_up_args() {
+    local sub
+    collect_subs "$1"
+    for sub in "${SUBS[@]}"; do
+        sub_args "$sub" && return 0
+    done
+    return 1
+}
+
+# skill_up_query_only <command>：命令里至少有一个 skill-up 子命令、且每一个都是纯查询
+# （第一个参数是 --version / -v / --help / -h）时返回 0；否则返回 1。
+#
+# 一条命令里可能有好几个 skill-up：`skill-up --version && skill-up run x` 是文档推荐的写法
+# （先查版本再跑评测），只认第一个子命令就会让后半段跑评测的调用跳过版本核对。
+# 开关也只认第一个参数：`skill-up run --note "--version"` 跑的是评测，值里那个开关不算；
+# `skill-up run evals/eval.yaml --tag -v` 的 -v 是别个子命令的选项，同理。
+skill_up_query_only() {
+    local sub args first found=0
+    collect_subs "$1"
+    for sub in "${SUBS[@]}"; do
+        args="$(sub_args "$sub")" || continue
+        found=1
+        first="${args%%$'\n'*}"
+        case "$first" in
+            --version | -v | --help | -h) ;;
+            *) return 1 ;;
+        esac
+    done
+    [ "$found" -eq 1 ]
 }
 
 # compat_env_list <plugin_root>：把 <plugin_root>/skills/*/compat.env 里实际存在的文件
@@ -293,9 +337,24 @@ msg_missing_cmd() {
     printf '没找到 skill-up 命令（test-case-design 按 %s 写），这次没跑。\n装过的话，可能是 PATH 里没有 ~/.local/bin。\n安装：\nSKILL_UP_VERSION=%s curl -fsSL https://raw.githubusercontent.com/alibaba/skill-up/main/install.sh | bash\n' "$1" "$1"
 }
 
+# msg_missing_cmd_undeclared：PATH 里没有 skill-up 命令，同时声明也读不到。
+# 这时给不出版本号：照上面那条拼出来的是 `SKILL_UP_VERSION= curl …`，空版本会让安装脚本装最新版，
+# 装完照样跟 test-case-design 对不上。改给不带版本的安装命令，装哪个版本让人照文档里写的那一处。
+msg_missing_cmd_undeclared() {
+    printf '%s\n' \
+        '没找到 skill-up 命令，这次没跑。' \
+        '装过的话，可能是 PATH 里没有 ~/.local/bin。' \
+        '另外读不到 test-case-design 声明的配套版本，装哪个版本请照 test-case-design 文档里写的锁定版本。' \
+        '安装：' \
+        'curl -fsSL https://raw.githubusercontent.com/alibaba/skill-up/main/install.sh | bash'
+}
+
 # msg_bad_version <原始输出>：skill-up --version 的输出里认不出版本号。
+# 原始输出只留前 200 个字符：整段嵌进文案里没有长度上限，CLI 崩了吐几百行堆栈时理由会没法读。
 msg_bad_version() {
-    printf 'skill-up --version 的输出认不出版本号：%s\n没法确认本机版本，这次没跑。\n' "$1"
+    local raw="$1"
+    [ "${#raw}" -gt 200 ] && raw="${raw:0:200}"
+    printf 'skill-up --version 的输出认不出版本号：%s\n没法确认本机版本，这次没跑。\n' "$raw"
 }
 
 # msg_no_declaration：插件里读不到 test-case-design 声明的配套版本。
@@ -324,12 +383,12 @@ main() {
     cmd="$(json_unescape "$raw")" || return 0
     # 末尾补一个哨兵 x 再剥掉：$( ) 会把尾部的换行全删掉，skill-up run "" 的最后一个空参数
     # 就跟着没了。skill_up_args 认不出 skill-up 时返回 1，$? 仍然是它的。
+    # 这一步只认「命令里有没有 skill-up」，参数本身留给 skill_up_query_only 判。
     args="$(skill_up_args "$cmd" && printf x)" || return 0
     args="${args%x}"
-    # 查版本、看帮助的调用不是跑评测，放行
-    case "${nl}${args}${nl}" in
-        *"${nl}--version${nl}"* | *"${nl}-v${nl}"* | *"${nl}--help${nl}"* | *"${nl}-h${nl}"*) return 0 ;;
-    esac
+    # 查版本、看帮助的调用不是跑评测，放行；一条命令里有好几个 skill-up 子命令时，
+    # 每一个都得是纯查询才放行。
+    skill_up_query_only "$cmd" && return 0
 
     local skill_dir='' declared='' have_declared=0 decl_rc=0 ver_raw='' ver='' newer=0 i joined=''
     # 不用 local -a problems=()：那一行在 bash 3.2 下没验过，分开写两行各处都认。
@@ -354,7 +413,11 @@ main() {
     #    命令在不在要单独判：skill_up_raw 的返回值分不开「命令没有」与「版本命令失败」，
     #    而这两种情况的文案不一样。
     if ! command -v skill-up >/dev/null 2>&1; then
-        problems+=("$(msg_missing_cmd "$declared")")
+        if [ "$have_declared" -eq 1 ]; then
+            problems+=("$(msg_missing_cmd "$declared")")
+        else
+            problems+=("$(msg_missing_cmd_undeclared)")
+        fi
     else
         ver_raw="$(skill_up_raw)"
         if ! ver="$(parse_version "$ver_raw")"; then
