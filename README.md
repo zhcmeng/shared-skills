@@ -44,6 +44,7 @@ tests/<技能名>/test_<脚本名>.py         # 技能里带的脚本，它自�
 | `requirements-doc` | 需求要整理成纯需求文档时用：提供 `requirements.md` 的八个栏目模板（Status、范围内、范围外、触发条件、输入边界、正常结果、异常结果、验收口径），宿主按栏目整理需求。只提供模板，不提供问题清单、不发起提问、不判定需求是否完整、不写文件；非功能约束归 `nonfunctional-requirements`。 |
 | `architecture-design` | 要做架构设计时用：提供架构层判据 14 条（系统边界、外部强加的约束、模块清单与职责、模块对外暴露面、依赖图、稳定模块里的变化点、变化场景表、按变更原因分模块、技术选型与部署形态、非功能约束的架构应对、跨模块抽象、只写意图模式写代价、层级分界、架构原则与跨阶段约束）和 `architecture-design.md` 的十个栏目模板。主持设计讨论的模型逐条回答判据、按合格条件自检，并把 14 条整条交给 `superpowers:brainstorming` 的 builder check；设计类决策票需要架构层问题清单时也用。两份需求文档的 `Status` 不是 `ready` 时停下回需求环节，不自行补写需求。技能只提供判据和模板，不发起对话、不接管流程、不写文件、不写 `Status`；按时间顺序的完整业务流程、数据库结构、通信协议归 `high-level-design`，接口签名、数据结构、模块内部的算法归 `detailed-design`。 |
 | `detailed-design` | 要做功能切片的详细设计时用：提供详细层判据 16 条（设计范围、上层约束的承接、公开接口清单、输入输出契约、错误表达、并发安全、接口宽度、数据结构、状态与转换、算法与判断顺序、错误处理、可测试的行为边界、模块内部抽象、非功能约束的详细层应对、只写意图模式写代价、层级分界），不提供模板。主持设计讨论的模型逐条回答判据、按合格条件自检，并把 16 条整条交给 `superpowers:brainstorming` 的 builder check；设计类决策票需要详细层问题清单时也用。需求文档的 `Status` 不是 `ready`、架构设计或高层设计的 `Status` 不是 `frozen` 时停下回对应环节，不自行补写。技能只提供判据，不发起对话、不接管流程、不写文件、不加状态字段；模块边界、依赖方向、技术选型归 `architecture-design`，完整场景数据流、通信协议、数据库结构归 `high-level-design`，语言惯例归 `language-idioms`。 |
+| `high-level-design` | 要做高层设计时用：提供高层判据 14 条（场景清单、触发条件、参与组件与流转顺序、每步输入输出、跨组件数据流完整、通信协议与消息、持久化、事务边界、成功流转、失败与超时流转、非功能约束的高层应对、跨阶段数据约束、层级分界、只写意图模式写代价）和 `high-level-design.md` 的十个栏目模板。主持设计讨论的模型逐条回答判据、按合格条件自检，并把 14 条整条交给 `superpowers:brainstorming` 的 builder check；设计类决策票需要高层问题清单时也用。三份文档（两份需求文档 `ready`、架构文档 `frozen`）有一份没就绪就停下：需求没就绪回需求环节，架构没冻结只说明这一项归架构层、本层不处理，不给架构层提建议或改法。技能只提供判据和模板，不发起对话、不接管流程、不写文件、不写 `Status`；模块划分、依赖方向、变化范围、技术选型与部署形态归 `architecture-design`，接口签名、模块内部的数据结构、状态转换、算法归 `detailed-design`。 |
 
 ## 安装
 
@@ -348,8 +349,8 @@ U+FE0F 同样不要用——它会把 BMP 字符显示成彩色 emoji。
   快得多），`bash checks/verify.sh notify` 只跑文件名含该关键词的模块。
   脚本拆在 `checks/verify.d/` 下，一个模块管一件事，入口只负责按序加载和汇总：
   `10-session-start`（注入文本、polyglot 两个分支）、`20-statusline-sync`、`25-rules-sync`、
-  `30-statusline-smoke`、`40-notify`（判定）、
-  `50-notify-render`、`60-wiring`（hooks.json 接线）、`70-version-consistency`、
+  `30-statusline-smoke`、`40-notify`（判定）、`50-notify-render`、`60-wiring`（hooks.json 接线）、
+  `65-skill-up-check`（调用 skill-up 前的版本检查）、`70-version-consistency`、
   `80-module-picker`（`--changed` 挑得对不对这件事本身）、`90-test-case-design`
   （那个技能自己的四份测试，外加 `evals/` 下批次配置的校验）。
   这份名单会过期（90 就是后加的），以各模块文件头的 `# watch:` 声明为准——那一行写着这块

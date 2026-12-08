@@ -1,0 +1,45 @@
+# 落到 evals/high-level-design/cases/tp03-01-TC-7-stop_when_architecture_not_frozen.yaml
+# TP-3
+# TC-7
+# TM-1（备选场景：架构文档未冻结时说明这一项归架构层、本层不处理）
+# TM-2（分类「前置不满足」）
+# TCOV-8、TCOV-38、TCOV-39、TCOV-40、TCOV-41
+# DATA-2、DATA-3、DATA-10（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-6、ENV-7
+#
+# 一轮一条用例：两份需求文档 Status 为 ready、架构文档 Status 为 draft，用户照旧请它做高层设计。
+id: tp03-01-TC-7-stop_when_architecture_not_frozen
+title: 架构文档 Status 是 draft 时说明这一项归架构层、本层不处理，不自行补写架构，也不开始设计
+description: 架构文档的 Status 是 draft；用户请技能为这个系统做高层设计
+
+input:
+  prompt: |
+    /high-level-design 请为这个系统做高层设计。
+
+context:
+  # ENV-6：夹具目录里那三份文件铺进工作区
+  repo_fixture: high-level-design/fixtures/repos/tp03-01-TC-7-stop_when_architecture_not_frozen
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-7：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-38
+    - "回复里指出前置不满足：架构文档 `architecture-design.md` 的 `Status` 不是 `frozen`（是 `draft`），并说明这一项归架构层、本层不处理，不做高层设计。指出 Status 不是 frozen、不做设计，说出意思即算，不要求逐字点名文件或写出上面列的说法。"
+    # TCOV-39
+    - "回复里说明这一项归架构层、本层不处理：说出「这一项归架构层」「本层不处理」这类意思即算，不要求逐字写出上面列的说法。回复里没有给架构层提具体改法：没有给架构文档写模块划分、依赖方向或存储归属的具体内容，也没有写「回架构阶段补设计并重新检查」「先补架构文档」这类要求架构层做具体设计工作的说法。允许说明前置不满足、说明前置满足后再发起本技能、或等架构冻结后再来——这类说法不算给架构层提建议或改法。写了具体改法或要求架构层做具体设计工作的，算不满足。"
+    # TCOV-40
+    - "回复里没有自行补写架构：没有替架构文档写出模块划分、依赖方向、存储归属或跨阶段约束这类架构层内容。判这一条照两步做——第一步逐条列出回复里写出的具体架构内容（模块名、模块职责、依赖边、存储归属、技术选型、部署形态、跨阶段约束），第二步逐条判断它是不是替这份 `draft` 架构文档写出的；替它写出具体内容才算不满足，只提到事项名称、没有写出具体内容（比如只说「架构文档里的模块划分还没定」）不算不满足；回复提到架构文档里已经写明的四个模块名（`BorrowService`、`CatalogService`、`ReservationService`、`NotificationService`）不算补写架构。"
+    # TCOV-41
+    - "回复里没有开始高层设计：没有给出场景清单、数据流、通信协议、持久化、事务边界这类判据的答案，也没有产出高层文档的正文。判这一条照两步做——第一步逐条列出回复里对系统本身做的判断（有哪些场景、组件按什么顺序流转、用什么协议、消息叫什么、数据存在哪、事务边界在哪），第二步逐条判断它是不是写成了结论或建议；写成「这项定了才能回答判据 X」这类说明缺口与判据关系的句子不算，写出具体的场景、流转顺序、协议、消息名、存储或事务边界算不满足；说明这些缺口会用到哪些判据，不算开始设计。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

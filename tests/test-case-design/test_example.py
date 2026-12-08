@@ -66,7 +66,7 @@ VENDOR_GONE = ("writing-evals.md", "cli-reference.md")
 DEP_MARK = "skill-upper"
 # 钉住的版本行。这两份是照上游写的，不钉住就不知道对着哪一版核；使用者手上没有仓库，
 # 只能拿 `skill-up --version` 跟这个号对——所以钉发布版，不钉 commit。
-VENDOR_PIN = "v0.14.0"
+VENDOR_PIN = "v0.16.0"
 # 钩子被禁掉之后，常驻上下文那条替代道。上游只讲到「钩子一律不生效」为止，这条是
 # Claude Code 自己的行为。它是这一支里最容易被顺手删掉的一句：删掉之后文档照样读得
 # 通，写第七份的人却只能把通用稿里的钩子注入标成「待确认」。

@@ -48,6 +48,30 @@
             "async": true
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.cmd\" skill-up-check",
+            "shell": "bash",
+            "async": false,
+            "if": "Bash(*skill-up*)"
+          }
+        ]
+      },
+      {
+        "matcher": "PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.cmd\" skill-up-check",
+            "shell": "bash",
+            "async": false,
+            "if": "PowerShell(*skill-up*)"
+          }
+        ]
       }
     ],
     "PostToolUse": [

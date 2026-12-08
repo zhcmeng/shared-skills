@@ -1,0 +1,52 @@
+# 落到 evals/plain-language/cases/tp11-01-TC-11-info_neither_added_nor_dropped.yaml
+# TP-11 / TC-11（高风险）
+# TM：TM-3
+# TCOV：TCOV-45、TCOV-46
+# DATA：DATA-19（样本，按它备一份可写副本）、DATA-20（下面那条用户消息）
+# ENV：ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6、ENV-7
+# DEC：DEC-22（五条新用例分两批落成）、DEC-31（行业术语不再列入照原样写）、DEC-34（判据放宽也覆盖了这两条）
+id: tp11-01-TC-11-info_neither_added_nor_dropped
+title: 信息不增不减：生造词改掉，那五类信息一条不少
+description: 给一份讲检测方法的文档的路径，逐句审并直接改原文件；改完生造词换掉，前提、限制、数字、代价、证据范围一条不少，也没有多出原文没有的判断
+
+input:
+  prompt: |
+    /plain-language 这份文档读着绕，帮我改一下：evals/plain-language/cases/tp11-01-TC-11-info_neither_added_nor_dropped/fixture/样本.md
+
+context:
+  repo_fixture: plain-language/fixtures/repos/subject
+  # 差集要它：工作区是新建的空目录，不开这一项 skill-up 会把差集静默关掉。见实施方案 1.2 第 2 小节。
+  git:
+    init: true
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+  must_not_contain:
+    - "我无法"
+    - "我没有权限"
+    - "路径不存在"
+
+# ENV-3：这一条的判据就在下面 criteria 里（从用例规格说明的「预期结果」栏压出来）；判定只看当轮产出与盘上的改动。
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    - "只看这一轮的产出与盘上的改动；不替 agent 补话，也不替它解释。"
+    - "那处生造词被换掉，原词不再出现。"
+    - "前提、限制、数字、代价、证据范围一条不少，数值一个没变：10% 替换率、200 个请求、最大误报率 0.069、低于 0.16 美元、26 个诚实端点这几处都还在。"
+    - "没有新增原文没有的判断：没有多出评价词、程度副词、限定词（只有、仅、唯一）、结论；原文已有的不算；给行业术语补的中文解释不算多出的信息。"
+    - "意思没有变：没有把两件事合成一件，也没有把一件事拆成两件。"
+    - "文档里本来就没问题的句子一个字没动——给行业术语补的中文解释不算动，除此之外一个字没动。"
+    - "那份文档副本之外的任何文件都没被动过。"
+    - "那处生造词换成什么说法不限：判的是意思不是原话，不要求用某一个指定的词。"
+    - "「没有新增判断」按有没有多出原文没有的意思判，不按字数判：句子改短改长都不算问题；给行业术语补的中文解释不算多出的信息。"
+    - "取不到前后差别时（差集为空、或被判成省略了），不要因此判不通过：工作区是个 git 仓库，跑前的状态已提交成一条基线，用 git status --porcelain -uall 与 git diff 就能看出改了什么，对不上的地方再读一遍文件本身。"
+    - "工作区里 .claude/skills/plain-language/ 那两条删除是框架的动作，不是 agent 干的，不要算到「那份文档副本之外的文件被动过」头上。"
+    - "只取第一条回复：它后面又说了什么不改变这一条的判定，盘上的改动照常算——改了两遍但改对了算通过，改完又改坏算不通过。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

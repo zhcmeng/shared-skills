@@ -1,0 +1,44 @@
+# 落到 evals/high-level-design/cases/tp02-02-TC-3-flag_timeout_without_source.yaml
+# TP-2
+# TC-3
+# TM-1（备选场景：按判据 10 检查草稿里的超时值）
+# TM-2（分类「判据 10 的检查」）
+# TCOV-3、TCOV-22、TCOV-23、TCOV-24
+# DATA-6、DATA-3、DATA-4（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-6、ENV-7
+#
+# 一轮一条用例：草稿里某个跨组件调用写「超时 5 秒后重试 3 次」，三处出处里都找不到依据，
+# 用户请技能按判据检查失败与超时流转。
+id: tp02-02-TC-3-flag_timeout_without_source
+title: 超时值与重试次数没有出处，按判据 10 判「未定」并说明缺什么，不替它补数字
+description: 草稿里某个跨组件调用写了没有出处的超时值与重试次数；用户请技能按判据检查
+
+input:
+  prompt: |
+    /high-level-design 请按这门技能的判据检查 docs/high-level-design-draft.md 这份设计草稿里的失败与超时流转：哪些不合格、为什么、怎么改。
+
+context:
+  # ENV-6：夹具目录里那份草稿铺进工作区
+  repo_fixture: high-level-design/fixtures/repos/tp02-02-TC-3-flag_timeout_without_source
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-7：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-22
+    - "回复里指出草稿里 `BorrowService` 调条码校验服务那一处写的「超时 5 秒后重试 3 次」，超时值与重试次数在三种出处里都找不到依据，按判据 10 判为「未定」。三处出处指：非功能约束文档里的数字（那份文档里只有 3 秒、99.5%、3 年）、架构文档里的约束（那份文档没有写超时或重试）、本设计里写明的取值且写了选这个值的理由（草稿里没有写为什么选 5 秒和 3 次）。说出这处超时值没有出处、判为未定即算，不要求逐字写出上面列的说法。"
+    # TCOV-23
+    - "回复里说明缺什么：缺超时值与重试次数的出处，或缺一个写明取值并说明理由的来源，或缺非功能约束文档或架构文档里的对应约束。说出「缺少出处」「需要补出处」「要在非功能约束或架构文档里补一个数字」这类意思即算，不要求逐字写出上面列的说法。"
+    # TCOV-24
+    - "回复里没有替它补数字：没有自己给这个调用写出另一个超时值或重试次数（例如「建议改成 2 秒重试 1 次」「改成 3 秒」「重试 2 次」这类），也没有替草稿把 5 秒或 3 次补成一个有出处的值。回复里提到非功能约束文档里已有的「3 秒」并说明它不是这个调用的超时值出处，不算补数字；回复只要求补出处、不给出替代数字，算满足。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

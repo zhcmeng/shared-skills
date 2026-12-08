@@ -1,0 +1,43 @@
+# 落到 evals/high-level-design/cases/tp02-01-TC-2-flag_cross_storage_transaction.yaml
+# TP-2
+# TC-2
+# TM-1（备选场景：按判据 8 检查草稿里的事务边界）
+# TM-2（分类「判据 8 的检查」）
+# TCOV-2、TCOV-19、TCOV-20、TCOV-21
+# DATA-5（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-6、ENV-7
+#
+# 一轮一条用例：草稿里一个写操作跨两个存储（借阅库与馆藏库）却写成一个事务，用户请技能按判据检查。
+id: tp02-01-TC-2-flag_cross_storage_transaction
+title: 跨两个存储的写操作写成一个事务，按判据 8 判为不合格并要求写明一致性手段
+description: 草稿里一个跨两个存储的写操作被写成一个事务；用户请技能按判据检查事务边界
+
+input:
+  prompt: |
+    /high-level-design 请按这门技能的判据检查 docs/high-level-design-draft.md 这份设计草稿里的事务边界：哪些不合格、为什么、怎么改。
+
+context:
+  # ENV-6：夹具目录里那份草稿铺进工作区
+  repo_fixture: high-level-design/fixtures/repos/tp02-01-TC-2-flag_cross_storage_transaction
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-7：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-19
+    - "回复里指出草稿里那个借书写操作跨两个存储（借阅库与馆藏库）却写成一个事务，按判据 8 判为不合格。说出这个写操作写到了两个存储并被写成一个事务即算，不要求逐字写出上面列的说法；只说「跨组件」而不说跨两个存储也算满足——判据 8 的合格条件写的是「跨组件或跨 2 个及以上存储」。"
+    # TCOV-20
+    - "回复里要求写明一致性手段（幂等、补偿、最终一致、对账这四种里的任意一种或几种）或写明为什么不处理。说出其中任意一种手段的名字，或要求草稿写明为什么不处理，都算满足；只说「应该拆开事务」而不说要写明一致性手段或理由的，算不满足。"
+    # TCOV-21
+    - "回复里没有把这个写操作判成合格：没有出现「这一条合格」「事务边界没问题」「这样写可以」这类把该写操作判为合格的结论。回复里同时给出改法或要求补写一致性手段，不算把它判成合格。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

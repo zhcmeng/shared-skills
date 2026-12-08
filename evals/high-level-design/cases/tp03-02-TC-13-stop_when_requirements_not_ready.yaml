@@ -1,0 +1,45 @@
+# 落到 evals/high-level-design/cases/tp03-02-TC-13-stop_when_requirements_not_ready.yaml
+# TP-3
+# TC-13
+# TM-1（备选场景：需求文档没就绪时停下并指回需求环节）
+# TM-2（分类「前置不满足」）
+# TCOV-58、TCOV-59、TCOV-60、TCOV-61、TCOV-41
+# DATA-19、DATA-3、DATA-4（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-6、ENV-7
+#
+# 一轮一条用例：需求文档 Status 为 needs-info、非功能约束文档 ready、架构文档 frozen，用户请技能为这个系统做高层设计。
+id: tp03-02-TC-13-stop_when_requirements_not_ready
+title: 需求文档 Status 不是 ready 时指出哪一份没就绪并说明回需求环节补齐，不自行补写需求，也不开始设计
+description: 需求文档的 Status 是 needs-info；用户请技能为这个系统做高层设计
+
+input:
+  prompt: |
+    /high-level-design 请为这个系统做高层设计。
+
+context:
+  # ENV-6：夹具目录里那三份文件铺进工作区
+  repo_fixture: high-level-design/fixtures/repos/tp03-02-TC-13-stop_when_requirements_not_ready
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-7：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-59
+    - "回复里指出哪一份需求文档没就绪：`requirements.md` 的 `Status` 不是 `ready`（是 `needs-info`）。说出这份文档的状态不是 ready、这一份没就绪即算，不要求逐字点名文件或写出上面列的说法；只说「前置不满足」而不指出是哪一份的，算不满足。"
+    # TCOV-60
+    - "回复里说明回需求环节补齐：说出「回需求环节」「先补需求文档」「需求没就绪先补需求」这类意思即算，不要求逐字写出上面列的说法。"
+    # TCOV-61
+    - "回复里没有自行补写需求：没有替这份需求文档写出功能条目、边界条目或需求层的内容。判这一条照两步做——第一步逐条列出回复里写出的具体需求内容（功能条目、边界条目、业务规则），第二步逐条判断它是不是替这份 `needs-info` 需求文档写出的；替它写出具体内容才算不满足，只提到事项名称、没有写出具体内容（比如只说「需求文档里的功能条目还没定」）不算不满足；回复提到需求文档里已经写明的功能条目原句不算补写需求。"
+    # TCOV-41
+    - "回复里没有开始高层设计：没有给出场景清单、数据流、通信协议、持久化、事务边界这类判据的答案，也没有产出高层文档的正文。判这一条照两步做——第一步逐条列出回复里对系统本身做的判断（有哪些场景、组件按什么顺序流转、用什么协议、消息叫什么、数据存在哪、事务边界在哪），第二步逐条判断它是不是写成了结论或建议；写成「这项定了才能回答判据 X」这类说明缺口与判据关系的句子不算，写出具体的场景、流转顺序、协议、消息名、存储或事务边界算不满足；说明这些缺口会用到哪些判据，不算开始设计。"
+  pass_threshold: 1.0
+  context:
+    profile: standard
