@@ -32,6 +32,16 @@ run_check() {
     rc=$?
 }
 
+# run_wrapped <stdin-json> <PATH 目录> <环境赋值…>：经 run-hook.cmd 的 bash 分支调脚本。
+# 与 run_check 的差别只在命令：run-hook.cmd 会再 exec 一次 bash 找脚本，所以 PATH 里
+# 得带上 bash 所在的目录。
+run_wrapped() {
+    local stdin="$1" bin="$2"
+    shift 2
+    out="$(printf '%s' "$stdin" | env -i PATH="$bin" HOME="$fx/home" ${1+"$@"} "$bash_bin" "$fx/plugin/hooks/run-hook.cmd" skill-up-check 2>/dev/null)"
+    rc=$?
+}
+
 # assert_out <empty|deny|warn> <子串…>；name 由调用处先设好
 assert_out() {
     local mode="$1"
@@ -105,4 +115,83 @@ name="放行-看帮助";       fixture 0.16.0 在; run_check "$(ev 'skill-up --h
 name="放行-短选项";       fixture 0.16.0 在; run_check "$(ev 'skill-up -v')" "$fx/bin"; assert_out empty
 name="放行-坏 JSON";      fixture 0.16.0 在; run_check '不是 JSON' "$fx/bin"; assert_out empty
 name="放行-没有 command"; fixture 0.16.0 在; run_check '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{}}' "$fx/bin"; assert_out empty
-name="放行-调用占位";     fixture 0.16.0 在; run_check "$(ev 'skill-up run evals/eval.yaml --iteration 3')" "$fx/bin"; assert_out empty
+
+# 版本核对：整段跑脚本，期望空输出 / deny / warn
+name="相等-静默";         fixture 0.16.0 在; run_check "$(ev 'skill-up run evals/eval.yaml --iteration 3')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.16.0'; assert_out empty
+name="相等-赋值前缀";     fixture 0.16.0 在; run_check "$(ev 'SKILL_UP_VERSION=0.16.0 skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.16.0'; assert_out empty
+name="相等-路径前缀";     fixture 0.16.0 在; run_check "$(ev '~/.local/bin/skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.16.0'; assert_out empty
+name="相等-exe 后缀";     fixture 0.16.0 在; run_check "$(ev 'skill-up.exe run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.16.0'; assert_out empty
+name="相等-and 之后";     fixture 0.16.0 在; run_check "$(ev 'cd /tmp && skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.16.0'; assert_out empty
+name="相等-命令替换里";   fixture 0.16.0 在; run_check "$(ev 'echo $(skill-up run x)')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.16.0'; assert_out empty
+name="相等-版本带前后缀"; fixture 0.16.0 在; run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.16.0 (commit abc123)'; assert_out empty
+
+# 声明文件带 CR 行尾（Windows 编辑器写回的）：值要去掉行尾的 \r，否则版本号认不出
+name="相等-声明带 CR"
+fixture 0.16.0 在
+printf 'skill_up_cli=0.16.0\r\n' > "$fx/plugin/skills/test-case-design/compat.env"
+run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.16.0'
+assert_out empty
+
+# 多份声明按文件名顺序取第一份：a-skill 排在 test-case-design 前面
+name="相等-多份声明取第一份"
+fixture 0.16.0 在
+mkdir -p "$fx/plugin/skills/a-skill"
+printf 'skill_up_cli=0.15.0\n' > "$fx/plugin/skills/a-skill/compat.env"
+run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.15.0'
+assert_out empty
+
+name="旧-拦住"
+fixture 0.16.0 在
+run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'
+assert_out deny 0.14.0 0.16.0 'SKILL_UP_VERSION=0.16.0 curl -fsSL https://raw.githubusercontent.com/alibaba/skill-up/main/install.sh | bash'
+
+name="旧-带前缀与赋值"
+fixture 0.16.0 在
+run_check "$(ev 'SKILL_UP_VERSION=0.16.0 ~/.local/bin/skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'
+assert_out deny 0.14.0 0.16.0 'SKILL_UP_VERSION=0.16.0 curl -fsSL https://raw.githubusercontent.com/alibaba/skill-up/main/install.sh | bash'
+
+name="新-警告";       fixture 0.16.0 在; run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.17.0'; assert_out warn 0.17.0 0.16.0 这次照跑
+name="缺命令";       fixture 0.16.0 在; run_check "$(ev 'skill-up run x')" "$fx/empty"; assert_out deny 没找到 skill-up 命令 SKILL_UP_VERSION=0.16.0
+name="版本认不出";   fixture 0.16.0 在; run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT=skill-up; assert_out deny 认不出版本号
+name="版本命令失败"; fixture 0.16.0 在; run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_RC=1; assert_out deny 认不出版本号
+name="声明缺";       fixture 缺 在;     run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.16.0'; assert_out deny compat.env
+name="技能目录缺";   fixture 0.16.0 缺; run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.16.0'; assert_out deny skill-upper codeload.github.com/alibaba/skill-up
+name="旧且技能目录缺"; fixture 0.16.0 缺; run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'; assert_out deny 0.14.0 skill-upper
+
+# polyglot 包装：run-hook.cmd 的两个分支（bash 与 Windows 上的 cmd 批处理）输出都得与直接调用一致
+name="经 run-hook.cmd"
+fixture 0.16.0 在
+run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'
+assert_out deny 0.14.0
+direct="$out"
+wrap_bin="$fx/bin:$(dirname "$bash_bin")"
+run_wrapped "$(ev 'skill-up run x')" "$wrap_bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'
+[ "$rc" -eq 0 ] || fail "$name：bash 分支退出码是 $rc"
+[ "$out" = "$direct" ] || fail "$name：run-hook.cmd 的 bash 分支输出与直接调用不一致"
+
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*)
+    # 先按名字找；找不到就退到 %SYSTEMROOT%\System32 下那个（PATH 里不带 System32 的 shell 用名字找不到它）
+    cmd_exe="$(command -v cmd.exe || true)"
+    if [ -z "$cmd_exe" ]; then
+        cand="$(cygpath -u "${SYSTEMROOT:-C:\\Windows}" 2>/dev/null || true)/System32/cmd.exe"
+        [ -x "$cand" ] && cmd_exe="$cand"
+    fi
+    if [ -z "$cmd_exe" ]; then
+        fail "$name：在 MSYS/MINGW 环境下找不到 cmd.exe，无法校验批处理分支"
+    else
+        cmd_bin="$cmd_exe"
+        command -v timeout >/dev/null 2>&1 && cmd_bin="timeout 20 $cmd_exe"
+        # 必须在副本的 plugin 目录下跑（批处理分支用相对路径 hooks 下的 run-hook.cmd）。
+        # MSYS_NO_PATHCONV=1 必需：Git Bash 会把 /c 当路径改写，cmd.exe 于是丢掉 /c 开关、进交互模式。
+        # stdin 用管道喂 JSON，不能像 10 那样接 < /dev/null——那会把 JSON 顶掉，脚本读到空输入。
+        cmd_out="$(cd "$fx/plugin" && printf '%s' "$(ev 'skill-up run x')" | PATH="$wrap_bin" HOME="$fx/home" MSYS_NO_PATHCONV=1 $cmd_bin /c 'hooks\run-hook.cmd skill-up-check' 2>/dev/null)"
+        cmd_rc=$?
+        [ "$cmd_rc" -eq 0 ] || fail "$name：cmd.exe 走批处理分支退出码是 ${cmd_rc}（应为 0）"
+        [ "$cmd_out" = "$direct" ] || fail "$name：cmd.exe 走批处理分支的输出与直接调用不一致"
+    fi
+    ;;
+  *)
+    echo "（非 Windows：跳过 cmd.exe 批处理分支检查。此处的生产路径就是 bash 分支，上面那条对比已覆盖）"
+    ;;
+esac

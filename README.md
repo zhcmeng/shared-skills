@@ -348,7 +348,7 @@ U+FE0F 同样不要用——它会把 BMP 字符显示成彩色 emoji。
   脚本拆在 `checks/verify.d/` 下，一个模块管一件事，入口只负责按序加载和汇总：
   `10-session-start`（注入文本、polyglot 两个分支）、`20-statusline-sync`、`25-rules-sync`、
   `30-statusline-smoke`、`40-notify`（判定）、
-  `50-notify-render`、`60-wiring`（hooks.json 接线）、`70-version-consistency`、
+  `50-notify-render`、`60-wiring`（hooks.json 接线）、`65-skill-up-check`（调用 skill-up 前的版本检查）、`70-version-consistency`、
   `80-module-picker`（`--changed` 挑得对不对这件事本身）、`90-test-case-design`
   （那个技能自己的四份测试，外加 `evals/` 下批次配置的校验）。
   这份名单会过期（90 就是后加的），以各模块文件头的 `# watch:` 声明为准——那一行写着这块

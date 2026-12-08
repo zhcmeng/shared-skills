@@ -8,10 +8,13 @@
 
 # 插件根：脚本住在 hooks/ 下，父目录就是插件根。
 # 不用 dirname（外部命令）：${0%/*} 取目录那一截，$0 里没有斜杠时是按名字调起的，取当前目录。
+# cmd.exe 批处理分支传进来的是反斜杠路径（run-hook.cmd 用 %HOOK_DIR%%~1 调 bash），
+# 那一截按反斜杠切——不切的话插件根会退成当前目录，声明文件就读不到了。
 # cd 失败就退回当前目录——宁可拿不到插件根，也不能带着错退出。
 case "$0" in
-    */*) SCRIPT_DIR="${0%/*}" ;;
-    *)   SCRIPT_DIR="." ;;
+    */*)   SCRIPT_DIR="${0%/*}" ;;
+    *'\'*) SCRIPT_DIR="${0%'\'*}" ;;
+    *)     SCRIPT_DIR="." ;;
 esac
 SCRIPT_DIR="$(cd "$SCRIPT_DIR" 2>/dev/null && pwd)" || SCRIPT_DIR="$(pwd)"
 PLUGIN_ROOT="$(cd "${SCRIPT_DIR}/.." 2>/dev/null && pwd)" || PLUGIN_ROOT=''
@@ -141,7 +144,129 @@ skill_up_args() {
     sub_args "${cmd:$start:$((n - start))}"
 }
 
+# declared_version <plugin_root>：按文件名顺序遍历 <plugin_root>/skills/*/compat.env，
+# 打印第一份里 skill_up_cli= 的值（跳过 # 开头的行和空行，去掉行尾 CR）；
+# 一份都没有或没有这个键返回 1。
+declared_version() {
+    local root="$1" f line
+    [ -n "$root" ] || return 1
+    for f in "$root"/skills/*/compat.env; do
+        [ -f "$f" ] || continue
+        # 末尾没有换行的最后一行 read 会返回非 0，那一行照样要算
+        while IFS= read -r line || [ -n "$line" ]; do
+            line="${line%$'\r'}"
+            case "$line" in
+                '#'* | '') continue ;;
+                skill_up_cli=*)
+                    printf '%s' "${line#skill_up_cli=}"
+                    return 0
+                    ;;
+            esac
+        done < "$f"
+    done
+    return 1
+}
+
+# skill_up_raw：打印 skill-up --version 的原始输出；命令不在（command -v 找不到）返回 1。
+skill_up_raw() {
+    command -v skill-up >/dev/null 2>&1 || return 1
+    skill-up --version 2>/dev/null
+}
+
+# parse_version <raw>：打印第一个 数字.数字.数字；认不出返回 1。
+# 正则放变量里再比：bash 3.2 对 =~ 右侧直接写引号的处理与新版不同。
+parse_version() {
+    local raw="$1" re='[0-9]+\.[0-9]+\.[0-9]+'
+    [[ $raw =~ $re ]] || return 1
+    printf '%s' "${BASH_REMATCH[0]}"
+}
+
+# version_cmp <a> <b>：去掉开头的 v，按 . 切成数字逐段比，段数不够补 0，打印 -1 / 0 / 1。
+# 每段只取开头的数字，10# 挡住前导零被当八进制（08 之类）。
+version_cmp() {
+    local a="${1#v}" b="${2#v}" x y
+    while [ -n "$a" ] || [ -n "$b" ]; do
+        x="${a%%.*}"; [ "$x" = "$a" ] && a='' || a="${a#*.}"
+        y="${b%%.*}"; [ "$y" = "$b" ] && b='' || b="${b#*.}"
+        x="${x%%[!0-9]*}"; y="${y%%[!0-9]*}"
+        [ "$((10#${x:-0}))" -lt "$((10#${y:-0}))" ] && { printf '%s' '-1'; return 0; }
+        [ "$((10#${x:-0}))" -gt "$((10#${y:-0}))" ] && { printf '%s' '1'; return 0; }
+    done
+    printf '%s' '0'
+}
+
+# json_escape <s>：转义 \ " 换行 回车 制表符。逐字符扫，不靠 sed——hook 不能依赖外部命令。
+json_escape() {
+    local s="$1" out='' i=0 n=${#1} c
+    while [ "$i" -lt "$n" ]; do
+        c="${s:$i:1}"
+        case "$c" in
+            "\\")  out="$out\\\\" ;;
+            '"')   out="$out\\\"" ;;
+            $'\n') out="$out\\n" ;;
+            $'\r') out="$out\\r" ;;
+            $'\t') out="$out\\t" ;;
+            *)     out="$out$c" ;;
+        esac
+        i=$((i + 1))
+    done
+    printf '%s' "$out"
+}
+
+# emit_deny <text>：拦住这次调用；给模型的理由与给用户的话是同一句。
+emit_deny() {
+    local t
+    t="$(json_escape "$1")"
+    printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s"},"systemMessage":"%s"}\n' "$t" "$t"
+}
+
+# emit_warn <text>：照跑，把这段话作为附加上下文给模型。
+emit_warn() {
+    local t
+    t="$(json_escape "$1")"
+    printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","additionalContext":"%s"},"systemMessage":"%s"}\n' "$t" "$t"
+}
+
+# ── 提示文案 ──────────────────────────────────────────────────────
+# 文案里的 $ 与 " 都在单引号里，原样输出、不用转义；<技能目录> 之类的实际值用 %s 填进去。
+
+# msg_missing_skill <技能目录>：没找到 skill-upper 技能目录。
+msg_missing_skill() {
+    local dir="$1" t
+    t='tmp="$(mktemp -d)" && curl -fsSL https://codeload.github.com/alibaba/skill-up/tar.gz/refs/heads/main | tar -xz -C "$tmp" && mkdir -p "<DIR>/.." && cp -R "$tmp/skill-up-main/skills/skill-upper" "<DIR>"'
+    t="${t//<DIR>/$dir}"
+    printf '没找到 %s/，这次没跑。跑评测靠这个技能指导配置和命令，缺了结果不可信。\n装法：\n%s\n' "$dir" "$t"
+}
+
+# msg_missing_cmd <声明版本>：PATH 里没有 skill-up 命令。
+msg_missing_cmd() {
+    printf '没找到 skill-up 命令（test-case-design 按 %s 写），这次没跑。\n装过的话，可能是 PATH 里没有 ~/.local/bin。\n安装：\nSKILL_UP_VERSION=%s curl -fsSL https://raw.githubusercontent.com/alibaba/skill-up/main/install.sh | bash\n' "$1" "$1"
+}
+
+# msg_bad_version <原始输出>：skill-up --version 的输出里认不出版本号。
+msg_bad_version() {
+    printf 'skill-up --version 的输出认不出版本号：%s\n没法确认本机版本，这次没跑。\n' "$1"
+}
+
+# msg_no_declaration：插件里读不到 test-case-design 声明的配套版本。
+msg_no_declaration() {
+    printf '%s\n' \
+        '读不到 test-case-design 声明的配套版本（插件里 skills/test-case-design/compat.env 缺 skill_up_cli），没法确认本机版本，这次没跑。' \
+        '插件可能没装完整，重装或更新 shared-skills 插件后再跑。'
+}
+
+# msg_outdated <本机版本> <声明版本>：本机比声明的旧。
+msg_outdated() {
+    printf 'skill-up 本机是 %s，test-case-design 按 %s 写，这次没跑。\n先升级再跑：\nSKILL_UP_VERSION=%s curl -fsSL https://raw.githubusercontent.com/alibaba/skill-up/main/install.sh | bash\n' "$1" "$2" "$2"
+}
+
+# msg_newer <本机版本> <声明版本>：本机比声明的新，照跑但提一句。
+msg_newer() {
+    printf 'skill-up 本机是 %s，test-case-design 按 %s 写，这次照跑。\n文档里涉及运行时行为的结论可能对不上。\n' "$1" "$2"
+}
+
 # main：读 stdin 的 PreToolUse JSON，认命令；认不出是 skill-up 调用就一个字都不写。
+# 是 skill-up 调用就核对版本：拿不到确切版本、或本机比声明的旧就拦住；本机更新则提醒一句。
 main() {
     local input='' raw='' cmd='' args='' nl=$'\n'
     IFS= read -r -d '' input || true
@@ -152,7 +277,47 @@ main() {
     case "${nl}${args}${nl}" in
         *"${nl}--version${nl}"* | *"${nl}-v${nl}"* | *"${nl}--help${nl}"* | *"${nl}-h${nl}"*) return 0 ;;
     esac
-    # 版本核对由下一步任务接在这里写；本任务先把认不出 skill-up 调用的情况全部放行。
+
+    local skill_dir='' declared='' have_declared=0 ver_raw='' ver='' newer=0 i joined=''
+    local -a problems=()
+
+    skill_dir="$(config_dir)/skills/skill-upper"
+    # 声明值先读：缺命令、版本旧两条文案里都要填它
+    if declared="$(declared_version "$PLUGIN_ROOT")"; then have_declared=1; fi
+
+    # 1. 技能目录在不在
+    [ -d "$skill_dir" ] || problems+=("$(msg_missing_skill "$skill_dir")")
+    # 2. 命令在不在；在的话 3. 版本认不认得出
+    #    命令在不在要单独判：skill_up_raw 的返回值分不开「命令没有」与「版本命令失败」，
+    #    而这两种情况的文案不一样。
+    if ! command -v skill-up >/dev/null 2>&1; then
+        problems+=("$(msg_missing_cmd "$declared")")
+    else
+        ver_raw="$(skill_up_raw)"
+        if ! ver="$(parse_version "$ver_raw")"; then
+            ver=''
+            problems+=("$(msg_bad_version "$ver_raw")")
+        fi
+    fi
+    # 4. 声明读不读得到
+    [ "$have_declared" -eq 1 ] || problems+=("$(msg_no_declaration)")
+    # 5. 版本比较
+    if [ -n "$ver" ] && [ "$have_declared" -eq 1 ]; then
+        case "$(version_cmp "$ver" "$declared")" in
+            -1) problems+=("$(msg_outdated "$ver" "$declared")") ;;
+            1)  newer=1 ;;
+        esac
+    fi
+
+    if [ "${#problems[@]}" -gt 0 ]; then
+        for i in "${problems[@]}"; do
+            [ -n "$joined" ] && joined="$joined$nl"
+            joined="$joined$i"
+        done
+        emit_deny "$joined"
+        return 0
+    fi
+    [ "$newer" -eq 1 ] && emit_warn "$(msg_newer "$ver" "$declared")"
     return 0
 }
 
