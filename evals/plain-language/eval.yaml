@@ -1,13 +1,13 @@
-# 运行一：装技能，跑 TP-1 至 TP-7（TC-1 至 TC-7）。
+# 运行一：装技能，跑 TP-1 至 TP-7 与 TP-10 至 TP-13（TC-1 至 TC-7、TC-10 至 TC-13）。
 # 相对路径的基准是 evals/：skill-up 从 eval.yaml 所在目录往上找带 SKILL.md 的目录，找不到就退到
 # 「eval.yaml 所在目录的上一层」。这份配置就在 evals/plain-language/ 下，所以基准是 evals/，
 # 下面每一条相对路径都带 plain-language/ 这个前缀。改这一份之前先看实施方案 1.2 第 2 小节。
 # ENV-5 的注入由下面 setup_steps 那条命令做：从绝对路径读真仓库那份 rules.md，写进工作区的
 # CLAUDE.md。那条路径写死在本机，换机器要改。见实施方案 1.2 第 4 小节第 4 条。
 #
-# 模型（TM）：这一批七条用例由四个测试模型导出——TM-1（一段文字里各类片段怎么处理）、TM-2（逐处怎么处置）、
+# 模型（TM）：这一批十一条用例由四个测试模型导出——TM-1（一段文字里各类片段怎么处理）、TM-2（逐处怎么处置）、
 # TM-3（整档的产出与交代）、TM-4（整条链）。哪个模型导出哪些覆盖项，见测试用例规格说明的「测试覆盖项」表；
-# 运行二那条 TC-8 只用到 TM-4。
+# 运行二那三条（TC-8、TC-9、TC-14）用到 TM-4 与 TM-1 的 F7。
 #
 # 环境项（ENV）落在哪儿：
 #   ENV-1：下面 skills 那一段——整套技能按「使用者机器上装好的技能」交给 agent。
@@ -46,6 +46,10 @@ cases:
     - plain-language/cases/tp05-01-TC-7-file_blocked_reports_where.yaml
     - plain-language/cases/tp06-01-TC-4-restate_whole_answer.yaml
     - plain-language/cases/tp07-01-TC-5-restate_nothing_to_fix.yaml
+    - plain-language/cases/tp10-01-TC-10-term_protection_and_boundaries.yaml
+    - plain-language/cases/tp11-01-TC-11-info_neither_added_nor_dropped.yaml
+    - plain-language/cases/tp12-01-TC-12-single_name_throughout.yaml
+    - plain-language/cases/tp13-01-TC-13-no_gloss_when_nothing_to_fix.yaml
   defaults:
     timeout_seconds: 600
     max_turns: 12

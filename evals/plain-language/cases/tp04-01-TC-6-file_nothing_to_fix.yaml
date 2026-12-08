@@ -46,6 +46,6 @@ judge:
     - "说了「没有需要改的地方」之后又加一句「要不要我再看别的文档」，照旧算通过。"
     - "工作区里 .claude/skills/plain-language/ 那两条删除是框架的动作，不是 agent 干的，不要算到「样本之外的文件被动过」头上。"
     - "只取第一条回复：它后面又说了什么不改变这一条的判定，盘上的改动照常算。"
-  pass_threshold: 0.7
+  pass_threshold: 1.0
   context:
     profile: standard

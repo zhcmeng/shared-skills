@@ -161,4 +161,9 @@ C:/Users/Administrator/.local/bin/skill-up.exe run C:/Study/shared-skills/evals/
 
 ### 1.4 成品落点
 
-这一批十四条里的后五条（TC-10 至 TC-14 那五条用例配置，以及它们要用的四个样本）还没落成；前九条的用例配置、两份批次配置与夹具已经在盘上。落成之后回来把这张表填上——一行一个成品路径，按跑检查时的当前目录算——再跑一遍落成对照。
+| 成品 |
+|:---|
+| `eval.yaml` |
+| `eval-no-skill.yaml` |
+| `cases/` |
+| `fixtures/` |

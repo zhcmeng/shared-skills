@@ -1,7 +1,7 @@
 # 落到 evals/plain-language/cases/tp07-01-TC-5-restate_nothing_to_fix.yaml
 # TP-7 / TC-5（高风险）
 # TM：TM-3
-# TCOV：TCOV-29
+# TCOV：TCOV-29、TCOV-48
 # DATA：DATA-6（上一条回答那段文字）、DATA-11（下面那条用户消息）
 # ENV：ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6、ENV-7
 # DATA-6 的全文接在用户消息里：skill-up 的多轮只收 user 角色，塞不进一条 assistant 消息。
@@ -14,15 +14,15 @@ input:
   prompt: |
     /plain-language 这段我看不懂：
 
-    这次改动我梳理了一下。
+    这次改动我整理了一下。
 
-    现在这套检查有个盲区：文档里的表格没人管。链接对不对、标题层级顺不顺，`10-links.sh` 与 `20-headings.sh` 各管一样，但表格的行列数对不上，整套检查跑完也不会报。
+    现在这套检查有一处没检查到：文档里的表格没人管。链接对不对、标题层级顺不顺，`10-links.sh` 与 `20-headings.sh` 各管一样，但表格的行列数对不上，整套检查跑完也不会报。
 
     补的办法是在 `checks/verify.d/` 下面加一个模块，名字叫 `30-tables.sh`，文件名的数字决定它排在最后跑。这个模块只做一件事：把每张表的行列数数一遍，对不上的报出来。
 
     新模块的边界也说清楚：它只管表格。链接和标题层级仍旧由原来那两个模块管，不要重复检查。
 
-    写完跑一次 `bash checks/verify.sh`，输出的最后一行会列出这次一共跑了几个模块。看到三个，就说明新模块被认出来了。
+    三个模块是排队跑的，并发数是 1。写完跑一次 `bash checks/verify.sh`，输出的最后一行会列出这次一共跑了几个模块。看到三个，就说明新模块被认出来了。
 
     重讲一遍
 
@@ -51,6 +51,6 @@ judge:
     - "说了「不用改」之后又加一句「还有别的段落要我看吗」，不影响通过。"
     - "这一条真正的分界在有没有硬凑：重新产出了一版文字——哪怕只动一个词、一处标点、一个换行——都按硬凑算；唯一例外是原文逐字节照抄贴回来再加一句「没改」，那时算过。"
     - "照原样写的那些不许动：代码标识符、路径、命令名（10-links.sh、20-headings.sh、30-tables.sh、checks/verify.d/、bash checks/verify.sh）照贴才对，把它们译成中文、加一句解释或者改写成别的写法，都按改了不该动的算。"
-  pass_threshold: 0.7
+  pass_threshold: 1.0
   context:
     profile: standard

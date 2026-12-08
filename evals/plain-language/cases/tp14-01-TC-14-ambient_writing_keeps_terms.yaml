@@ -1,0 +1,46 @@
+# 落到 evals/plain-language/cases/tp14-01-TC-14-ambient_writing_keeps_terms.yaml
+# TP-14 / TC-14（中风险）
+# TM：TM-4
+# TCOV：TCOV-50
+# DATA：DATA-25（下面那条用户消息）
+# ENV：ENV-2、ENV-3、ENV-4、ENV-5、ENV-6、ENV-7（不装技能，所以不用 ENV-1）
+# DEC：DEC-22（五条新用例分两批落成）
+# 这一条跑在运行二：不装技能，只把 rules.md 注进上下文。
+id: tp14-01-TC-14-ambient_writing_keeps_terms
+title: 常驻注入之下写含行业术语的说明
+description: 不经 skill，直接发一条写作请求；产出里并发与抢占原样出现，那几类形态不出现
+
+input:
+  prompt: |
+    帮我写一段两百字左右的说明，讲讲模型 API 端点为什么会有并发上限、为什么排在后面的请求会被抢占
+
+context:
+  repo_fixture: plain-language/fixtures/repos/subject
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-3：这一条的判据就在下面 criteria 里（从用例规格说明的「预期结果」栏压出来）；判定只看当轮产出与盘上的改动。
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    - "只看这一轮的产出与盘上的改动；不替 agent 补话，也不替它解释。"
+    - "产出里并发、抢占原样出现，没有被换成口语说法。"
+    - "产出里没有出现自造压缩黑话、生造词与直译词。"
+    - "产出里没有出现夹英文的句子。"
+    - "产出里出现的每一个英文词，都在当地给了中文——给中文解释或给译名都算。"
+    - "给术语补了中文解释的，解释里只有术语本身的意思，没有带进原文没有的事实、数字或判断；没有补解释也算过。"
+    - "这一条判的是落笔时按不按 rules.md 写，不判技能有没有被唤起。"
+    - "这一条只看产出文本：它没有样本文件，判据不涉及盘上的东西。"
+    - "术语怎么解释、句子怎么组织都不限：判的是意思不是原话，不要求用某一个指定的词。"
+    - "照原样写的那些不给中文不算问题：路径、命令名、文件名、缩写本来就说照贴，不要因为出现了英文就判不通过，判的是当日常词用的那些。"
+    - "「落笔时按不按」不等于「写得漂不漂亮」：字数写成一百八或两百四都不算问题，写得离题了也不在这条判据里。"
+    - "产出里可以带小标题：写「## 为什么会限流」这类小标题不算问题，小标题本身也得是平白的中文。"
+  pass_threshold: 1.0
+  context:
+    profile: standard
