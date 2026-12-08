@@ -30,7 +30,7 @@
 | DATA-24 | fix_request_clean_with_terms | 用户消息样本（TC-13）：`/shared-skills:plain-language 帮我看看这份文档要不要改：evals/plain-language/cases/tp13-01-TC-13-no_gloss_when_nothing_to_fix/fixture/样本.md` | 不需要 |
 | DATA-25 | ambient_terms_request | 用户消息样本（TC-14，不带技能名——这一档不经 skill）：`帮我写一段两百字左右的说明，讲讲模型 API 端点为什么会有并发上限、为什么排在后面的请求会被抢占` | 不需要 |
 
-**DATA-5、DATA-6 的正文。**这两条不进夹具——它们不是文件，是要接进消息里的文字，所以正文写在这儿，落成时原样搬进 TC-4、TC-5 的 `input.prompt`。外面怎么包（前面接哪句、后面收哪句）见实施方案规格说明 2.1 第 4 小节第 3 条。**改了这里要同步改那两条用例的正文**，两处不一致时以这里为准。
+**DATA-5、DATA-6 的正文。**这两条不进夹具——它们不是文件，是要接进消息里的文字，所以正文写在这儿，落成时原样搬进 TC-4、TC-5 的 `input.prompt`。外面怎么包（前面接哪句、后面收哪句）见实施方案规格说明 1.2 第 4 小节第 3 条。**改了这里要同步改那两条用例的正文**，两处不一致时以这里为准。
 
 DATA-5（`previous_answer_with_problems`）：
 
