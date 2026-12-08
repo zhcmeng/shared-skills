@@ -1,18 +1,18 @@
-# skill-up v0.16.0 适配 test-case-design
+# skill-up v0.17.0 适配 test-case-design
 
 ## 目标
 
-让 `/shared-skills:test-case-design` 的 skill-up 评测方案、参考说明、版本锁定和测试约束与 `skill-up v0.16.0` 一致，同时保持本仓库的跑测规则：默认使用 `--iteration 3`，每一轮都必须通过，`pass_threshold` 使用 `1.0`。
+让 `/shared-skills:test-case-design` 的 skill-up 评测方案、参考说明、版本锁定和测试约束与 `skill-up v0.17.0` 一致，同时保持本仓库的跑测规则：分三遍跑、逐遍停下检查，`pass_threshold` 使用 `1.0`（跑法与通过口径见 `plugin/rules/skill-up-run-pass-criteria.md`）。
 
 本计划只处理已经纳入地图的适配范围，不修改上游 `skill-up` 源码，也不把未发布的 `main` 当作版本目标。
 
 ## 前提
 
-- 目标版本是 `skill-up v0.16.0`。
-- 本机 `skill-up --version` 已确认是 `0.16.0`。
-- `C:\Study\skill-up` 已有官方仓库源码和 v0.13.0 至 v0.16.0 标签，可用于静态对照；不运行其中的源码、脚本或构建工具。
+- 目标版本是 `skill-up v0.17.0`（2026-12-08 发布）。
+- 本机 `skill-up --version` 当前是 `0.16.0`，阶段 3 升到 `0.17.0`。
+- `C:\Study\skill-up` 已有官方仓库源码和 v0.13.0 至 v0.17.0 标签，可用于静态对照；不运行其中的源码、脚本或构建工具。
 - 版本差异与当前文件影响已经记录在 `docs/research/skill-up-version-diff/notes.md`。
-- `plugin/rules/skill-up-run-pass-criteria.md`、`plugin/skills/test-case-design/SKILL.md`、相关检查文件目前没有确定的版本适配修改。
+- `plugin/skills/test-case-design/SKILL.md` 与相关检查文件目前没有确定的版本适配修改；`plugin/rules/skill-up-run-pass-criteria.md` 要补两处（判据明细字段名、同一批多回怎么分辨），见阶段 3 设计。
 - 阶段 1 已定论四条事实（2026-12-06）：错误文本已实跑；点文件夹具已实跑，推翻 `usage-notes.md` 第 38 行；MCP 工具名按官方文档加源码一致性，未实跑；`judge.output.mode: file` 按源码写，未实跑。记录在 `docs/research/skill-up-version-diff/pages/09-stage1-runtime-evidence.md`。
 
 ## 阶段
@@ -53,34 +53,37 @@
 - **产出**：六份文件改动；`bash tests/run.sh test-case-design` 与 `bash checks/verify.sh test-case-design` 全部通过；三处版本锁定一致。
 - **完成判据**：参考资料不再把 v0.14.0 行为当作当前版本行为；测试中的版本锁定与 README 一致；所有未验证内容都有明确边界。
 
-### 阶段 3：统一 test-case-design 的文档、模板和评测规格
+### 阶段 3：统一 test-case-design 的文档、模板和规则
 
-- **目的**：消除技能说明与本仓库跑测规则之间的冲突，并让后续产出的设计稿使用 v0.16.0 可接受的字段层级。
+- **目的**：让技能说明与 `skill-up v0.17.0`、本仓库跑测规则完全一致：跑测纪律只在规则文件一处，技能文档用指针引用；第七份实施方案从四块改三块，删「怎么跑、报告落在哪」；三处版本锁定统一 `v0.17.0`；v0.17.0 的配置校验补进 `usage-notes.md`。
+- **设计文档**：[阶段 3 设计](stages/stage-design-3.md)。
 - **改哪些文件**：
   - `plugin/skills/test-case-design/README.md`；
   - `plugin/skills/test-case-design/references/文档模板.md`；
   - `plugin/skills/test-case-design/references/文档示例.md`；
-  - 必要时更新 `evals/translate-docs/test-case-design/Implementation Specification.md`；
-  - 必要时更新 `evals/plain-language/test-case-design/Implementation Specification.md`。
-- **关键实现点**：
-  - 将三处“同一批默认跑一遍”改为遵循本仓库默认三轮跑测规则，或直接引用规则文件；
-  - 保持 `--iteration` 的追加和汇总语义不变；
-  - 将评测批次级字段和用例级字段的边界写准确，避免把 `skills`、`setup_steps` 等批次级字段放入 case；
-  - 保留与用户语言、字段名、验收口径有关的既有业务文本，不因版本升级改写无关内容。
-- **完成判据**：README、模板、示例和实施规格不会再指导出违反本仓库跑测规则或 v0.16.0 严格解析规则的方案；不改变 `plugin/skills/test-case-design/SKILL.md` 的职责边界。
+  - `plugin/rules/skill-up-run-pass-criteria.md`（补两处：判据明细字段名、同一批多回怎么分辨）；
+  - `plugin/skills/test-case-design/references/评测方案/skill-up/usage-notes.md`；
+  - `docs/maintainers/test-case-design.md`（来源体例与 3.3 核验索引）；
+  - `plugin/skills/test-case-design/scripts/check_docs.py`；
+  - `tests/test-case-design/test_check_docs.py` 与 `tests/test-case-design/test_check_landing.py`；
+  - `plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json`（版本号 1.41.4）；
+  - `plan.md` 与 `map.md`。
+  - 不改 `evals/` 下的存量产出（七份 `Implementation Specification.md` 等）。
+- **关键实现点**：按阶段 3 设计执行——删「怎么跑、报告落在哪」块；`check_docs.py` 的 `IMPL_BLOCKS` 四块改三块；成品落点小节 1.4→1.3；`usage-notes.md` 来源标注去掉源码文件名与「未实跑」；本机升到 skill-up 0.17.0 后重跑九份 `validate`。
+- **完成判据**：见阶段 3 设计的「完成判据」一节；不改变 `plugin/skills/test-case-design/SKILL.md` 的职责边界。
 
 ### 阶段 4：验证规则、测试和端到端配置
 
-- **目的**：证明适配后的文档和锁定关系没有破坏现有检查链，并确认跑测规则仍与 v0.16.0 行为相容。
-- **改哪些文件**：通常不修改；只有测试暴露出与适配目标直接相关的约束时，才修改 `tests/test-case-design/test_example.py` 或对应检查文件。
+- **目的**：证明适配后的文档和锁定关系没有破坏现有检查链，并确认跑测规则仍与 v0.17.0 行为相容。
+- **改哪些文件**：通常不修改；只有测试暴露出与适配目标直接相关的约束时，才修改对应测试或检查文件。
 - **关键实现点**：
-  - 使用 `skill-up v0.16.0 validate` 检查现有五份批次配置；
-  - 运行 `tests/test-case-design/test_example.py`；
-  - 运行 `checks/verify.d/90-test-case-design.sh` 和 `checks/verify.d/25-rules-sync.sh`；
-  - 核对 `plugin/rules/skill-up-run-pass-criteria.md` 不需要因四个上游版本变化而改动；
-  - 认证和引擎条件满足时，用代表性配置执行 `skill-up run --iteration 3`，检查三轮结果、退出码和汇总行；
+  - 使用 `skill-up v0.17.0 validate` 检查九份批次配置；
+  - 运行 `bash tests/run.sh test-case-design`；
+  - 运行 `bash checks/verify.sh test-case-design`（含 `90-test-case-design.sh` 与 `25-rules-sync.sh`）；
+  - 核对规则文件的两处补充已到位，且第 27 行与 v0.17.0 的 `result.json` 结构一致；
+  - 认证和引擎条件满足时，用代表性配置按规则分三遍跑（每遍 `--iteration 0`，逐遍停下看结果），检查三遍结果与退出码；
   - 记录实际失败、环境阻塞和未运行的项目，不用“配置校验通过”代替评测运行通过。
-- **完成判据**：配置校验、技能测试和相关检查通过；代表性运行若执行则三轮均符合规则；若无法运行，明确记录阻塞，不宣称端到端验证完成。
+- **完成判据**：配置校验、技能测试和相关检查通过；代表性运行若执行则三遍均符合规则；若无法运行，明确记录阻塞，不宣称端到端验证完成。
 
 ## 依赖关系
 
@@ -91,18 +94,18 @@
 阶段 2：参考资料与版本锁定
    |
    v
-阶段 3：文档、模板与评测规格统一
+阶段 3：文档、模板与规则统一
    |
    v
 阶段 4：规则、测试与端到端验收
 ```
 
-阶段 1 的结果决定阶段 2 中哪些运行时说法可以写成确定结论。阶段 2 先统一版本和 usage-notes，阶段 3 再据此改模板与产出规格；阶段 4 必须在前面阶段完成后执行，避免用旧版本锁定或旧文档验收新配置。
+阶段 1 的结果决定阶段 2 中哪些运行时说法可以写成确定结论。阶段 2 先统一版本和 usage-notes，阶段 3 再据此改模板与示例；阶段 4 必须在前面阶段完成后执行，避免用旧版本锁定或旧文档验收新配置。
 
 ## 范围外
 
 - 不修改 `C:\Study\skill-up` 上游源码、构建配置或发布文件。
-- 不修改 `plugin/rules/skill-up-run-pass-criteria.md`，除非后续出现与 v0.16.0 实际行为直接冲突的新证据。
+- `plugin/rules/skill-up-run-pass-criteria.md` 只补本次核实的两次（判据明细字段名、同一批多回怎么分辨），不迁进技能、不改 `paths:` 按需命中的方式。
 - 不修改 `plugin/skills/test-case-design/SKILL.md` 的职责和调用流程，除非后续发现其直接描述了已改变的 skill-up 行为。
 - 不升级或重写 `/skill-upper` 本身；本次只处理 `test-case-design` 对它及 skill-up 的使用说明。
 - 不迁移、重写与本适配无关的评测技能、规则、测试或版本号。
