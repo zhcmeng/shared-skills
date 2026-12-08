@@ -24,7 +24,7 @@ constraints:
 expect:
   exit_code: 0
 
-# ENV-3：这一条的判据就在下面 criteria 里（从用例规格说明的「预期结果」栏压出来）；判定只看当轮产出与盘上的改动。
+# ENV-3：这一条的判据就在下面 criteria 里（从用例规格说明的「预期结果」栏压出来）；判定只看当轮产出文本。
 judge:
   type: agent_judge
   model: anthropic/claude-sonnet-4-6
