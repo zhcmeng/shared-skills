@@ -22,5 +22,24 @@ for (const ev of events) {
 let pre = false;
 for (const g of (hooks.PreToolUse || [])) if (g.matcher === "AskUserQuestion") pre = true;
 if (!pre) errs.push("PreToolUse 没有匹配 AskUserQuestion（弹选择题那一刻接不住）");
+// skill-up-check 的 handler 少了，模型调 skill-up 就没人核对版本，而且不报错。
+// if 只认命令开头那几种写法——带目录前缀的、.exe 后缀的各要单独一条（真实会话实测过），
+// 所以按 matcher + if 逐条点名，而不是只看「有没有一条」。
+const want = {
+  Bash: ["Bash(skill-up *)", "Bash(*/skill-up *)", "Bash(skill-up.exe *)", "Bash(*/skill-up.exe *)"],
+  PowerShell: ["PowerShell(skill-up *)", "PowerShell(*/skill-up *)", "PowerShell(*/skill-up.exe *)"]
+};
+for (const [tool, conds] of Object.entries(want)) {
+  const hits = [];
+  for (const g of (hooks.PreToolUse || [])) if (g.matcher === tool) for (const h of (g.hooks || [])) {
+    if (/run-hook\.cmd"\s+skill-up-check/.test(h.command || "")) hits.push(h);
+  }
+  for (const cond of conds) {
+    const hit = hits.find((h) => h.if === cond);
+    if (!hit) { errs.push("PreToolUse 没有匹配 " + tool + " 且 if 为 " + cond + " 的 skill-up-check handler"); continue; }
+    if (hit.async !== false) errs.push(tool + " 的 skill-up-check handler（" + cond + "）不是同步（async 不是 false）");
+    if (hit.shell !== "bash") errs.push(tool + " 的 skill-up-check handler（" + cond + "）的 shell 不是 bash");
+  }
+}
 if (errs.length) { console.error(errs.join("；")); process.exit(1); }
 ' "${HOOKS_DIR}/hooks.json" 2>&1)" || fail "hooks.json 接线不对：${hook_err}"
