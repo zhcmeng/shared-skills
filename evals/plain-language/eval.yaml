@@ -56,7 +56,7 @@ cases:
     max_turns: 12
     expect:
       exit_code: 0
-  parallelism: 8
+  parallelism: 12
   retry_policy:
     max_retries: 0
 
