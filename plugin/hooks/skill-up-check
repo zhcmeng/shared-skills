@@ -65,13 +65,32 @@ json_unescape() {
     printf '%s' "$out"
 }
 
+# backslash_escapes <下一个字符>：这个反斜杠算不算转义。
+# 只对 shell 里有讲究的字符算（引号、反斜杠、$、反引号、空白与元字符）；后面跟的是普通字符
+# （字母、数字、点、减号、下划线）时反斜杠是普通字符——Windows 路径
+# C:\Users\Administrator\.local\bin\skill-up.exe 就是这么写的，全当成转义会把路径里的
+# 反斜杠吃掉，命令名就认不出来了。单引号里永远不算，调用处自己判。
+backslash_escapes() {
+    local nl=$'\n' tab=$'\t'
+    case "$1" in
+        '"' | "'" | "\\" | '$' | '`' | ' ' | "$tab" | "$nl" | '&' | '|' | ';' | '(' | ')' \
+        | '<' | '>' | '*' | '?' | '[' | ']' | '{' | '}' | '~' | '#' | '!') return 0 ;;
+    esac
+    return 1
+}
+
 # sub_args <子命令>：按 shell 的规则把子命令切成词——单引号、双引号里的空白不算分隔符，
-# 反斜杠转义下一个字符；带引号的词去掉外层引号，里面的内容原样保留。
-# 跳过开头形如 NAME=value 的词，第一个剩下的词就是命令名：去掉目录前缀和 .exe 后缀等于
-# skill-up 时，把它的参数每行一个打印出来并返回 0；否则返回 1。
+# 反斜杠转义下一个字符（单引号里不转义，shell 就是这样）；带引号的词去掉外层引号，
+# 里面的内容原样保留。
+# 跳过开头形如 NAME=value 的词，第一个剩下的词就是命令名：去掉目录前缀（正斜杠与反斜杠都算）
+# 和 .exe / .cmd 后缀等于 skill-up 时，把它的参数每行一个打印出来并返回 0；否则返回 1。
 #
 # 引号里的空白不算分隔符是承重的：`skill-up run --note "x -v y"` 的参数是 `x -v y` 这一个值，
 # 不是 `x`、`-v`、`y` 三个词——按空白硬切会把引号里的 `-v` 当成查版本的开关。
+#
+# 已知边界：只看第一个词，命令名前面挂了别的东西就认不出来——`sudo`、`env`、`time`、`nohup`、
+# `npx` 前缀，以及 `bash -c "skill-up …"`。这些是有意不认的：hook 要拦的是模型直接调 skill-up
+# 的写法，这些包装要么是别的工具在跑，要么引号里那串根本不是这一行要执行的命令。
 sub_args() {
     local s="$1" n=${#1} i=0 c q='' esc=0 cur='' inword=0 seen=0 base boundary=0
     local re_assign='^[A-Za-z_][A-Za-z0-9_]*=' nl=$'\n' tab=$'\t'
@@ -83,7 +102,7 @@ sub_args() {
             c="${s:$i:1}"; boundary=0
             if [ "$esc" -eq 1 ]; then
                 esc=0; cur="$cur$c"; inword=1
-            elif [ "$c" = "\\" ]; then
+            elif [ "$c" = "\\" ] && [ "$q" != "'" ] && backslash_escapes "${s:$((i + 1)):1}"; then
                 esc=1; inword=1
             elif [ -n "$q" ]; then
                 if [ "$c" = "$q" ]; then q=''; else cur="$cur$c"; fi
@@ -101,7 +120,9 @@ sub_args() {
             if [ "$seen" -eq 0 ]; then
                 if ! [[ $cur =~ $re_assign ]]; then   # 赋值前缀（SKILL_UP_VERSION=0.16.0）不是命令
                     base="${cur##*/}"
+                    base="${base##*\\}"
                     base="${base%.exe}"
+                    base="${base%.cmd}"
                     [ "$base" = "skill-up" ] || return 1
                     seen=1
                 fi
@@ -117,15 +138,15 @@ sub_args() {
 
 # skill_up_args <command>：找到第一个以 skill-up 为命令的子命令，把它的参数每行一个打印出来
 # 并返回 0；找不到返回 1。
-# 从左到右扫一遍：跟踪单引号、双引号与反斜杠转义（反斜杠在哪儿都转义下一个字符，所以 \" 既
-# 不开引号也不关引号）；未加引号的 ; & | 换行 ( ) ` 处切子命令。
+# 从左到右扫一遍：跟踪单引号、双引号与反斜杠转义（反斜杠在单引号外转义下一个字符，所以 \"
+# 既不开引号也不关引号；单引号里它是普通字符）；未加引号的 ; & | 换行 ( ) ` 处切子命令。
 skill_up_args() {
     local cmd="$1" n=${#1} i=0 start=0 c q='' esc=0 nl=$'\n'
     while [ "$i" -lt "$n" ]; do
         c="${cmd:$i:1}"
         if [ "$esc" -eq 1 ]; then
             esc=0
-        elif [ "$c" = "\\" ]; then
+        elif [ "$c" = "\\" ] && [ "$q" != "'" ] && backslash_escapes "${cmd:$((i + 1)):1}"; then
             esc=1
         elif [ -n "$q" ]; then
             [ "$c" = "$q" ] && q=''
@@ -144,33 +165,59 @@ skill_up_args() {
     sub_args "${cmd:$start:$((n - start))}"
 }
 
-# declared_version <plugin_root>：按文件名顺序遍历 <plugin_root>/skills/*/compat.env，
-# 打印第一份里 skill_up_cli= 的值（跳过 # 开头的行和空行，去掉行尾 CR）；
-# 一份都没有或没有这个键返回 1。
+# compat_env_list <plugin_root>：把 <plugin_root>/skills/*/compat.env 里实际存在的文件
+# 按 skills/ 之后的相对路径打印成一个顿号分隔的名单；一份都没有就打印空串。
+compat_env_list() {
+    local root="$1" f out=''
+    [ -n "$root" ] || return 0
+    for f in "$root"/skills/*/compat.env; do
+        [ -f "$f" ] || continue
+        [ -n "$out" ] && out="$out、"
+        out="$out${f##*/skills/}"
+    done
+    printf '%s' "$out"
+}
+
+# declared_version <plugin_root>：读出唯一一份声明里的 skill_up_cli 值。
+#   返回 0：打印那个值（跳过 # 开头的行和空行，去掉行尾 CR 与外层引号）；
+#   返回 1：读不到——一份声明文件都没有、声明里没有这个键、或者值去掉引号后是空的；
+#   返回 2：找到多于一份声明文件。不挑，按「读不到声明」处理：按文件名取第一份会静默
+#           顶替掉另一份，而两处声明不一致时挑哪份都是错的。
 declared_version() {
-    local root="$1" f line
+    local root="$1" f line val first=''
     [ -n "$root" ] || return 1
     for f in "$root"/skills/*/compat.env; do
         [ -f "$f" ] || continue
-        # 末尾没有换行的最后一行 read 会返回非 0，那一行照样要算
-        while IFS= read -r line || [ -n "$line" ]; do
-            line="${line%$'\r'}"
-            case "$line" in
-                '#'* | '') continue ;;
-                skill_up_cli=*)
-                    printf '%s' "${line#skill_up_cli=}"
-                    return 0
-                    ;;
-            esac
-        done < "$f"
+        [ -z "$first" ] || return 2
+        first="$f"
     done
+    [ -n "$first" ] || return 1
+    # 末尾没有换行的最后一行 read 会返回非 0，那一行照样要算
+    while IFS= read -r line || [ -n "$line" ]; do
+        line="${line%$'\r'}"
+        case "$line" in
+            '#'* | '') continue ;;
+            skill_up_cli=*)
+                val="${line#skill_up_cli=}"
+                case "$val" in
+                    \"*\") val="${val#\"}"; val="${val%\"}" ;;
+                    \'*\') val="${val#\'}"; val="${val%\'}" ;;
+                esac
+                # 空的、或者只是引号：等于没声明，走「读不到声明」
+                [ -n "$val" ] || return 1
+                printf '%s' "$val"
+                return 0
+                ;;
+        esac
+    done < "$first"
     return 1
 }
 
 # skill_up_raw：打印 skill-up --version 的原始输出；命令不在（command -v 找不到）返回 1。
+# stderr 一并收进来：有的 CLI 把版本写到 stderr，丢掉它就会被当成「认不出版本号」。
 skill_up_raw() {
     command -v skill-up >/dev/null 2>&1 || return 1
-    skill-up --version 2>/dev/null
+    skill-up --version 2>&1
 }
 
 # parse_version <raw>：打印第一个 数字.数字.数字；认不出返回 1。
@@ -195,18 +242,22 @@ version_cmp() {
     printf '%s' '0'
 }
 
-# json_escape <s>：转义 \ " 换行 回车 制表符。逐字符扫，不靠 sed——hook 不能依赖外部命令。
+# json_escape <s>：转义 \ " 换行 回车 制表符，其余控制字符（ANSI 颜色码的 ESC 之类）直接剔掉——
+# 它们原样嵌进 JSON 字符串里会让输出不是合法 JSON。逐字符扫，不靠 sed——hook 不能依赖外部命令。
+# 用 [[:cntrl:]] 而不是只留 [[:print:]]：C locale 下汉字是几个字节，按字节扫时
+# [[:print:]] 会把它们全判成不可打印。
 json_escape() {
     local s="$1" out='' i=0 n=${#1} c
     while [ "$i" -lt "$n" ]; do
         c="${s:$i:1}"
         case "$c" in
-            "\\")  out="$out\\\\" ;;
-            '"')   out="$out\\\"" ;;
-            $'\n') out="$out\\n" ;;
-            $'\r') out="$out\\r" ;;
-            $'\t') out="$out\\t" ;;
-            *)     out="$out$c" ;;
+            "\\")        out="$out\\\\" ;;
+            '"')         out="$out\\\"" ;;
+            $'\n')       out="$out\\n" ;;
+            $'\r')       out="$out\\r" ;;
+            $'\t')       out="$out\\t" ;;
+            [[:cntrl:]]) ;;
+            *)           out="$out$c" ;;
         esac
         i=$((i + 1))
     done
@@ -231,11 +282,10 @@ emit_warn() {
 # 文案里的 $ 与 " 都在单引号里，原样输出、不用转义；<技能目录> 之类的实际值用 %s 填进去。
 
 # msg_missing_skill <技能目录>：没找到 skill-upper 技能目录。
+# 路径用 %s 填，不用 ${t//<DIR>/$dir}：后者在 bash 5.2 起会把替换串里的 & 当成匹配到的文本，
+# 路径里有 & 就被改坏了。
 msg_missing_skill() {
-    local dir="$1" t
-    t='tmp="$(mktemp -d)" && curl -fsSL https://codeload.github.com/alibaba/skill-up/tar.gz/refs/heads/main | tar -xz -C "$tmp" && mkdir -p "<DIR>/.." && cp -R "$tmp/skill-up-main/skills/skill-upper" "<DIR>"'
-    t="${t//<DIR>/$dir}"
-    printf '没找到 %s/，这次没跑。跑评测靠这个技能指导配置和命令，缺了结果不可信。\n装法：\n%s\n' "$dir" "$t"
+    printf '没找到 %s/，这次没跑。跑评测靠这个技能指导配置和命令，缺了结果不可信。\n装法：\ntmp="$(mktemp -d)" && curl -fsSL https://codeload.github.com/alibaba/skill-up/tar.gz/refs/heads/main | tar -xz -C "$tmp" && mkdir -p "%s/.." && cp -R "$tmp/skill-up-main/skills/skill-upper" "%s"\n' "$1" "$1" "$1"
 }
 
 # msg_missing_cmd <声明版本>：PATH 里没有 skill-up 命令。
@@ -272,18 +322,31 @@ main() {
     IFS= read -r -d '' input || true
     raw="$(json_get_string "$input" command)" || return 0
     cmd="$(json_unescape "$raw")" || return 0
-    args="$(skill_up_args "$cmd")" || return 0
+    # 末尾补一个哨兵 x 再剥掉：$( ) 会把尾部的换行全删掉，skill-up run "" 的最后一个空参数
+    # 就跟着没了。skill_up_args 认不出 skill-up 时返回 1，$? 仍然是它的。
+    args="$(skill_up_args "$cmd" && printf x)" || return 0
+    args="${args%x}"
     # 查版本、看帮助的调用不是跑评测，放行
     case "${nl}${args}${nl}" in
         *"${nl}--version${nl}"* | *"${nl}-v${nl}"* | *"${nl}--help${nl}"* | *"${nl}-h${nl}"*) return 0 ;;
     esac
 
-    local skill_dir='' declared='' have_declared=0 ver_raw='' ver='' newer=0 i joined=''
-    local -a problems=()
+    local skill_dir='' declared='' have_declared=0 decl_rc=0 ver_raw='' ver='' newer=0 i joined=''
+    # 不用 local -a problems=()：那一行在 bash 3.2 下没验过，分开写两行各处都认。
+    local problems
+    problems=()
 
-    skill_dir="$(config_dir)/skills/skill-upper"
+    # 配置目录拿不到（CLAUDE_CONFIG_DIR 与 HOME 都空）时拼出来的是 /skills/skill-upper，
+    # 那不是谁的路径；退成字面路径 ~/.claude/skills/skill-upper，文案里也是它。
+    skill_dir="$(config_dir)"
+    if [ -n "$skill_dir" ]; then
+        skill_dir="$skill_dir/skills/skill-upper"
+    else
+        skill_dir='~/.claude/skills/skill-upper'
+    fi
     # 声明值先读：缺命令、版本旧两条文案里都要填它
-    if declared="$(declared_version "$PLUGIN_ROOT")"; then have_declared=1; fi
+    declared="$(declared_version "$PLUGIN_ROOT")" || decl_rc=$?
+    [ "$decl_rc" -eq 0 ] && have_declared=1
 
     # 1. 技能目录在不在
     [ -d "$skill_dir" ] || problems+=("$(msg_missing_skill "$skill_dir")")
@@ -299,8 +362,9 @@ main() {
             problems+=("$(msg_bad_version "$ver_raw")")
         fi
     fi
-    # 4. 声明读不读得到
+    # 4. 声明读不读得到；多于一份声明时把文件名列出来，别让人去猜是哪一处
     [ "$have_declared" -eq 1 ] || problems+=("$(msg_no_declaration)")
+    [ "$decl_rc" -ne 2 ] || problems+=("找到多份声明文件（$(compat_env_list "$PLUGIN_ROOT")），不猜用哪一份。")
     # 5. 版本比较
     if [ -n "$ver" ] && [ "$have_declared" -eq 1 ]; then
         case "$(version_cmp "$ver" "$declared")" in

@@ -57,28 +57,21 @@
             "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.cmd\" skill-up-check",
             "shell": "bash",
             "async": false,
-            "if": "Bash(skill-up *)"
+            "if": "Bash(*skill-up *)"
           },
           {
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.cmd\" skill-up-check",
             "shell": "bash",
             "async": false,
-            "if": "Bash(*/skill-up *)"
+            "if": "Bash(*skill-up.exe *)"
           },
           {
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.cmd\" skill-up-check",
             "shell": "bash",
             "async": false,
-            "if": "Bash(skill-up.exe *)"
-          },
-          {
-            "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.cmd\" skill-up-check",
-            "shell": "bash",
-            "async": false,
-            "if": "Bash(*/skill-up.exe *)"
+            "if": "Bash(*skill-up.cmd *)"
           }
         ]
       },

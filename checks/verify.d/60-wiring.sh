@@ -23,10 +23,16 @@ let pre = false;
 for (const g of (hooks.PreToolUse || [])) if (g.matcher === "AskUserQuestion") pre = true;
 if (!pre) errs.push("PreToolUse 没有匹配 AskUserQuestion（弹选择题那一刻接不住）");
 // skill-up-check 的 handler 少了，模型调 skill-up 就没人核对版本，而且不报错。
-// if 只认命令开头那几种写法——带目录前缀的、.exe 后缀的各要单独一条（真实会话实测过），
 // 所以按 matcher + if 逐条点名，而不是只看「有没有一条」。
+// if 是拿解析过的命令（跳过赋值前缀的命令名加参数）去匹配 glob 的：`*skill-up *` 一条就盖住
+// 裸名与正斜杠、反斜杠路径（带不带引号都行），后缀各要单独一条。真实会话实测：三条齐全时
+// 十一种 Bash 写法全被拦（裸名、正斜杠路径、反斜杠路径、赋值前缀，以及 .exe、.cmd 的裸名与
+// 路径写法），`ls -la` 不启动 hook。只有 `Bash(skill-up *)` 那阵，`skill-up.exe list-cases`
+// 的 hook 根本没启动（日志为空），所以 .exe 那条省不掉。
+// PowerShell 三条是任务 3 实测出来的，没按 Bash 的结论合并：两个工具的匹配规则不一样
+// （PowerShell 的 `PowerShell(skill-up *)` 实测能拦 `skill-up.exe`，Bash 的 `Bash(skill-up *)` 不能）。
 const want = {
-  Bash: ["Bash(skill-up *)", "Bash(*/skill-up *)", "Bash(skill-up.exe *)", "Bash(*/skill-up.exe *)"],
+  Bash: ["Bash(*skill-up *)", "Bash(*skill-up.exe *)", "Bash(*skill-up.cmd *)"],
   PowerShell: ["PowerShell(skill-up *)", "PowerShell(*/skill-up *)", "PowerShell(*/skill-up.exe *)"]
 };
 for (const [tool, conds] of Object.entries(want)) {
