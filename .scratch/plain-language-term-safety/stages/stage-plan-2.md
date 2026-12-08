@@ -22,7 +22,7 @@
 - 文档里必须照写的词：测试模型、测试依据、测试项、测试覆盖项、测试规程、测试用例规格说明、风险等级、未规定功能；应／宜／可 统写成「要」。
 - 不改运行配置：两份批次配置的 `cases.defaults`、`parallelism`、`retry_policy` 不动；九条现有用例的 `constraints` 不动；五条新用例各自写 `timeout_seconds: 1800`、`max_turns: 20`。
 - 跑测按 `.claude/rules/skill-up-run-pass-criteria.md`：3 遍都 100% 通过才算通过；有一条不过就停下分原因，改判据要先报给用户。
-- 版本号在全过之后抬最后一位（1.39.1 → 1.39.2），两处一起抬。
+- 版本号在全过之后抬最后一位，两处一起抬；以盘上当前值为准（另一个会话在 2026-12-08 已抬过几次）。
 
 ## 复核重点
 
@@ -252,7 +252,9 @@ python C:/Study/shared-skills/plugin/skills/test-case-design/scripts/issue_ids.p
 
 - [ ] **Step 4: 数据需求加 DATA-17 至 DATA-25**
 
-四个样本：DATA-17（TC-10）、DATA-19（TC-11）、DATA-21（TC-12）、DATA-23（TC-13），描述照设计文档第四节各条的样本要素，重置需求照 DATA-1 那几条写。五条用户消息：DATA-18、DATA-20、DATA-22（与 DATA-18 同句式，路径换成各自用例目录名）、DATA-24（与 DATA-12 同句式，路径换成 TC-13 的用例目录名）、DATA-25（不带技能名，照设计文档第四节 TC-14 那句）。开头总述补上这九个新号的归属。
+四个样本：DATA-17（TC-10）、DATA-19（TC-11）、DATA-21（TC-12）、DATA-23（TC-13），描述照设计文档第四节各条的样本要素，重置需求照 DATA-1 那几条写。五条用户消息：DATA-18、DATA-20、DATA-22（与 DATA-18 同句式，路径换成各自用例目录名）、DATA-24（与 DATA-12 同句式，路径换成 TC-13 的用例目录名）、DATA-25（不带技能名，照设计文档第四节 TC-14 那句）。
+
+写完这九条后，回到 `Test Case Specification.md` 把 TC-10 至 TC-14 五行的「前置条件」「输入」两栏补上对应的 DATA 编号（Task 3 时这九个号还没定义，那两栏写的是用户消息原文加目录名占位），并删掉说明块里为这件事加的那条解释。开头总述补上这九个新号的归属。
 
 - [ ] **Step 5: 改 DATA-1 与 DATA-6**
 
@@ -264,7 +266,7 @@ DATA-1 的描述在「不能动的七处」之后加一句带行业术语的平�
 python C:/Study/shared-skills/plugin/skills/test-case-design/scripts/check_docs.py C:/Study/shared-skills/evals/plain-language/test-case-design
 ```
 
-期望：`Test Procedure Specification.md` 与 `Test Data Requirements.md` 两组没有 `[错误]`；规程 TP-1 至 TP-14、数据 DATA-1 至 DATA-25 连续；「各批落到哪」把 14 条规程都列到；TP-1 的目录名清单与「有序执行测试用例」栏逐条对得上。
+期望：`Test Procedure Specification.md` 与 `Test Data Requirements.md` 两组没有 `[错误]`；规程 TP-1 至 TP-14、数据 DATA-1 至 DATA-25 连续；「各批落到哪」把 14 条规程都列到；TP-1 的目录名清单与「有序执行测试用例」栏逐条对得上；`Test Case Specification.md` 一组也没有 `[错误]`（TC-10 至 TC-14 现在引到了定义好的 DATA 编号）。
 
 - [ ] **Step 7: 提交**
 
@@ -287,7 +289,7 @@ git -C C:/Study/shared-skills commit -m "docs(evals): 补 TP-10 至 TP-14 与 DA
 
 - [ ] **Step 1: 读模板并核版本**
 
-读 `references/文档模板.md` 第十节与 `references/实施方案与落成.md` 第一、三节。跑 `C:/Users/Administrator/.local/bin/skill-up.exe --version`（本机 0.16.0），与 `references/评测方案/skill-up/usage-notes.md` 顶部的版本行（v0.14.0）对一下：不一致，涉及运行时行为的那几条标「待确认」或当场核。`--iteration N` 固定写 `iteration-1` 至 `iteration-N` 这一条已经核过。
+读 `references/文档模板.md` 第十节与 `references/实施方案与落成.md` 第一、三节。跑 `C:/Users/Administrator/.local/bin/skill-up.exe --version`（本机 0.16.0），与 `references/评测方案/skill-up/usage-notes.md` 顶部的版本行对一下（另一个会话 2026-12-08 已把它改成 v0.16.0）：一致就直接用；不一致，涉及运行时行为的那几条标「待确认」或当场核。
 
 - [ ] **Step 2: 跑改动前的检查（预期仍有 3 处错误）**
 
@@ -303,7 +305,7 @@ python C:/Study/shared-skills/plugin/skills/test-case-design/scripts/check_docs.
 
 - [ ] **Step 4: 按 14 条重写写死的句子**
 
-1.2 里凡是按旧规模写的都改过来：跑哪几条规程（运行一 TP-1 至 TP-7、TP-10 至 TP-13；运行二 TP-8、TP-9、TP-14）；样本份数（八份可写样本加一份只读样本）；哪几条带 `context.git.init`（TC-1、TC-2、TC-3、TC-6、TC-7、TC-10 至 TC-13 带；TC-4、TC-5、TC-8、TC-9、TC-14 不带）；判据两层那张表补 TC-10 至 TC-14 五行；「跑不了原样的那几条」照旧写 TC-4、TC-5 那处保真度折扣。1.3 里落盘方式改成两次运行各用各的时间戳目录，各加 `--iteration 3`；报告格式、结论记在哪、不进 git 那几条照旧。
+1.2 里凡是按旧规模写的都改过来：跑哪几条规程（运行一 TP-1 至 TP-7、TP-10 至 TP-13；运行二 TP-8、TP-9、TP-14）；样本份数（八份可写样本加一份只读样本）；哪几条带 `context.git.init`（TC-1、TC-2、TC-3、TC-6、TC-7、TC-10 至 TC-13 带；TC-4、TC-5、TC-8、TC-9、TC-14 不带）；判据两层那张表补 TC-10 至 TC-14 五行；「跑不了原样的那几条」照旧写 TC-4、TC-5 那处保真度折扣。1.3 里落盘方式按现行跑测规则写：每一份配置分三遍跑，每遍 `skill-up run <配置路径> --iteration 0 --output-dir <这一批的目录>`，三遍用同一个目录，每遍跑完读这一遍刚写出的 `result.json`，有哪条 `status` 不是 `PASS` 就停下报告；运行一与运行二各用各的时间戳目录；报告格式、结论记在哪、不进 git 那几条照旧。
 
 - [ ] **Step 5: 改引用**
 
@@ -321,7 +323,7 @@ python C:/Study/shared-skills/plugin/skills/test-case-design/scripts/check_docs.
 python C:/Study/shared-skills/plugin/skills/test-case-design/scripts/check_landing.py test-case-design eval.yaml cases fixtures
 ```
 
-期望：退出码 0，「引的第七份小节号，N 处都指得到」那一行不是失败。
+期望：`check_docs.py` 末行「共 0 处错误」。落成对照这一步的退出码是 1，4 处错误全是「TCOV-40 至 TCOV-50、TC-10 至 TC-14、TP-10 至 TP-14、DATA-17 至 DATA-25 在成品里没出现」——新条目要到 Task 6 才落成，这一步的 1.4 又只写「还没落成」那句话，脚本不按分批落成降级；「引的第七份小节号，N 处都指得到」那一行要是通过。Task 6 落成并填上 1.4 的表行之后，退出码才回到 0。
 
 - [ ] **Step 7: 提交**
 
@@ -365,6 +367,8 @@ TC-10 至 TC-13 照 `cases/tp01-01-TC-1-fix_only_what_should_change.yaml` 的结
 
 `eval.yaml` 的 `cases.files` 加四条，`eval-no-skill.yaml` 加一条（路径带 `plain-language/` 前缀）。九条现有用例的 `pass_threshold: 0.7` 改成 `1.0`；TC-1 判据第 39 行改成设计第三节那句八类的原文；TC-4 判据第 46 行后面补设计第三节那句；TC-5 的 `input.prompt` 改三处（「有个盲区」→「有一处没检查到」、「梳理了一下」→「整理了一下」、最后一段前加「三个模块是排队跑的，并发数是 1。」），文件头注释的 TCOV 一行补上 TCOV-48。
 
+然后在实施方案 `Implementation Specification.md` 的 1.4 成品落点里，把「还没落成」那句话换成表，表里四行、每行只写路径：`eval.yaml`、`eval-no-skill.yaml`、`cases/`、`fixtures/`。
+
 - [ ] **Step 5: 跑落成对照与配置校验**
 
 ```bash
@@ -385,7 +389,7 @@ grep -c '整理了一下' "C:/Study/shared-skills/evals/plain-language/test-case
 ls C:/Study/shared-skills/evals/plain-language/fixtures/repos/subject/evals/plain-language/cases/
 ```
 
-期望：第一行输出 `14`（14 条用例的通过线都是 1.0）；「有一处没检查到」「整理了一下」在两个文件里各出现 1 次；`cases/` 下列出 14 个用例目录，其中 4 个新目录里各有一份 `fixture/样本.md`。
+期望：第一行输出 `14`（14 条用例的通过线都是 1.0）；「有一处没检查到」「整理了一下」在两个文件里各出现 1 次；`cases/` 下列出 9 个用例目录（十四条里只有九条有样本：TC-4、TC-5 的文字在消息里，TC-8、TC-9、TC-14 没有样本），其中 4 个新目录里各有一份 `fixture/样本.md`。
 
 - [ ] **Step 7: 跑改动涉及的检查**
 
@@ -404,7 +408,107 @@ git -C C:/Study/shared-skills commit -m "test(evals): 落成 TC-10 至 TC-14 与
 
 ---
 
-### Task 7：跑 3 遍，按结果报给用户
+### Task 7：修掉累计的 Minor
+
+**Files:**
+- Modify: `plugin/skills/plain-language/rules.md`
+- Modify: `evals/plain-language/test-case-design/` 下的 `Test Model Specification.md`、`Test Case Specification.md`、`Test Procedure Specification.md`、`Test Data Requirements.md`、`Decision Basis.md`、`Implementation Specification.md`
+- Modify: `evals/plain-language/cases/` 下的 `tp07-01-TC-5-restate_nothing_to_fix.yaml`、`tp10-01-TC-10-term_protection_and_boundaries.yaml`、`tp11-01-TC-11-info_neither_added_nor_dropped.yaml`、`tp14-01-TC-14-ambient_writing_keeps_terms.yaml`
+
+**Interfaces:**
+- Produces: 修完之后的 `rules.md`、七份设计文档与四条用例配置。Task 8 的跑测读它们，所以这一步必须在跑测之前做完。
+
+下面 29 条是此前各任务评审累计的 Minor，编号只在本任务里用。每条写明文件、位置、现在是什么、改成什么。
+
+**`rules.md`（1 条）**
+
+1. 第 34 行「补中文解释不算「增」——它只是把原文已有的意思换一种说法；…」是无条件句，与第 20 行「只在这一处本来就要改时才补，整段没有该改的地方就不补」有层次差。把句首的「补中文解释不算「增」」改成「在本来就要改的那一处补的中文解释不算「增」」。
+
+**`Test Model Specification.md`（7 条）**
+
+2. 第 72 行（规则 6 的说明）末尾补半句：「规则 6 成立时 C3 与 C4 都还判不了，所以规则 3、4、5 那三列的 C5 都是 F」。
+3. 第 62 行（规则 4 的动作说明）那句后面加一句：「这一件不在动作行里，按规则清单算」。
+4. 第 41 行（TM-2 的风险等级）现在只点了规则 1、2、3、5，补上「规则 6 管「拿不准的词保留原词」」。
+5. 第 61 行（规则 3 的说明）「这一处属于 K 组（照原样写的那些）」后面补「，含 K8」。
+6. 第 176 行（依据表里 `rules.md` 行业术语那一行）的说明栏补「TM-1 的 O3 与 TM-2 规则 4 的补解释动作也出自这一条」。
+7. 第 168 行与第 176 行、第 171 行与第 180 行：「这些照原样写」与「只动该动的」各被拆成两行。在第 176 行与第 180 行的说明栏开头各写「（接上一行）」。
+8. 第 76 行「F 组六类之间的分别不影响这一列的动作」：F 组是 F1 至 F7 七类，改成「F 组七类」。
+
+**`Decision Basis.md`（3 条，只增不改）**
+
+9. DEC-7 写着「K 组……共七类」，现在是八类。不改 DEC-7，另加一条订正，写明订正的是 DEC-7、K 组现在是八类。
+10. 在模型决策里加一条：TC-13 与 TC-6、TC-14 与 TC-8 的预期结果高度重复，各自只多了术语保留与不补解释两条；它们是同一档换一份输入、判据各有增量，不算冗余。
+11. 在模型决策里加一条：TCOV-42（本来就要改的那一处里补中文解释）在 TC-10 里只能判「补错」，判不出「没补」——规则把「读者可能不认识」留给判断，所以 TC-10 的判据写的是「没有补解释也算过」。这一条记下来，不改判据。
+
+**`Test Case Specification.md`（5 条）**
+
+12. 第 70 行「新增五条的样本与用户消息在测试数据需求里另起编号」：TC-14 没有样本，改成「新增四条有样本、一条只有用户消息，在测试数据需求里另起编号」。
+13. 第 104 行「TC-8 与 TC-14 是这批里不经 skill 的两条」：不经 skill 的是 TC-8、TC-9、TC-14 三条，改成「TC-8、TC-9、TC-14 这三条」。
+14. 第 5 行「场景测试 6 个（TM-4 的主场景与备选场景）」：括号里补明「6 数的是覆盖项，TM-4 是主场景加四条备选场景共五条」。
+15. TCOV-48 挂在 TC-5 上，而 TC-5 的预期结果没有直接说「不补解释」。设计规定 TC-5 的判据不动，所以不改预期结果；在说明块里加一句：「TCOV-48 由 TC-5 预期结果②「没有为了显得干了活而改一处本来没问题的地方」间接兜住——那一处本来就没问题，补了解释就是改了它。」
+16. 对应表里 TCOV-40 那一行的「覆盖它的用例编号」现在是「TC-10」。TC-1 的样本现在也带一个行业术语（并发）、判据也判八类照原样写，改成「TC-1、TC-10」。
+
+**`Test Procedure Specification.md`（3 条）**
+
+17. 第 205 行「各批落到哪」首行的说明「批次一装技能、给文件路径改文件」：TP-6、TP-7 是无参数重说。改成「批次一装技能（给文件路径改文件，或无参数重说上一条回答），批次二不装技能、只靠常驻注入写东西」。
+18. TP-10 至 TP-13 的目标都以「同一档里换一份…」开头，而它们紧跟在 TP-9（不经 skill 的那一档）后面。照 TP-6 的写法改成「把「给一个文件路径、逐句审并直接改原文件」那一档再走一遍，换一份技术文档」。
+19. 第 3 行新加的「编号由脚本按盘上已有的号往后发」是发号过程的话，不属于通用稿。删掉这半句，保留「新补的五条接在原有九条之后——四条改文件的排在 TP-10 至 TP-13，一条不经 skill 的排在 TP-14」。
+
+**`Test Data Requirements.md`（3 条）**
+
+20. DATA-6 正文里新加的「三个模块是排队跑的，并发数是 1。」现在接在最后一段的开头。改成另起一段（它前面加一个空行）。`cases/tp07-01-TC-5-restate_nothing_to_fix.yaml` 的 `input.prompt` 里同一段也要同步加这个空行，两处保持逐字相同。
+21. DATA-1 的第八处那句后面补「（摆在夹具「三、工程上的约定」一节末尾）」。
+22. DATA-17 记的是「查一下 memory」，盘上样本写的是「再去 memory 里翻」。以盘上样本为准，把 DATA-17 改成「再去 memory 里翻」。
+
+**`Implementation Specification.md`（5 条）**
+
+23. 第 115 行「**备选**：这两条本方案不跑，等 skill-up 支持注入 assistant 轮次再补。」与运行一含 TC-4、TC-5 打架。改成「曾考虑过不跑这两条，本次仍跑。」
+24. 同段那组实测数字（「跑五次，五次判不过（最近一次 45.5%）」「绕开之前 100% 挂，绕开之后 67% 挂」「只有约三分之一的时候照做」）是按旧摆法、旧通过线量的。在这段开头加一句「以下数字是旧摆法、旧通过线下量的。」
+25. 1.2 缺模板要求的「这一批能不能并发」。在 1.2 里补一段：这一批串行跑（`parallelism: 1`）；每条用例各自起临时工作区、互不相扰，按模板默认应取最大并发，本次沿用 1，改并发要另行决定。
+26. 「判据的通过口径」写在 1.3（模板要求写在 1.2）。在 1.2 第 3 小节末尾加一句指到 1.3。
+27. 1.3 说运行二「`--output-dir` 换成另取的一次当前时刻」，而时间戳格式只到分钟。改成「运行二开跑时重新取时间戳，并确认与运行一不同」。
+
+**用例配置（3 条）**
+
+28. `tp14-01-TC-14-ambient_writing_keeps_terms.yaml` 第 32 行的样板句「只看这一轮的产出与盘上的改动；不替 agent 补话，也不替它解释。」与第 39 行的范围说明打架。TC-14 没有样本、不开 `git.init`，把第 32 行改成「只看这一轮的产出文本；不替 agent 补话，也不替它解释。」
+29. `tp11-01-TC-11-info_neither_added_nor_dropped.yaml` 第 41 行判据「没有多出评价词、程度副词、限定词（只有、仅、唯一）、结论」：样本原文带「只在 10% 替换率下验证过」，判官对着最终文件扫「只」字有机会误判。判据里补半句「原文已有的不算」。
+30. `tp10-01-TC-10-term_protection_and_boundaries.yaml` 文件头的 DEC 一行补上 DEC-22（与 TC-11、TC-12、TC-14 一致）。
+
+**不修的两条（不改文件，在报告里写明为什么不修）**
+
+- TC-10 样本里「并发」首次出现在一句不用改的话里：在不用改的句子里补解释正是判据要抓的违规，样本顺序保持原样。
+- 五条新配置的头注释与现有九条有两处形状差异（五条多一行 DEC-、ENV-3 注释少一句「（八条各一份…）」）：DEC- 行是落成时点名要的；「八条各一份」对 14 条已不适用。保持原样。
+
+- [ ] **Step 1: 改前先确认这 29 条都在**
+
+按上面的文件清单逐个打开，确认每一条指的那一行或那一处现在确实是那样。不一致就停下来报给用户，不要照着旧行号硬改。
+
+- [ ] **Step 2: 逐条改掉**
+
+决策依据那三条按只增不改处理：先跑 `python C:/Study/shared-skills/plugin/skills/test-case-design/scripts/issue_ids.py C:/Study/shared-skills/evals/plain-language/test-case-design DEC- --count 3` 取号，再往两块后面各加。
+
+- [ ] **Step 3: 跑检查**
+
+```bash
+bash C:/Study/shared-skills/checks/verify.sh session-start
+python C:/Study/shared-skills/plugin/skills/test-case-design/scripts/check_docs.py C:/Study/shared-skills/evals/plain-language/test-case-design
+cd C:/Study/shared-skills/evals/plain-language && python C:/Study/shared-skills/plugin/skills/test-case-design/scripts/check_landing.py test-case-design eval.yaml eval-no-skill.yaml cases fixtures
+C:/Users/Administrator/.local/bin/skill-up.exe validate C:/Study/shared-skills/evals/plain-language/eval.yaml
+C:/Users/Administrator/.local/bin/skill-up.exe validate C:/Study/shared-skills/evals/plain-language/eval-no-skill.yaml
+```
+
+期望：注入检查末行「全部通过」；`check_docs.py` 末行「共 0 处错误」；落成对照退出码 0、0 处错误；两份配置都报 valid。
+
+- [ ] **Step 4: 提交**
+
+```bash
+git -C C:/Study/shared-skills add plugin/skills/plain-language/rules.md evals/plain-language
+git -C C:/Study/shared-skills commit -m "docs: 修掉阶段 2 评审累计的 Minor"
+```
+
+---
+
+### Task 8：跑 3 遍，按结果报给用户
 
 **Files:** 跑测本身不改文件。后续若要改技能或改判据，由用户决定后再做，提交照全局约束。
 
@@ -417,7 +521,7 @@ C:/Users/Administrator/.local/bin/skill-up.exe run C:/Study/shared-skills/evals/
 
 - [ ] **Step 2: 读结果，全 PASS 才跑第二遍、第三遍**
 
-读 `C:/Study/shared-skills/evals/plain-language/runs/$ts1/iteration-1/result.json` 的 `case_results`。期望：每条用例的 `status` 都是 `PASS`。有一条不是就停在这里，不跑下一遍。都是 `PASS` 就用同一条命令、同一个 `--output-dir` 再跑两遍（落进 `iteration-2`、`iteration-3`）。
+读这一遍刚写出的 `result.json`（`C:/Study/shared-skills/evals/plain-language/runs/$ts1/` 下编号最大的 `iteration-N` 目录里）的 `case_results`。期望：每条用例的 `status` 都是 `PASS`。有一条不是就停在这里，不跑下一遍。都是 `PASS` 就用同一条命令、同一个 `--output-dir` 再跑两遍（落进 `iteration-2`、`iteration-3`）。
 
 - [ ] **Step 3: 跑运行二的三遍**
 
@@ -426,17 +530,17 @@ $ts2 = Get-Date -Format "yyyy-MM-dd-HHmm"
 C:/Users/Administrator/.local/bin/skill-up.exe run C:/Study/shared-skills/evals/plain-language/eval-no-skill.yaml --output-dir "C:/Study/shared-skills/evals/plain-language/runs/$ts2" --iteration 0
 ```
 
-每遍跑完同样先读 `result.json` 的 `case_results`，全 `PASS` 才跑下一遍。
+每遍跑完同样先读这一遍刚写出的 `result.json` 的 `case_results`，全 `PASS` 才跑下一遍。
 
 - [ ] **Step 4: 报给用户**
 
 期望：两份配置各 3 遍，每条用例每条判据都成立。达到期望就把两批的时间戳目录、每条用例的结果一句话报给用户，然后做 Task 8。
 
-没达到期望就停下报给用户，等用户决定，不自行改判据、不自行改技能、不改运行配置（并发数、超时、重试次数）：FAIL 报哪条用例、哪一遍、哪条判据没过；ERROR 报报错原文、已经收集到的证据、可选做法。
+没达到期望就停下报给用户，等用户决定，不自行改判据、不自行改技能、不改运行配置（并发数、超时、重试次数）：FAIL 报哪条用例、哪一遍、哪条判据没过（判据级明细在那一条的 `judge_results` 里）；SKIP 报哪条用例被跳过、为什么；ERROR 先判归谁——属于模型自己的（脚本有 bug、命令的参数或路径写错）自己修，属于上游或用户的（上游服务故障、运行配置、测试设计、用户机器环境）报给用户，摆出报错原文、已经收集到的证据、可选做法，等用户决定，判不出来按报告处理；读不到 `result.json`（命令自己失败）按 ERROR 处理。
 
 ---
 
-### Task 8：抬版本号
+### Task 9：抬版本号
 
 **Files:**
 - Modify: `plugin/.claude-plugin/plugin.json`
@@ -444,7 +548,7 @@ C:/Users/Administrator/.local/bin/skill-up.exe run C:/Study/shared-skills/evals/
 
 - [ ] **Step 1: 两处版本号一起抬**
 
-`1.39.1` → `1.39.2`（这次是对原有内容的修改，抬最后那位）。
+`plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 里的版本号抬最后一位。抬之前先读盘上当前值：另一个会话在 2026-12-08 已经抬过几次（1.39.2、1.39.3、1.39.4），计划里写的目标号可能已经过期，以盘上当前值为准抬一位。
 
 - [ ] **Step 2: 跑版本一致性检查**
 
@@ -458,5 +562,5 @@ bash C:/Study/shared-skills/checks/verify.sh version-consistency
 
 ```bash
 git -C C:/Study/shared-skills add plugin/.claude-plugin/plugin.json .claude-plugin/marketplace.json
-git -C C:/Study/shared-skills commit -m "chore: 抬版本号到 1.39.2"
+git -C C:/Study/shared-skills commit -m "chore: 抬版本号"
 ```
