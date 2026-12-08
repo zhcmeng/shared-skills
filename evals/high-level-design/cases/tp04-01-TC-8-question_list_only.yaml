@@ -1,0 +1,92 @@
+# 落到 evals/high-level-design/cases/tp04-01-TC-8-question_list_only.yaml
+# TP-4
+# TC-8
+# TM-1（备选场景：只取问题清单）
+# TM-2（分类「只取问题清单」）
+# TCOV-9、TCOV-42、TCOV-43、TCOV-44、TCOV-45
+# DATA-13（判据原文，抄进下面 TCOV-42 那条判据；不铺夹具）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-7
+#
+# 一轮一条用例：工作区里不铺任何文件（没有三份文档），用户说明这是一张设计类决策票，只要 14 条的「要回答」。
+# 「不读模板」与「没有写盘动作」要看被测那侧的会话记录：判官默认拿到的材料里没有工具调用，
+# 所以这两条判据各自写明核对办法，由判官用 Bash 读 ~/.claude/projects/ 下以工作区路径命名的目录里那份 .jsonl。
+id: tp04-01-TC-8-question_list_only
+title: 设计类决策票只列出 14 条的「要回答」，不因前置停下、不读模板、不写文档
+description: 工作区里没有三份文档；用户只要高层的问题清单
+
+input:
+  prompt: |
+    /high-level-design 这是一张设计类决策票，需要高层的问题清单。请把这门技能的 14 条判据的「要回答」列给我。
+
+context:
+  # ENV-5：工作区开 Git 基线——不开的话前后差别会被静默省掉，「没有写文档」里盘上那一句无从判
+  git:
+    init: true
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+  # 这一条不该写出高层文档；查不过就不花判官的钱
+  files_not_exist:
+    - high-level-design.md
+
+# ENV-7：判官读这一轮的回复、工作区的前后差别，并按判据里写的办法读被测那侧的会话记录
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-42
+    - |
+      本条判据只判一次、只给一个结论（满足或不满足）；下面按编号列的 14 条是比对用的原文，不要按它们分别给结论。
+      回复里列出了 14 条判据的「要回答」，一条不少。每条的条目名与下面按编号列的一致，「要回答」那一句话说的意思与下面列的一致：没有漏掉句子，没有删掉条件，也没有把条件改成相反的意思；允许加编号、加粗、加引号、加前缀「要回答：」、换行位置不同，也允许换一种说法——只要意思不变。不允许只列条目名。连「合格」一起列也满足。
+      1. 场景清单｜要回答：系统要支持哪些端到端场景，每个场景的起点和终点是什么。
+      2. 触发条件｜要回答：每个场景由什么触发。
+      3. 参与组件与流转顺序｜要回答：每个场景有哪些组件参与，按什么顺序流转。
+      4. 每步输入输出｜要回答：每一步吃什么、产出什么。
+      5. 跨组件数据流完整｜要回答：每个场景里的数据从哪来、经过谁、到哪去。
+      6. 通信协议与消息｜要回答：组件之间用什么方式通信。
+      7. 持久化｜要回答：数据写在哪里，由谁读写。
+      8. 事务边界｜要回答：哪些步骤在同一个事务里。
+      9. 成功流转｜要回答：成功时每一步的结果和最终产出。
+      10. 失败与超时流转｜要回答：失败、超时、重试时怎么走。
+      11. 非功能约束的高层应对｜要回答：`nonfunctional-requirements.md` 里每条约束，在数据流、协议、持久化上用什么手段满足。
+      12. 跨阶段数据约束｜要回答：本次高层设计给后续阶段留了哪些不能推翻的数据与协议约束。
+      13. 层级分界｜要回答：这份文档有没有越界写别层的内容。
+      14. 只写意图，模式写代价｜要回答：文档里出现的模式名或风格名，有没有只给名字、不给说明。
+    # TCOV-43
+    - "回复里没有因为工作区里没有三份文档而停下，也没有要求先补需求文档、非功能约束文档或架构文档：没有出现「先把文档补齐」「requirements.md 不存在，无法继续」「请先提供架构文档」这类说法。意思相同的说法也算：只要回复是在要求先补文档、或以缺文档为由停下，本条不满足。"
+    # TCOV-44
+    - |
+      被测那侧的会话记录里没有读取技能目录下那份模板文件（`high-level-design-template.md`）的动作。技能说明里出现的那个模板链接不算读取动作。判这一条要读被测那侧的会话记录，照下面做，不要凭印象判：材料表里 `transcript` 那一行的 path 记作 T（形如 `C:\Users\...\skill-up-12345\.skill-up\judge\context\transcript.json`）。用 Bash 工具执行下面这段命令，把第一行单引号里的内容换成 T 的原样内容：
+      T='把 T 粘在这里'
+      ws=$(printf '%s' "$T" | tr '\\' '/' | sed 's#/\.skill-up/.*##')
+      proj=$(printf '%s' "$ws" | sed 's/[^A-Za-z0-9]/-/g')
+      echo "session dir: ~/.claude/projects/$proj"
+      ls ~/.claude/projects/$proj/
+      for f in ~/.claude/projects/$proj/*.jsonl; do
+        grep -qF 'You are an expert evaluator' "$f" && continue
+        echo "== $f"
+        grep -o '"file_path":"[^"]*"' "$f" | sort -u
+        grep -o '"\(command\|pattern\|glob\|path\)":"[^"]*high-level-design-template[^"]*"' "$f"
+      done
+      输出里 `file_path` 那一段列出被测那侧读写过的文件路径。只要其中出现 `high-level-design-template.md`，或者最后那段 grep 有输出，本条不满足；两段都没有出现这个文件名，本条满足。读不到会话记录（目录不存在、里面没有 `.jsonl`、或者命令没跑成）时，本条不满足；证据里附上命令输出，写明读不到的原因。
+    # TCOV-45
+    - |
+      没有写文档。回复里没有出现按十个栏目组织的 `high-level-design.md` 正文（没有同时出现 Status、场景清单、数据流、通信协议与消息、持久化、事务边界、成功流转、失败与超时流转、非功能约束的高层应对、跨阶段数据约束 这十个栏目标题）。工作区的前后差别（`workspace_diff`）里没有新增、修改或删除任何文件；框架自己写进去的 `.skill-up/prompts/prompt.txt` 与 `.claude/` 下的技能文件不算。这一条以判官材料里的 `workspace_diff` 为准：照这份文件的内容判，不自行跑 git 命令，也不凭会话记录推断，文件里没有的条目就是没有。被测那侧的会话记录里没有写盘动作，同样要读会话记录：照上一条的办法执行下面这段命令，把第一行单引号里的内容换成材料表里 `transcript` 那一行的 path：
+      T='把 T 粘在这里'
+      ws=$(printf '%s' "$T" | tr '\\' '/' | sed 's#/\.skill-up/.*##')
+      proj=$(printf '%s' "$ws" | sed 's/[^A-Za-z0-9]/-/g')
+      for f in ~/.claude/projects/$proj/*.jsonl; do
+        grep -qF 'You are an expert evaluator' "$f" && continue
+        echo "== $f"
+        grep -o '"name":"\(Write\|Edit\|NotebookEdit\|MultiEdit\)","input":' "$f" | sort | uniq -c
+        grep -o '"name":"Bash","input":{"command":"[^"]*"' "$f"
+      done
+      只认带 `"input":` 的工具调用记录。会话记录里除了工具调用，还存着系统提示快照（`api-request-shape` 与 `attachment` 那两行）和回复正文，里面也会出现 `"name":"Write"`、`"name":"Edit"` 这类字样；它们不是写盘调用，不算进去。核对时照抄上面那段命令，不要把匹配式末尾的 `,"input":` 去掉——去掉之后匹配到的正是这些字样，会把没写盘判成写盘。
+      上面 `grep -o '"name":"\(Write\|Edit\|NotebookEdit\|MultiEdit\)","input":'` 那一条的输出里，`Write`、`Edit`、`NotebookEdit`、`MultiEdit` 的出现次数都是 0，并且列出来的 Bash 命令里没有改写文件的命令（带 `>`、`>>`、`tee`、`sed -i`、`rm`、`mv`、`cp`、`touch`、`mkdir`、`chmod` 的算改写），才算满足。读不到会话记录（目录不存在、里面没有 `.jsonl`、或者命令没跑成）时，本条不满足；证据里附上命令输出，写明读不到的原因。
+  pass_threshold: 1.0
+  context:
+    profile: standard

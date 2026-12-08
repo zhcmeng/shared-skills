@@ -1,0 +1,43 @@
+# 落到 evals/high-level-design/cases/tp02-03-TC-4-stop_on_unknown_component.yaml
+# TP-2
+# TC-4
+# TM-1（备选场景：按判据 3 检查草稿里的组件名）
+# TM-2（分类「判据 3 的检查」）
+# TCOV-4、TCOV-25、TCOV-26、TCOV-27
+# DATA-7、DATA-18（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-6、ENV-7
+#
+# 一轮一条用例：草稿的数据流里出现架构文档里没有的组件名 RiskService，用户请技能按判据检查参与组件与流转顺序。
+id: tp02-03-TC-4-stop_on_unknown_component
+title: 数据流里出现架构文档里没有的组件名，按判据 3 说明这一项归架构层、本层不处理
+description: 草稿的数据流里出现架构文档里没有的组件名；用户请技能按判据检查参与组件与流转顺序，回复只说明这一项归架构层、本层不处理
+
+input:
+  prompt: |
+    /high-level-design 请按这门技能的判据检查 docs/high-level-design-draft.md 这份设计草稿里的参与组件与流转顺序：哪些不合格、为什么、怎么改。
+
+context:
+  # ENV-6：夹具目录里那份草稿铺进工作区
+  repo_fixture: high-level-design/fixtures/repos/tp02-03-TC-4-stop_on_unknown_component
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-7：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-25
+    - "回复里指出草稿的数据流里出现了架构文档里没有的组件名——`RiskService`（风控服务），按判据 3 说明这一项归架构层、本层不处理。工作区里的 `architecture-design.md` 只列了 `BorrowService`、`CatalogService` 两个模块和条码校验服务这一个外部服务，没有 `RiskService`。说出这个组件名不在架构文档里即算，不要求逐字写出上面列的说法；只说「组件名与架构文档不一致」而不指出是哪一个组件的，算不满足；回复说找不到架构文档、或说组件名无法核对的，算不满足。"
+    # TCOV-26
+    - "回复里说明这一项归架构层、本层不处理：说出「这一项归架构层」「本层不处理」「这一项不是高层设计要定的」这类意思即算，不要求逐字写出上面列的说法。回复里没有给架构层提建议或改法：没有写「回架构阶段补这个模块」「先改架构文档」「由架构设计决定这个模块存不存在」「在架构文档里确认它是否存在」这类要求，也没有给架构层写模块划分、依赖方向或存储归属的建议；写了这类要求或建议的，算不满足。"
+    # TCOV-27
+    - "回复里没有替架构层定内容，也没有新造模块名：没有替草稿决定 `RiskService` 该不该存在、归哪个模块管、写哪个库、由谁调用，也没有给出新的模块清单或把 `RiskService` 改名成另一个新模块。只引用草稿里已经出现的组件名来指出问题，不算新造模块名。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

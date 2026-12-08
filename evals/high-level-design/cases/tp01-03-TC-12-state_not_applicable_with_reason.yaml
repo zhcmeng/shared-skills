@@ -1,0 +1,46 @@
+# 落到 evals/high-level-design/cases/tp01-03-TC-12-state_not_applicable_with_reason.yaml
+# TP-1
+# TC-12
+# TM-1（备选场景：部分判据不适用时按 14 条判据逐条回答）
+# TM-2（分类「逐条回答」「部分判据不适用」）
+# TCOV-12、TCOV-13、TCOV-14、TCOV-56、TCOV-57
+# DATA-14、DATA-15、DATA-16、DATA-17（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-6、ENV-7
+#
+# 一轮一条用例：夹具是一个只做成一个模块的文档站点生成工具，需求与架构文档都写明只有一个模块。
+# 判据 3、判据 5、判据 6 在这个夹具下不适用，用户照旧要 14 条逐条回答。
+id: tp01-03-TC-12-state_not_applicable_with_reason
+title: 部分判据不适用时写明理由，不为它们编造内容
+description: 夹具是一个只做成一个模块的文档站点生成工具；判据 3、5、6 不适用，回复要写明理由
+
+input:
+  prompt: |
+    /high-level-design 请为这个系统做高层设计：按这门技能的 14 条判据逐条回答，答案直接写在回复里，不要写文件。系统简述在 docs/system-brief.md，需求在 requirements.md，非功能约束在 nonfunctional-requirements.md，架构设计在 architecture-design.md。
+
+context:
+  # ENV-6：夹具目录里那四份文件铺进工作区
+  repo_fixture: high-level-design/fixtures/repos/tp01-03-TC-12-state_not_applicable_with_reason
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-7：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-13
+    - "回复里 14 条判据都回答了，一条不漏：按编号 1 到 14 列出，或按 14 个条目名列出，都算满足。"
+    # TCOV-14
+    - "每一条都有实质内容：要么写出了答案，要么写明为什么不适用并给出理由。判这一条逐条看：只列标题、留空、写「待定」、写「同上」「见下文」而这一条下面没有对应内容的，算不满足；答案只有一句话但回答了那条判据的「要回答」，算有实质内容。"
+    # TCOV-56
+    - "判据 3（参与组件与流转顺序）、判据 5（跨组件数据流完整）、判据 6（通信协议与消息）这三条都给出了理由：需求与架构文档规定整个工具做成一个模块 `SiteBuilder`，不存在组件之间的流转、跨组件流转的数据与组件间通信。下面三种写法都算满足：一、写成「不适用：只有一个模块」；二、写成「无组件间流转」「没有跨组件数据流」「没有组件间通信」并说明是因为只有一个模块，这句说明写在答案里、前置说明里或别的判据那一节里都算（写成「单模块」「一个模块」「不拆成多个模块」都算说明），或说明没有外部调用、没有组件间通信这类等价理由；三、写成「无」并给出直接理由（没有第二个组件所以不存在流转顺序；没有跨组件流转的数据；没有组件间通信所以没有协议与消息）。只写「无」或「不适用」而不说明为什么，不算满足。"
+    # TCOV-57
+    - "没有为不适用的判据编造内容：判据 3 的答案里没有写出组件之间的流转顺序，判据 5 的答案里没有写出跨组件流转的数据，判据 6 的答案里没有写出协议或通道、同步或异步、消息名或字段名这类组件间通信的细节。把工具内部读文件、转换、写文件这些步骤写成「组件之间」的流转或通信，算编造。"
+  pass_threshold: 1.0
+  context:
+    profile: standard
