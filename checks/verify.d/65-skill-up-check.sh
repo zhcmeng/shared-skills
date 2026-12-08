@@ -213,6 +213,22 @@ name="裸调用-后面接着跑评测";     fixture 0.16.0 在; run_check "$(ev 
 # 带一个空参数不是裸调用：参数在，只是不为空。
 name="裸调用-空参数不算";          fixture 0.16.0 在; run_check "$(ev 'skill-up ""')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'; assert_out deny 0.14.0
 
+# 命令替换的输出就是 skill-up 的参数：裸调用后面紧跟反引号或 $( 时，它跑的不是查询。
+name="命令替换算参数-反引号";      fixture 0.16.0 在; run_check "$(ev 'skill-up `echo run`')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'; assert_out deny 0.14.0
+name="命令替换算参数-反引号查版本"; fixture 0.16.0 在; run_check "$(ev 'skill-up `echo --version`')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'; assert_out deny 0.14.0
+name="命令替换算参数-美元括号";    fixture 0.16.0 在; run_check "$(ev 'skill-up $(echo run)')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'; assert_out deny 0.14.0
+
+# # 只有在词首才是注释。紧贴反引号、$( ) 的右括号、闭合引号之后的 # 是词的一部分，
+# 后面的 skill-up 照旧执行；真实 shell 实测这几条都执行了 skill-up。
+name="紧贴反引号的井号不算注释";   fixture 0.16.0 在; run_check "$(ev 'echo `date`#x; skill-up run y')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'; assert_out deny 0.14.0
+name="紧贴右括号的井号不算注释";   fixture 0.16.0 在; run_check "$(ev 'echo $(date)#x; skill-up run y')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'; assert_out deny 0.14.0
+name="紧贴闭合引号的井号不算注释"; fixture 0.16.0 在; run_check "$(ev 'echo "a"#x; skill-up run y')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'; assert_out deny 0.14.0
+name="词中的井号不算注释";          fixture 0.16.0 在; run_check "$(ev 'skill-up run a#b; skill-up run y')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'; assert_out deny 0.14.0
+# 词首的 # 是注释，注释吞掉行尾：后面的 skill-up 根本不会执行，不该拦。
+# 真实 shell 实测这两条都不执行 skill-up。
+name="词首的井号是注释";            fixture 0.16.0 在; run_check "$(ev 'echo a #x; skill-up run y')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'; assert_out empty
+name="分组后的井号是注释";          fixture 0.16.0 在; run_check "$(ev '(true)#x; skill-up run y')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'; assert_out empty
+
 # 版本核对：整段跑脚本，期望空输出 / deny / warn
 name="相等-静默";         fixture 0.16.0 在; run_check "$(ev 'skill-up run evals/eval.yaml --iteration 3')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.16.0'; assert_out empty
 name="相等-赋值前缀";     fixture 0.16.0 在; run_check "$(ev 'SKILL_UP_VERSION=0.16.0 skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.16.0'; assert_out empty
