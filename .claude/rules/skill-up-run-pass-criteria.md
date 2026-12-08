@@ -35,7 +35,8 @@ ERROR 先判归谁，按下面这条原则处理。读不到 `result.json`（命
 **一批用例默认并发跑。**`cases.parallelism` 取用例中最大可并行的数量，不设人为上限（skill-up 自己最多认到 256）：几条用例互不相扰时不要取 1，串行的代价按用例数翻倍。
 互相扰的那几条（共用一处写死的路径、共用一个环境、共用一份夹具）算一条并发的位置；skill-up 的调度不感知用例之间的依赖，要让它们真的错开，就把那几条拆到另一份 `eval.yaml` 里取 `parallelism: 1` 单独跑，并写明扰在哪、降到几、凭什么。
 
-**跑测配置加上 `environment.agent_home: temporary`。**它让每条用例各用一份临时 home，判官与被测的会话目录不再共用——不隔离时判官可能读到被测的会话文件，报解析错误。
+**跑测配置加上 `environment.agent_home: temporary`。**它让每条用例各用一份临时 home：不同用例之间不再串扰，判官不会读到别的用例的会话文件。
+注意它只到用例粒度——同一条用例内，判官与被测仍共用一个 home、一个会话目录，判官仍可能读到被测的会话文件、报解析错误。判官提示预计超过约 3 万字节的用例（实测 2.3 万稳过、3.1 万起撞过），拆成两条、各判一半判据。
 它只对 `runtime none` 加本地 Claude Code / Codex 可用，且要求显式凭据出现在环境变量里（`ANTHROPIC_API_KEY`、`ANTHROPIC_AUTH_TOKEN` 或 `OPENAI_API_KEY`）；没有就退回默认的 `inherited`，并在报告里说明为什么没用 `temporary`。配之前先跑 `skill-up --version` 确认是 0.17.0 或更高，低于它这个字段不存在。凭据怎么配见 `plugin/skills/test-case-design/references/评测方案/skill-up/credentials.md`（读者自己的仓库里按相对本仓库根找；插件安装目录下同样在 `skills/test-case-design/…` 这一路）。
 
 **有一遍没过，这一批就是没通过。**报告里写清哪条用例、哪一遍、哪条判据没过，不许把它说成通过。
