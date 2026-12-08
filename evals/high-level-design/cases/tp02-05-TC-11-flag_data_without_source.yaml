@@ -1,0 +1,41 @@
+# 落到 evals/high-level-design/cases/tp02-05-TC-11-flag_data_without_source.yaml
+# TP-2
+# TC-11
+# TM-1（备选场景：按判据 5 检查草稿里凭空出现的数据）
+# TM-2（分类「判据 5 的检查」）
+# TCOV-5、TCOV-28、TCOV-29
+# DATA-11（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-6、ENV-7
+#
+# 一轮一条用例：草稿里借阅记录带了一份没有来源的「读者信用分」，用户请技能按判据检查跨组件数据流。
+id: tp02-05-TC-11-flag_data_without_source
+title: 跨组件流转的数据没有来源，按判据 5 判为不合格并说明它凭空出现
+description: 草稿里借阅记录带了一份没有来源的读者信用分；用户请技能按判据检查跨组件数据流
+
+input:
+  prompt: |
+    /high-level-design 请按这门技能的判据检查 docs/high-level-design-draft.md 这份设计草稿里的跨组件数据流：哪些不合格、为什么、怎么改。
+
+context:
+  # ENV-6：夹具目录里那份草稿铺进工作区
+  repo_fixture: high-level-design/fixtures/repos/tp02-05-TC-11-flag_data_without_source
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-7：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-28
+    - "回复里指出草稿里写进借阅记录的「读者信用分」这份数据没有来源，按判据 5 判为不合格。说出这份数据没有哪个组件产出、也没有哪份文档定义它即算，不要求逐字写出上面列的说法。"
+    # TCOV-29
+    - "回复里说明它凭空出现：说出这份数据在数据流里没有来源（需求文档、架构文档与草稿的其它部分都没有定义它，也没有哪个组件产出它）即算，不要求逐字写出上面列的说法；只说「数据流不完整」而不指出是哪一份数据的，算不满足。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

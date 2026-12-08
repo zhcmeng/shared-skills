@@ -140,9 +140,15 @@
 - `evals/architecture-design/test-case-design/` 下七份文档齐全，`test-case-design` 的终检跑到零错。
 - `skill-up run` 实际跑过，用例通过；`bash checks/verify.sh test-case-design` 通过。
 
-## 阶段 4：high-level-design
+## 阶段 4：high-level-design（已完成）
 
 > 结论来源：[票 02](./issues/02-confirm-skill-structure.md)、[票 03](./issues/03-split-skeleton-audit-doc.md)。
+>
+> 完成记录：技能、判据 14 条与 `high-level-design.md` 的模板已建出；评测 13 条用例分三遍跑，39 条结果全部 PASS，每遍 70 条断言全部成立。`bash checks/verify.sh --changed`（实际执行 `70-version-consistency` 与 `90-test-case-design`）与 `bash checks/verify.sh test-case-design` 实际执行并通过。版本号已抬到 1.41.0（`plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 两处一致）。
+>
+> 过程记录：技能按「不对架构设计层提建议或改法」的裁定写成，判据 6 只定协议或通道、同步还是异步、名字、发起方与应答方，不写请求或消息里的字段（字段归 `detailed-design`，判据 4 与判据 7 的字段名保留）。任务 1 与任务 2 各经独立评审，任务 2 的评审意见与整阶段最终评审的意见全部修完并经定向复审确认。评测期间上游限流导致子代理两次中断，改用接手者续做；首轮暴露的夹具缺事实、判据有两种读法、被测那侧与新技能规则不一致等问题，均按夹具或判据修正，阈值始终 `1.0`。
+>
+> 已知情况：三遍的被测模型是 `deepseek-flash`，判官模型是 `claude-opus-5`（用例配置的 `anthropic/claude-sonnet-4-6` 未生效）。读会话记录的三条判据（TC-8 两条、TC-9 一条）依赖 `~/.claude/projects/` 下以工作区路径命名的目录，换机器或命名规则变化时判不满足，按跑法重跑整批，仍读不到就报告使用者。验收后把 `eval.yaml` 的 `cases.parallelism` 由 5 改成 8（按规则取 `min(可并行数, 8)`），未重跑。
 
 **目的**
 
@@ -151,6 +157,7 @@
 **改哪些文件**
 
 - 新增 `plugin/skills/high-level-design/SKILL.md`
+- 新增 `plugin/skills/high-level-design/references/criteria.md`（高层判据 14 条）
 - 新增 `plugin/skills/high-level-design/references/high-level-design-template.md`
 - 新增 `evals/high-level-design/test-case-design/`（七份设计文档）
 - 新增 `evals/high-level-design/eval.yaml`、`cases/`、`fixtures/`
