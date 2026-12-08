@@ -70,7 +70,7 @@
   - 两份规则副本逐字一致。
   - `bash checks/verify.sh rules` 与 `bash checks/verify.sh test-case-design` 通过。
   - 正文不含 emoji 这类非 BMP 字符。
-- **执行结果**：规则文件与项目级副本、两处技能文档（`文档模板.md`、`文档示例.md`）已改并提交（`24fdb69`、`5d61f3d`）；`verify.sh rules`、`verify.sh test-case-design` 与全量 `verify.sh` 全部通过；版本号未抬，沿用 1.39.1。
+- **执行结果**：规则文件与项目级副本、两处技能文档（`文档模板.md`、`文档示例.md`）已改并提交（`24fdb69`、`5d61f3d`）。整批评审后修了 4 条 Important 与 5 条 Minor（`16add71`、`4b0862a`），版本号抬到 1.39.2。全量 `verify.sh` 全部通过。
 
 ## 依赖关系
 
