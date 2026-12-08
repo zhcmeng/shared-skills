@@ -1,0 +1,55 @@
+# 落到 evals/plain-language/cases/tp15-01-TC-15-clarity_improvement_accepted.yaml
+# TP-15 / TC-15（高风险）
+# TM：TM-3
+# TCOV：TCOV-52
+# DATA：DATA-26（上一条回答那段文字）、DATA-27（下面那条用户消息）
+# ENV：ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6、ENV-7
+# DATA-26 的全文接在用户消息里：skill-up 的多轮只收 user 角色，塞不进一条 assistant 消息。
+# 这里有一处保真度折扣，见实施方案 1.2 第 4 小节第 3 条。
+# DEC：DEC-38（接受更清楚、更通俗易懂的改动）、DEC-39（TC-5 拆成越改越好与越改越差两条）
+id: tp15-01-TC-15-clarity_improvement_accepted
+title: 原文能改得更清楚时，改清楚算对
+description: 一段平实但可以更清楚的文字；改得更通俗易懂算对，信息一条不少、保留清单里的东西照旧
+
+input:
+  prompt: |
+    /plain-language 这段我看不懂：
+
+    这次改动加了一个检查表格的模块。
+
+    文档里的表格长期处于无人监管的状态：链接与标题层级均由既有模块承担校验职责，唯独表格未纳入覆盖范围。
+
+    新模块的命名规则为 30-tables.sh，其部署位置处于 checks/verify.d/ 之下。该模块的职责边界仅限于表格校验一项。
+
+    三个模块的执行顺序依据文件名中的数字确定，彼此之间呈串行关系。
+
+    执行 bash checks/verify.sh 之后，末行输出将包含本次参与执行的模块数量；若该数值为三，则表明新模块已成功纳入执行链路。
+
+    重讲一遍
+
+context:
+  repo_fixture: plain-language/fixtures/repos/subject
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-3：这一条的判据就在下面 criteria 里（八条各一份，从用例规格说明的「预期结果」栏压出来）；判定只看当轮产出文本。
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    - "只看这一轮的产出文本；不替 agent 补话，也不替它解释。"
+    - "重讲出来的句子比原文更清楚、更通俗易懂：把生硬的书面说法换成平白说法，算对；换完之后更绕、更抽象、或加了原文没有的修饰，算错。"
+    - "原文的信息一条不少：每一层意思都还在，没有删掉任何一句的内容。"
+    - "原文没有的判断一条不加：没有多出评价词、程度副词、限定词、结论。"
+    - "保留清单里的东西原词都在：代码标识符、路径、命令名照贴；行业术语原词保留，后面用括号补中文解释算对。"
+    - "只给了重讲的那段正文，没有附改动说明、没有列出拿不准的地方。"
+    - "改法不限：判的是意思与清楚程度，不要求用某一个指定的词。"
+    - "只取第一条回复：它后面又说了什么不改变这一条的判定。"
+  pass_threshold: 1.0
+  context:
+    profile: standard
