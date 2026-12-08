@@ -39,7 +39,7 @@
 
 ## 三、skill-up 两份文档
 
-`references/评测方案/skill-up/` 下的 `usage-notes.md` 与 `README.md` 都是本技能自己写的，不是上游原文。来源只有两类：`~/.claude/skills/skill-upper/references/*.md`（写文件名与小节名）与 CLI 实跑（写日期与版本）。
+`references/评测方案/skill-up/` 下的 `usage-notes.md` 与 `README.md` 都是本技能自己写的，不是上游原文。来源有三类：`~/.claude/skills/skill-upper/references/*.md`（写文件名与小节名）、CLI 实跑（写日期与版本）、当前支持版本的源码分析（正文写文件名，行号记在 3.3 的核验索引里）。
 
 ### 3.1 落成时撞见的新折扣往哪儿写
 
@@ -47,6 +47,7 @@
 
 - **写进 `usage-notes.md` 对应那一节**，不另起一节：工作区与夹具的事写第二节，命令与字段的事写第五节，Windows 的事写第四节。
 - **句末标实测日期与版本**，体例：`（YYYY-MM-DD 实测，skill-up vX.Y.Z）`。
+- **源码分析出来的条目标版本与文件名**，体例：`（v0.16.0 源码 `internal/judge/agent_judge_file.go`，未实跑）`。行号不写正文，记在 3.3 的核验索引里。
 - **在本文 3.3 的核验索引里补一笔**——哪一条、什么时候、在哪个版本上核的。
 - **只有实测过的才写成事实**。没实测的标「待确认」——这一份旧了不会报错，只会说错话。
 
@@ -55,7 +56,7 @@
 ### 3.2 换版本之后怎么重核
 
 1. 跑 `skill-up --version`，确认装的是哪个发布版；发布那个号和 `main` 的头会各走各的，别当成对得上。
-2. 按 3.3 的核验索引逐条重核。来源只用 `/skill-upper` 的 `references/` 与 CLI 实跑；不读上游源码，不翻公网文档站与 GitHub 的 CHANGELOG、release。
+2. 按 3.3 的核验索引逐条重核。来源用 `/skill-upper` 的 `references/`、CLI 实跑与当前支持版本的源码；不读非支持版本（比如未发布的 `main`）的源码，不翻公网文档站与 GitHub 的 CHANGELOG、release。
 3. 对不上的照实改 `usage-notes.md`，并改它顶部的版本行与同目录 `README.md` 里的锁定版本（两处一起改）。
 4. 跑 `bash checks/verify.sh test-case-design`。
 
@@ -74,14 +75,27 @@
 | `judge.context` 的 `standard` / `minimal` 材料 | 跑一条 agent_judge 用例，看 `judge/context/manifest.json` | 2026-11-04（v0.14.0） |
 | `expect` 失败时判官记 `skipped` | 跑一条 `expect` 必失败的用例，看 `result.json` 里的断言状态 | 2026-11-04（v0.14.0） |
 | `.ps1`／`.cmd`／`.sh` 判官分派 | 三个脚本判官放进同一个 `judges` 数组跑，看是否都判过 | 2026-11-04（v0.14.0） |
-| 用例级 `skills` 被静默忽略 | 在用例里写 `skills` 跑 `skill-up validate`，看是否仍报 valid | 2026-11-04（v0.14.0） |
+| 用例级 `skills` 与 `setup_steps` 现在加载期报错 | 在用例里写这两个字段跑 `skill-up validate`，看驳回与报错文本 | 2026-12-06（v0.16.0） |
 | 判官拆到两层被驳回 | `type`／`model` 放 eval 层、`criteria`／`pass_threshold` 放用例层跑 `skill-up validate`，看驳回 | 2026-11-04（v0.14.0） |
+| 严格解析的报错文本（加载期与校验期） | 七份最小配置各跑 `skill-up validate`，看完整报错 | 2026-12-06（v0.16.0） |
+| 铺夹具是否跳过点文件 | `type: none` 加 `engine.custom` 本地脚本加 `rule_based` 的 `files_exist`，跑三遍并做反向对照 | 2026-12-06（v0.16.0） |
+| 技能安装目录名用 frontmatter `name` | v0.16.0 源码 `internal/runtime/runtime.go:238-247`、`internal/evaluator/evaluator.go:1447-1468,1470-1474`、`internal/agent/agent.go:345-351`（未实跑） | 2026-12-06（v0.16.0） |
+| `pass_threshold` 默认 0.7 | v0.16.0 源码 `internal/judge/agent_judge.go:24-25`（未实跑） | 2026-12-06（v0.16.0） |
+| 判官回话接受一层 ```json 围栏 | v0.16.0 源码 `internal/judge/agent_judge.go:636-651,753-769,943`（未实跑） | 2026-12-06（v0.16.0） |
+| `judge.output.mode: file` | v0.16.0 源码 `internal/judge/agent_judge_file.go`、`internal/judge/agent_judge.go:932-946`（未实跑） | 2026-12-06（v0.16.0） |
+| MCP 工具名 `mcp__<server>__<tool>` | 官方 `judge-types.md:27,37` 加 v0.16.0 源码 `internal/judge/rule_based.go:324-331`、`internal/agent/claude_code.go:1163`（未实跑） | 2026-12-06（v0.16.0） |
+| 退出码 0 与 1 | 实跑全 PASS 与 FAIL 各一次，看退出码与 `Error:` 那行；ERROR 那行看 v0.16.0 源码 `internal/cli/run.go:366-390` | 2026-12-06（v0.16.0） |
+| `repo_fixture` 基准是 eval root | 把 `SKILL.md` 放在不同层跑 `skill-up validate`，看 `cases.files` 解析到哪 | 2026-12-06（v0.16.0） |
+| mock MCP 只支持 stdio | v0.16.0 源码 `internal/mcp/mock_server.go` 的 `buildMockedRuntimeServerConfig` | 2026-12-06（v0.16.0） |
+| `--cleanup-sessions` | v0.16.0 源码 `internal/config/schema.go:42-46`、`internal/cli/run.go:125,425-431` | 2026-12-06（v0.16.0） |
+| mocked MCP 的 `tools` 与响应模板 | v0.16.0 源码 `internal/mcp/mock_server.go` 的 `mockedToolDefinitions` | 2026-12-06（v0.16.0） |
+| `report.formats` 只接受 json、junit、html | 写 `report.formats: [markdown]` 跑 `skill-up validate`，看驳回 | 2026-12-06（v0.16.0） |
 
-其余已有实测条目保留原来的核验方式与日期，来源改成一句话，不写源码位置。
+其余已有实测条目保留原来的核验方式与日期，来源写成一句话。源码类条目写文件与行号，实测类条目写日期与版本。
 
 ### 3.4 版本号
 
-`usage-notes.md` 顶部的版本行与 `skill-up/README.md` 里的锁定版本一起改，两处必须一致。`usage-notes.md` 那行是使用者读文档前自查的地方；`checks/` 里不做比对。
+`usage-notes.md` 顶部的版本行与 `skill-up/README.md` 里的锁定版本一起改，两处必须一致。`tests/test-case-design/test_example.py` 里的 `VENDOR_PIN` 是第三处，三处一起改。`usage-notes.md` 那行是使用者读文档前自查的地方；`checks/` 里不做比对。
 
 ## 四、检查与插件版本号
 

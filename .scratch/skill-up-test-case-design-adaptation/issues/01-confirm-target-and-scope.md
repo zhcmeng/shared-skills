@@ -22,4 +22,4 @@ Status: resolved
 ## Evidence
 
 - 用户确认：Q1 当前只是决策；Q2 适配范围全部纳入；Q3 先分析版本变化再决定适配。
-- 研究记录：`.tmp/research/skill-up-version-diff/notes.md` 第 13-26、261-285 行。
+- 研究记录：`docs/research/skill-up-version-diff/notes.md` 第 13-26、261-285 行。

@@ -9,6 +9,6 @@
 
 **配置字段怎么填、命令怎么用，不在这里。**那在 `/skill-upper` 技能里（`~/.claude/skills/skill-upper/` 的 `SKILL.md` 与它 `references/` 下那几份）。写第七份之前先找这个目录；找不到再看 `skill-up` 命令能不能用（`--help`／`validate` 核字段名）；都没有，就问用户要不要帮忙安装——默认装全局 `~/.claude/skills/skill-upper/`，不进项目目录。不要退回公网文档，也不要去找本机的 skill-up 克隆。
 
-**锁定版本：`v0.14.0`（2026-10-20）。** 字段细节以 `/skill-upper` 的 `references/` 为准。读 `usage-notes.md` 前先跑一次 `skill-up --version`；与这个版本不一致时，把 `usage-notes.md` 当历史版本用，产出里涉及运行时行为的结论标「待确认」。
+**锁定版本：`v0.16.0`（2026-11-17）。** 字段细节以 `/skill-upper` 的 `references/` 为准。读 `usage-notes.md` 前先跑一次 `skill-up --version`；与这个版本不一致时，把 `usage-notes.md` 当历史版本用，产出里涉及运行时行为的结论标「待确认」。
 
 **许可**：这一目录里没有上游原文，因此不附上游许可。插件整体的许可见插件仓库的根。
