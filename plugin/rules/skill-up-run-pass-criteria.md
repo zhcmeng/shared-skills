@@ -15,9 +15,12 @@ paths:
 **开跑前先清掉评审留下的 Minor。**顺序是评审 → 修 Minor → 跑测：跑测只跑最终版，Minor 全部修掉，不留到开跑之后。
 Minor 里常有改被测的技能与评测配置的——规则文件、技能正文、样本文件、判据、评测配置都可能被改，而跑测读的正是这几样；先跑后改，跑的那一版就不是最终版，结论不能用来交付，只能重跑，而重跑一次就是再来三遍。
 
-**分三遍跑，一遍一遍来。**每遍跑 `skill-up run <配置路径> --iteration 0 --output-dir <这一批的目录>`，三遍用同一个 `--output-dir`。
+**分三遍跑，一遍一遍来。**每遍跑 `skill-up run <配置路径> --iteration 0 --output-dir evals/<技能名>/runs/<yyyy-MM-dd-HHmm>`，三遍用同一个 `--output-dir`。
 `--iteration 0` 会接在目录里已有的 `iteration-N` 后面（目录里没有时从 1 开始），所以空目录跑三次分别落进 `iteration-1`、`iteration-2`、`iteration-3`。
 不用 `--iteration 3`：那条命令跑完三遍才返回，中间出了错停不下来。单遍跑完终端不出汇总行，结论只在 `result.json` 里。
+
+`--output-dir` 一律传仓库内的相对路径 `evals/<技能名>/runs/<这一批的时间戳>`，一批取一个时间戳、几条命令共用，报告就落在那个目录的 `iteration-N/` 下；不传时报告落在技能根旁边的 `<技能名>-workspace/`，不在 `runs/` 里。
+`evals/*/runs/` 已被 `.gitignore` 忽略，报告不进 git。
 
 **每遍跑完先看结果，有错就停。**读这一遍刚写出的 `<这一批的目录>/iteration-N/result.json`（N 是目录里编号最大的那个）的 `case_results`，
 只要有一条 `status` 不是 `PASS`，这一批就是没通过：停下，不跑下一遍。
@@ -31,6 +34,9 @@ ERROR 先判归谁，按下面这条原则处理。读不到 `result.json`（命
 
 **一批用例默认并发跑。**`cases.parallelism` 取用例中最大可并行的数量，不设人为上限（skill-up 自己最多认到 256）：几条用例互不相扰时不要取 1，串行的代价按用例数翻倍。
 互相扰的那几条（共用一处写死的路径、共用一个环境、共用一份夹具）算一条并发的位置；skill-up 的调度不感知用例之间的依赖，要让它们真的错开，就把那几条拆到另一份 `eval.yaml` 里取 `parallelism: 1` 单独跑，并写明扰在哪、降到几、凭什么。
+
+**跑测配置加上 `environment.agent_home: temporary`。**它让每条用例各用一份临时 home，判官与被测的会话目录不再共用——不隔离时判官可能读到被测的会话文件，报解析错误。
+它只对 `runtime none` 加本地 Claude Code / Codex 可用，且要求显式凭据出现在环境变量里（`ANTHROPIC_API_KEY`、`ANTHROPIC_AUTH_TOKEN` 或 `OPENAI_API_KEY`）；没有就退回默认的 `inherited`，并在报告里说明为什么没用 `temporary`。配之前先跑 `skill-up --version` 确认是 0.17.0 或更高，低于它这个字段不存在。凭据怎么配见 `plugin/skills/test-case-design/references/评测方案/skill-up/credentials.md`（读者自己的仓库里按相对本仓库根找；插件安装目录下同样在 `skills/test-case-design/…` 这一路）。
 
 **有一遍没过，这一批就是没通过。**报告里写清哪条用例、哪一遍、哪条判据没过，不许把它说成通过。
 改判据还是改被测的技能是另一件事，等用户决定；用户定了之后重新分三遍跑。

@@ -54,7 +54,7 @@ TEMPLATE = SKILL / "references" / "文档模板.md"
 # 这一支里的参考文档。上游原文不再随包：配置字段怎么填、命令怎么用，改由 `/skill-upper`
 # 技能下 `references/` 那几份提供，本技能只留自己写的两份。
 VENDOR_DIR = SKILL / "references" / "评测方案" / "skill-up"
-VENDOR_FILES = ("README.md", "usage-notes.md")
+VENDOR_FILES = ("README.md", "credentials.md", "usage-notes.md")
 # 这两份都是本技能自己写的，不是上游原文，顶上都要写明——不写明，读的人会当成上游的，
 # 上游一改版就不知道该信谁。
 VENDOR_OURS_MARK = "本技能自己写"
@@ -66,7 +66,7 @@ VENDOR_GONE = ("writing-evals.md", "cli-reference.md")
 DEP_MARK = "skill-upper"
 # 钉住的版本行。这两份是照上游写的，不钉住就不知道对着哪一版核；使用者手上没有仓库，
 # 只能拿 `skill-up --version` 跟这个号对——所以钉发布版，不钉 commit。
-VENDOR_PIN = "v0.16.0"
+VENDOR_PIN = "v0.17.0"
 # 钩子被禁掉之后，常驻上下文那条替代道。上游只讲到「钩子一律不生效」为止，这条是
 # Claude Code 自己的行为。它是这一支里最容易被顺手删掉的一句：删掉之后文档照样读得
 # 通，写第七份的人却只能把通用稿里的钩子注入标成「待确认」。
@@ -324,12 +324,12 @@ def check_impl_gap_section():
 
 
 def check_vendored():
-    """这一支里只剩本技能自己写的两份；上游原文不再随包，依赖写死在 SKILL.md 里。
+    """这一支里只剩本技能自己写的三份；上游原文不再随包，依赖写死在 SKILL.md 里。
 
     上游那两份手册（`writing-evals.md`、`cli-reference.md`）与 `LICENSE` 从前随包
     带着，现在不带了——配置字段与命令参数由 `/skill-upper` 技能提供。三处都要查住：
 
-    - 目录里只剩自己写的那两份，多一份少一份都算错；
+    - 目录里只剩自己写的那三份，多一份少一份都算错；
     - `SKILL.md` 里写着装 `/skill-upper` 这一句——没它，没装的人拿到的第七份只能
       照着印象编，而编出来的东西看不出是编的；
     - 技能自己的文字里不再点到删掉的那两个文件名——留着就是叫读的人去找一个不存在
@@ -528,7 +528,7 @@ def main():
         ("讲落盘的正文没让「选了哪个方案」进六份", check_scheme_not_in_six),
         ("第七份的「跑不了原样的那几条」：模板说了事实从哪来、范本里有这一段",
          check_impl_gap_section),
-        ("skill-up 的参考文档：只剩自己写的两份，依赖写死在 SKILL.md 里，"
+        ("skill-up 的参考文档：只剩自己写的三份，依赖写死在 SKILL.md 里，"
          "删掉的文件名不再被点到", check_vendored),
         ("钩子被禁掉之后，常驻上下文的替代道（工作区根那份 `CLAUDE.md`）写在第一节里",
          check_hook_alt_route),

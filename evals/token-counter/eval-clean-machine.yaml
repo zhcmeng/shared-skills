@@ -18,6 +18,7 @@ schema_version: v1alpha1
 
 environment:
   type: none
+  agent_home: temporary
   setup_steps:
     - run: python -m venv --clear "C:/Study/shared-skills/evals/token-counter/.clean-venv"
     - run: '"C:/Study/shared-skills/evals/token-counter/.clean-venv/Scripts/python.exe" -c "import tokenizers" && exit 1 || exit 0'
