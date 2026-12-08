@@ -121,6 +121,26 @@ test-case-design 技能与评测跑测规则里，出错时的处理一律按职
   - 正文不含 emoji 这类非 BMP 字符。
 - **执行结果**：规则文件与项目级副本第 24–26 行已改；版本号 1.39.3 抬到 1.39.4；全量 `verify.sh` 全部通过；已提交 `ce85175`，后来随版本提示那个分支合并抬到 1.40.0。
 
+### 阶段 5：评测用例默认并发跑
+
+- **目的**：规则文件里加一条并发规则：`cases.parallelism` 取 `min(用例中最大可并行的数量, 8)`，互相扰的那几条算一条并发的位置，要真错开就拆到另一份 `eval.yaml` 取 1 单独跑。
+- **设计文档**：[stages/stage-design-5.md](stages/stage-design-5.md)
+- **改哪些文件**：
+  - [../../plugin/rules/skill-up-run-pass-criteria.md](../../plugin/rules/skill-up-run-pass-criteria.md)：`pass_threshold` 那段后面加一段
+  - [../../.claude/rules/skill-up-run-pass-criteria.md](../../.claude/rules/skill-up-run-pass-criteria.md)：整份复制成与上一份逐字一致
+  - [../../plugin/.claude-plugin/plugin.json](../../plugin/.claude-plugin/plugin.json) 与 [../../.claude-plugin/marketplace.json](../../.claude-plugin/marketplace.json)：版本号抬最后一位
+- **阶段设计要定的事**：
+  - 并发规则那段正文。
+  - 「用例中最大可并行的数量」怎么算：互相扰的那一组整体只占一条并发的位置（15 条里 3 条互相扰算 13 条）。
+  - 互相扰的那几条怎么落：skill-up 的调度不感知用例间依赖，只有拆到另一份 `eval.yaml` 取 `parallelism: 1` 或整批降到 1 两条路。
+- **完成判据**：
+  - 规则文件里有并发段，含公式 `min(用例中最大可并行的数量, 8)`、「互相扰的那几条算一条并发的位置」、拆到另一份 `eval.yaml` 的落法。
+  - 规则文件其余各段与现在一致；`paths:` 声明与现在一致。
+  - 两份规则副本逐字一致。
+  - `bash checks/verify.sh rules` 通过。
+  - 正文不含 emoji 这类非 BMP 字符。
+- **执行结果**：规则文件与项目级副本已加并发段（`pass_threshold` 段之后）；版本号 1.40.1 抬到 1.40.2；全量 `verify.sh` 全部通过；未提交。
+
 ## 评审修正（阶段 3、4 与 Minor 规则三批）
 
 - 三批提交（`7d51e80`、`ce85175`、`69781d4`）补做了一轮独立评审：5 条 Important、10 条 Minor，没有 Critical。
@@ -139,7 +159,10 @@ test-case-design 技能与评测跑测规则里，出错时的处理一律按职
 阶段 3：出错按职责判（已完成）
    |
    v
-阶段 4：pass_threshold 严格按 1.0
+阶段 4：pass_threshold 严格按 1.0（已完成）
+   |
+   v
+阶段 5：评测用例默认并发跑
 ```
 
 阶段 2 改的是阶段 1 改过的同一批文件的同一段，替换以阶段 1 的结果为起点。阶段 2 的设计不依赖阶段 1 里报告三样、禁止四样这些措辞。
@@ -147,6 +170,8 @@ test-case-design 技能与评测跑测规则里，出错时的处理一律按职
 阶段 3 改的规则文件那处是阶段 1、2 写下的文字，替换以它们的最终结果为起点。阶段 3 改的 `SKILL.md` 与 `异常处理.md` 此前没被这个 effort 动过。
 
 阶段 4 改的规则文件那三句是阶段 1 写下的文字，替换以阶段 3 的最终结果为起点。阶段 4 不动技能文档。
+
+阶段 5 在阶段 4 改完的 `pass_threshold` 段后面加一段，不改其余各段。阶段 5 不动技能文档与存量配置。
 
 ## 范围外
 
@@ -159,3 +184,5 @@ test-case-design 技能与评测跑测规则里，出错时的处理一律按职
 - 阶段 4 不加跑测前检查：约束落在写评测配置的时候。
 - 阶段 4 不改存量配置：`evals/plain-language/cases/` 下九条 `pass_threshold: 0.7` 由用户自己改。
 - 阶段 4 不改 `usage-notes.md` 第 88 行「不写时的默认值没试过」：那一处由 [skill-up-test-case-design-adaptation](../skill-up-test-case-design-adaptation/plan.md) 那个 effort 改。
+- 阶段 5 不改存量配置：`evals/plain-language/eval.yaml`、`evals/requirements-doc/eval.yaml`、`evals/token-counter/` 下三份 `parallelism: 1` 保持原样，改不改由用户定。
+- 阶段 5 不改技能文档：`文档模板.md:413` 那条「这一批能不能并发」是写测试方案时的指导，与规则文件这条不冲突。
