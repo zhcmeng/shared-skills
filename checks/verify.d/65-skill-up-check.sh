@@ -198,6 +198,21 @@ name="开关在参数值里";            fixture 0.16.0 在; run_check "$(ev 'sk
 name="开关在第二个参数";          fixture 0.16.0 在; run_check "$(ev 'skill-up run evals/eval.yaml --tag -v')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'; assert_out deny 0.14.0
 name="开关在注释里";              fixture 0.16.0 在; run_check "$(ev 'skill-up run x # --version')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'; assert_out deny 0.14.0
 
+# 注释吞掉的是这一行的剩余部分，注释里的 ; & | 不再切子命令：
+# `skill-up --version # 备注; skill-up run x` 在 shell 里只跑查版本，不该被当成跑评测拦住。
+name="注释里的分号不算子命令";    fixture 0.16.0 在; run_check "$(ev 'skill-up --version # 备注; skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'; assert_out empty
+# 同一行没有注释时，分号照旧切子命令，后半段跑评测照样核对版本。
+name="分号后跑评测";              fixture 0.16.0 在; run_check "$(ev 'skill-up --version; skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'; assert_out deny 0.14.0
+# 注释只吞到行尾：下一行照旧切子命令，多行命令里第二行的 skill-up 照样核对版本。
+name="注释换行后照旧切";          fixture 0.16.0 在; run_check "$(ev "$(printf 'skill-up --version # 备注\nskill-up run x')")" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'; assert_out deny 0.14.0
+
+# 裸 skill-up 不带任何参数：它只打印帮助，不是跑评测，不该拦住。
+name="裸调用-空输出";             fixture 0.16.0 在; run_check "$(ev 'skill-up')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'; assert_out empty
+# 但一条命令里前面是裸调用、后面跑评测，版本照样要核对。
+name="裸调用-后面接着跑评测";     fixture 0.16.0 在; run_check "$(ev 'skill-up && skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'; assert_out deny 0.14.0
+# 带一个空参数不是裸调用：参数在，只是不为空。
+name="裸调用-空参数不算";          fixture 0.16.0 在; run_check "$(ev 'skill-up ""')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'; assert_out deny 0.14.0
+
 # 版本核对：整段跑脚本，期望空输出 / deny / warn
 name="相等-静默";         fixture 0.16.0 在; run_check "$(ev 'skill-up run evals/eval.yaml --iteration 3')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.16.0'; assert_out empty
 name="相等-赋值前缀";     fixture 0.16.0 在; run_check "$(ev 'SKILL_UP_VERSION=0.16.0 skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.16.0'; assert_out empty

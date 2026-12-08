@@ -148,26 +148,47 @@ sub_args() {
 # collect_subs <command>：按 shell 的规则把整条命令切成子命令，放进全局数组 SUBS（一项一个）。
 # 未加引号的 ; & | 换行 ( ) ` 处切；跟踪单引号、双引号与反斜杠转义（反斜杠在单引号外转义
 # 下一个字符，所以 \" 既不开引号也不关引号；单引号里它是普通字符）。
+# 词首未加引号的 # 是注释，注释吞掉这一行的剩余部分——注释里的 ; & | 不再切子命令
+# （`skill-up --version # 备注; skill-up run x` 在 shell 里只跑查版本）。注释到换行结束，
+# 下一行照旧接着切：多行命令里第二行的 skill-up 仍然是独立的子命令。
 # 结果放数组不靠 $( ) 往返：命令替换会做一轮展开，路径里的反斜杠（Windows 上
 # C:\Users\…）会被吃掉，子命令名就认不出来了。
 collect_subs() {
-    local cmd="$1" n=${#1} i=0 start=0 c q='' esc=0 nl=$'\n'
+    local cmd="$1" n=${#1} i=0 start=0 c q='' esc=0 inword=0 comment=0 nl=$'\n' tab=$'\t'
     SUBS=()
     while [ "$i" -lt "$n" ]; do
         c="${cmd:$i:1}"
-        if [ "$esc" -eq 1 ]; then
-            esc=0
+        if [ "$comment" -eq 1 ]; then
+            # 注释里什么都不认（引号、分隔符都不算），只有换行把它结束掉
+            if [ "$c" = "$nl" ]; then
+                comment=0
+                SUBS+=("${cmd:$start:$((i - start))}")
+                start=$((i + 1))
+                inword=0
+            fi
+        elif [ "$esc" -eq 1 ]; then
+            esc=0; inword=1
         elif [ "$c" = "\\" ] && [ "$q" != "'" ] && backslash_escapes "${cmd:$((i + 1)):1}"; then
-            esc=1
+            esc=1; inword=1
         elif [ -n "$q" ]; then
             [ "$c" = "$q" ] && q=''
+            inword=1
         elif [ "$c" = "'" ] || [ "$c" = '"' ]; then
-            q="$c"
+            q="$c"; inword=1
+        elif [ "$c" = "#" ] && [ "$inword" -eq 0 ]; then
+            comment=1
         else
             case "$c" in
                 ';' | '&' | '|' | '(' | ')' | '`' | "$nl")
                     SUBS+=("${cmd:$start:$((i - start))}")
                     start=$((i + 1))
+                    inword=0
+                    ;;
+                ' ' | "$tab")
+                    inword=0
+                    ;;
+                *)
+                    inword=1
                     ;;
             esac
         fi
@@ -188,18 +209,23 @@ skill_up_args() {
 }
 
 # skill_up_query_only <command>：命令里至少有一个 skill-up 子命令、且每一个都是纯查询
-# （第一个参数是 --version / -v / --help / -h）时返回 0；否则返回 1。
+# （不带参数，或者第一个参数是 --version / -v / --help / -h）时返回 0；否则返回 1。
 #
 # 一条命令里可能有好几个 skill-up：`skill-up --version && skill-up run x` 是文档推荐的写法
 # （先查版本再跑评测），只认第一个子命令就会让后半段跑评测的调用跳过版本核对。
 # 开关也只认第一个参数：`skill-up run --note "--version"` 跑的是评测，值里那个开关不算；
 # `skill-up run evals/eval.yaml --tag -v` 的 -v 是别个子命令的选项，同理。
+# 裸 `skill-up` 不带任何参数时只打印帮助，跟查版本是一类，不拦。
 skill_up_query_only() {
     local sub args first found=0
     collect_subs "$1"
     for sub in "${SUBS[@]}"; do
-        args="$(sub_args "$sub")" || continue
+        # 末尾补哨兵 x 再剥掉：$( ) 会把尾部换行全删掉，`skill-up ""` 的那一个空参数就跟着
+        # 没了，会被误认成裸调用。
+        args="$(sub_args "$sub" && printf x)" || continue
+        args="${args%x}"
         found=1
+        [ -n "$args" ] || continue      # 没有任何参数：裸 skill-up，只打印帮助
         first="${args%%$'\n'*}"
         case "$first" in
             --version | -v | --help | -h) ;;
