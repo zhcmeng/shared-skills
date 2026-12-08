@@ -8,6 +8,8 @@
 
 test-case-design 技能与评测跑测规则里，出错时的处理一律按职责判：属于模型自己的（脚本有 bug、命令的参数或路径写错）自己修；属于上游或用户的（上游服务故障、运行配置、测试设计、用户机器环境）报告用户；判不出来按报告处理。只给原则，不列例外清单。
 
+写评测配置时 `pass_threshold` 一律显式写 `1.0`；不写时 skill-up 取默认 0.7，与写 0.7 一样允许有判据不成立，不算 100% 通过。
+
 ## 前提
 
 - 决策来源：2026-12-07 的对话。没有待定决策，所以没有 `map.md` 与 `issues/`。
@@ -27,6 +29,7 @@ test-case-design 技能与评测跑测规则里，出错时的处理一律按职
   - `--iteration` 大于 1 时才打印汇总行，所以分遍跑要读 `result.json` 判断这一遍有没有出错。
 - 阶段 3 的决策来自 2026-12-08 的对话。判据是职责二分，不按「能不能修」「试过几轮」分；写原则，不列例外清单（清单总会有遗漏，模型会拿「不在清单里」当台阶）。
 - 阶段 3 的范围只限 test-case-design 技能与 `plugin/rules/skill-up-run-pass-criteria.md`；其他技能按用户判断是正确的，不动。盘点明细在 `.tmp/research/duty-boundary-audit/notes.md`。
+- 阶段 4 的决策来自 2026-12-08 的对话：不管 skill-up 的默认值 0.7，`pass_threshold` 严格按 `1.0`。约束落在写评测配置的时候，不加跑测前检查；存量配置由用户自己改。skill-up 默认 0.7 的依据是 `C:\Study\skill-up\internal\judge\agent_judge.go:25` 的 `DefaultPassThreshold = 0.7`。
 
 ## 阶段
 
@@ -97,7 +100,26 @@ test-case-design 技能与评测跑测规则里，出错时的处理一律按职
   - 两份规则副本逐字一致。
   - `bash checks/verify.sh rules` 与 `bash checks/verify.sh test-case-design` 通过。
   - 正文不含 emoji 这类非 BMP 字符。
-- **执行结果**：规则文件与项目级副本、`SKILL.md`、`异常处理.md` 已改；`文档模板.md`、`文档示例.md`、`usage-notes.md` 里阶段 1 留下的三分写法一并改成原则；版本号 1.39.2 抬到 1.39.3；全量 `verify.sh` 全部通过；未提交。
+- **执行结果**：规则文件与项目级副本、`SKILL.md`、`异常处理.md` 已改；`文档模板.md`、`文档示例.md`、`usage-notes.md` 里阶段 1 留下的三分写法一并改成原则；版本号 1.39.2 抬到 1.39.3；全量 `verify.sh` 全部通过；已提交并推送（`7d51e80`）。
+
+### 阶段 4：pass_threshold 严格按 1.0
+
+- **目的**：规则里把 `pass_threshold: 1.0` 从建议改成硬要求：写评测配置时一律显式写 `1.0`；不写时 skill-up 取默认 0.7，与写 0.7 一样不算 100% 通过。
+- **设计文档**：[stages/stage-design-4.md](stages/stage-design-4.md)
+- **改哪些文件**：
+  - [../../plugin/rules/skill-up-run-pass-criteria.md](../../plugin/rules/skill-up-run-pass-criteria.md)：第 24–26 行那三句
+  - [../../.claude/rules/skill-up-run-pass-criteria.md](../../.claude/rules/skill-up-run-pass-criteria.md)：整份复制成与上一份逐字一致
+  - [../../plugin/.claude-plugin/plugin.json](../../plugin/.claude-plugin/plugin.json) 与 [../../.claude-plugin/marketplace.json](../../.claude-plugin/marketplace.json)：版本号抬最后一位
+- **阶段设计要定的事**：
+  - 那三句改成什么：写评测配置时一律显式写 `pass_threshold: 1.0`；不写时 skill-up 取默认 0.7；写 0.7 这类值时得分到了 0.7 就判 PASS；后两种都允许有判据不成立，不算 100% 通过。
+- **完成判据**：
+  - 规则文件里不再出现「新落成的评测配置按 `1.0` 写」。
+  - 规则文件里写明「写评测配置时一律显式写 `pass_threshold: 1.0`」与「不写时 skill-up 取默认 0.7」。
+  - 规则文件第 1–23 行与第 27 行以后与现在一致。
+  - 两份规则副本逐字一致。
+  - `bash checks/verify.sh rules` 通过。
+  - 正文不含 emoji 这类非 BMP 字符。
+- **执行结果**：规则文件与项目级副本第 24–26 行已改；版本号 1.39.3 抬到 1.39.4；全量 `verify.sh` 全部通过；未提交。
 
 ## 依赖关系
 
@@ -108,12 +130,17 @@ test-case-design 技能与评测跑测规则里，出错时的处理一律按职
 阶段 2：分遍跑，出错即停（已完成）
    |
    v
-阶段 3：出错按职责判
+阶段 3：出错按职责判（已完成）
+   |
+   v
+阶段 4：pass_threshold 严格按 1.0
 ```
 
 阶段 2 改的是阶段 1 改过的同一批文件的同一段，替换以阶段 1 的结果为起点。阶段 2 的设计不依赖阶段 1 里报告三样、禁止四样这些措辞。
 
 阶段 3 改的规则文件那处是阶段 1、2 写下的文字，替换以它们的最终结果为起点。阶段 3 改的 `SKILL.md` 与 `异常处理.md` 此前没被这个 effort 动过。
+
+阶段 4 改的规则文件那三句是阶段 1 写下的文字，替换以阶段 3 的最终结果为起点。阶段 4 不动技能文档。
 
 ## 范围外
 
@@ -123,3 +150,6 @@ test-case-design 技能与评测跑测规则里，出错时的处理一律按职
 - 不改这四处以外的任何文字：test-case-design 技能里其他提到 ERROR、并发、重跑的地方保持原样。
 - 不改 skill-up 工具本身：`C:\Study\skill-up` 是 alibaba/skill-up 的克隆，0.16.0 没有提前停止的选项；这次靠分遍跑实现早停。
 - 不改 test-case-design 技能与 `plugin/rules/skill-up-run-pass-criteria.md` 以外的任何技能：`agent-desktop`、`install-missing-tools`、`install-agent-reach`、`token-counter`、`weread-book-export`、`pdf-to-md` 里盘点出的九处按用户判断是正确的，不在本次范围。
+- 阶段 4 不加跑测前检查：约束落在写评测配置的时候。
+- 阶段 4 不改存量配置：`evals/plain-language/cases/` 下九条 `pass_threshold: 0.7` 由用户自己改。
+- 阶段 4 不改 `usage-notes.md` 第 88 行「不写时的默认值没试过」：那一处由 [skill-up-test-case-design-adaptation](../skill-up-test-case-design-adaptation/plan.md) 那个 effort 改。
