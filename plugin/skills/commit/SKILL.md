@@ -1,6 +1,6 @@
 ---
 name: commit
-description: "提交本会话改动并推送时使用——只 add 本会话改过的文件，按中文提交规范生成 commit message，然后 git push。触发方式：/commit，或用户明确要求提交本次改动。不用于：整理跨会话的历史提交、rebase、改写已推送的提交。"
+description: "提交本会话改动并推送时使用——只 add 本会话改过的文件，按中文提交规范生成 commit message，然后推送；在分支上时先追到主分支、再合回主分支。触发方式：/commit，或用户明确要求提交本次改动。不用于：整理跨会话的历史提交、rebase、改写已推送的提交。"
 disable-model-invocation: true
 model: haiku
 ---
@@ -39,4 +39,15 @@ model: haiku
 
 ## 收尾
 
-`git push` 推送当前分支。
+先用 `git branch --show-current` 确认当前在哪个分支。
+
+- **在主分支上**：`git push` 推送，结束。
+- **在别的分支上**：先 `git push` 推送当前分支，再按下面三步追到主分支、合回主分支。
+
+### 在分支上
+
+1. **读出主分支名**：`git symbolic-ref --short refs/remotes/origin/HEAD` 的输出去掉开头的 `origin/`，就是主分支名，多数仓库叫 `main` 或 `master`。这条命令读不出结果就停下问用户，不要猜。
+2. **追到主分支**：`git fetch origin` 取回远端最新提交，再 `git merge origin/<主分支名>` 把主分支上的新提交并入当前分支。出现冲突就停下，把冲突文件交给用户，不要自动解。
+3. **合回主分支**：`git push origin HEAD:<主分支名>`，把当前分支直接推到远端主分支。全程不切分支。推送被拒绝就停下报告，不要用 `--force`。
+
+三步都成功才算提交完成。
