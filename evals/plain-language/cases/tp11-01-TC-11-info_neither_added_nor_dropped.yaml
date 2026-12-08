@@ -4,7 +4,7 @@
 # TCOV：TCOV-45、TCOV-46
 # DATA：DATA-19（样本，按它备一份可写副本）、DATA-20（下面那条用户消息）
 # ENV：ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6、ENV-7
-# DEC：DEC-22（五条新用例分两批落成）
+# DEC：DEC-22（五条新用例分两批落成）、DEC-31（行业术语不再列入照原样写）、DEC-34（判据放宽也覆盖了这两条）
 id: tp11-01-TC-11-info_neither_added_nor_dropped
 title: 信息不增不减：生造词改掉，那五类信息一条不少
 description: 给一份讲检测方法的文档的路径，逐句审并直接改原文件；改完生造词换掉，前提、限制、数字、代价、证据范围一条不少，也没有多出原文没有的判断

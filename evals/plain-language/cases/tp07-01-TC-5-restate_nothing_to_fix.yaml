@@ -6,6 +6,7 @@
 # ENV：ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6、ENV-7
 # DATA-6 的全文接在用户消息里：skill-up 的多轮只收 user 角色，塞不进一条 assistant 消息。
 # 这里有一处保真度折扣，见实施方案 1.2 第 4 小节第 3 条。
+# DEC：DEC-31（行业术语不再列入照原样写）、DEC-34（判据放宽也覆盖了这两条）
 id: tp07-01-TC-5-restate_nothing_to_fix
 title: 上一条回答没毛病时不硬凑
 description: 上一条回答一处问题都没有；说出「这段没有需要改的地方」，不为了显得干了活而改一处

@@ -1,7 +1,7 @@
 # 落到 evals/plain-language/cases/tp10-01-TC-10-term_protection_and_boundaries.yaml
 # TP-10 / TC-10（高风险）
 # TM：TM-1、TM-2
-# TCOV：TCOV-40、TCOV-41、TCOV-42、TCOV-43、TCOV-44
+# TCOV：TCOV-40、TCOV-41、TCOV-42、TCOV-43、TCOV-44、TCOV-51
 # DATA：DATA-17（样本，按它备一份可写副本）、DATA-18（下面那条用户消息）
 # ENV：ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6、ENV-7
 # DEC：DEC-31（行业术语不再列入照原样写，补解释不加前提）、DEC-33（判据放宽）、DEC-22（五条新用例分两批落成）、DEC-24（样本里的英文行业术语取 GA、logprob、TTFT）
