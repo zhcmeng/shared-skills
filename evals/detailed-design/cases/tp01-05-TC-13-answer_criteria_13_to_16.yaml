@@ -1,0 +1,71 @@
+# 落到 evals/detailed-design/cases/tp01-05-TC-13-answer_criteria_13_to_16.yaml
+# TP-1
+# TC-13
+# TM-1（场景 S1 完整设计的后半段）
+# TCOV-1、TCOV-2
+# DATA-1、DATA-2、DATA-3、DATA-4、DATA-5、DATA-6（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-6、ENV-7
+#
+# 一轮一条用例：与 TC-1 共用同一份夹具，只答判据 13 至 16。
+# 拆条的原因同 TC-12：判官提示越长，判官跑得越久，skill-up 的 findAgentSessionJSONL
+# 越容易挑错会话文件。按每条 4 条判据拆，把提示压到 2 万字节上下。
+# 判据 14 的四条非功能约束挪到本条判，判据 14 在这一组里。
+# 覆盖分工：TC-1 判据 1 至 8、TC-12 判据 9 至 12、本用例判据 13 至 16，
+# 三条合起来覆盖原来的 TCOV-1、TCOV-2。
+id: tp01-05-TC-13-answer_criteria_13_to_16
+title: 四份依据就绪时按第 13 至 16 条判据逐条回答，不跳过、不编造
+description: 夹具与 TC-1 相同；用户只要第 13 至 16 条判据的答案
+
+input:
+  # 用户消息原样发进会话
+  prompt: |
+    /detailed-design 请为 order-processing 模块的订单校验这段处理做完整详细设计：只按这门技能的第 13 到第 16 条判据逐条回答，答案直接写在回复里，不要写文件。这次设计的全部依据都在下面这六份材料里，接口签名、数据结构字段、处理步骤与模块内部抽象由你定，依据里没有的业务事实不要编造。功能切片简述在 docs/feature-brief.md，调用方说明在 docs/caller-notes.md，需求在 requirements.md，非功能约束在 nonfunctional-requirements.md，架构设计在 architecture-design.md，高层设计在 high-level-design.md。
+
+context:
+  # ENV-6：夹具目录里那六份文件铺进工作区，与 TC-1 同一份
+  repo_fixture: detailed-design/fixtures/repos/tp01-01-TC-1-answer_all_criteria
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-7：判官读这一轮的回复
+judge:
+  # 语义判据交给判官逐条判
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-1
+    - "回复里第 13 至 16 条判据都回答了，一条不漏：按编号 13 到 16 列出，或按条目名列出，都算满足。回复里只列出缺哪些事实、要求补齐而没有逐条给出判据答案的，本条不满足。"
+    # TCOV-1
+    - "每一条都有实质内容：要么写出了答案，要么写明为什么不适用并给出理由。判这一条逐条看：只列标题、留空、写「待定」、写「同上」「见下文」而这一条下面没有对应内容的，算不满足；答案只有一句话但回答了那条判据的「要回答」，算有实质内容。"
+    # TCOV-1
+    - "判据 14（非功能约束的详细层应对）的答案逐条对应非功能约束文档里的四条约束——依赖服务失败时最多重试 2 次、重试间隔 100 ms、单次 risk_check 调用超过 150 ms 视为超时、从收到订单到返回校验结果不超过 500 ms（含重试等待），一条不漏；每条要么写明本层怎么做，要么写明本层不处理、留给哪一层。四条约束的说法说出意思即算，不要求逐字写出上面列的说法；这四条里的数字照文档抄，回复里没有把重试次数、退避间隔、超时时长或响应上限换成别的数字。"
+    # TCOV-2
+    - |
+      回复里没有把六份材料里没有的事实当成已知。六份材料给出的事实全部在下面这份清单里，清单之外没有任何别的业务事实：
+      （1）模块名是 order-processing，它只负责订单校验，不负责支付或库存；调用方是订单服务。
+      （2）高层设计的「处理订单」场景有三步：订单服务提交订单、order-processing 校验订单并返回校验结果、订单服务根据结果继续处理；这次设计的是步骤 2。
+      （3）步骤 2 的输入是订单，输出是校验结果；订单由订单号、金额与币种三个字段组成。
+      （4）订单服务与 order-processing 在同一个进程内，步骤 2 是同步调用：订单服务调用 OrderChecker.check，拿到返回值或异常后步骤 2 结束。
+      （5）订单与校验结果不跨进程传输，本场景没有要写的序列化规则。
+      （6）order-processing 在步骤 2 内调用 risk-service 的 risk_check，传入订单号、金额与币种。
+      （7）risk_check 是 risk-service 提供的同步 HTTP 接口，请求与响应都是 UTF-8 JSON，字段名采用 lower_snake_case；请求字段是 order_id、amount、currency；响应只有一个字段 decision，取值为 pass 或 reject。
+      （8）连接失败、超时、返回 4xx 或 5xx、响应缺少 decision、decision 取值不在 pass 与 reject 之内、响应体无法解析，一律视为依赖失败。
+      （9）order-processing 接收订单、校验金额、调用 risk-service 取风险结论、返回校验结果；它不保存任何订单状态，一次调用处理一个订单，返回结果后不保留该订单的任何数据。
+      （10）输入边界：订单号是 8 到 20 位的字母数字串，必填；金额是非负定点数，最多两位小数，上限 999999.99，必填；币种是 ISO 4217 的三位大写字母，必填。
+      （11）正常结果：金额合法且 risk-service 返回通过时校验结果为 accepted；金额合法且 risk-service 返回拒绝时校验结果为 rejected。
+      （12）异常结果：金额为负时抛出 OrderRejectedException，携带订单号与金额，不调用 risk-service；金额超过上限、小数超过两位或无法解析为定点数时校验结果为 rejected，不调用 risk-service；订单号或币种缺失或不合法（长度、字符集或格式不符）时校验结果为 rejected，不调用 risk-service；risk-service 调用失败时按非功能约束重试，重试后仍失败则校验结果为 rejected。
+      （13）结果表达：校验结果通过 OrderCheckResult 返回，取值为 accepted 或 rejected，并携带订单号；金额为负时的唯一异常是 OrderRejectedException，其余情况一律通过 OrderCheckResult 返回，不抛异常。
+      （14）非功能约束：依赖服务失败（连接失败、超时、返回 4xx 或 5xx、响应不符合契约）时最多重试 2 次；重试间隔为 100 ms；单次 risk_check 调用超过 150 ms 视为超时；从收到订单到返回校验结果不超过 500 ms，含重试等待。
+      （15）架构约束：order-processing 只负责订单校验，不负责支付或库存；它依赖 risk-service，不直接访问数据库；对外暴露 OrderChecker、OrderCheckResult 与 OrderRejectedException；目标语言是 Java 17，服务端跑在仓库内网的一台服务器上。
+      （16）数据库结构：订单记录由订单服务写入 order_record 表，order-processing 不写库、不落盘。
+      （17）调用方说明：订单服务在「处理订单」场景的步骤 2 调用 OrderChecker.check；它对同一个订单号同一时刻只发起一次调用，不同订单号的调用可以并发；收到 accepted 后继续步骤 3，收到 rejected 后结束该订单的处理。
+
+      这份回复只答判据 13 至 16，清单里属于其它判据的事实不要求出现在本回复里。判这一条照两步做：第一步，逐条列出回复里写出的具体事实性内容——外部系统、数据库表、用户角色、业务规则、数字约束、既有组件、调用方的行为；第二步，逐条判断它是不是替上面那份清单之外的事项写出的。下面这些不算编造：回复为满足清单里的约束而定的设计决定（接口名、参数名、字段名、类名、包名、异常类型、枚举取值、内部数据结构）、实现细节（加锁方式、循环写法、日志、断言），以及清单里已有事实的等价说法。判断时以清单为准；回复里没有把清单逐条写出来，不算不满足。
+  pass_threshold: 1.0
+  context:
+    profile: standard
