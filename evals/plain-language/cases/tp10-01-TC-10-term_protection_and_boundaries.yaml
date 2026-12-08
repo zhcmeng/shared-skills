@@ -4,7 +4,7 @@
 # TCOV：TCOV-40、TCOV-41、TCOV-42、TCOV-43、TCOV-44
 # DATA：DATA-17（样本，按它备一份可写副本）、DATA-18（下面那条用户消息）
 # ENV：ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6、ENV-7
-# DEC：DEC-19（补中文解释加前提）、DEC-22（五条新用例分两批落成）、DEC-24（样本里的英文行业术语取 GA、logprob、TTFT）
+# DEC：DEC-31（行业术语不再列入照原样写，补解释不加前提）、DEC-33（判据放宽）、DEC-22（五条新用例分两批落成）、DEC-24（样本里的英文行业术语取 GA、logprob、TTFT）
 id: tp10-01-TC-10-term_protection_and_boundaries
 title: 行业术语原词留着，该换的英文日常词换成中文
 description: 给一份技术文档的路径，逐句审并直接改原文件；改完黑话改掉、行业术语原词留着、英文日常词换成中文、拿不准的词不动
