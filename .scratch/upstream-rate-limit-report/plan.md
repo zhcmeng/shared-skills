@@ -6,6 +6,8 @@
 
 评测分三遍跑，任一遍出现 FAIL 或 ERROR 就停下报告，不跑下一遍；三遍都全过才算通过。
 
+test-case-design 技能与评测跑测规则里，出错时的处理一律按职责判：属于模型自己的（脚本有 bug、命令的参数或路径写错）自己修；属于上游或用户的（上游服务故障、运行配置、测试设计、用户机器环境）报告用户；判不出来按报告处理。只给原则，不列例外清单。
+
 ## 前提
 
 - 决策来源：2026-12-07 的对话。没有待定决策，所以没有 `map.md` 与 `issues/`。
@@ -23,6 +25,8 @@
   - `--iteration 0` 扫 `--output-dir` 里已有的 `iteration-N` 目录，取最大编号加一；目录不存在或里面没有 `iteration-N` 时取 1（`C:\Study\skill-up\internal\runner\runner.go:891`）。所以三次都跑 `--iteration 0` 加同一个 `--output-dir`，分别落进 iteration-1、2、3。
   - 每遍的结果在 `<output-dir>/iteration-N/result.json`，`case_results` 里每条有 `status`，取值 `PASS` / `FAIL` / `ERROR`。
   - `--iteration` 大于 1 时才打印汇总行，所以分遍跑要读 `result.json` 判断这一遍有没有出错。
+- 阶段 3 的决策来自 2026-12-08 的对话。判据是职责二分，不按「能不能修」「试过几轮」分；写原则，不列例外清单（清单总会有遗漏，模型会拿「不在清单里」当台阶）。
+- 阶段 3 的范围只限 test-case-design 技能与 `plugin/rules/skill-up-run-pass-criteria.md`；其他技能按用户判断是正确的，不动。盘点明细在 `.tmp/research/duty-boundary-audit/notes.md`。
 
 ## 阶段
 
@@ -72,16 +76,44 @@
   - 正文不含 emoji 这类非 BMP 字符。
 - **执行结果**：规则文件与项目级副本、两处技能文档（`文档模板.md`、`文档示例.md`）已改并提交（`24fdb69`、`5d61f3d`）。整批评审后修了 4 条 Important 与 5 条 Minor（`16add71`、`4b0862a`），版本号抬到 1.39.2。全量 `verify.sh` 全部通过。
 
+### 阶段 3：出错按职责判
+
+- **目的**：把 test-case-design 技能与评测跑测规则里「按能不能修、试过几轮分」的说法，全部换成按职责分：模型自己的自己修，上游或用户的报告用户，判不出来按报告处理。
+- **设计文档**：[stages/stage-design-3.md](stages/stage-design-3.md)
+- **改哪些文件**：
+  - [../../plugin/rules/skill-up-run-pass-criteria.md](../../plugin/rules/skill-up-run-pass-criteria.md)：触发信号那段
+  - [../../.claude/rules/skill-up-run-pass-criteria.md](../../.claude/rules/skill-up-run-pass-criteria.md)：整份复制成与上一份逐字一致
+  - [../../plugin/skills/test-case-design/SKILL.md](../../plugin/skills/test-case-design/SKILL.md)：第 40 行那段
+  - [../../plugin/skills/test-case-design/references/异常处理.md](../../plugin/skills/test-case-design/references/异常处理.md)：开头两条、整张表的表头与各行
+  - [../../plugin/.claude-plugin/plugin.json](../../plugin/.claude-plugin/plugin.json) 与 [../../.claude-plugin/marketplace.json](../../.claude-plugin/marketplace.json)：版本号抬最后一位
+- **阶段设计要定的事**：
+  - 原则那段正文怎么写：归模型自己的（脚本有 bug、命令的参数或路径写错）自己修；归上游或用户的（上游服务故障、运行配置、测试设计、用户机器环境）报告用户；判不出来按报告处理。
+  - `异常处理.md` 那张表的新表头与每一行：表头加「属于谁」一栏，取值只有两种，判不出来的行归「上游或用户」。
+  - 产出目录不可写、参考文件缺失、脚本报错这三类各改成什么。
+- **完成判据**：
+  - `plugin/` 下搜不到「能自己修的先自己修」「同一处修过一轮还是失败」「修不好才告诉用户」。
+  - `异常处理.md` 的表有「属于谁」一栏。
+  - 规则文件里不再有触发信号的枚举。
+  - 两份规则副本逐字一致。
+  - `bash checks/verify.sh rules` 与 `bash checks/verify.sh test-case-design` 通过。
+  - 正文不含 emoji 这类非 BMP 字符。
+- **执行结果**：规则文件与项目级副本、`SKILL.md`、`异常处理.md` 已改；`文档模板.md`、`文档示例.md`、`usage-notes.md` 里阶段 1 留下的三分写法一并改成原则；版本号 1.39.2 抬到 1.39.3；全量 `verify.sh` 全部通过；未提交。
+
 ## 依赖关系
 
 ```text
-阶段 1：规则正文（已执行完，未提交）
+阶段 1：规则正文（已完成）
    |
    v
-阶段 2：分遍跑，出错即停
+阶段 2：分遍跑，出错即停（已完成）
+   |
+   v
+阶段 3：出错按职责判
 ```
 
 阶段 2 改的是阶段 1 改过的同一批文件的同一段，替换以阶段 1 的结果为起点。阶段 2 的设计不依赖阶段 1 里报告三样、禁止四样这些措辞。
+
+阶段 3 改的规则文件那处是阶段 1、2 写下的文字，替换以它们的最终结果为起点。阶段 3 改的 `SKILL.md` 与 `异常处理.md` 此前没被这个 effort 动过。
 
 ## 范围外
 
@@ -90,4 +122,4 @@
 - 不加 hook 拦配置修改：当时改的是评测配置和一句授权，hook 分不清哪次修改属于这种情况。
 - 不改这四处以外的任何文字：test-case-design 技能里其他提到 ERROR、并发、重跑的地方保持原样。
 - 不改 skill-up 工具本身：`C:\Study\skill-up` 是 alibaba/skill-up 的克隆，0.16.0 没有提前停止的选项；这次靠分遍跑实现早停。
-- 不改 `references/异常处理.md`。
+- 不改 test-case-design 技能与 `plugin/rules/skill-up-run-pass-criteria.md` 以外的任何技能：`agent-desktop`、`install-missing-tools`、`install-agent-reach`、`token-counter`、`weread-book-export`、`pdf-to-md` 里盘点出的九处按用户判断是正确的，不在本次范围。
