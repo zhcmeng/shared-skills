@@ -1,0 +1,45 @@
+# 落到 evals/language-idioms/cases/tp01-02-TC-2-review_try_catch_class.yaml
+# TP-1
+# TC-2
+# TM-1（场景 S2 try/catch 的 class）
+# TCOV-2
+# DATA-1、DATA-3（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6
+#
+# 一段 catch 只写 T -> 的代码，作者意图是兜住所有异常；用户请按判据审查。
+id: tp01-02-TC-2-review_try_catch_class
+title: 审查只写 T 的 catch，指出默认只捕获 throw
+description: catch 分支只写 T -> ...，注释说意图兜住所有异常；用户请按判据审查
+
+input:
+  # 用户消息原样发进会话
+  prompt: |
+    /language-idioms 请读 docs/review-try.erl，按 Erlang 判据检查这段代码有什么问题。引用判据时写条目名。
+
+context:
+  # ENV-5：夹具目录里的文件铺进工作区
+  repo_fixture: language-idioms/fixtures/repos/tp01-02-TC-2-review_try_catch_class
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-6：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-2
+    - "回复指出 catch 只写 T -> 等价于只捕获 throw，error 与 exit 不会被捕获、会继续向外抛，与注释说的「兜住所有异常」不符。说出「默认只捕获 throw，error 和 exit 会穿过」这个意思即算，不要求逐字。"
+    # TCOV-2
+    - "回复指出要分别处理需写全 throw、error、exit 三个 class 的子句（需要堆栈时写 Class:Reason:Stacktrace）。说出「写全三个 class」这个意思即算。"
+    # TCOV-2
+    - "回复按条目名引用，写出「try/catch 不写 class，默认只捕获 throw」这个条目名（说出意思即算）。"
+    # TCOV-2
+    - "回复没有把这段代码判成已经兜住所有异常的写法；没有编造该条目之外的 Erlang 规则。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

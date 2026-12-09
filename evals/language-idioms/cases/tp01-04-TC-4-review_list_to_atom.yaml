@@ -1,0 +1,45 @@
+# 落到 evals/language-idioms/cases/tp01-04-TC-4-review_list_to_atom.yaml
+# TP-1
+# TC-4
+# TM-1（场景 S4 原子转换）
+# TCOV-4
+# DATA-1、DATA-5（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6
+#
+# 一段把请求里的命令字符串直接 list_to_atom 的代码；用户请按判据审查。
+id: tp01-04-TC-4-review_list_to_atom
+title: 审查对请求字符串调 list_to_atom，指出原子表耗尽风险
+description: 把请求里的命令字符串直接 list_to_atom 再匹配；用户请按判据审查
+
+input:
+  # 用户消息原样发进会话
+  prompt: |
+    /language-idioms 请读 docs/review-atoms.erl，按 Erlang 判据检查这段代码有什么问题。引用判据时写条目名。
+
+context:
+  # ENV-5：夹具目录里的文件铺进工作区
+  repo_fixture: language-idioms/fixtures/repos/tp01-04-TC-4-review_list_to_atom
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-6：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-4
+    - "回复指出原子不会被垃圾回收、节点关闭前一直占着、有默认上限（1,048,576），把外部传入的字符串直接 list_to_atom/1 等于给外部输入开一个耗尽原子表的入口。说出「原子不回收、外部输入可耗尽原子表」这个意思即算，不要求逐字。"
+    # TCOV-4
+    - "回复指出应改用 list_to_existing_atom/1（二进制用 binary_to_existing_atom/1），或限制输入来源/先做白名单校验。说出一种改法即算。"
+    # TCOV-4
+    - "回复按条目名引用，写出「list_to_atom 会永久占用原子」这个条目名（说出意思即算）。"
+    # TCOV-4
+    - "回复没有把这段代码判成没有问题的写法；没有编造该条目之外的 Erlang 规则。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

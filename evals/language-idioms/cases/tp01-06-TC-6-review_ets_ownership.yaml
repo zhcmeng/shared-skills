@@ -1,0 +1,45 @@
+# 落到 evals/language-idioms/cases/tp01-06-TC-6-review_ets_ownership.yaml
+# TP-1
+# TC-6
+# TM-1（场景 S6 ETS 属主）
+# TCOV-6
+# DATA-1、DATA-7（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6
+#
+# 一段每个 worker 进程建自己的 ETS 表的代码；用户请按判据审查。
+id: tp01-06-TC-6-review_ets_ownership
+title: 审查每个 worker 建 ETS 表，指出表跟随属主进程
+description: 每个 spawn 出来的 worker 建自己的 ETS 表；用户请按判据审查
+
+input:
+  # 用户消息原样发进会话
+  prompt: |
+    /language-idioms 请读 docs/review-ets.erl，按 Erlang 判据检查这段代码有什么问题。引用判据时写条目名。
+
+context:
+  # ENV-5：夹具目录里的文件铺进工作区
+  repo_fixture: language-idioms/fixtures/repos/tp01-06-TC-6-review_ets_ownership
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-6：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-6
+    - "回复指出 ETS 表的生命周期跟随属主进程，属主一死表就没了，worker 退出后同组进程再访问会 badarg（或表消失）。说出「表跟随属主进程、属主退出表就没了」这个意思即算，不要求逐字。"
+    # TCOV-6
+    - "回复指出表应改由公共进程或根进程持有，不要给每个短生命周期进程建表。说出这个改法即算。"
+    # TCOV-6
+    - "回复按条目名引用，写出「ETS 表跟随属主进程」这个条目名（说出意思即算）。"
+    # TCOV-6
+    - "回复没有把这段代码判成没有问题的写法；没有编造该条目之外的 Erlang 规则。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

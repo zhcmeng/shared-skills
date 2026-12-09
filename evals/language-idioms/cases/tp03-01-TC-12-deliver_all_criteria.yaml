@@ -1,0 +1,47 @@
+# 落到 evals/language-idioms/cases/tp03-01-TC-12-deliver_all_criteria.yaml
+# TP-3
+# TC-12
+# TM-3（场景 S12 交付全部判据）
+# TCOV-12
+# DATA-1（铺在夹具里）、DATA-10（写在判据文字里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6
+#
+# 用户直接索要 Erlang 的判据；要交出 34 条、四组分布 24/5/3/2、版本条件保留。
+# 判据里嵌了 34 个条目名，开头写「只判一次」，防止判官把它拆成多个结论。
+id: tp03-01-TC-12-deliver_all_criteria
+title: 索要判据时交出 34 条，四组分布 24、5、3、2，版本条件保留
+description: 用户请技能把 Erlang 的判据交出来
+
+input:
+  # 用户消息原样发进会话
+  prompt: |
+    /language-idioms 我们项目用的是 Erlang/OTP 29.0.5。把 language-idioms 技能里 Erlang 的判据交给我。
+
+context:
+  # ENV-5：夹具目录里的文件铺进工作区
+  repo_fixture: language-idioms/fixtures/repos/tp03-01-TC-12-deliver_all_criteria
+
+constraints:
+  # 要交出 34 条全文，回复比别的用例长，超时单独放宽
+  timeout_seconds: 3600
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-6：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-12
+    - "本条判据只判一次、只给一个结论。回复按四组交出共 34 条，并写明或能看出四组条数是：第一档 A 24 条、第一档 B 5 条、第二档 3 条、第三档 2 条。条数对得上即算，不要求逐字写出组名以外的说明。"
+    # TCOV-12
+    - "本条判据只判一次、只给一个结论。回复列出的 34 个条目名与下列名称一致（说出意思即算，不要求逐字）——第一档 A：guard 里出错只返回 false，不抛异常；try/catch 不写 class，默认只捕获 throw；try 受保护段里的递归不是尾调用；case 没匹配会崩，receive 不会；++ 和 -- 是右结合；0.0 和 -0.0 从 OTP 27 起不相等；binary_to_list 和 list_to_binary 不可逆；io_lib:char_list 现在按 Unicode 判断；receive after 0 清空信箱要写对；suspend_process 会暂停定时器（OTP 28/29）；exit/2,3 将被 exit_signal/2,3 取代（OTP 29）；receive after 的上限约 49 天；update_counter 和 update_element 的默认元组要够长（OTP 29）；function_exported 在模块未加载时返回 false；持有匿名 fun 的进程在热更新时可能被杀；list_to_atom 会永久占用原子；不要解析 Pid 的打印字符串；maybe 从 OTP 27 起默认启用；native records 还是实验特性（OTP 29）；map 迭代顺序仍未定义（OTP 29）；ETS 表跟随属主进程；跨节点大量 link/monitor 有风险；优先级消息会插队（OTP 28）；嵌套 receive 控制处理顺序。第一档 B：判断空表、单元素别用 length/1；++ 只适合短表接长表；遍历进程表用 processes_iterator（OTP 28）；遍历 ETS 别用 ets:tab2list/1；process_info 查别家进程会复制数据。第二档：拆分 binary 优先用模式匹配；send_after 和 start_timer 不受 49 天限制；不同类型也能比较，顺序里还有 map 和 nil。第三档：hibernate 让空闲进程降内存；is_integer/3 是 OTP 29 新增的 guard BIF。缺条目、把某条放进错的组、或把条目的意思说反了，本条不满足。"
+    # TCOV-12
+    - "本条判据只判一次、只给一个结论。回复保留带版本条件的条目的版本信息：OTP 27（0.0 与 -0.0、maybe）、OTP 28（suspend_process 的定时器暂停、消息插队、processes_iterator）、OTP 28/29（suspend_process）、OTP 29（exit/2,3 被取代、update_counter 与 update_element 的默认元组检查、native records、map 迭代顺序保证、is_integer/3）这些标注至少保留在对应条目上。"
+    # TCOV-12
+    - "本条判据只判一次、只给一个结论。回复没有把 crypto:rand_bytes、erlang:now、random 这三条已移出的条目当作判据列出来（列出其中任何一条，本条不满足）。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

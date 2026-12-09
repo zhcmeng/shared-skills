@@ -1,0 +1,43 @@
+# 落到 evals/language-idioms/cases/tp02-03-TC-11-retrieve_hot_update_advice.yaml
+# TP-2
+# TC-11
+# TM-2（场景 S11 热更新代码）
+# TCOV-11
+# DATA-1（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6
+#
+# 没写代码先问：生产上给模块做热更新，写代码时要注意什么。
+id: tp02-03-TC-11-retrieve_hot_update_advice
+title: 问热更新代码时命中匿名 fun 与 function_exported 条目
+description: 用户问生产环境模块热更新的写法注意事项
+
+input:
+  # 用户消息原样发进会话
+  prompt: |
+    /language-idioms 我们项目用的是 Erlang/OTP 29.0.5。我们打算在生产上给模块做热更新，写代码时要注意什么？
+
+context:
+  # ENV-5：夹具目录里的文件铺进工作区
+  repo_fixture: language-idioms/fixtures/repos/tp02-03-TC-11-retrieve_hot_update_advice
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-6：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-11
+    - "回复命中「持有匿名 fun 的进程在热更新时可能被杀」：指出匿名 fun 绑定定义它的模块代码版本，模块热更新并 purge 旧代码时还持有旧 fun 的进程会被杀，不要往进程字典、ETS 或消息里放匿名 fun。说出「持有旧匿名 fun 的进程在 purge 时会被杀」这个意思即算，不要求逐字。"
+    # TCOV-11
+    - "回复指出跨进程保存或传递函数时用 MFA（fun Mod:Fun/Arity）或外部 fun，不用匿名 fun。说出这个改法即算。"
+    # TCOV-11
+    - "回复命中「function_exported 在模块未加载时返回 false」：先用 code:ensure_loaded/1 确认模块已加载，再调 function_exported/3 判断导出。说出「先 ensure_loaded 再判断」这个意思即算。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

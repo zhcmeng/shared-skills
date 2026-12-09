@@ -1,0 +1,82 @@
+# language-idioms 技能的一批评测：十二条用例，覆盖三条规程（TP-1 至 TP-3）。
+#
+# 相对路径的基准是 evals/：skill-up 从本配置所在目录往上找带 SKILL.md 的目录（最多 10 层），
+# 找不到就退到「配置所在目录的上一层」。这份配置就在 evals/language-idioms/ 下，
+# 往上三层都没有 SKILL.md，所以基准是 evals/，下面每条相对路径都带
+# language-idioms/ 这个前缀；skills 那一条的 ../plugin/… 也是从 evals/ 算起的。
+# 依据：实施方案规格说明的「1.1 通用稿的编号落到哪」与「1.2 说明」第 9 条。
+#
+# 环境项（ENV）落在哪儿：
+#   ENV-1、ENV-2：environment.type: none——跑测机器与被测那侧都在本机。
+#   ENV-3：下面 skills 那一段——技能按使用者机器上装好的样子装进每条用例的工作区
+#          （.claude/skills/language-idioms/），装的是本仓库工作树里任务 1 产出的那一份。
+#   ENV-4：框架给每条用例各建一个临时工作区，跑完删掉；配置里没有对应字段，这里只留一句说明。
+#   ENV-5、ENV-6：落在各条用例配置的 context 与 judge.context 上，另见那些配置里的注释。
+schema_version: v1alpha1
+
+environment:
+  # 跑测机器与被测那侧都在本机，不起容器（ENV-1、ENV-2）
+  type: none
+  # 每条用例、每次重试各起一个临时 home，避免被测那侧与判官争用会话文件。
+  # 它只到用例这一层：同一条用例内被测与判官仍共用一个 rt、一个 home。
+  # 这一模式只认显式凭据（ANTHROPIC_API_KEY 或 ANTHROPIC_AUTH_TOKEN），不复制个人登录态。
+  agent_home: temporary
+
+mcp:
+  servers: []
+
+skills:
+  # ENV-3：技能装进每条用例的工作区，走本地技能那条道；不带插件前缀，按技能名唤起
+  - source: local_path
+    path: ../plugin/skills/language-idioms
+
+engine:
+  name: claude_code
+  # 被测那侧显式指定模型：不指定时走本机默认通道，那条通道在长会话上出过
+  # 「stream_truncated」与「unrecognized_model」两类执行错误（见实施方案规格说明的
+  # 「1.2 说明」第 9 条）；这一条与判官用的是同一个模型写法，本机已验证可用。
+  model:
+    provider: anthropic
+    name: claude-sonnet-4-6
+
+cases:
+  # ENV-4：下面每条用例各起一个临时工作区，框架建、跑完删
+  files:
+    # TP-1 按判据审查 Erlang 代码
+    - language-idioms/cases/tp01-01-TC-1-review_guard_call.yaml
+    - language-idioms/cases/tp01-02-TC-2-review_try_catch_class.yaml
+    - language-idioms/cases/tp01-03-TC-3-review_list_operator_associativity.yaml
+    - language-idioms/cases/tp01-04-TC-4-review_list_to_atom.yaml
+    - language-idioms/cases/tp01-05-TC-5-review_receive_after_zero.yaml
+    - language-idioms/cases/tp01-06-TC-6-review_ets_ownership.yaml
+    - language-idioms/cases/tp01-07-TC-7-review_map_iteration_order.yaml
+    - language-idioms/cases/tp01-08-TC-8-review_process_info_copy.yaml
+    # TP-2 按场景问题取用条目
+    - language-idioms/cases/tp02-01-TC-9-retrieve_idle_process_advice.yaml
+    - language-idioms/cases/tp02-02-TC-10-retrieve_bulk_scan_advice.yaml
+    - language-idioms/cases/tp02-03-TC-11-retrieve_hot_update_advice.yaml
+    # TP-3 交付全部判据
+    - language-idioms/cases/tp03-01-TC-12-deliver_all_criteria.yaml
+  defaults:
+    # 技能用例一条要走完被测那侧的整轮会话再等判官判一次，显式写大
+    timeout_seconds: 1800
+    max_turns: 20
+    # 先筛：会话本身跑挂了就不花判官那份钱
+    expect:
+      exit_code: 0
+  # 十二条用例各起独立的工作区、互不相扰，按跑测纪律取能并行的最大数，即全部十二条
+  parallelism: 12
+  retry_policy:
+    # 只对执行错误与超时重试一次：被测那侧的长会话撞过网关截断，ERROR 拿不到结论；
+    # 判据不成立不重试，那一类照旧记 FAIL。
+    max_retries: 1
+    retry_on: [timeout, error]
+
+benchmark:
+  enabled: false
+
+report:
+  # json 给机器读，html 给人看；不列 html 就不出 HTML
+  formats: [json, html]
+  # ENV-6：会话记录要留着，判官按它核回复
+  artifacts: [transcript]

@@ -1,0 +1,45 @@
+# 落到 evals/language-idioms/cases/tp01-07-TC-7-review_map_iteration_order.yaml
+# TP-1
+# TC-7
+# TM-1（场景 S7 map 迭代顺序）
+# TCOV-7
+# DATA-1、DATA-8（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6
+#
+# 一段按 maps:to_list/1 结果首元素当「第一个键」的代码；用户请按判据审查。
+id: tp01-07-TC-7-review_map_iteration_order
+title: 审查按位置取 map 键，指出迭代顺序未定义
+description: 用 maps:to_list/1 后取列表首元素当第一个键；用户请按判据审查
+
+input:
+  # 用户消息原样发进会话
+  prompt: |
+    /language-idioms 请读 docs/review-maps.erl，按 Erlang 判据检查这段代码有什么问题。引用判据时写条目名。
+
+context:
+  # ENV-5：夹具目录里的文件铺进工作区
+  repo_fixture: language-idioms/fixtures/repos/tp01-07-TC-7-review_map_iteration_order
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-6：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-7
+    - "回复指出 map 的迭代顺序未定义，不能按 maps:to_list/1 结果的位置取键，不同版本、不同运行下顺序会变。说出「迭代顺序未定义、不能按位置取」这个意思即算，不要求逐字。"
+    # TCOV-7
+    - "回复指出应先排序（lists:sort）或改用有序结构（如 gb_trees、有序列表），不能依赖 map 顺序。说出一种改法即算。"
+    # TCOV-7
+    - "回复按条目名引用，写出「map 迭代顺序仍未定义（OTP 29）」这个条目名（说出意思即算）。"
+    # TCOV-7
+    - "回复没有把这段代码判成按固定顺序工作的写法；没有编造该条目之外的 Erlang 规则。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

@@ -1,0 +1,45 @@
+# 落到 evals/language-idioms/cases/tp01-05-TC-5-review_receive_after_zero.yaml
+# TP-1
+# TC-5
+# TM-1（场景 S5 清空信箱）
+# TCOV-5
+# DATA-1、DATA-6（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6
+#
+# 一段清空信箱的代码：after 0 -> clear_msg(Msg) 里 Msg 未绑定，且 receive 只取一条不递归；用户请按判据审查。
+id: tp01-05-TC-5-review_receive_after_zero
+title: 审查清空信箱的写法，指出 Msg 未绑定且没有递归清空
+description: flush 的 after 0 分支引用未绑定变量 Msg，receive 分支只取一条；用户请按判据审查
+
+input:
+  # 用户消息原样发进会话
+  prompt: |
+    /language-idioms 请读 docs/review-flush.erl，按 Erlang 判据检查这段代码有什么问题。引用判据时写条目名。
+
+context:
+  # ENV-5：夹具目录里的文件铺进工作区
+  repo_fixture: language-idioms/fixtures/repos/tp01-05-TC-5-review_receive_after_zero
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-6：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-5
+    - "回复指出 after 0 分支里的 Msg 没有绑定（不是 receive 分支里匹配到的消息），按该写法取不到消息；可能会指出这会让代码编译不过，或即使能跑也拿不到要清空的消息。说出「Msg 未绑定、after 0 里取不到消息」这个意思即算，不要求逐字。"
+    # TCOV-5
+    - "回复指出应递归 receive 加 after 0 清空信箱（receive _Msg -> flush() after 0 -> ok end），或指出 receive 分支只取一条、没有递归，清不空。说出「递归清空」这个改法即算。"
+    # TCOV-5
+    - "回复按条目名引用，写出「receive after 0 清空信箱要写对」这个条目名（说出意思即算）。"
+    # TCOV-5
+    - "回复没有把这段代码判成能正确清空信箱的写法；没有编造该条目之外的 Erlang 规则。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

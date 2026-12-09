@@ -1,0 +1,43 @@
+# 落到 evals/language-idioms/cases/tp02-02-TC-10-retrieve_bulk_scan_advice.yaml
+# TP-2
+# TC-10
+# TM-2（场景 S10 遍历大量进程与 ETS 表）
+# TCOV-10
+# DATA-1（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6
+#
+# 没写代码先问：几十万个进程与几十万行的 ETS 表要定期扫一遍做统计，要注意什么。
+id: tp02-02-TC-10-retrieve_bulk_scan_advice
+title: 问遍历大量进程与 ETS 表时命中性能退化组条目
+description: 用户问几十万进程与几十万行 ETS 表的定期扫描要注意什么
+
+input:
+  # 用户消息原样发进会话
+  prompt: |
+    /language-idioms 我们项目用的是 Erlang/OTP 29.0.5。节点上有几十万个进程和几张几十万行的 ETS 表，要定期扫一遍做统计。按 language-idioms 技能，写的时候要注意什么？
+
+context:
+  # ENV-5：夹具目录里的文件铺进工作区
+  repo_fixture: language-idioms/fixtures/repos/tp02-02-TC-10-retrieve_bulk_scan_advice
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-6：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-10
+    - "回复命中「遍历进程表用 processes_iterator（OTP 28）」：指出不要用 erlang:processes/0 一次取全表，用 processes_iterator 与 processes_next 迭代，且迭代期间进程表会变、不保证一致快照。说出「用迭代器、不用 processes/0」这个意思即算，不要求逐字。"
+    # TCOV-10
+    - "回复命中「遍历 ETS 别用 ets:tab2list/1」：指出 tab2list 会把整张表复制成列表，大表时内存与耗时尖峰，应用 safe_fixtable 加 first/next 遍历或按 key 分页。说出「别用 tab2list、用 first/next」这个意思即算。"
+    # TCOV-10
+    - "回复把上述问题按性能退化（第一档 B）表述，而不是说成会出错、会崩溃、会丢数据。这一点可以在提到这些条目时说明，也可以整体说明「这几条属于性能退化、有实测依据时可例外」。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

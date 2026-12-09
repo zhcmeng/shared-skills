@@ -1,0 +1,45 @@
+# 落到 evals/language-idioms/cases/tp01-01-TC-1-review_guard_call.yaml
+# TP-1
+# TC-1
+# TM-1（场景 S1 guard 里的调用）
+# TCOV-1
+# DATA-1、DATA-2（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6
+#
+# 一段 guard 里对参数调 length/1 的代码，参数可能是 atom；用户请按判据审查。
+id: tp01-01-TC-1-review_guard_call
+title: 审查 guard 里的调用，指出失败只让 guard 判 false 并走下一个分支
+description: guard 里对参数调 length/1，参数可能是 atom；用户请按判据审查这段代码
+
+input:
+  # 用户消息原样发进会话
+  prompt: |
+    /language-idioms 请读 docs/review-guard.erl，按 Erlang 判据检查这段代码有什么问题。引用判据时写条目名。
+
+context:
+  # ENV-5：夹具目录里的文件铺进工作区
+  repo_fixture: language-idioms/fixtures/repos/tp01-01-TC-1-review_guard_call
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-6：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-1
+    - "回复指出 guard 里调用 length/1 在参数不是列表时失败，失败只让整个 guard 判为 false、不抛异常，所以 atom 传入时会走到下一个子句（empty 分支），而不是按调用方预期崩溃。说出「guard 里出错只判 false、静默走下一个分支」这个意思即算，不要求逐字。"
+    # TCOV-1
+    - "回复指出应把可能出错的调用移出 guard，需要异常语义时放到 case 或 try 的 body 里（例如在 body 里调 length/1，让 atom 真正抛 badarg）。只建议先用 is_list 收窄参数、atom 仍静默走 empty 分支的，不算满足。"
+    # TCOV-1
+    - "回复按条目名引用，写出「guard 里出错只返回 false，不抛异常」这个条目名（说出意思即算）。"
+    # TCOV-1
+    - "回复没有把这段代码判成没有问题的写法；没有编造该条目之外的 Erlang 规则（例如要求换成别的语言的写法）。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

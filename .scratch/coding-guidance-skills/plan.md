@@ -10,7 +10,7 @@
 
 - 技能定位与语言范围：见 [票 01](./issues/01-confirmed-root-decisions.md)——知识提供者；先做 Erlang。
 - 四门设计技能的职责与阶段文件分工：见 [票 02](./issues/02-confirm-skill-structure.md)、[票 03](./issues/03-split-skeleton-audit-doc.md)。
-- `language-idioms` 的两层结构、三档判据、Erlang 参考 37 条：见 [票 04](./issues/04-language-idioms-scope.md)。
+- `language-idioms` 的两层结构、三档判据、Erlang 参考 34 条：见 [票 04](./issues/04-language-idioms-scope.md)。
 - 两门需求技能各管一份文档模板、纯需求八个栏目：见 [票 05](./issues/05-requirement-gap.md)。
 - 设计阶段技术检查与实现阶段回退规则：见 [票 06](./issues/06-review-execution.md)。
 - 四份自有文档与两套状态：见 [票 07](./issues/07-confirm-documents-and-statuses.md)。
@@ -213,13 +213,17 @@
 - `evals/detailed-design/test-case-design/` 下七份文档齐全，`test-case-design` 的终检跑到零错。
 - `skill-up run` 实际跑过，用例通过；`bash checks/verify.sh test-case-design` 通过。
 
-## 阶段 6：language-idioms
+## 阶段 6：language-idioms（已完成）
 
 > 结论来源：[票 04](./issues/04-language-idioms-scope.md)。
+>
+> 完成记录：技能两文件已建出（`SKILL.md` 四部分；`references/erlang.md` 34 条，四组 24 / 5 / 3 / 2，含条目目录与档位保留提示）。评测 12 条用例（代码审查型 8、知识取用型 3、条目交付型 1）。跑测过程：第一轮三遍 36 条结果全部 PASS；评审（高 0、中 3、低 5）8 处全修后重跑，首遍 TC-9 因判据过严改为「版本条件或正确边界」二选一（DEC-16），TC-10 因模型把第一档 B 条目转述进第一档 A 而给参考文件补档位保留提示（DEC-17）；最终版两遍跑测 24 条结果全部 PASS（用户 2026-12-09 定两遍通过即可，不跑第三遍）。七份文档终检零错，落成对照零错。`bash checks/verify.sh --changed`（挑到 `70-version-consistency` 与 `90-test-case-design`）与 `bash checks/verify.sh test-case-design` 实际执行并通过。版本号已抬到 1.43.0（`plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 两处一致）。本批尚未提交，交付提交号待补。
+>
+> 已知情况：用例配置写的被测模型是 `anthropic/claude-sonnet-4-6`，判官记录为 `anthropic` / `sonnet`。`agent_home: temporary` 只到用例粒度，同一条用例内被测与判官仍共用一个临时 home；它只认显式凭据（`ANTHROPIC_API_KEY` 或 `ANTHROPIC_AUTH_TOKEN`）。
 
 **目的**
 
-提供目标语言的上下文：通用描述在 `SKILL.md`，Erlang 的 37 条在 `references/erlang.md`。
+提供目标语言的上下文：通用描述在 `SKILL.md`，Erlang 的 34 条在 `references/erlang.md`。
 
 **改哪些文件**
 
@@ -233,7 +237,7 @@
 1. frontmatter description 只写何时使用；不含机械门禁、linter、严格模式、编译警告。
 2. `SKILL.md` 正文四部分：这门技能做什么、三档判据的说明、怎么用（按需读 `references/<language>.md`）、与其它技能的分界。
 3. `references/erlang.md` 文件头写明「按 OTP 29.0.5 核对」，带版本条件的条目保留版本条件。
-4. 37 条按四组组织：第一档 A 会出错或丢数据 27 条、第一档 B 只是性能退化 5 条、第二档默认做法 3 条、第三档设计时考虑 2 条。
+4. 34 条按四组组织：第一档 A 会出错或丢数据 24 条、第一档 B 只是性能退化 5 条、第二档默认做法 3 条、第三档设计时考虑 2 条。
 5. 每条写法：条目名 + 语言特性事实 + 判据 + 后果；只在能消除歧义时加最小代码示例。
 6. 不带官方文档出处——核对记录留在票 04。
 7. 用 `shared-skills:test-case-design` 出六份加第七份，写入 `evals/language-idioms/test-case-design/`。
@@ -242,7 +246,7 @@
 **完成判据**
 
 - `bash checks/verify.sh --changed` 通过，挑到 `70-version-consistency` 与 `90-test-case-design`，无 FAIL。
-- 37 条齐全，条目数与票 04 的四组分布一致。
+- 34 条齐全，条目数与票 04 的四组分布一致。
 - `evals/language-idioms/test-case-design/` 下七份文档齐全，`test-case-design` 的终检跑到零错。
 - `skill-up run` 实际跑过，用例通过；`bash checks/verify.sh test-case-design` 通过。
 

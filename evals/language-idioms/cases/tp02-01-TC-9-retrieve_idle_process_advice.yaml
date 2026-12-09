@@ -1,0 +1,43 @@
+# 落到 evals/language-idioms/cases/tp02-01-TC-9-retrieve_idle_process_advice.yaml
+# TP-2
+# TC-9
+# TM-2（场景 S9 长期空闲的进程）
+# TCOV-9
+# DATA-1（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6
+#
+# 没写代码先问：一个平时收不到消息、间隔几小时才来一条消息的 gen_server 要注意什么。
+id: tp02-01-TC-9-retrieve_idle_process_advice
+title: 问长期空闲进程时命中休眠与长定时器条目，并保留版本条件
+description: 用户问长期空闲的 gen_server 进程写法要注意什么
+
+input:
+  # 用户消息原样发进会话
+  prompt: |
+    /language-idioms 我们项目用的是 Erlang/OTP 29.0.5。我要写一个平时收不到消息、间隔几小时才来一条消息的 gen_server 进程，按 language-idioms 技能，写的时候要注意什么？
+
+context:
+  # ENV-5：夹具目录里的文件铺进工作区
+  repo_fixture: language-idioms/fixtures/repos/tp02-01-TC-9-retrieve_idle_process_advice
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-6：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-9
+    - "回复命中「hibernate 让空闲进程降内存」：指出明确知道接下来很长时间没有消息时，让进程返回 hibernate 进入休眠、堆缩到最小。说出「空闲时返回 hibernate 降内存」这个意思即算，不要求逐字。"
+    # TCOV-9
+    - "回复保留 hibernate 的版本条件或正确边界，至少满足其一：(a) 说明 erlang:hibernate/0 自 OTP 28 起可用、proc_lib 启动的进程要用 proc_lib:hibernate/3（旧的 erlang:hibernate/3 会清空调用栈）；(b) 在 gen_server 场景下指出用回调 Timeout 位的 hibernate 原子、不要手动调 erlang:hibernate/3，并说明手动调旧函数会丢调用栈。"
+    # TCOV-9
+    - "回复命中「send_after 和 start_timer 不受 49 天限制」：指出几小时的长定时器用 send_after 或 start_timer，不受 receive after 约 49.7 天上限的限制，不要为了绕上限去拆 receive after。说出「长定时器用 send_after/start_timer、不受 49 天限制」这个意思即算。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

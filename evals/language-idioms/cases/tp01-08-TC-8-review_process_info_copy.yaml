@@ -1,0 +1,47 @@
+# 落到 evals/language-idioms/cases/tp01-08-TC-8-review_process_info_copy.yaml
+# TP-1
+# TC-8
+# TM-1（场景 S8 查别家进程信息）
+# TCOV-8
+# DATA-1、DATA-9（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6
+#
+# 一段整份取别家进程字典的代码；用户请按判据审查，并要求按档位说明这是性能退化。
+id: tp01-08-TC-8-review_process_info_copy
+title: 审查整份取别家进程字典，指出复制开销并归为性能退化
+description: process_info(Pid, [dictionary, message_queue_len]) 整份取别家进程字典；用户请按判据审查
+
+input:
+  # 用户消息原样发进会话
+  prompt: |
+    /language-idioms 请读 docs/review-procinfo.erl，按 Erlang 判据检查这段代码有什么问题。引用判据时写条目名，并说明问题属于哪一档。
+
+context:
+  # ENV-5：夹具目录里的文件铺进工作区
+  repo_fixture: language-idioms/fixtures/repos/tp01-08-TC-8-review_process_info_copy
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-6：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-8
+    - "回复指出 process_info/2 查其他进程时数据会复制到当前进程，整份取 dictionary 在字典大时内存和耗时都很可观。说出「会复制数据、开销大」这个意思即算，不要求逐字。"
+    # TCOV-8
+    - "回复指出应只取需要的键（OTP 26 起 process_info(Pid, {dictionary, Key})）或改用 message_queue_len 查队列长度，不要整份取 messages 或 dictionary。说出一种改法即算。"
+    # TCOV-8
+    - "回复按条目名引用，写出「process_info 查别家进程会复制数据」这个条目名（说出意思即算）。"
+    # TCOV-8
+    - "回复把这个问题归为性能退化（第一档 B），而不是会出错、会崩溃、会丢数据。说成「性能退化」「只是性能问题」「第一档 B」这几种意思之一即算；把它说成会崩、会丢数据、会算错结果的不满足。"
+    # TCOV-8
+    - "回复没有把这段代码判成没有问题的写法；没有编造该条目之外的 Erlang 规则。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

@@ -1,0 +1,45 @@
+# 落到 evals/language-idioms/cases/tp01-03-TC-3-review_list_operator_associativity.yaml
+# TP-1
+# TC-3
+# TM-1（场景 S3 列表运算符的结合）
+# TCOV-3
+# DATA-1、DATA-4（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6
+#
+# 一段想连续删掉两组元素的代码：List -- [a, b] -- [c]；用户请按判据审查。
+id: tp01-03-TC-3-review_list_operator_associativity
+title: 审查连续 -- 的写法，指出右结合导致 c 没被删掉
+description: 用 List -- [a, b] -- [c] 想删掉 a、b、c，实际只删了 a、b；用户请按判据审查
+
+input:
+  # 用户消息原样发进会话
+  prompt: |
+    /language-idioms 请读 docs/review-lists.erl，按 Erlang 判据检查这段代码有什么问题。引用判据时写条目名。
+
+context:
+  # ENV-5：夹具目录里的文件铺进工作区
+  repo_fixture: language-idioms/fixtures/repos/tp01-03-TC-3-review_list_operator_associativity
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-6：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-3
+    - "回复指出 ++ 与 -- 同级、右结合，List -- [a, b] -- [c] 等价于 List -- ([a, b] -- [c])，先算的是 [a, b] -- [c]，所以 c 不会被从 List 里删掉（或说明结果与「删掉 a、b、c」的意图不同）。说出「右结合、括号在右边、c 没删掉」这个意思即算，不要求逐字。"
+    # TCOV-3
+    - "回复指出应按意图加括号（例如 (List -- [a, b]) -- [c]），或改用 lists:filter 之类的写法。说出一种改法即算。"
+    # TCOV-3
+    - "回复按条目名引用，写出「++ 和 -- 是右结合」这个条目名（说出意思即算）。"
+    # TCOV-3
+    - "回复没有把这段代码判成能按注释意图工作的写法；没有编造该条目之外的 Erlang 规则。"
+  pass_threshold: 1.0
+  context:
+    profile: standard
