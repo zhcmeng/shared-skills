@@ -130,10 +130,10 @@ Run:
 cd C:/Study/shared-skills
 skill-up --version
 grep -n "agent_home\|parallelism\|name: claude_code" evals/plain-language/eval.yaml
-grep -rn "pass_threshold" evals/plain-language/cases/*.yaml | grep -v "1.0" || echo "全部为 1.0"
+for f in evals/plain-language/cases/*.yaml; do grep -q "pass_threshold: 1.0" "$f" || echo "MISSING: $f"; done
 for v in ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN OPENAI_API_KEY; do if [ -n "${!v:-}" ]; then echo "$v=set"; else echo "$v=unset"; fi; done
 ```
-Expected: 版本 `0.17.0` 或更高；`agent_home: temporary`、`parallelism: 12`、`name: claude_code` 都在；`pass_threshold` 没有非 `1.0` 的行；至少一个凭据变量 `set`。只用「非空」判断，不打印值。
+Expected: 版本 `0.17.0` 或更高；`agent_home: temporary`、`parallelism: 12`、`name: claude_code` 都在；没有 `MISSING` 行——每份用例都写了 `pass_threshold: 1.0`（只查是否写了非 `1.0` 的值会漏掉没写的，没写时默认 `0.7`）；至少一个凭据变量 `set`。只用「非空」判断，不打印值。
 
 - [ ] **Step 2: 取这一批的时间戳**
 
@@ -168,7 +168,7 @@ Run:
 cd C:/Study/shared-skills
 skill-up run evals/plain-language/eval.yaml --iteration 0 --output-dir "evals/plain-language/runs/<时间戳>"
 ```
-Expected: 出现 `iteration-2/result.json`；读法同 Step 4，全部 `PASS` 才继续。
+Expected: 出现 `iteration-2/result.json`；读 `iteration-2/result.json` 的 `case_results`（不是 `iteration-1`），全部 `PASS` 才继续。
 
 - [ ] **Step 6: 跑第 3 遍**
 
@@ -177,7 +177,7 @@ Run:
 cd C:/Study/shared-skills
 skill-up run evals/plain-language/eval.yaml --iteration 0 --output-dir "evals/plain-language/runs/<时间戳>"
 ```
-Expected: 出现 `iteration-3/result.json`；读法同 Step 4，全部 `PASS`。
+Expected: 出现 `iteration-3/result.json`；读 `iteration-3/result.json` 的 `case_results`，全部 `PASS`。
 
 - [ ] **Step 7: 记录三遍结论**
 
@@ -217,6 +217,6 @@ Expected: 暂存区只有这两个文件；提交成功。不推送。
 Run:
 ```bash
 cd C:/Study/shared-skills
-git status --short | grep "runs/" || echo "报告未进 git"
+git ls-tree -r --name-only HEAD -- evals | grep "runs/" || echo "报告未进 git"
 ```
-Expected: `报告未进 git`。
+Expected: `报告未进 git`。`git status` 只能看工作区，报告若已被提交它不会显示；这里查的是提交内容。

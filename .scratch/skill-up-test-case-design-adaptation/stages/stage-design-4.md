@@ -2,7 +2,7 @@
 
 ## 目的
 
-证明阶段 3 收缩后的两个技能与现有检查链相容，并确认真实的跑测能按 `skill-upper` 的跑测纪律走完。阶段 4 是验证阶段，不改技能与评测配置；只有测试暴露出与本次适配直接相关的约束时，才回到设计决定改哪里。
+证明阶段 2.2 与阶段 3 之后的 `test-case-design` 与 `skill-upper` 与现有检查链相容，并确认真实的跑测能按 `skill-upper` 的跑测纪律走完。`skill-upper` 侧的验证面是 `run-discipline.md` 的文本与端到端跑测链路；`test-case-design` 侧走静态检查链。阶段 4 是验证阶段，不改技能与评测配置；只有测试暴露出与本次适配直接相关的约束时，才回到设计决定改哪里。
 
 ## 非目标
 
@@ -21,7 +21,7 @@
 
 1. 七份 `evals/*/eval.yaml` 用本机 skill-up 全部 `validate` 通过，无 `FAIL`。
 2. `bash tests/run.sh test-case-design` 全部通过。
-3. `bash checks/verify.sh test-case-design`、`bash checks/verify.sh rules-sync`、`bash checks/verify.sh skill-up-check`、`bash checks/verify.sh --changed` 通过。
+3. `bash checks/verify.sh test-case-design`、`bash checks/verify.sh rules-sync`、`bash checks/verify.sh skill-up-check`、`bash checks/verify.sh --changed` 通过（`--changed` 在干净工作区只表示没有模块可挑，不作为覆盖证据）。
 4. `run-discipline.md` 八条纪律逐条核对在案，判据明细指向 `grading.assertion_results`。
 5. 端到端：`evals/plain-language/eval.yaml` 分三遍跑，每遍 `skill-up run evals/plain-language/eval.yaml --iteration 0 --output-dir evals/plain-language/runs/<这一批的时间戳>`，三遍共用同一个目录；每遍跑完读编号最大的 `iteration-N/result.json` 的 `case_results`，任一条 `status` 不是 `PASS` 就停下，不跑下一遍。三遍都全 `PASS` 才算通过。
 6. 结果如实记录：通过就写通过；未通过写清哪条用例、哪一遍、哪条判据；ERROR 先判归属，属上游或用户的报告并等决定，不擅自改配置或重跑。
