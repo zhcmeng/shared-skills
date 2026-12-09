@@ -135,7 +135,7 @@ tests/<技能名>/test_<脚本名>.py         # 技能里带的脚本，它自�
 
 ## 常驻规则
 
-插件带二十条常驻规则，走的不是同一条路：
+插件带二十一条常驻规则，走的不是同一条路：
 
 | 规则 | 怎么进上下文 |
 |:---|:---|
@@ -156,7 +156,8 @@ tests/<技能名>/test_<脚本名>.py         # 技能里带的脚本，它自�
 | 提交信息不加 AI 署名（`plugin/rules/no-commit-attribution.md`） | 同上 |
 | 思考和回答都用中文（`plugin/rules/chinese-thinking-and-answers.md`） | 同上 |
 | 主目录始终停在主分支（`plugin/rules/main-dir-stays-on-main-branch.md`） | 同上 |
-| 需求开发流程（`plugin/rules/coding-workflow.md`） | 同上 |
+| 需求开发入口（`plugin/rules/coding-workflow-trigger.md`） | 启动时加载 |
+| 需求开发流程（`plugin/rules/coding-workflow.md`） | 带 `paths`，读写 `.scratch/` 下文件时加载 |
 | Agent skills 约定（`plugin/rules/mattpocock-skills.md`） | 同上 |
 | superpowers 规则（`plugin/rules/superpowers.md`） | 同上 |
 
@@ -243,7 +244,8 @@ U+FE0F 同样不要用——它会把 BMP 字符显示成彩色 emoji。
 别的会话、脚本和同步都以为它还在主分支上，忘了切回来，改动就落到错的分支，或者主分支长期收不到更新。
 
 配置目录下的 `rules/` 是 Claude Code 的**用户级常驻规则位置**：里面的 `*.md` 会和
-`CLAUDE.md` 一起自动加载，不需要在 `settings.json` 里配任何东西。
+`CLAUDE.md` 一起自动加载，不需要在 `settings.json` 里配任何东西。带 `paths` 的规则例外：
+它们在 Read、Write、Edit 匹配文件时才加载。
 
 ### 为什么会有 `rules/` 而不是直接写 `CLAUDE.md`
 

@@ -6,6 +6,7 @@
     "plugin/statusline",
     "plugin/rules/chinese-thinking-and-answers.md",
     "plugin/rules/coding-workflow.md",
+    "plugin/rules/coding-workflow-trigger.md",
     "plugin/rules/cost-is-not-a-criterion.md",
     "plugin/rules/file-edits.md",
     "plugin/rules/file-names.md",
