@@ -425,7 +425,7 @@ def main():
         ("技能自己的文字里没有「%s」" % BANNED, check_banned_words),
         ("技能自己的文字里没有具体环境名（%s）" % "、".join(ENV_WORDS), check_no_env_names),
         ("模板给的评测用例 id 例子，check_landing.py 认得出", check_id_example),
-        ("模板第十节与脚本常量对得上：文件名、对账表、方案节、四块", check_impl_contract),
+        ("模板第十节与脚本常量对得上：文件名、对账表、方案节、三块", check_impl_contract),
         ("讲落盘的正文没让「选了哪个方案」进六份", check_scheme_not_in_six),
         ("第七份的「跑不了原样的那几条」：模板说了事实从哪来、范本里有这一段",
          check_impl_gap_section),
