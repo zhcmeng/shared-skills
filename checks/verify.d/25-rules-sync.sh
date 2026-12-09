@@ -53,6 +53,21 @@ for f in "${rules_src}"/*.md; do
     || fail "rules/${name} 被改坏后没能同步回仓库版本"
 done
 
+# 插件里删掉的规则，用户机器上的旧副本要跟着清掉——只同步不清理的话，
+# 那份规则会一直躺在 rules/ 里继续进上下文。清理范围只限这一个已删的文件名：
+# 同一个目录里再放一份用户自己写的规则，它必须留着。
+stale_name="skill-up-run-pass-criteria.md"
+stale_cfg="$(scratch_dir)"
+mkdir -p "${stale_cfg}/rules"
+printf '删掉的旧规则\n' > "${stale_cfg}/rules/${stale_name}"
+printf '用户自己的规则\n' > "${stale_cfg}/rules/user-own.md"
+CLAUDE_CONFIG_DIR="$stale_cfg" bash "${HOOKS_DIR}/session-start" >/dev/null 2>&1
+if [ -f "${stale_cfg}/rules/${stale_name}" ]; then
+  fail "插件里已经没有 rules/${stale_name}，配置目录里的旧副本却没删掉——它会一直进上下文"
+fi
+[ -f "${stale_cfg}/rules/user-own.md" ] \
+  || fail "清理旧规则时误删了用户自己的 rules/user-own.md"
+
 # 设了 CLAUDE_CONFIG_DIR 就该写到那儿，而不是继续写 $HOME/.claude
 cfg_alt="$(scratch_dir)"
 home_alt="$(scratch_dir)"
@@ -66,10 +81,10 @@ if [ -d "${home_alt}/.claude/rules" ]; then
   fail "设了 CLAUDE_CONFIG_DIR 时仍往 HOME/.claude/rules 写了"
 fi
 
-# 有这四个规则同时存在两份：项目级副本 .claude/rules/（本工程直接加载）与
+# 有这三个规则同时存在两份：项目级副本 .claude/rules/（本工程直接加载）与
 # 插件级源 plugin/rules/（随插件发出去）。两份内容必须逐字一致，改一处漏一处
 # 会让本工程读到的和插件发出去的变成两套。
-for dual_name in coding-workflow.md mattpocock-skills.md superpowers.md skill-up-run-pass-criteria.md; do
+for dual_name in coding-workflow.md mattpocock-skills.md superpowers.md; do
   dual_local="${REPO_ROOT}/.claude/rules/${dual_name}"
   [ -f "$dual_local" ] || fail "缺项目级副本 .claude/rules/${dual_name}"
   cmp -s "$dual_local" "${rules_src}/${dual_name}" \

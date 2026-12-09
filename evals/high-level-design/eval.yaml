@@ -19,6 +19,7 @@ schema_version: v1alpha1
 environment:
   # 跑测机器与被测那侧都在本机，不起容器（ENV-1、ENV-2）
   type: none
+  agent_home: temporary
 
 mcp:
   servers: []

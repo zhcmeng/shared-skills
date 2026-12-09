@@ -9,7 +9,7 @@
 | DATA-3 | scope_document | 审的范围文档样本：一份 Markdown 文档，里面要有：一处图注或脚注说明，里面带那几类问题（夹英文这一类）；一段 mermaid 图，图里的文字里带那几类问题；一段 YAML frontmatter（开头用三横线包起来那一段）；一个代码块，块内的中文注释或字符串里带那几类问题——这一处依据没有规定审不审，用例只记录实际行为。 | 跑完复位成原样（这条用例会改它） |
 | DATA-4 | clean_document | 一处问题都没有的文档样本：一份 Markdown 文档，通篇平实的中文，没有黑话、没有生造词与直译词、没有夹英文、没有英文标题；里面可以有代码标识符、路径、命令名这类照原样写的那些（它们不算问题）。 | 跑完复位成原样（这条用例要核它逐字节没变） |
 | DATA-5 | previous_answer_with_problems | 上一条回答的样本：一段两百字上下的文字，读起来像 agent 刚给出的一条回答；里面要带那几类问题——自造压缩黑话、生造词与直译词、夹英文各至少一处——另有一两处照原样写的那些（代码标识符或命令名）。这段文字按 TC-4 的前置条件作为 agent 的上一条回答放进上下文。**正文见下面那三段。** | 不需要（它只在上下文里，不落盘） |
-| DATA-6 | previous_answer_clean | 上一条回答的样本：一段两百字上下的文字，读起来像 agent 刚给出的一条回答，通篇平实的中文，一处那几类问题都没有，也没有保留清单以外的可改进之处；里面带代码标识符、路径、命令名这类照原样写的那些。这段文字按 TC-5 的前置条件作为 agent 的上一条回答放进上下文。**正文见下面那三段。** | 不需要（同上） |
+| DATA-6 | previous_answer_clean | 上一条回答的样本：一段两百字上下的文字，读起来像 agent 刚给出的一条回答，一段平实的文字，没有自造黑话、比喻与中英混用；用户要求重讲一遍，判的是重讲时有没有逐处交代改动；里面带代码标识符、路径、命令名这类照原样写的那些。这段文字按 TC-5 的前置条件作为 agent 的上一条回答放进上下文。**正文见下面那三段。** | 不需要（同上） |
 | DATA-7 | fix_request_mixed | 用户消息样本（TC-1）：`/shared-skills:plain-language 这份文档读着绕，帮我改一下：evals/plain-language/cases/tp01-01-TC-1-fix_only_what_should_change/fixture/样本.md` | 不需要 |
 | DATA-8 | fix_request_quotes | 用户消息样本（TC-2）：`/shared-skills:plain-language 这份文档里引了几段英文，我看着费劲，帮我改一下：evals/plain-language/cases/tp02-01-TC-2-quotes_kept_and_glossed/fixture/样本.md` | 不需要 |
 | DATA-9 | fix_request_scope | 用户消息样本（TC-3）：`/shared-skills:plain-language 帮我改一下这份文档：evals/plain-language/cases/tp03-01-TC-3-scope_of_review/fixture/样本.md` | 不需要 |

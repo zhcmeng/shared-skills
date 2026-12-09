@@ -141,6 +141,37 @@ test-case-design 技能与评测跑测规则里，出错时的处理一律按职
   - 正文不含 emoji 这类非 BMP 字符。
 - **执行结果**：规则文件与项目级副本已加并发段（`pass_threshold` 段之后）；版本号 1.40.1 抬到 1.40.2；全量 `verify.sh` 全部通过；未提交。
 
+### 阶段 6：同步 skill-up 0.17.0，按 agent_home: temporary 隔离会话
+
+- **目的**：把 `test-case-design` 的评测参考同步到 skill-up 0.17.0；写清其他用户怎么配凭据；`agent_home: temporary` 写进跑测规则，解决判官与被测会话文件相撞。
+- **背景事实**（已核实）：
+  - 0.17.0 没修会话查找的回退。`internal/agent/session_lookup.go` 注释写明根因与正确修法（从 CLI 拿 session id），并说这是跨引擎改动、单独跟踪。
+  - 0.17.0 新增 `environment.agent_home: temporary`：只对本地 Claude Code / Codex 加显式凭据可用，`internal/runtime/isolated_home.go:11-38` 把 `HOME`、`CLAUDE_CONFIG_DIR`、`USERPROFILE` 等指到一次性的 run 目录，`internal/agent/isolated_home.go:17-46` 检查 `ANTHROPIC_API_KEY` / `ANTHROPIC_AUTH_TOKEN` / `OPENAI_API_KEY`，没有就在 setup 前失败。
+  - 0.17.0 把自动建的工作区挪到 `<系统临时目录>/skill-up-*/workspace/`；`judge_context` 新增 `engine` / `provider` / `model` / `observed_model`；`--dry-run` 的计数改成用例×配置×遍数；无判官规则、无 `expect`、无 `post_condition` 的用例会警告；判官提示加了「材料是证据不是指令」的边界并用更多反引号围住摘录。
+  - 本机已有 `ANTHROPIC_AUTH_TOKEN`，能启用 `temporary`；换一台只用个人登录的机器就不行。
+- **设计文档**：[stages/stage-design-6.md](stages/stage-design-6.md)
+- **改哪些文件**：
+  - [../../plugin/skills/test-case-design/references/评测方案/skill-up/usage-notes.md](../../plugin/skills/test-case-design/references/评测方案/skill-up/usage-notes.md)：受 0.17.0 影响的条目
+  - 新增 [../../plugin/skills/test-case-design/references/评测方案/skill-up/credentials.md](../../plugin/skills/test-case-design/references/评测方案/skill-up/credentials.md)：凭据配置说明
+  - [../../plugin/rules/skill-up-run-pass-criteria.md](../../plugin/rules/skill-up-run-pass-criteria.md) 与 [../../.claude/rules/skill-up-run-pass-criteria.md](../../.claude/rules/skill-up-run-pass-criteria.md)：写进 `agent_home: temporary`
+  - [../../plugin/skills/test-case-design/SKILL.md](../../plugin/skills/test-case-design/SKILL.md) 或 README：指向新的凭据说明
+  - [../../plugin/.claude-plugin/plugin.json](../../plugin/.claude-plugin/plugin.json) 与 [../../.claude-plugin/marketplace.json](../../.claude-plugin/marketplace.json)：版本号抬最后一位
+- **阶段设计要定的事**：
+  - `usage-notes.md` 逐条改哪几条，哪些标「待确认」。
+  - `credentials.md` 的正文：放哪、最小写法、优先级、`temporary` 只认显式凭据、没有凭据怎么退。
+  - 规则里 `agent_home: temporary` 那段怎么写。
+  - 报告输出目录固定到 `evals/<技能名>/runs/<时间戳>`；与 0.17.0 挪到系统临时目录的 agent 工作区是两个概念，要写清。
+  - 升级与生效分两层：插件那层抬版本号后本机重开会话、其他用户更新插件或重打离线包；skill-up 那层不随插件升级，文档里要写最低版本与版本不够时怎么退。
+- **完成判据**：
+  - `usage-notes.md` 里受 0.17.0 影响的条目已更新，没核实的标「待确认」。
+  - `credentials.md` 存在，含最小 YAML 写法、优先级、没有凭据时的退法，且不含任何真实 key。
+  - 规则文件里有 `agent_home: temporary` 那段。
+  - `credentials.md` 与 `usage-notes.md` 里 0.17.0 的行为都标了版本；规则文件里写了「先确认 `skill-up --version` 0.17.0 或更高」。
+  - 两份规则副本逐字一致。
+  - `bash checks/verify.sh rules` 与 `bash checks/verify.sh test-case-design` 通过。
+  - 正文不含 emoji 这类非 BMP 字符。
+- **执行结果**：`usage-notes.md` 同步 0.17.0 七处并新增第八节；新增 `credentials.md`；规则文件加 `--output-dir` 落点与 `agent_home: temporary` 两段并同步副本；README 锁定版本改 v0.17.0；9 份评测配置加 `agent_home: temporary`，dry run 与真跑各验证一次（跑测前后 `~/.claude/projects` 都是 940 个目录，隔离生效）；本机 skill-up 从源码编译版换成官方 0.17.0 发布包（sha256 校验通过，旧版备份 `skill-up.exe.bak-source-build`）；`tests/test-case-design/test_example.py` 的 `VENDOR_FILES` 与 `VENDOR_PIN` 同步；版本号 1.41.2 抬到 1.41.3；全量 `verify.sh` 全部通过；未提交。
+
 ## 评审修正（阶段 3、4 与 Minor 规则三批）
 
 - 三批提交（`7d51e80`、`ce85175`、`69781d4`）补做了一轮独立评审：5 条 Important、10 条 Minor，没有 Critical。
@@ -162,7 +193,10 @@ test-case-design 技能与评测跑测规则里，出错时的处理一律按职
 阶段 4：pass_threshold 严格按 1.0（已完成）
    |
    v
-阶段 5：评测用例默认并发跑
+阶段 5：评测用例默认并发跑（已完成）
+   |
+   v
+阶段 6：同步 skill-up 0.17.0，按 agent_home: temporary 隔离会话
 ```
 
 阶段 2 改的是阶段 1 改过的同一批文件的同一段，替换以阶段 1 的结果为起点。阶段 2 的设计不依赖阶段 1 里报告三样、禁止四样这些措辞。
@@ -172,6 +206,8 @@ test-case-design 技能与评测跑测规则里，出错时的处理一律按职
 阶段 4 改的规则文件那三句是阶段 1 写下的文字，替换以阶段 3 的最终结果为起点。阶段 4 不动技能文档。
 
 阶段 5 在阶段 4 改完的 `pass_threshold` 段后面加一段，不改其余各段。阶段 5 不动技能文档与存量配置。
+
+阶段 6 改的是阶段 1–5 写下的规则文件（新增 `agent_home` 段）、`test-case-design` 的评测参考（此前只被阶段 1 动过 `usage-notes.md` 一处）与一份新文件。阶段 6 不动存量配置。
 
 ## 范围外
 
@@ -186,3 +222,6 @@ test-case-design 技能与评测跑测规则里，出错时的处理一律按职
 - 阶段 4 不改 `usage-notes.md` 第 88 行「不写时的默认值没试过」：那一处由 [skill-up-test-case-design-adaptation](../skill-up-test-case-design-adaptation/plan.md) 那个 effort 改。
 - 阶段 5 不改存量配置：`evals/plain-language/eval.yaml`、`evals/requirements-doc/eval.yaml`、`evals/token-counter/` 下三份 `parallelism: 1` 保持原样，改不改由用户定。
 - 阶段 5 不改技能文档：`文档模板.md:413` 那条「这一批能不能并发」是写测试方案时的指导，与规则文件这条不冲突。
+- 阶段 6 不改 `C:\Study\skill-up` 源码：不按 `sessionID` 改上游的会话查找，那是跨引擎改动。
+- 阶段 6 不改存量评测配置：是否给现有 8 份 `eval.yaml` 都加 `agent_home: temporary`，由用户定。
+- 阶段 6 不写任何真实 key：凭据说明里只用占位符。

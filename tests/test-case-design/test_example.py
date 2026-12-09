@@ -6,30 +6,24 @@
 
 `references/` 下那几份是填不准时照抄的东西——范本等于这套栏目的事实定义，模板等于
 各栏的写法定义。它们自己要是跟自己定的规矩对不上，照抄的人就跟着错，而且错在技能
-自己身上。十二条：
+自己身上。十条：
 
 1. 范本拆成七份产出，喂给 check_docs.py 要零错零提示；
 2. 技能自己的文字里不许出现它自己列进「容易写成」右列的词；
 3. 技能自己的文字里不许出现具体环境名（WSL2、Docker、本机 Windows）——六份通用稿
    不认任何一种具体环境，技能自己带头写，照抄的人就跟着写进产出；
 4. 模板给出的评测用例 id 例子，check_landing.py 要认得出里面的用例编号；
-5. 模板第十节里写的第七份契约（文件名、对账表标题与它的表头、方案节标记、四块的名字）
+5. 模板第十节里写的第七份契约（文件名、对账表标题与它的表头、方案节标记、三块的名字）
    与 check_docs.py 里认的那几个常量对得上；
 6. 讲落盘的那两处正文不许让「选了哪个方案」进六份——方案名在六份里一律报错，正文
    写着让它进去，模型照做、终检又得删掉；
-7. 第七份的「跑不了原样的那几条」：模板说了事实从哪来（随包那份《使用要点》）、
+7. 第七份的「跑不了原样的那几条」：模板说了事实从哪来（同目录的 `方案说明.md`）、
    范本里有这一段——缺哪一份都不成；
 8. skill-up 的参考文档：上游原文不再随包（配置字段与命令参数改由 `/skill-upper`
-   技能提供），这一支里只剩本技能自己写的两份，依赖写死在 SKILL.md 里，删掉的那两
+   技能提供），这一支里只剩本技能自己写的一份，依赖写死在 SKILL.md 里，删掉的那几
    个文件名不再被技能自己的文字点到；
 9. 第七份里报告落在 `runs/`——模板与范本都这么写，仓库根的 `.gitignore` 也真盖得住；
-10. 第七份里不贴配置原文——范本里一个 yaml 围栏都没有；
-11. `usage-notes.md` 第一节里写着钩子被禁掉之后常驻上下文的替代道（工作区根目录那份
-    `CLAUDE.md`）——上游只讲到钩子不生效为止，缺了这一句，写第七份的人碰到通用稿里
-    的钩子注入只能标「待确认」；
-12. `usage-notes.md` 里另外几条查漏补上的事实（命令行的口子、夹具的权限位、`skills`
-    配在哪一层、夹具里的同名 `CLAUDE.md`、路径退让、多轮只收 `user`）各在各的那一节
-    里——每条都是实跑量出来的，缺了它落成那一步就在那一处走岔，且不报错。
+10. 第七份里不贴配置原文——范本里一个 yaml 围栏都没有。
 """
 
 import contextlib
@@ -52,26 +46,19 @@ EXAMPLE = SKILL / "references" / "文档示例.md"
 TEMPLATE = SKILL / "references" / "文档模板.md"
 
 # 这一支里的参考文档。上游原文不再随包：配置字段怎么填、命令怎么用，改由 `/skill-upper`
-# 技能下 `references/` 那几份提供，本技能只留自己写的两份。
+# 技能下 `references/` 那几份提供，本技能只留自己写的一份。
 VENDOR_DIR = SKILL / "references" / "评测方案" / "skill-up"
-VENDOR_FILES = ("README.md", "usage-notes.md")
-# 这两份都是本技能自己写的，不是上游原文，顶上都要写明——不写明，读的人会当成上游的，
-# 上游一改版就不知道该信谁。
-VENDOR_OURS_MARK = "本技能自己写"
-# 从前随包带着的那两份上游原文。删掉之后，技能自己的文字里再点到它们的名字，读的人
-# 就会去找一个不存在的文件。
-VENDOR_GONE = ("writing-evals.md", "cli-reference.md")
+VENDOR_FILES = ("方案说明.md",)
+# 从前随包带着的那几份。删掉之后，技能自己的文字里再点到它们的名字，读的人
+# 就会去找一个不存在的文件。`README.md` 不列——它作为普通文件名在别处也出现，
+# 子串扫描会误报；「目录里只剩一个文件」那条已经挡得住误加回来。
+VENDOR_GONE = ("writing-evals.md", "cli-reference.md", "usage-notes.md", "credentials.md")
 # 装 `/skill-upper` 那一句。配置字段与命令参数在它那儿，写第七份之前要确认装着——
 # 这一句没了，没装的人只能照着印象编。
 DEP_MARK = "skill-upper"
-# 钉住的版本行。这两份是照上游写的，不钉住就不知道对着哪一版核；使用者手上没有仓库，
-# 只能拿 `skill-up --version` 跟这个号对——所以钉发布版，不钉 commit。
-VENDOR_PIN = "v0.16.0"
-# 钩子被禁掉之后，常驻上下文那条替代道。上游只讲到「钩子一律不生效」为止，这条是
-# Claude Code 自己的行为。它是这一支里最容易被顺手删掉的一句：删掉之后文档照样读得
-# 通，写第七份的人却只能把通用稿里的钩子注入标成「待确认」。
-HOOK_ALT_MARK = "CLAUDE.md"
-HOOK_SECTION = "## 一、一次运行里，被测那边是怎么起的"
+# `方案说明.md` 要把事实指到 `/skill-upper` 的 `runtime-behavior.md`——不写这一句，
+# 读的人会把设计侧的判断当成工具事实的唯一出处。
+FACTS_MARK = "runtime-behavior.md"
 
 # 范本里那一节 → 产出里的哪一份文档。顺序照范本：范本按文档写成的先后排（决策依据
 # 从第 0 步起就在写，排在最前），与 check_docs.DOCS 那份产出清单的顺序不同；标题照
@@ -99,8 +86,8 @@ ENV_WORDS = ("WSL2", "Docker", "本机 Windows")
 ENV_WORD_SECTION = "## 六份里不许出现的东西"
 
 # references/评测方案/ 这一支不归本技能的用词纪律管：这一支讲的是那门方案自己的环境
-# （哪台机器、哪个 shell、哪个 runtime），正该点名——`usage-notes.md` 里写着 WSL2
-# 与 Windows 的几条。两份扫描都跳过它。
+# （哪台机器、哪个 shell、哪个 runtime），正该点名——`方案说明.md` 讲的是设计判断，
+# 不点具体环境名。两份扫描都跳过它。
 VENDORED = "references/评测方案/"
 
 # 模板里讲评测用例 id 前缀的那一条。测试认死这句话：话没了，说明这一条被挪走或改写，
@@ -224,7 +211,7 @@ def check_id_example():
 def check_impl_contract():
     """模板第十节把第七份的契约定死，脚本按同一套查——两处不许分叉。
 
-    这一条盯的是名字：文件名、对账表标题与它的表头、方案节的标记、四块的名字。模板里
+    这一条盯的是名字：文件名、对账表标题与它的表头、方案节的标记、三块的名字。模板里
     写的与 check_docs.py 里认的不是同一个，照模板写出来的第七份就会被判错。
     """
     text = TEMPLATE.read_text(encoding="utf-8")
@@ -283,10 +270,10 @@ def check_scheme_not_in_six():
             "「选了哪个方案」记进六份，第 7 步终检又必须把那条删掉："] + hits
 
 
-# 第七份「说明」那一块里最要紧的一段：跑不了原样的那几条。随包的那份《使用要点》
-# 就是为它准备的——这一段缺了，随包就白随了；事实从哪来没写，写的人只能靠猜或实测。
+# 第七份「说明」那一块里最要紧的一段：跑不了原样的那几条。同目录那份 `方案说明.md`
+# 就是为它准备的——这一段缺了，它写的事实就没人接上；事实从哪来没写，写的人只能靠猜。
 IMPL_GAP_HEAD = "跑不了原样的那几条"
-IMPL_FACTS_SRC = "usage-notes.md"
+IMPL_FACTS_SRC = "方案说明.md"
 
 
 def check_impl_gap_section():
@@ -294,8 +281,8 @@ def check_impl_gap_section():
 
     两份都得有，缺哪一份都不成：
 
-    - **模板**是写法定义——不写明「事实从同目录的 `usage-notes.md` 里取、
-      不靠实测」，写的人只能自己跑一遍去猜，而那一份随包正是为了让这件事有据可依；
+    - **模板**是写法定义——不写明「事实从同目录的 `方案说明.md` 里取、
+      不靠实测」，写的人只能自己跑一遍去猜，而同目录那一份正是为了让这件事有据可依；
     - **范本**是这套栏目的事实定义——缺了这一小节，照范本抄出来的第七份就没有那一段，
       而它正是拿判据的人分「这条判不过是环境摆法造成的、还是被测的东西真有问题」的地方。
     """
@@ -324,15 +311,17 @@ def check_impl_gap_section():
 
 
 def check_vendored():
-    """这一支里只剩本技能自己写的两份；上游原文不再随包，依赖写死在 SKILL.md 里。
+    """这一支里只剩本技能自己写的一份；上游原文不再随包，依赖写死在 SKILL.md 里。
 
-    上游那两份手册（`writing-evals.md`、`cli-reference.md`）与 `LICENSE` 从前随包
-    带着，现在不带了——配置字段与命令参数由 `/skill-upper` 技能提供。三处都要查住：
+    上游那几份参考文档从前随包带着，现在不带了——配置字段与命令参数由 `/skill-upper`
+    技能提供。三处都要查住：
 
-    - 目录里只剩自己写的那两份，多一份少一份都算错；
+    - 目录里只剩自己写的那一份，多一份少一份都算错；
+    - 那一份里要把事实指到 `/skill-upper` 的 `runtime-behavior.md`——不写这一句，
+      读的人会把设计侧的判断当成工具事实的唯一出处；
     - `SKILL.md` 里写着装 `/skill-upper` 这一句——没它，没装的人拿到的第七份只能
       照着印象编，而编出来的东西看不出是编的；
-    - 技能自己的文字里不再点到删掉的那两个文件名——留着就是叫读的人去找一个不存在
+    - 技能自己的文字里不再点到删掉的那几个文件名——留着就是叫读的人去找一个不存在
       的文件。
     """
     if not VENDOR_DIR.is_dir():
@@ -340,20 +329,15 @@ def check_vendored():
                 % VENDOR_DIR.relative_to(SKILL).as_posix()]
     present = sorted(p.name for p in VENDOR_DIR.iterdir() if p.is_file())
     if present != sorted(VENDOR_FILES):
-        return ["%s 下的文件是 %s，期望只有 %s——上游原文不再随包，多出来的要删掉"
+        return ["%s 下的文件是 %s，期望只有 %s——工具事实不在这里复述，多出来的要删掉"
                 % (VENDOR_DIR.relative_to(SKILL).as_posix(),
                    "、".join(present) or "（空）", "、".join(VENDOR_FILES))]
-    readme = (VENDOR_DIR / "README.md").read_text(encoding="utf-8")
-    if VENDOR_PIN not in readme:
-        return ["那目录的 README.md 里没钉住对着的版本（%s）——上游改版之后，"
-                "读的人只能靠这一行看出它旧了" % VENDOR_PIN]
     problems = []
-    for name in VENDOR_FILES:
-        text = (VENDOR_DIR / name).read_text(encoding="utf-8")
-        if VENDOR_OURS_MARK not in text:
-            problems.append("%s 顶上没写明这一份不是上游原文（缺「%s」这句）——读的"
-                            "人会把它当成上游的，上游改版时就不知道该信谁"
-                            % (name, VENDOR_OURS_MARK))
+    vendored = (VENDOR_DIR / VENDOR_FILES[0]).read_text(encoding="utf-8")
+    if FACTS_MARK not in vendored:
+        problems.append("%s 里没写事实在哪（缺 `%s` 这个文件名）——不写这一句，读的人"
+                        "会把这里的判断当成工具事实的唯一出处"
+                        % (VENDOR_FILES[0], FACTS_MARK))
     skill_md = (SKILL / "SKILL.md").read_text(encoding="utf-8")
     if DEP_MARK not in skill_md:
         problems.append("SKILL.md 里没写装 `/skill-upper` 这一句——配置字段与命令参数"
@@ -365,91 +349,8 @@ def check_vendored():
         body = path.read_text(encoding="utf-8")
         for gone in VENDOR_GONE:
             if gone in body:
-                problems.append("%s 里还点着 %s——那一份已经不随包了，读的人会去找"
+                problems.append("%s 里还点着 %s——那一份已经删了，读的人会去找"
                                 "一个不存在的文件" % (rel, gone))
-    return problems
-
-
-def check_hook_alt_route():
-    """钩子被禁掉之后，常驻上下文的替代道写在第一节里。
-
-    上游只讲到「钩子一律不生效」为止，没讲改走哪条道。这一句删掉之后文档照样读得通，
-    只是写第七份的人碰到通用稿里的钩子注入（比如 SessionStart 钩子把一段文本注进
-    上下文）时，材料里找不到替代道，只能标「待确认」——实跑两份都是这么标的，而随包
-    那份基准是落成了的（走 `setup_steps` 往工作区根写一份 `CLAUDE.md`）。
-
-    查的是第一节那一段里有没有那个文件名（不是全文——第二节讲工作区、第六节讲
-    `setup_steps`，都另有各自主张）。
-    """
-    text = (VENDOR_DIR / "usage-notes.md").read_text(encoding="utf-8")
-    parts = text.split(HOOK_SECTION, 1)
-    if len(parts) < 2:
-        return ["usage-notes.md 里找不到第一节（找的是以「%s」起头的那一行）"
-                % HOOK_SECTION]
-    first = parts[1].split("\n## ", 1)[0]
-    if HOOK_ALT_MARK not in first:
-        return ["usage-notes.md 第一节里没写钩子被禁掉之后常驻上下文的替代道（工作区根"
-                "目录那份 `%s`）——上游只讲到钩子不生效为止；缺了这一句，写第七份的人"
-                "碰到通用稿里的钩子注入只能标「待确认」" % HOOK_ALT_MARK]
-    return []
-
-
-# 下面这些事实是查漏补上的：上游那几份参考文档里一条都没有，删掉之后文档照样
-# 读得通，只是写第七份的人会照着印象编——而编出来的东西看不出是编的。
-#
-# 每一条都是实跑量出来的：缺了它，落成那一步就在那一处走岔，且不报错。
-# 记号挑的是定死的措辞，不挑整句——整句一改措辞就误报；也不挑源码符号——使用者
-# 看不到源码，写了也核不了。
-USAGE_FACTS = [
-    ("## 一、一次运行里，被测那边是怎么起的",
-     "没有传额外参数的口子",
-     "命令行是拼死的，没有传额外参数的口子——写第七份的人会去试 --append-system-prompt"),
-    ("## 一、一次运行里，被测那边是怎么起的",
-     "不进当轮消息",
-     "常驻上下文只剩 `CLAUDE.md` 一条道——不点明这一条，会把「接在用户消息前面」当成等价摆法"),
-    ("## 二、工作区",
-     "逐字节写",
-     "铺夹具是逐字节写、连源文件的权限位一起带——这是只读样本能带进工作区的依据"),
-    ("## 二、工作区",
-     "git 不存权限位",
-     "重新克隆之后只读属性会丢，跑之前要在工作树里重设一次"),
-    ("## 三、技能是怎么装进去的",
-     "一条用例一层没有这个字段",
-     "`skills` 只能配在 `eval.yaml` 那一层——要「有的装有的不装」只能拆两份配置"),
-    ("## 六、`environment.setup_steps` 在 `type: none` 下照样跑",
-     "夹具里就不许放同名的",
-     "夹具排在 `setup_steps` 之后，放一份同名的 `CLAUDE.md` 会把注入冲掉"),
-    ("## 七、路径怎么算、消息怎么拼",
-     "最多 10 层",
-     "相对路径的基准会退让到 `eval.yaml` 的上一层——不按实际退让的那一层算，路径全错"),
-    ("## 七、路径怎么算、消息怎么拼",
-     'role must be "user"',
-     "多轮只收 `user` 角色——「让它读到上一条回答」塞不进去，只能接在用户消息里"),
-]
-
-
-def check_usage_notes_facts():
-    """那一节里那几条事实都还在。
-
-    查法与 `check_hook_alt_route` 同一路：先按标题切出那一节，再在那一节里找记号
-    （不在全文找——同一个词常在别节另有主张，全文找会把「写在别处」当成「写在这一处」）。
-    """
-    text = (VENDOR_DIR / "usage-notes.md").read_text(encoding="utf-8")
-    sections = {}
-    for head, _mark, _why in USAGE_FACTS:
-        if head in sections:
-            continue
-        parts = text.split(head, 1)
-        sections[head] = parts[1].split("\n## ", 1)[0] if len(parts) > 1 else None
-    problems = []
-    for head, mark, why in USAGE_FACTS:
-        body = sections[head]
-        if body is None:
-            problems.append("usage-notes.md 里找不到这一节（找的是以「%s」起头的那一行）"
-                            "——缺了整节，底下几条也就都没了" % head)
-        elif mark not in body:
-            problems.append("usage-notes.md 的「%s」里没写「%s」：%s"
-                            % (head.lstrip("# "), mark, why))
     return problems
 
 
@@ -524,16 +425,12 @@ def main():
         ("技能自己的文字里没有「%s」" % BANNED, check_banned_words),
         ("技能自己的文字里没有具体环境名（%s）" % "、".join(ENV_WORDS), check_no_env_names),
         ("模板给的评测用例 id 例子，check_landing.py 认得出", check_id_example),
-        ("模板第十节与脚本常量对得上：文件名、对账表、方案节、四块", check_impl_contract),
+        ("模板第十节与脚本常量对得上：文件名、对账表、方案节、三块", check_impl_contract),
         ("讲落盘的正文没让「选了哪个方案」进六份", check_scheme_not_in_six),
         ("第七份的「跑不了原样的那几条」：模板说了事实从哪来、范本里有这一段",
          check_impl_gap_section),
-        ("skill-up 的参考文档：只剩自己写的两份，依赖写死在 SKILL.md 里，"
-         "删掉的文件名不再被点到", check_vendored),
-        ("钩子被禁掉之后，常驻上下文的替代道（工作区根那份 `CLAUDE.md`）写在第一节里",
-         check_hook_alt_route),
-        ("usage-notes.md 里那几条查漏补上的事实，各在各的那一节里",
-         check_usage_notes_facts),
+        ("skill-up 的方案说明只剩本技能自己写的一份，事实指到 `/skill-upper`",
+         check_vendored),
         ("第七份里的报告落在 `runs/`，仓库根的 .gitignore 也盖得住", check_runs_dir_ignored),
         ("第七份里不贴配置原文：范本第七节里没有 yaml 围栏", check_no_config_pasted),
     ]
