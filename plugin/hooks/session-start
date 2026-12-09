@@ -63,6 +63,14 @@ if [ -n "$CFG_DIR" ]; then
         [ -f "$f" ] || continue
         sync_file "$f" "${CFG_DIR}/rules" "${f##*/}"
     done
+
+    # 插件里已经删掉的常驻规则，配置目录里的旧副本要跟着删：这里只加不减的话，
+    # 那份规则会一直躺在 rules/ 里继续进上下文，仓库里却已经看不到它了。
+    # 只认这一个已删的文件名，别的一概不动——rules/ 里可能有用户自己写的规则。
+    stale="skill-up-run-pass-criteria.md"
+    if [ ! -f "${PLUGIN_ROOT}/rules/${stale}" ]; then
+        rm -f "${CFG_DIR}/rules/${stale}" 2>/dev/null || true
+    fi
 fi
 
 [ -f "$RULES_FILE" ] || exit 0
