@@ -158,8 +158,8 @@ tests/<技能名>/test_<脚本名>.py         # 技能里带的脚本，它自�
 | 主目录始终停在主分支（`plugin/rules/main-dir-stays-on-main-branch.md`） | 同上 |
 | 需求开发入口（`plugin/rules/coding-workflow-trigger.md`） | 启动时加载 |
 | 需求开发流程（`plugin/rules/coding-workflow.md`） | 带 `paths`，读写 `.scratch/` 下文件时加载 |
-| Agent skills 约定（`plugin/rules/mattpocock-skills.md`） | 同上 |
-| superpowers 规则（`plugin/rules/superpowers.md`） | 同上 |
+| Agent skills 约定（`plugin/rules/mattpocock-skills.md`） | 同步到配置目录，启动时加载 |
+| superpowers 规则（`plugin/rules/superpowers.md`） | 同步到配置目录，启动时加载 |
 
 第一条是按**写作时**组织的：`rules.md` 开头是判据（站在读者的角度，能不能一次读懂），接着那张表
 每行三列——正例、反例、原因（读者为什么会卡住），末尾列照原样写、不用动的那些；后面还有引文、拿不准时保留原词、信息不增不减、一个东西只用一个叫法四节，后两节在改写已有文字时才生效。

@@ -313,7 +313,7 @@
 1. 静态校验：`bash checks/verify.sh` 全量跑，不带 `--changed`。
 2. 技能自包含：六门技能目录各有 `SKILL.md`，frontmatter 的 name 与目录名逐字相同，`references/` 下该有的模板与参考文件齐全。
 3. 规则与技能一致：`coding-workflow.md` 里引用的六个技能名与 `plugin/skills/` 下的目录名逐字相同；规则里的产物清单与四份自有文档的文件名一致。
-4. 流程试跑：用一个临时小需求走一遍 wayfinder → 需求环节 → `plan.md` → 阶段 1 架构设计，核对四件事：
+4. 流程试跑：先在 `CLAUDE_CONFIG_DIR` 指向的空配置目录里跑，隔离本机用户级 `~/.claude/rules/coding-workflow.md` 的旧版规则——那份没有 `paths`，启动即加载，旧版写「下一步写 `plan.md`」，会与项目级新版并存、把试跑引向跳过需求环节；试跑记录写明用的是哪个配置目录。再用一个临时小需求走一遍 wayfinder → 需求环节 → `plan.md` → 阶段 1 架构设计，核对四件事：
    - `nonfunctional-requirements` 的清单被读取，只问缺项；
    - `requirements-doc` 与 `nonfunctional-requirements` 的模板能产出两份文档，栏目齐全；
    - `architecture-design` 的模板与判据能交给 builder check；
@@ -325,7 +325,7 @@
 - `bash checks/verify.sh` 全部通过。
 - 六门技能的 name 与目录名逐字相同，规则引用的技能名与目录名逐字相同。
 - 试跑走完需求环节与阶段 1 的设计，六门技能的模板与判据都被实际读取过。
-- 试跑产物只在 `.tmp/coding-guidance-acceptance/` 下，`git status` 里没有本次遗留的临时文件。
+- 试跑在隔离了用户级旧规则的配置目录里跑，记录写明环境；试跑产物只在 `.tmp/coding-guidance-acceptance/` 下，`git status` 里没有本次遗留的临时文件。
 - 仓库 README 的技能表格有六门技能各一行，表格里的技能名与 `plugin/skills/` 下的目录名逐字相同。
 - `plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 的版本号一致，且比本次改动前抬了中间那位（五门新增技能、一门改名，按仓库约定新增功能抬中间那位）。
 - 六门技能各有一份 `evals/<技能名>/eval.yaml` 与七份 `test-case-design/` 文档，`skill-up run` 都实际跑过且用例通过。
@@ -348,14 +348,14 @@
 1. 前置是阶段 8 完成：版本号已在 `plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 两处抬好且一致。把分支合回 `main` 并推送，确认 GitHub 上的 `zhcmeng/shared-skills` 是新版本。
 2. 依次跑 `claude plugin marketplace update shared-skills` 与 `claude plugin update shared-skills@shared-skills`；更新后要新开会话才生效。
 3. 新开一个 `claude -p` 会话触发 SessionStart 同步；核对 `~/.claude/rules/` 下四份规则（`coding-workflow.md`、`coding-workflow-trigger.md`、`mattpocock-skills.md`、`superpowers.md`）与插件新版本目录逐字一致。
-4. 用户级加载验证在仓库外目录跑，按 `"memory_type":"User"` 过滤：不读写 `.scratch/` 时只加载 `coding-workflow-trigger.md`，不加载 `coding-workflow.md`；用 Read 读取 `.scratch/` 下的文件后 `coding-workflow.md` 加载，`load_reason` 不是 `session_start`。
+4. 用户级加载验证在仓库外目录跑，按 `"memory_type":"User"` 过滤，用带退出码的断言：不读写 `.scratch/` 时，日志里 `"file_path"` 指向 `coding-workflow-trigger.md` 的条数为 1、指向 `coding-workflow.md` 的条数为 0；用 Read 读取 `.scratch/` 下的文件后，`coding-workflow.md` 的条数为 1，且 `grep -v '"load_reason":"session_start"'` 后该条仍在（计数为 1、退出码为 0）。关键输出留到 `.tmp/plugin-install/` 备查。
 5. 确认旧版本安装目录已删、`installed_plugins.json` 记录新版本与提交号。
 
 **完成判据**
 
 - `claude plugin list` 与 `installed_plugins.json` 显示新版本，安装目录是新版本目录。
 - 用户级 `~/.claude/rules/` 下四份规则与插件目录逐字一致，含短规则；`coding-workflow.md` 带 `paths`。
-- 用户级加载记录：不读写 `.scratch/` 时只有短规则启动加载；读写后详细规则加载，`load_reason` 不是 `session_start`。
+- 用户级加载记录：不读写 `.scratch/` 时只有短规则启动加载；读写后详细规则加载，按 `grep -v '"load_reason":"session_start"'` 断言计数为 1、退出码为 0。
 - 版本号两处一致。
 - `.tmp/plugin-install/` 已删，`git status` 没有本次遗留的临时文件。
 

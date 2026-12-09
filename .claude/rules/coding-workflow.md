@@ -55,7 +55,7 @@ plan.md（按设计依赖拆成阶段；同时判断阶段 1、阶段 2 是否�
 
 ## 2. 需求环节
 
-1. **位置**：wayfinder 之后、`plan.md` 之前。由当前会话的模型主持，不通过 `superpowers:brainstorming`——它的硬要求是设计获批后调 `writing-plans`，需求环节没有设计文档。
+1. **位置**：wayfinder 之后、`plan.md` 之前。由当前会话的模型主持，不通过 `superpowers:brainstorming`——它的硬要求是设计获批后调 `superpowers:writing-plans`，需求环节没有设计文档。
 2. **核对维度**：范围内外、触发条件、输入边界、正常与异常结果、验收口径。
 3. **只问缺项**：显式读取 `shared-skills:nonfunctional-requirements` 的清单，只问缺项。
 4. **两份文档**：都放 `.scratch/<effort>/` 下。`requirements.md` 按 `shared-skills:requirements-doc` 的模板整理；`nonfunctional-requirements.md` 按 `shared-skills:nonfunctional-requirements` 的模板整理。
@@ -127,7 +127,7 @@ Status 每次只填一个值。
 │                             不适用时只写结论与依据
 ├── architecture-design.md    阶段 1：全局架构设计，跨阶段的唯一真相；
 │                             不适用时只写结论与依据
-├── high-level-design.md      阶段 2：全局高层设计，跨阶段的唯一真相；
+├── high-level-design.md       阶段 2：全局高层设计，跨阶段的唯一真相；
 │                             不适用时只写结论与依据
 ├── plan.md                   阶段拆分：按设计依赖排好的实施阶段
 └── stages/                   阶段展开（按需）
@@ -141,8 +141,8 @@ Status 每次只填一个值。
 | `glossary.md` | 按需 | 同一个东西出现多种叫法时建 |
 | `requirements.md` | 需求环节 | 纯需求；模板来自 `requirements-doc` |
 | `nonfunctional-requirements.md` | 需求环节 | 非功能约束；模板来自 `nonfunctional-requirements`；不适用时只写结论与依据 |
-| `architecture-design.md` | 阶段 1 的 brainstorming；不适用时当前会话 | 全局架构设计，跨阶段的唯一真相；不适用时只写结论与依据 |
-| `high-level-design.md` | 阶段 2 的 brainstorming；不适用时当前会话 | 全局高层设计，跨阶段的唯一真相；不适用时只写结论与依据 |
+| `architecture-design.md` | 阶段 1 的 brainstorming；不适用时当前会话 | 全局架构设计，跨阶段的唯一真相，模板来自 `architecture-design`；不适用时只写结论与依据 |
+| `high-level-design.md` | 阶段 2 的 brainstorming；不适用时当前会话 | 全局高层设计，跨阶段的唯一真相，模板来自 `high-level-design`；不适用时只写结论与依据 |
 | `plan.md` | 决策拆分 | 已定决策按设计依赖排成阶段 |
 | `stages/stage-design-N.md` | brainstorming | 第 N 阶段的设计文档 |
 | `stages/stage-plan-N.md` | writing-plans | 第 N 阶段的实施计划 |
