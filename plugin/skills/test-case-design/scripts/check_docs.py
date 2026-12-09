@@ -1457,8 +1457,6 @@ def check_impl(text, rep, ids):
         elif None not in at:
             # 「成品落点」缺了时不打这句：三块并不都在，那句通过语就成了假话。
             rep.ok("%s 里三块都在，次序也对" % name)
-        else:
-            rep.ok("%s 里三块都在，次序也对" % name)
 
         maps = pick_all(tables(body), IMPL_MAP_COLS)
         if not maps:
