@@ -185,8 +185,7 @@ name="放行-坏 JSON";      fixture 0.16.0 在; run_check '不是 JSON' "$fx/bi
 name="放行-没有 command"; fixture 0.16.0 在; run_check '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{}}' "$fx/bin"; assert_out empty
 
 # 多子命令：一条命令里先查版本再跑评测，版本核对不能被跳过
-# （test-case-design 的 README 自己写着「读 usage-notes.md 前先跑一次 skill-up --version」，
-# 模型把查版本和跑评测写成一条命令是文档推荐的做法）。
+# （查完版本确认能用、紧接着跑评测，这么写是常见做法——版本核对别被前面的查询带过去）。
 # 纯查询只认「这个子命令的第一个参数是开关」：开关出现在 --note 的值里、第二个参数上、
 # 或者注释里，这个子命令都是跑评测，版本照样要核对。
 name="多子命令-先查版本再跑评测"; fixture 0.16.0 在; run_check "$(ev 'skill-up --version && skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'; assert_out deny 0.14.0
