@@ -42,3 +42,10 @@
 
 - 时间戳取法照本机：PowerShell 的 `Get-Date -Format "yyyy-MM-dd-HHmm"` 或 bash 的 `date +%Y-%m-%d-%H%M` 都行，同一批共用一个。
 - 验证命令的先后顺序不影响判据，按清单顺序跑即可。
+
+## 验证结果
+
+- 静态检查：七份 `evals/*/eval.yaml` 全部 `validate` 通过；`bash tests/run.sh test-case-design` 全部通过；`verify.sh test-case-design`、`rules-sync`、`skill-up-check` 三次全部通过。`verify.sh --changed` 在干净工作区挑不出模块，未作覆盖证据。
+- 跑测纪律：`run-discipline.md` 八条逐条核对在案，判据明细字段为 `grading.assertion_results`（多判官时在 `judge_results[].result.assertion_results`）。
+- 端到端：跑测链路可用。批次 `2026-12-09-1640`：第 1 遍 12/12 PASS；第 2 遍 11/12 PASS，`tp02-01-TC-2-quotes_kept_and_glossed` 的标签标题判据 FAIL，按纪律停下，第 3 遍未跑。用户决定端到端只验证链路可用，不要求被测通过。
+- 未通过项：plain-language 的 `tp02-01-TC-2-quotes_kept_and_glossed` 在本次第 2 遍 FAIL；归属为执行未遵守既有规则（`rules.md:37`、`SKILL.md:61`），非判据或规则缺失。判官首轮解析失败两遍共 8 次（每遍 4 次），每例重试一次后均拿到结论，最终 0 个 ERROR。
