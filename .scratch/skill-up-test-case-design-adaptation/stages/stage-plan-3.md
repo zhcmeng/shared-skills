@@ -1,713 +1,511 @@
-# 阶段 3 实施计划：统一 test-case-design 的文档、模板和评测规格（v0.17.0）
+# 阶段 3 实施计划：test-case-design 收缩为「只出文档」
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 让 `/shared-skills:test-case-design` 的文档、模板与评测规格和 `skill-up v0.17.0`、仓库跑测规则完全一致：第七份从四块改三块，跑测纪律只在规则文件一处，三处版本锁定统一 `v0.17.0`。
+**Goal:** 把 `plugin/skills/test-case-design` 收缩成只出文档的设计技能：删掉三份垫片，第七份改成三块结构，所有「落成怎么做」的表述换成转接 `/skill-upper`，同时把跟着变坏的测试与验收补齐。
 
-**Architecture:** 先改检查器与它的测试样例（四块改三块，测试先行），再顺着检查器改文档模板、文档示例与 README 的复述；然后改规则文件两处、`usage-notes.md` 的版本行与来源体例、维护者文档，最后抬插件版本。本机 skill-up 先从 0.16.0 升到 0.17.0，后面才能跑九份配置的 `validate`。
+**Architecture:** 只改文档、测试与两个小脚本，不新增运行时代码。按依赖顺序推进：先建 `方案说明.md`，再把 `实施方案与落成.md` 瘦身改名，然后依次清洗 `README.md`、`SKILL.md`、垫片目录、第七份的三块结构，最后处理规则文件、维护者文档、`compat.env` 与版本号。每一步的改后原文都在设计文档里，照着抄。
 
-**Tech Stack:** Markdown、Python（`check_docs.py` 与测试只改常量、注释与样例）、JSON。
+**Tech Stack:** Markdown；Python 3 测试脚本（`python -X utf8`）；bash 检查模块；git。
 
-**Spec:** [阶段 3 设计](stage-design-3.md)（2026-12-08 写，用户同日确认继续）。
+**Spec:** `c:\Study\shared-skills\.scratch\skill-up-test-case-design-adaptation\stages\stage-design-3.md`
 
 ## Global Constraints
 
-- 目标版本是 `skill-up v0.17.0`（2026-12-08 发布）。原定 v0.16.0 作废。
-- 本机 `~/.local/bin/skill-up.exe` 从 0.16.0 升到 0.17.0，用官方 GitHub Releases 的 Windows amd64 发布包并校验 sha256。
-- 插件版本从 `1.41.3` 抬到 `1.41.4`（改了 `plugin/` 下的内容，抬最后那位）。
-- 不改 `evals/` 下的存量产出：七份 `Implementation Specification.md`、六份 `Decision Basis.md`、`evals/translate-docs/eval.yaml` 的注释都不动。
-- 不改评测配置的字段与值（`agent_home: temporary` 等已由 `1586858` 加好）。
-- 不改 `SKILL.md` 的职责边界，不改 `plugin/rules/skill-up-run-pass-criteria.md` 的 `paths:` 与其它段落（只补设计列的两处）。
-- `usage-notes.md` 正文不留上游源码路径、不写「未实跑」；文件名与行号记进 `docs/maintainers/test-case-design.md` 的 3.3 核验索引（那里照旧写「未实跑」）。
-- 本技能只用 `none` runtime，不走 docker 与 OpenSandbox；适用范围只写在 `usage-notes.md` 开头一处。
-- 不实跑模型评测。阶段 4 只跑 `validate`、测试与检查。
-- **本次不提交**：改动留在工作区，提交由用户决定。
-- 正文不用 emoji 这类非 BMP 字符（仓库规则）。
-- 每个任务结束跑 `bash tests/run.sh test-case-design`，输出末尾要是「全部通过」（Task 1 除外，它只跑 `--version` 与 `validate`）。
+- 仓库 `C:\Study\shared-skills`，直接在 `main` 上改、按任务提交，**不切分支、不另开 worktree**（用户规则：主目录始终停在主分支）。
+- **不改 `C:\Study\skill-up`**：`skill-upper` 的任何文件都不碰，包括它那句「0.17.1 起」。
+- **不改 `scripts/check_landing.py`** 与 `tests/test-case-design/test_check_landing.py`。
+- **不改 `scripts/issue_ids.py`**。
+- **不装、不打包**：本机已安装的 `skill-upper` 与 `test-case-design` 都不替换。
+- **不修复 Windows 上既有的测试失败**（路径反斜杠问题），与本次目标无关。
+- 文件名用英文，正文写中文。
+- **提交信息不加 `Co-Authored-By`、不加任何署名行**（用户规则压过工具默认）。
+- 每改一处文件用 Edit / Write，不用脚本批量替换——要留下逐处的前后对比。
+- 改后原文一律以设计文档为准；设计里说「照抄」的，逐字抄。
 
 ## Review Focus
 
-这七条是设计隐含、而任务自带的测试查不到或查不全的，实施时按各任务里标的那一步盯住：
-
-1. **`check_docs.py` 里的「四块」不是都要改**：第 108、1513、1520 行说的是测试用例规格说明的四块（覆盖项、测试用例、对应表、覆盖率自检），不能动；只有第七份的「四块」改「三块」。
-2. **模板 421-425 行与示例 1.3 整节删掉后，`runs/` 不能跟着消失**：`test_example.py` 的 `check_runs_dir_ignored` 要求模板第十节与示例第七节都含 `runs/`。模板靠第十节那张目录树里的 `runs/` 那一行，示例靠 1.2 新加的报告小节。
-3. **「跑一遍」有合理用法**：完成判据只清零「跑测遍数语境」（`--iteration 3`、「同一批默认跑一遍」「每批至少跑两遍」「三遍，……一起跑」），「跑一遍脚本就有结论」「跑一遍落成对照」这类脚本语境不动。模板与示例里「默默丢掉」「过半数」没有合理用法，一刀切清零。
-4. **`usage-notes.md` 的句末实测标注不能当版本号改**：`（2026-xx-xx 实测，skill-up vX.Y.Z）` 是那一条自己的实测记录。只改「源码 `internal/…go`，未实跑」与「CHANGELOG，未实跑」这两类。
-5. **README 是复述**：模板 410 行「跑几次」的措辞改了以后，README 第 49 行里同一件事的说法要跟着改，否则两处不一致。
-6. **规则文件第 40 行引 `credentials.md` 的反向引用保留**；新增的指针只写「装了本插件的人，规则同步在 `~/.claude/rules/skill-up-run-pass-criteria.md`」，不写本仓库的 `plugin/rules/` 路径（使用者机器上没有）。
-7. **Task 1 的 `validate` 若踩中新校验**：停下，把报错原文贴给用户，不擅自改评测配置（07 号票：配置的字段与值不动）。九份配置在 0.16.0 时代全部通过，正常应全过。
+1. **旧文件名残留**：`实施方案与落成`、`usage-notes.md`、`credentials.md`、`评测方案/skill-up/README.md` 任何一处还留在技能自己的 `.md` 里，读的人就会去找一个不存在的文件。最后一任务有全局 grep 兜底；每个任务也各自 grep 自己改过的文件。
+2. **`IMPL_BLOCKS` 与夹具不一致**：常量改了三元组而某个夹具还写着四块，测试会报出与事实无关的错，或者漏掉本该报的错。由 Task 6 跑 `test_check_docs.py` 钉住。
+3. **`check_landing.py` 认的固定写法被改坏**：`还没落成` 这四个字是契约，改了之后 `check_landing.py` 会静默把「还没落成」读成「已落成」。由 Task 6 跑 `test_check_landing.py` 钉住。
+4. **`session-start` 的清理越界**：只许删 `skill-up-run-pass-criteria.md` 一个文件名；误删用户自己写的规则是静默的数据丢失。由 Task 7 的 25 号模块用 `user-own.md` 钉住。
+5. **落成流程还在文档里**：`SKILL.md` / `README.md` 改完仍写着「读哪几样、摆什么、补哪张表」，读者会照着做一半发现做不下去。由 Task 3、Task 4 的 grep 加人工通读改写段钉住。
 
 ---
 
-### Task 1: 本机 skill-up 升到 0.17.0
+## File Structure
+
+| 文件 | 本阶段职责 |
+|:---|:---|
+| `plugin/skills/test-case-design/references/评测方案/skill-up/方案说明.md` | **新增**。四条事实对设计的后果，加「跑不了原样」那一段怎么写 |
+| `plugin/skills/test-case-design/references/实施方案规格说明.md` | **改名**自 `实施方案与落成.md`；只留第一节 |
+| `plugin/skills/test-case-design/SKILL.md` | 20 处「落成」逐行处置 |
+| `plugin/skills/test-case-design/README.md` | 15 处「落成」与文件树 |
+| `plugin/skills/test-case-design/references/文档模板.md` | 路径引用、第七份三块结构、决策依据清单 |
+| `plugin/skills/test-case-design/references/文档示例.md` | 与模板同步 |
+| `plugin/skills/test-case-design/scripts/check_docs.py` | `IMPL_BLOCKS` 四改三与文案 |
+| `plugin/skills/test-case-design/compat.env` | 版本声明抬到 0.17.0，注释改指 skill-upper |
+| `tests/test-case-design/test_check_docs.py` | 夹具与用例跟三块结构 |
+| `tests/test-case-design/test_example.py` | 垫片断言改成就存在性加事实指针 |
+| `checks/verify.d/25-rules-sync.sh` | 双副本列表去掉已删规则，加清理验证 |
+| `plugin/hooks/session-start` | 删配置目录里的旧副本 |
+| `plugin/.claude-plugin/plugin.json`、`.claude-plugin/marketplace.json` | 抬最后一位：1.41.3 → 1.41.4 |
+
+---
+
+### Task 1: 新建 `方案说明.md`
 
 **Files:**
-- 环境：`C:/Users/GameZ/.local/bin/skill-up.exe`（覆盖前先备份）
-- 临时目录：`C:/Study/shared-skills/.tmp/skill-up-0.17.0/`
-- 无仓库文件改动
+- Create: `plugin/skills/test-case-design/references/评测方案/skill-up/方案说明.md`
 
 **Interfaces:**
 - Consumes: 无
-- Produces: `skill-up --version` 输出 `0.17.0`；Task 13 的九份 `validate` 靠它。
+- Produces: 文件名 `方案说明.md`；正文里出现 `runtime-behavior.md` 这个记号（Task 5 的断言靠它）
 
-- [ ] **Step 1: 建临时目录并取 release 资产清单**
+- [ ] **Step 1: 写文件**
+
+照设计第 1 节代码围栏里那份，逐字写入。全文两节：`## 一、四条事实，四条后果`、`## 二、「跑不了原样」那几条怎么写`。
+
+- [ ] **Step 2: 确认内容与依赖方向**
+
+Run:
+```bash
+cd C:/Study/shared-skills/plugin/skills/test-case-design/references/评测方案/skill-up
+grep -c 'runtime-behavior.md' 方案说明.md
+grep -n '由 skill-upper\|让 skill-upper' 方案说明.md
+wc -l 方案说明.md
+```
+Expected: 第一个输出 ≥ 1；第二个无输出；行数在 35–55 之间
+
+- [ ] **Step 3: 提交**
 
 ```bash
-mkdir -p C:/Study/shared-skills/.tmp/skill-up-0.17.0
-curl -sL -o C:/Study/shared-skills/.tmp/skill-up-0.17.0/release.json \
-  https://api.github.com/repos/alibaba/skill-up/releases/tags/v0.17.0
-grep -o '"tag_name": *"[^"]*"' C:/Study/shared-skills/.tmp/skill-up-0.17.0/release.json | head -1
+cd C:/Study/shared-skills
+git add plugin/skills/test-case-design/references/评测方案/skill-up/方案说明.md
+git commit -m "docs(test-case-design): 新增 skill-up 方案说明，只记设计判断"
 ```
-
-Expected: `"tag_name": "v0.17.0"`。若接口不通或标签不存在，停下报告，不换别的来源。
-
-- [ ] **Step 2: 列出资产，找出 Windows amd64 包与校验文件**
-
-```bash
-grep -o '"browser_download_url": *"[^"]*"' C:/Study/shared-skills/.tmp/skill-up-0.17.0/release.json
-```
-
-Expected: 至少一项文件名含 `windows` 与 `amd64`（或 `x86_64`），另有一份 checksums 文件（名字含 `checksum`、`sha256` 或 `.sha256`）。找不到 Windows 资产时停下报告。
-
-- [ ] **Step 3: 下载资产与校验文件**
-
-把上一步的两条 URL 分别下载到 `.tmp/skill-up-0.17.0/`，文件名保持 release 上的名字。目录里只放这次下载的东西。
-
-- [ ] **Step 4: 校验 sha256**
-
-```bash
-cd C:/Study/shared-skills/.tmp/skill-up-0.17.0 && sha256sum -c <checksums 文件名> --ignore-missing
-```
-
-Expected: 下载的 Windows 包一行是 `OK`。不匹配就停下，不要安装。
-
-- [ ] **Step 5: 解压并安装**
-
-按扩展名解压到 `.tmp/skill-up-0.17.0/extract/`（`.zip` 用 `unzip`，`.tar.gz` 用 `tar -xzf`）。先备份旧版：
-
-```bash
-mv C:/Users/GameZ/.local/bin/skill-up.exe C:/Users/GameZ/.local/bin/skill-up-0.16.0.exe.bak
-cp C:/Study/shared-skills/.tmp/skill-up-0.17.0/extract/skill-up.exe C:/Users/GameZ/.local/bin/skill-up.exe
-```
-
-Expected: `skill-up.exe` 就位，旧版留在旁边的 `.bak`。
-
-- [ ] **Step 6: 确认版本**
-
-```bash
-C:/Users/GameZ/.local/bin/skill-up.exe --version
-```
-
-Expected: `skill-up version 0.17.0`。
-
-- [ ] **Step 7: 九份配置逐份 validate**
-
-```bash
-for f in C:/Study/shared-skills/evals/*/eval*.yaml; do
-  echo "── $f"; C:/Users/GameZ/.local/bin/skill-up.exe validate "$f" || echo "FAILED: $f"
-done
-```
-
-Expected: 九份全部通过，没有 `FAILED:`。有失败就停下，把报错原文贴给用户，不擅自改配置。
 
 ---
 
-### Task 2: 测试样例改三块（RED）
+### Task 2: `实施方案与落成.md` 瘦身改名为 `实施方案规格说明.md`
 
 **Files:**
-- Modify: `tests/test-case-design/test_check_docs.py`
-- Modify: `tests/test-case-design/test_check_landing.py`
+- Rename: `references/实施方案与落成.md` → `references/实施方案规格说明.md`
+- Modify: `references/文档模板.md:97`、`:316`
 
 **Interfaces:**
 - Consumes: 无
-- Produces: 两个测试文件的第七份样例都是三块；`check_docs.py` 仍认四块时，`test_check_docs.py` 必须报错（RED 证据）。
+- Produces: 文件名 `实施方案规格说明.md`（Task 3、Task 4 引用它）
 
-- [ ] **Step 1: 改 `test_check_docs.py` 的 `IMPL_TEXT`**
-
-删掉这两节：
-
-```markdown
-### 1.3 怎么跑、报告落在哪
+- [ ] **Step 1: 改名**
 
 ```bash
-skill-up run eval.yaml
+cd C:/Study/shared-skills
+git mv plugin/skills/test-case-design/references/实施方案与落成.md \
+       plugin/skills/test-case-design/references/实施方案规格说明.md
 ```
 
+- [ ] **Step 2: 删第二至第五节**
+
+删掉 `## 二、落成那一步手上要有哪四样` 起到文件末尾的全部内容，只留第一节。
+
+- [ ] **Step 3: 第一节内部四处**
+
+照设计第 3 节那张表改：H1、第 3 行的落成入口、第 13 行的 `usage-notes.md` 拆成两处来源、第 13 行的「要等到落成、跑校验时」。第 9 行那两处「落成」**不动**。
+
+- [ ] **Step 4: 改 `文档模板.md` 里两处指向**
+
+- 第 97 行：照设计第 6 节那张表「第 97 行」那一行改。
+- 第 316 行：改成指向 `references/实施方案规格说明.md` 第一节。
+
+- [ ] **Step 5: 确认**
+
+Run:
+```bash
+cd C:/Study/shared-skills/plugin/skills/test-case-design
+test ! -e references/实施方案与落成.md && echo "旧文件已不在"
+grep -c '^## 一、只出实施方案那一份' references/实施方案规格说明.md
+grep -n '^## ' references/实施方案规格说明.md
+grep -n 'usage-notes' references/实施方案规格说明.md references/文档模板.md
 ```
+Expected: 第一行打印「旧文件已不在」；第二个输出 `1`；第三个只列出第一节那一个二级标题（H1 那个 `#` 不在 `## ` 里）；第四个无输出
 
-`### 1.4 成品落点` 改成 `### 1.3 成品落点`。
+- [ ] **Step 6: 提交**
 
-- [ ] **Step 2: 改 `IMPL_TWO_TEXT`**
-
-删掉第二套的「2.3 怎么跑、报告落在哪」整节（含围栏里的 `other run`），`### 2.4 成品落点` 改成 `### 2.3 成品落点`。
-
-- [ ] **Step 3: 改 `IMPL_CASES` 里依赖旧结构的用例**
-
-逐条改成下面这样（保持用例的意图不变）：
-
-```python
-    ("方案节里缺一块",
-     (IMPL, "### 1.2 说明", "### 1.2 收尾"), (), {IMPL: IMPL_TEXT}, 1,
-     "缺这几块：说明"),
+```bash
+cd C:/Study/shared-skills
+git add -A plugin/skills/test-case-design/references/
+git commit -m "docs(test-case-design): 实施方案与落成瘦身为实施方案规格说明"
 ```
-
-```python
-    ("方案节里三块次序倒过来：说明排到了编号落到哪前头",
-     [(IMPL, "### 1.1 通用稿的编号落到哪", "### 1.1 说明"),
-      (IMPL, "### 1.2 说明", "### 1.2 通用稿的编号落到哪")],
-     (), {IMPL: IMPL_TEXT}, 1, "次序不对"),
-```
-
-「第二套方案的节里没给对账表」那条：锚点从旧的 `skill-up run eval.yaml\n```\n` 改到 1.3 成品落点表之后，插入的第二套改成三块、但 2.1 不写表：
-
-```python
-    ("第二套方案的节里没给对账表——表按方案各一张",
-     (IMPL, "| `tests/demo/test_demo.py` |",
-      "| `tests/demo/test_demo.py` |\n\n## 二、方案：other\n\n### 2.1 通用稿的编号落到哪\n\n"
-      "### 2.2 说明\n\n另跑一套。\n\n### 2.3 成品落点\n\n还没落成。"),
-     (), {IMPL: IMPL_TEXT}, 1, "没有「通用稿的编号落到哪」那张表"),
-```
-
-「成品落点插到了说明前头」那条改成两节互换：
-
-```python
-    ("成品落点插到了说明前头",
-     (IMPL, "### 1.2 说明\n\n跑一次，工作区由框架自己建。\n\n### 1.3 成品落点",
-      "### 1.2 成品落点\n\n| 成品 |\n|:---|\n"
-      "| `tests/demo/test_demo.py` |\n\n### 1.3 说明"),
-     (), {IMPL: IMPL_TEXT}, 1, "次序不对"),
-```
-
-其余提到 `1.4` 的用例（「方案节末尾没写成品落点」「成品落点缺了只报一条」「块写成四级标题」）把 `1.4` 改 `1.3`；「块写成四级标题」那条里的 `#### 1.5 收尾` 改 `#### 1.4 收尾`。
-
-- [ ] **Step 4: 改注释里的块数**
-
-`test_check_docs.py` 里描述第七份样例的注释：「第一套四块齐全」→「第一套三块齐全」；「四块按标题里的词算次序」→「三块按标题里的词算次序」；「三块只按标题里的词认」（旧次序用例上的注释）→「块只按标题里的词认」。不要动第 457 行「用例那份按模板分四块写」——那是测试用例规格说明的四块。
-
-- [ ] **Step 5: 改 `test_check_landing.py` 的两份样例**
-
-`IMPL_TEXT` 里删「### 1.3 怎么跑、报告落在哪」整节（含 `skill-up run eval.yaml` 围栏），`### 1.4 成品落点` 改 `### 1.3 成品落点`。
-
-`check_two_sections_merged` 的 `two` 样例里删「### 2.3 怎么跑、报告落在哪」整节，`### 2.4 成品落点` 改 `### 2.3 成品落点`。
-
-- [ ] **Step 6: 跑测试确认 RED**
-
-Run: `bash tests/run.sh test-case-design`
-
-Expected: **不通过**。`test_check_docs.py` 报「缺这几块：怎么跑」或「次序不对」——这正是「检查器还认四块、样例已经三块」的证据。记下实际报错，Task 3 结束时要它消失。
 
 ---
 
-### Task 3: `check_docs.py` 改三块（GREEN）
-
-**Files:**
-- Modify: `plugin/skills/test-case-design/scripts/check_docs.py`
-
-**Interfaces:**
-- Consumes: Task 2 改好的测试样例
-- Produces: `check_docs.IMPL_BLOCKS == ("编号落到哪", "说明", "成品落点")`；Task 4、5、6 的文档改动按这个常量接受检查。
-
-- [ ] **Step 1: 改 `IMPL_BLOCKS`**
-
-```python
-IMPL_BLOCKS = ("编号落到哪", "说明", "成品落点")
-```
-
-- [ ] **Step 2: 改第 159-162 行注释**
-
-锚点是「第七份的骨架……节里四块……块按标题里的词认」。改成三块，例子换成「1.2 说明」：
-
-```python
-# 第七份的骨架，照 references/文档模板.md 第十节：开头一句导语；每个方案一节，节里
-# 三块，按下面的先后排——「通用稿的编号落到哪」的对账表、说明、成品落点。最后那一块
-# 落成之后才填得全，排在末尾，补写的人翻到文末就找着地方。
-# 块按标题里的词认，不认死标题全文——「1.2 说明」这种写法要收得进来。
-```
-
-- [ ] **Step 3: 改第 23 行注释**
-
-「每个方案节里四块齐不齐与次序对不对」→「每个方案节里三块齐不齐与次序对不对」。
-
-- [ ] **Step 4: 改 `check_impl` 的 docstring 与报错文案**
-
-- 1419 行：`"""实施方案规格说明（第七份，按需产出）：骨架、四块、编号对账、出处。` → `骨架、三块、编号对账、出处`。
-- 1452 行：`"%s 里四块的次序不对` → `"%s 里三块的次序不对`。
-- 1458 行注释与 1459、1461 行的 `"%s 里四块都在，次序也对"` → `三块都在`。注意 1459 与 1461 是同一句，改的时候两处一起。
-- 第 108、1513、1520 行的「四块」不动（那是测试用例规格说明）。
-
-- [ ] **Step 5: 改 `--rules` 输出的那一行**
-
-1613 行：「每节四块，按这个先后排」→「每节三块，按这个先后排」。
-
-- [ ] **Step 6: 跑测试确认 GREEN**
-
-Run: `bash tests/run.sh test-case-design`
-
-Expected: 全部通过。Task 2 记录的 RED 报错不再出现；帮助文案检查（从 `IMPL_BLOCKS` 动态取）自动只查三块。
-
-`test_example.py` 不在这份计划的改动文件里：它的 `check_impl_contract` 从 `IMPL_BLOCKS` 动态取块名，逻辑自动跟上；其中两处「四块」只是测试名与注释（第 527 行附近），不改——设计产物清单没列它。
-
----
-
-### Task 4: 文档模板第十节改三块
-
-**Files:**
-- Modify: `plugin/skills/test-case-design/references/文档模板.md`
-
-**Interfaces:**
-- Consumes: Task 3 的 `IMPL_BLOCKS`
-- Produces: 模板第十节只描述三块；`test_example.py` 的 `check_impl_contract` 自动按三块核对。
-
-- [ ] **Step 1: 改结构总表（第 323 行）**
-
-锚点是表格里「| 方案节的四块 |」那一行。改成三块，删掉「怎么跑、报告落在哪」，并删掉「『说明』里别写带『怎么跑』的小标题」那半句：
-
-```markdown
-| 方案节的三块 | 「通用稿的编号落到哪」「说明」「成品落点」——三块的标题里各含这几个词，**按这个先后排**。次序对不上报错：脚本按每个词第一次出现的小标题算 |
-```
-
-- [ ] **Step 2: 改成品落点那一块的开头（第 366 行）**
-
-`### 1.4 成品落点` → `### 1.3 成品落点`；「**排在『怎么跑、报告落在哪』后面**：前三块是设计阶段写的」→「前两块是设计阶段写的」（删掉「排在……后面」那半句）。
-
-- [ ] **Step 3: 改「每个方案一节」的块次序说明（第 404 行）**
-
-改成：
-
-```markdown
-标题写「<节号>、方案：<方案名>」。节里三块，按「编号落到哪」→「说明」→「成品落点」这个先后排，标题里各含这几个词——脚本按每个词第一次出现的小标题算次序，顺序不对就报错。三块各带一个小节号（`### 1.1`、`### 1.2`、`### 1.3`）：成品配置里引第七份的地方（`见 1.2 第 4 小节第 3 条` 这种）照小节号指，重编一轮就得一份份跟着改，`check_landing.py` 查这一条。围栏里的内容不算小标题。
-```
-
-删掉原文最后那句「在『说明』里起一个带『怎么跑』的小标题……」的陷阱说明。
-
-- [ ] **Step 4: 改「说明」条目里的「跑几次」（第 410 行）**
-
-原文「跑几次，每次跑哪几条规程、为什么这么分」改成：
-
-```markdown
-- 这一批分几条命令、每条命令跑哪几条规程、为什么这么分
-```
-
-- [ ] **Step 5: 在「说明」条目里补两条**
-
-在「说明」那个条目列表里（以「跑不了原样的那几条」收尾的那个列表）末尾补两条，措辞用原来 423、425 行的内容：
-
-```markdown
-- **报告出哪几种格式**：人看的是哪一种、机器读的是哪一种，以及让它们出来的那一处配在哪儿。不写明，跑完只落默认的那一种；事后要另一种，得另跑一条命令补，补出来的与当场跑出来的混在一个目录里，读的人分不清哪份是哪份
-- **跑过之后结论记在哪**：这一批哪几条没过、为什么、下一轮改什么，落在这一套方案自己的报告里，产出那几份文档不回收它们。写这一条不是把跑测收进本技能——跑与改是另一件事（边界见 `SKILL.md` 开头那段），这里只说结论落在哪，省得跑完一轮结论只留在会话里，下一次没人找得到
-```
-
-- [ ] **Step 6: 删掉「怎么跑、报告落在哪」整段（第 421-425 行）**
-
-从「**怎么跑、报告落在哪**——命令行（路径写全）……」删到「……跑完一轮结论只留在会话里，下一次没人找得到。」。Step 5 已经把其中报告格式与结论落点两条并进「说明」。
-
-注意保留第 419 行「**这一块里不贴配置。**」那一段——它不是「怎么跑」段的开头。
-
-- [ ] **Step 7: 把「跑 3 遍」整段换成指针（第 427 行）**
-
-锚点是「**同一批默认跑 3 遍，3 遍都 100% 通过才算通过。**」整段。换成：
-
-```markdown
-**跑法与通过口径按仓库跑测规则执行。**装了本插件的人，规则同步在 `~/.claude/rules/skill-up-run-pass-criteria.md`，碰到评测配置与结果文件时自动加载；这一份不抄跑法。判据的通过口径仍要在「说明」里写清：这一批取的是哪一种（全做到才算过，还是做够几条就算过）。
-```
-
-- [ ] **Step 8: 跑测试**
-
-Run: `bash tests/run.sh test-case-design`
-
-Expected: 全部通过。`check_impl_contract` 只要求三块；`check_runs_dir_ignored` 仍找得到 `runs/`（第十节目录树里那一行）；`check_impl_gap_section` 不受影响。
-
----
-
-### Task 5: 文档示例第七节改三块
-
-**Files:**
-- Modify: `plugin/skills/test-case-design/references/文档示例.md`
-
-**Interfaces:**
-- Consumes: Task 4 定下的三块写法
-- Produces: 示例第七节是三块结构；`check_example` 拆七份喂 `check_docs.py` 零错零提示；第七节仍含 `runs/`。
-
-- [ ] **Step 1: 改 1.1 表 DATA-4 行**
-
-锚点是 `| DATA-4 | cases/tp02-03-TC-4-correct_code_rejected_while_locked.yaml 的 environment.setup_steps |`。改成：
-
-```markdown
-| DATA-4 | `evals/login/eval.yaml` 的 `environment.setup_steps` | 跑完复位那一步：把连续失败次数清零、清掉锁定状态；配在批次层，三条用例每条都跟着做一遍 |
-```
-
-- [ ] **Step 2: 改 1.2 第 1 小节「跑几次」**
-
-把「一次。两条规程里只有 TP-2 落成评测用例——……」改成只讲本批命令的表述：本批命令只有一条，跑 TP-2 那三条用例；TP-1 的判据落在页面提示与沙箱登记上，归可跑测试那一边，不在这份配置里。不要出现「跑几遍」。
-
-- [ ] **Step 3: 改 1.2 第 4 小节**
-
-「不显式写就是按条计分、过半数就算过」→「不显式写就是按条计分、取默认阈值 0.7」。
-
-- [ ] **Step 4: 改 1.2 第 5 小节**
-
-「配到一条用例那一层不会报错，是默默丢掉的」→「配到一条用例那一层加载期直接失败，报 `yaml: unmarshal errors:` 加 `line N: field <字段> not found in type config.CaseConfig`」。
-
-在 ENV-3 夹具那段代价之后补 DATA-4 的代价：
-
-```markdown
-`DATA-4` 的复位动作也是这么配的：配在批次层，三条用例每条都各做一遍——虽然真正需要复位的只有 `TC-4` 后面那一处。
-```
-
-- [ ] **Step 5: 在 1.2 末尾新增一小节「8. 报告与结论记在哪」**
-
-把原 1.3 里报告格式与结论落点两句挪进来，保留 `runs/` 字样：
-
-```markdown
-**8. 报告与结论记在哪**
-
-报告出两种格式：配置里 `report.formats` 列的是 `json` 与 `html`。`json` 给机器读——每条判据过没过、每一步花了多久都在里面；`html` 给人看，一轮跑完直接翻它。这一栏不列 `html` 就不出 HTML，事后要补得拿 `report` 子命令从 `result.json` 另生成一份。
-
-报告落在 `evals/login/runs/<这批的时间戳>/` 下，`iteration-N/` 由 skill-up 自己追加。跑过之后的结论不写回产出那几份文档：哪几条没过、为什么、下一轮改什么，记在这一批报告里的 `result.json` 与那份 HTML 里。报告不进 git——项目 `.gitignore` 里那条 `evals/*/runs/` 把整个 `runs/` 盖住了。
-```
-
-- [ ] **Step 6: 删原 1.3 整节，成品落点改号**
-
-删掉「#### 1.3 怎么跑、报告落在哪」整节（从时间戳命令那段到「不进 git」那段；Step 5 已经保留报告格式与结论落点）。`#### 1.4 成品落点` 改成 `#### 1.3 成品落点`。
-
-- [ ] **Step 7: 跑测试**
-
-Run: `bash tests/run.sh test-case-design`
-
-Expected: 全部通过。`check_example` 零错零提示；`check_runs_dir_ignored` 在第七节找得到 `runs/`；第七节没有 yaml 围栏。
-
----
-
-### Task 6: README 同步三块与指针
+### Task 3: `README.md` 改写
 
 **Files:**
 - Modify: `plugin/skills/test-case-design/README.md`
 
 **Interfaces:**
-- Consumes: Task 4、5 定下的模板与示例写法
-- Produces: README 第 49 行不再复述四块与跑 3 遍。
+- Consumes: `方案说明.md`（Task 1）、`实施方案规格说明.md`（Task 2）这两个文件名
+- Produces: 无（后面没有任务依赖 README 的内容）
 
-- [ ] **Step 1: 改第 49 行**
+- [ ] **Step 1: 按设计第 5 节的表逐行改**
 
-`Implementation Specification.md` 那一行里，三处要改：
+那张表第 15、31、35、49、51、62、64、70–72、74、76、100、106–108、119、131、137 行，一处一行地改。第 17 行的边界说明跟着第 15 行一起改。
 
-1. 结构描述：去掉「怎么跑、报告落在哪」；「说明」那一块里「跑几次」改成「这一批分几条命令、每条跑哪几条规程」，并补「报告出哪几种格式、结论记在哪」。
-2. 删掉「同一批默认跑 3 遍且 3 遍都 100% 通过才算通过（判据按条计分，过线比例写 `1.0`）」。
-3. 换成指针：跑法与通过口径按 `skill-up-run-pass-criteria.md` 执行；装了本插件的人在 `~/.claude/rules/` 下，碰到评测配置与结果文件时自动加载。
+- [ ] **Step 2: 确认改动到位**
 
-末一块「成品落点」的描述保留。
+Run:
+```bash
+cd C:/Study/shared-skills/plugin/skills/test-case-design
+echo "--- 落成 ---"; grep -n '落成' README.md
+echo "--- 旧文件名 ---"; grep -n '实施方案与落成\|usage-notes\|credentials\.md' README.md
+```
+Expected: 「落成」只剩 4 处，全是「还没落成」；旧文件名一个都没有
 
-- [ ] **Step 2: 读一遍整行确认没有跑测遍数语境**
+- [ ] **Step 3: 通读改过的三段**
 
-Run: `grep -n "跑 3 遍\|三遍\|百分百\|100% 通过" C:/Study/shared-skills/plugin/skills/test-case-design/README.md`
+读第 17 行、第 49 行、第 70–72 行合并后那一段，确认没有留下「读哪几样、摆什么、补哪张表」这类落成步骤；有就按设计的意思删掉。
 
-Expected: 没有输出（README 里别处也没有跑测遍数语境）。
+- [ ] **Step 4: 提交**
 
-- [ ] **Step 3: 跑测试**
-
-Run: `bash tests/run.sh test-case-design`
-
-Expected: 全部通过。
+```bash
+cd C:/Study/shared-skills
+git add plugin/skills/test-case-design/README.md
+git commit -m "docs(test-case-design): README 把落成与跑测转接给 skill-upper"
+```
 
 ---
 
-### Task 7: 规则文件补两处
+### Task 4: `SKILL.md` 改写
 
 **Files:**
-- Modify: `plugin/rules/skill-up-run-pass-criteria.md`
+- Modify: `plugin/skills/test-case-design/SKILL.md`
 
 **Interfaces:**
-- Consumes: 06 号票核实过的 result.json 结构
-- Produces: 第 27 行判据明细指向 `grading.assertion_results`；第 22 行附近有同一批多回的分辨方法。
+- Consumes: `实施方案规格说明.md`（Task 2）这个文件名
+- Produces: 无
 
-- [ ] **Step 1: 改第 27 行的判据明细字段名**
+- [ ] **Step 1: 按设计第 4 节的表逐行改**
 
-锚点是「FAIL 照实记下哪条用例、哪条判据没过（判据级明细在那一条的 `judge_results` 里）」。改成：
+20 行，一行一个 Edit。设计里给了改后原文的，逐字用。
 
-```markdown
-FAIL 照实记下哪条用例、哪条判据没过（判据级明细在那一条的 `grading.assertion_results` 里；一条用例配了多个判官时，每个判官的独立结果在 `judge_results[].result.assertion_results`）。
+- [ ] **Step 2: 确认改动到位**
+
+Run:
+```bash
+cd C:/Study/shared-skills/plugin/skills/test-case-design
+echo "--- 落成 ---"; grep -n '落成' SKILL.md
+echo "--- 旧文件名 ---"; grep -n '实施方案与落成\|usage-notes' SKILL.md
 ```
+Expected: 「落成」只剩第 3 行与第 30 行两处；旧文件名无输出
 
-- [ ] **Step 2: 第 22 行补时间戳取法与多回分辨**
+- [ ] **Step 3: 通读四处**
 
-第 22 行锚点是「`--output-dir` 一律传仓库内的相对路径 `evals/<技能名>/runs/<这一批的时间戳>`」。在 `<这一批的时间戳>` 后面补取法括注：
+读第 3 行（description）、第 30–36 行那一段、第 65 行、第 161–167 行那一节，确认没有残留的落成步骤，且第 69 行的「两条入口」与第 89 行的三条入口对得上。
 
-```markdown
-（取法照本机来：PowerShell 上是 `Get-Date -Format "yyyy-MM-dd-HHmm"`，bash 上是 `date +%Y-%m-%d-%H%M`）
+- [ ] **Step 4: 提交**
+
+```bash
+cd C:/Study/shared-skills
+git add plugin/skills/test-case-design/SKILL.md
+git commit -m "docs(test-case-design): SKILL.md 收窄到只出文档"
 ```
-
-在「报告就落在那个目录的 `iteration-N/` 下」那句之后、`evals/*/runs/` 那句之前补一句：
-
-```markdown
-同一批里跑了好几回时，`result.json` 的 `start_time` 与 `requested_configuration` 记着这一回跑的是哪份配置，每条用例的目录名带着规程号与用例号。
-```
-
-- [ ] **Step 3: 跑测试并读一遍改动**
-
-Run: `bash tests/run.sh test-case-design`，再 `git -C C:/Study/shared-skills diff -- plugin/rules/skill-up-run-pass-criteria.md`
-
-Expected: 测试全部通过；diff 只有这两处，`paths:` 与其它段落一字不动。
 
 ---
 
-### Task 8: `usage-notes.md` 版本行与 runtime 边界
+### Task 5: 删三份垫片，同步测试与两处引用
 
 **Files:**
-- Modify: `plugin/skills/test-case-design/references/评测方案/skill-up/usage-notes.md`
+- Delete: `references/评测方案/skill-up/README.md`、`credentials.md`、`usage-notes.md`
+- Modify: `references/文档模板.md:417`、`:419`
+- Modify: `references/文档示例.md:269`
+- Test: `tests/test-case-design/test_example.py`
 
 **Interfaces:**
-- Consumes: 09 号票的 runtime 边界决定
-- Produces: 版本行是 `v0.17.0`；开头有适用范围；第 40、57 行的 docker/OpenSandbox 引导删掉或标「本技能不用」。
+- Consumes: `方案说明.md`（Task 1）
+- Produces: `VENDOR_FILES = ("方案说明.md",)`、`IMPL_FACTS_SRC = "方案说明.md"`（Task 6 不再改它们）
 
-- [ ] **Step 1: 改版本行**
+- [ ] **Step 1: 先改测试，确认它现在会失败**
 
-第 5 行 `**对着的版本：skill-up v0.16.0（2026-11-17）**` → `**对着的版本：skill-up v0.17.0（2026-12-08）**`。
+照设计第 7 节 `test_example.py` 那张表和 `check_vendored` 五条断言的措辞改完，然后跑：
 
-- [ ] **Step 2: 第 11 行后补适用范围**
+Run: `cd C:/Study/shared-skills && python -X utf8 tests/test-case-design/test_example.py`
+Expected: 失败，报的是目录下还有三份以外的文件、或 `方案说明.md` 之外的文件名
 
-在第 11 行「**本技能目前只支持 Claude Code……**」之后另起一段：
+- [ ] **Step 2: 删三份垫片**
 
-```markdown
-**本技能只用 `none` runtime**：命令在宿主机上跑，不走 docker，也不走 OpenSandbox 沙箱；写第七份时不要往这两档配。下文提到这两档的条目只是 skill-up 的能力记录。
+```bash
+cd C:/Study/shared-skills
+git rm plugin/skills/test-case-design/references/评测方案/skill-up/README.md \
+       plugin/skills/test-case-design/references/评测方案/skill-up/credentials.md \
+       plugin/skills/test-case-design/references/评测方案/skill-up/usage-notes.md
 ```
 
-- [ ] **Step 3: 第 57 行补「本技能不用」**
+- [ ] **Step 3: 改 `文档模板.md` 第 417、419 行**
 
-`opensandbox runtime` 那条末尾补：「（本技能不用，只用 `none`）」。
+照设计第 6 节 `文档模板.md` 表里这两行改。改完这一节里不许再出现 `usage-notes`。
 
-- [ ] **Step 4: 删第 40 行末尾的尾巴**
+- [ ] **Step 4: 改 `文档示例.md` 第 269 行**
 
-删掉「`docker` 与 `opensandbox` 两档没验证，要保险仍可走用例配置的 `context.files` 逐条写，不指夹具目录」。改完这一条结尾是「（2026-12-06 实测，skill-up v0.16.0）。」。
+照设计第 6 节 `文档示例.md` 表「第 269 行」那一行改：删括号里的出处，只留「（2026-10-02 实测）」。
 
 - [ ] **Step 5: 跑测试**
 
-Run: `bash tests/run.sh test-case-design`
+Run: `cd C:/Study/shared-skills && python -X utf8 tests/test-case-design/test_example.py`
+Expected: 全部通过
 
-Expected: 全部通过。`USAGE_FACTS` 那八条记号不在这几处，不受影响。
+- [ ] **Step 6: 确认旧文件名清零**
 
----
+Run: `cd C:/Study/shared-skills && grep -rn 'usage-notes\|credentials\.md' plugin/skills/test-case-design`
+Expected: 无输出
 
-### Task 9: `usage-notes.md` 来源标注改体例
-
-**Files:**
-- Modify: `plugin/skills/test-case-design/references/评测方案/skill-up/usage-notes.md`
-
-**Interfaces:**
-- Consumes: 08 号票的新体例
-- Produces: 正文零 `internal/` 源码路径、零「未实跑」；源码类标注是「（vX.Y.Z 源码分析）」或与官方文档/CHANGELOG 的混合写法。
-
-- [ ] **Step 1: 改第 7 行与第 9 行的来源说明**
-
-第 7 行「或源码分析的版本与文件名」→「或源码分析的版本」。
-
-第 9 行「当前支持版本的源码分析（写文件名，不写行号）」→「当前支持版本的源码分析（只标版本，不写文件名与行号）」。
-
-- [ ] **Step 2: 逐处改写 13 处带「未实跑」的标注**
-
-改法分三类：
-
-- 纯源码标注（`v0.16.0 源码 internal/…go`、`internal/…go` 两个文件）→「（vX.Y.Z 源码分析）」。涉及第 45、77、85、86、89、95、113 行。
-- 混合标注保留非源码部分：第 79 行「0.17.0 CHANGELOG 与源码 `internal/…go`，未实跑」→「0.17.0 CHANGELOG 与源码分析」；第 84 行「v0.16.0 官方 `judge-types.md` 加源码 `internal/…go`，未实跑」→「v0.16.0 官方文档加源码分析」；第 94 行保留前半的实测部分，把「是 v0.16.0 源码 `internal/judge/agent_judge.go`，未实跑」→「是 v0.16.0 源码分析」。
-- 只标 CHANGELOG 的（第 91、92、93 行）：「（0.17.0 CHANGELOG，未实跑）」→「（0.17.0 CHANGELOG）」。
-
-改完正文里不再出现 `internal/` 与「未实跑」。
-
-- [ ] **Step 3: 跑测试并核句末实测标注**
-
-Run: `bash tests/run.sh test-case-design`，再：
+- [ ] **Step 7: 提交**
 
 ```bash
-grep -n "internal/\|未实跑" C:/Study/shared-skills/plugin/skills/test-case-design/references/评测方案/skill-up/usage-notes.md
+cd C:/Study/shared-skills
+git add -A plugin/skills/test-case-design/references/评测方案/skill-up \
+           plugin/skills/test-case-design/references/文档模板.md \
+           plugin/skills/test-case-design/references/文档示例.md \
+           tests/test-case-design/test_example.py
+git commit -m "docs(test-case-design): 垫片三份换成方案说明，测试跟着改"
 ```
-
-Expected: 测试全部通过；grep 没有输出。
-
-- [ ] **Step 4: 用 `git diff` 核实测记录没被误改**
-
-Run: `git -C C:/Study/shared-skills diff -- plugin/skills/test-case-design/references/评测方案/skill-up/usage-notes.md`
-
-Expected: diff 里只有第 5、7、9、40、57 行附近与 13 处标注的改动。其它条目的「（YYYY-MM-DD 实测，skill-up vX.Y.Z）」一字不动。
 
 ---
 
-### Task 10: `usage-notes.md` 补 v0.17.0 条目
+### Task 6: 第七份方案节四块改三块
 
 **Files:**
-- Modify: `plugin/skills/test-case-design/references/评测方案/skill-up/usage-notes.md`
+- Modify: `references/文档模板.md:294-296`、`:323`、`:326`、`:366`、`:382`、`:404`、`:410`、`:421-427`
+- Modify: `references/文档示例.md:223`、`#### 1.3`、`#### 1.4`
+- Modify: `scripts/check_docs.py`
+- Test: `tests/test-case-design/test_check_docs.py`
 
 **Interfaces:**
-- Consumes: Task 9 改完的来源体例（新条目只标版本与「源码分析」）
-- Produces: 第五节有设计列出的六条 v0.17.0 条目，第二节有 `workspace_diff` 一条。
+- Consumes: 无
+- Produces: `check_docs.IMPL_BLOCKS == ("编号落到哪", "说明", "成品落点")`
 
-- [ ] **Step 1: 第二节补 `workspace_diff` 排除框架 prompt 文件**
+- [ ] **Step 1: 先改 `check_docs.py`**
 
-在第二节「工作区」里「工作区不是 git 仓库时，`workspace_diff` 会被静默省掉」那条之后补一条：
+照设计第 7 节 `check_docs.py` 表改：`IMPL_BLOCKS` 三元组、第 160–162 行注释、第 23 行文件头、第 1419/1452/1459/1461 行文案、第 1613 行 `--rules` 帮助。改完跑：
 
-```markdown
-- **判官看到的 `workspace_diff` 排除框架自己写进去的 prompt 文件**（引擎用文件投递提示时）。同目录的其它文件照旧可见。判「工作区里没有多余文件」时，不用把这一个文件算进去。（0.17.0 起，源码分析）
+Run: `cd C:/Study/shared-skills && python -X utf8 tests/test-case-design/test_check_docs.py`
+Expected: 失败，报第七份相关的用例没过
+
+- [ ] **Step 2: 改 `文档模板.md`**
+
+照设计第 6 节 `文档模板.md` 表逐行改（结构总表、成品落点开头、块次序说明、跑几次条目、「怎么跑、报告落在哪」整块、成品落点块末尾新增一句、第 326 行、第 382 行、决策依据第 294–296 行）。
+
+- [ ] **Step 3: 改 `文档示例.md`**
+
+照设计第 6 节 `文档示例.md` 表改：第 223 行、删 `#### 1.3 怎么跑、报告落在哪` 整节换成讲 `runs/` 的那句散文、`#### 1.4` 改 `#### 1.3`、末尾补 `check_landing.py` 那一句。
+
+- [ ] **Step 4: 改 `test_check_docs.py`**
+
+照设计第 7 节 `test_check_docs.py` 那张表逐行改：两个夹具、一处注释、四个用例。
+
+- [ ] **Step 5: 跑三份测试**
+
+Run:
+```bash
+cd C:/Study/shared-skills
+python -X utf8 tests/test-case-design/test_check_docs.py
+python -X utf8 tests/test-case-design/test_check_landing.py
+python -X utf8 tests/test-case-design/test_example.py
 ```
+Expected: 三份都「全部通过」
 
-- [ ] **Step 2: 第五节补六条**
-
-按设计文档第 3 节 usage-notes 那一段列的六条要点写，每条句末标「（0.17.0 起）」与来源（CHANGELOG 或「源码分析」，不写文件名）：
-
-1. 路径与取值校验（case `id` 的安全路径片段、`cases.files` 的相对路径限制、`cases.parallelism` 1–256、`mcp.servers` 的空名与重名、`--include-case-name` 的非法 glob）。
-2. `rule_based` 规则校验（一个规则项一个 matcher、matcher 空值被拒）。
-3. 阈值与重试（`.nan` 不能作 `pass_threshold`、`retry_on` 拼错被拒）。
-4. `repo_fixture` 必须是目录（指向文件报错；目录符号链接会复制内容）。
-5. mocked MCP 可返回失败调用（`is_error: true`）与 `judge.metrics`（只支持本地脚本判官）。
-6. `skill-up validate --skill <目录>`（frontmatter、正文引用的路径、`--uncited`、`--strict`）。
-
-每条一条 `- **……**`，插在第五节现有条目的合适位置（与内容相邻）。
-
-- [ ] **Step 3: 跑测试与全文核对**
-
-Run: `bash tests/run.sh test-case-design`，再：
+- [ ] **Step 6: 提交**
 
 ```bash
-grep -n "internal/\|未实跑" C:/Study/shared-skills/plugin/skills/test-case-design/references/评测方案/skill-up/usage-notes.md
+cd C:/Study/shared-skills
+git add plugin/skills/test-case-design/references/文档模板.md \
+        plugin/skills/test-case-design/references/文档示例.md \
+        plugin/skills/test-case-design/scripts/check_docs.py \
+        tests/test-case-design/test_check_docs.py
+git commit -m "refactor(test-case-design): 第七份方案节从四块改成三块"
 ```
-
-Expected: 测试全部通过；grep 没有输出；第五节六条各带版本与来源。
 
 ---
 
-### Task 11: 维护者文档
+### Task 7: 删规则文件，`session-start` 清理旧副本
 
 **Files:**
-- Modify: `docs/maintainers/test-case-design.md`
+- Delete: `plugin/rules/skill-up-run-pass-criteria.md`、`.claude/rules/skill-up-run-pass-criteria.md`
+- Modify: `plugin/hooks/session-start:65-66`
+- Modify: `checks/verify.d/25-rules-sync.sh:72`，并在第 54 行那段之后加一段
 
 **Interfaces:**
-- Consumes: Task 9、10 的 usage-notes 改动
-- Produces: 3.1 与第 42 行的体例示例是新写法；3.3 核验索引含 0.17.0 六条的源码类条目（文件名与行号，标「未实跑」）。
+- Consumes: 无
+- Produces: 无
 
-- [ ] **Step 1: 改第 42 行的来源说明**
-
-「当前支持版本的源码分析（正文写文件名，行号记在 3.3 的核验索引里）」→「当前支持版本的源码分析（正文只标版本，文件名与行号记在 3.3 的核验索引里）」。
-
-- [ ] **Step 2: 改 3.1 的体例示例**
-
-锚点是「**源码分析出来的条目标版本与文件名**，体例：`（v0.16.0 源码 internal/judge/agent_judge_file.go，未实跑）`。行号不写正文，记在 3.3 的核验索引里。」。改成：
-
-```markdown
-- **源码分析出来的条目只标版本**，体例：`（v0.16.0 源码分析）`。文件名与行号不写正文，记在 3.3 的核验索引里；核验状态照旧写「未实跑」。
-```
-
-- [ ] **Step 3: 3.3 核验索引补 0.17.0 六条**
-
-在表格末尾追加六行，文件名与行号用设计中已列的位置（`.tmp/research/skill-up-version-diff/versions/v0.17.0/` 源码副本核对）：
-
-```markdown
-| v0.17.0 的路径与取值校验 | v0.17.0 源码 `internal/config/…` 的校验函数（未实跑） | 2026-12-08（v0.17.0） |
-| `rule_based` 一个规则项只能一个 matcher | v0.17.0 源码 `internal/judge/rule_based.go`（未实跑） | 2026-12-08（v0.17.0） |
-| 阈值与重试的校验 | v0.17.0 源码 `internal/config/schema.go`（未实跑） | 2026-12-08（v0.17.0） |
-| `repo_fixture` 必须是目录 | v0.17.0 源码 `internal/evaluator/fixtures.go`（未实跑） | 2026-12-08（v0.17.0） |
-| mocked MCP 的 `is_error` 与 `judge.metrics` | v0.17.0 源码 `internal/mcp/mock_server.go`、`internal/judge/`（未实跑） | 2026-12-08（v0.17.0） |
-| `skill-up validate --skill` | v0.17.0 源码 `internal/cli/validate.go`（未实跑） | 2026-12-08（v0.17.0） |
-```
-
-行号按源码副本里的实际位置补齐；补不出的写函数名。这一份不随插件发出，可以写文件名。
-
-- [ ] **Step 4: 读一遍改动**
-
-Run: `git -C C:/Study/shared-skills diff -- docs/maintainers/test-case-design.md`
-
-Expected: 只有第 42 行、3.1 与 3.3 三处；3.2、3.4 与其它节不动。
-
----
-
-### Task 12: 插件版本 1.41.4
-
-**Files:**
-- Modify: `plugin/.claude-plugin/plugin.json`（第 4 行）
-- Modify: `.claude-plugin/marketplace.json`（第 9 行）
-
-**Interfaces:**
-- Consumes: Task 3 到 Task 11 的 `plugin/` 下改动（确实变了才抬）
-- Produces: 两处版本号都是 `1.41.4`。
-
-- [ ] **Step 1: 改 `plugin.json`**
-
-`  "version": "1.41.3",` → `  "version": "1.41.4",`。
-
-- [ ] **Step 2: 改 `marketplace.json`**
-
-`      "version": "1.41.3",` → `      "version": "1.41.4",`。
-
-- [ ] **Step 3: 核两处一致**
-
-Run: `grep -n '"version"' C:/Study/shared-skills/plugin/.claude-plugin/plugin.json C:/Study/shared-skills/.claude-plugin/marketplace.json`
-
-Expected: 两行都是 `"version": "1.41.4"`。
-
----
-
-### Task 13: 全量验收
-
-**Files:**
-- 无改动；只跑验证。
-- 收尾改 `plan.md` 阶段 3 一节，加「（2026-12-08 已执行）」。
-
-**Interfaces:**
-- Consumes: Task 1 到 Task 12 的全部改动
-- Produces: 阶段 3 的完成判据全部成立。
-
-- [ ] **Step 1: 确认版本**
-
-Run: `C:/Users/GameZ/.local/bin/skill-up.exe --version`
-
-Expected: `skill-up version 0.17.0`。
-
-- [ ] **Step 2: 跑技能测试**
-
-Run: `bash tests/run.sh test-case-design`
-
-Expected: 全部通过。
-
-- [ ] **Step 3: 跑仓库检查**
-
-Run: `bash checks/verify.sh test-case-design`
-
-Expected: 全部通过。它会跑 `tests/test-case-design/test_*.py` 与九份 `evals/*/eval*.yaml` 的 `skill-up validate`。
-
-- [ ] **Step 4: 核三处版本锁定**
+- [ ] **Step 1: 删两个规则文件**
 
 ```bash
-grep -n "对着的版本" C:/Study/shared-skills/plugin/skills/test-case-design/references/评测方案/skill-up/usage-notes.md
-grep -n "锁定版本" C:/Study/shared-skills/plugin/skills/test-case-design/references/评测方案/skill-up/README.md
-grep -n "VENDOR_PIN" C:/Study/shared-skills/tests/test-case-design/test_example.py
+cd C:/Study/shared-skills
+git rm plugin/rules/skill-up-run-pass-criteria.md .claude/rules/skill-up-run-pass-criteria.md
 ```
 
-Expected: `usage-notes.md` 第 5 行是 `v0.17.0（2026-12-08）`，`README.md` 第 13 行是 `v0.17.0`，`test_example.py` 是 `VENDOR_PIN = "v0.17.0"`。
+- [ ] **Step 2: 改 `25-rules-sync.sh` 的双副本列表**
 
-- [ ] **Step 5: 核跑测遍数语境清零**
+第 72 行去掉 `skill-up-run-pass-criteria.md`，剩三个名字。
 
-Run: `grep -n "iteration 3\|默认跑一遍\|至少跑两遍\|一起跑" C:/Study/shared-skills/plugin/skills/test-case-design/references/文档模板.md C:/Study/shared-skills/plugin/skills/test-case-design/references/文档示例.md C:/Study/shared-skills/plugin/skills/test-case-design/README.md`
+- [ ] **Step 3: 给 `session-start` 加清理段**
 
-Expected: 没有输出（脚本语境的「跑一遍」不在这些模式里）。
+照设计第 8 节的代码块，插在同步循环的 `done` 与 `fi` 之间。
 
-- [ ] **Step 6: 核模板与示例的零出现词**
+- [ ] **Step 4: 给 `25-rules-sync.sh` 加验证段**
 
-Run: `grep -n "默默丢掉\|过半数" C:/Study/shared-skills/plugin/skills/test-case-design/references/文档模板.md C:/Study/shared-skills/plugin/skills/test-case-design/references/文档示例.md`
+照设计第 8 节的第二个代码块，插在「目标被改坏要能修回」那段之后。
 
-Expected: 没有输出。
+- [ ] **Step 5: 跑模块**
 
-- [ ] **Step 7: 核 usage-notes 的边界**
+Run: `cd C:/Study/shared-skills && bash checks/verify.sh rules-sync`
+Expected: 通过，无 `fail` 输出
 
-Run: `grep -n "internal/\|未实跑\|两档没验证" C:/Study/shared-skills/plugin/skills/test-case-design/references/评测方案/skill-up/usage-notes.md`
+- [ ] **Step 6: 手工确认清理真的生效**
 
-Expected: 没有输出。
+Run:
+```bash
+cd C:/Study/shared-skills
+bash checks/verify.sh rules-sync 2>&1 | tail -5
+ls plugin/rules/ | grep -c 'skill-up-run-pass-criteria' || echo "源文件已删"
+```
+Expected: 模块通过；`plugin/rules/` 里已经没有那个文件（grep 无匹配）
 
-- [ ] **Step 8: 扫非 BMP 字符**
+- [ ] **Step 7: 提交**
 
-Run: `grep -nP '[^\x00-\x{FFFF}]' C:/Study/shared-skills/plugin/skills/test-case-design/references/评测方案/skill-up/usage-notes.md C:/Study/shared-skills/docs/maintainers/test-case-design.md C:/Study/shared-skills/plugin/skills/test-case-design/references/文档模板.md C:/Study/shared-skills/plugin/skills/test-case-design/references/文档示例.md`
+```bash
+cd C:/Study/shared-skills
+git add -A plugin/rules .claude/rules plugin/hooks/session-start checks/verify.d/25-rules-sync.sh
+git commit -m "chore(rules): 删掉 skill-up 跑测规则，session-start 清理旧副本"
+```
 
-Expected: 没有输出。
+---
 
-- [ ] **Step 9: 更新 `plan.md` 阶段 3 一节**
+### Task 8: 删维护者文档，`compat.env` 抬版本
 
-在阶段 3 的完成判据后加「（2026-12-08 已执行）」，与阶段 1、2 的写法一致。
+**Files:**
+- Delete: `docs/maintainers/test-case-design.md`（目录一并无）
+- Modify: `plugin/skills/test-case-design/compat.env`
 
-- [ ] **Step 10: 报告完成状态**
+**Interfaces:**
+- Consumes: 无
+- Produces: `skill_up_cli=0.17.0`
 
-向用户报告：Task 1 的版本号与九份 validate 结果、改动的文件清单、测试与检查结果、三条完成判据的核对结果。**不要提交**——提交由用户决定。
+- [ ] **Step 1: 确认没有别处引用它**
+
+Run: `cd C:/Study/shared-skills && grep -rn 'maintainers' --include='*.sh' --include='*.py' --include='*.json' --include='*.md' . | grep -v '\.git/' | grep -v '\.scratch/'`
+Expected: 无输出。有输出就停下来先看那是什么
+
+- [ ] **Step 2: 删**
+
+```bash
+cd C:/Study/shared-skills
+git rm docs/maintainers/test-case-design.md
+rmdir docs/maintainers
+```
+
+- [ ] **Step 3: 改 `compat.env`**
+
+`skill_up_cli=0.16.0` 改 `skill_up_cli=0.17.0`；注释里指向垫片 README、`usage-notes.md`、`VENDOR_PIN` 的三行换成一句：「改这里时，与 `/skill-upper` 的版本要求对齐——那门技能写着它需要哪一版起。」
+
+- [ ] **Step 4: 确认格式仍被 hook 认**
+
+Run:
+```bash
+cd C:/Study/shared-skills
+grep -n '^skill_up_cli=' plugin/skills/test-case-design/compat.env
+bash checks/verify.sh skill-up-check
+```
+Expected: 打印 `skill_up_cli=0.17.0`；模块通过
+
+- [ ] **Step 5: 提交**
+
+```bash
+cd C:/Study/shared-skills
+git add -A docs/maintainers plugin/skills/test-case-design/compat.env
+git commit -m "docs(test-case-design): 删维护者文档，compat.env 抬到 0.17.0"
+```
+
+---
+
+### Task 9: 抬插件版本号，全量验收
+
+**Files:**
+- Modify: `plugin/.claude-plugin/plugin.json:4`
+- Modify: `.claude-plugin/marketplace.json:9`
+
+**Interfaces:**
+- Consumes: 前面全部任务
+- Produces: 版本 `1.41.4`
+
+- [ ] **Step 1: 两处一起抬**
+
+`"version": "1.41.3"` 改成 `"version": "1.41.4"`，两个文件都改。
+
+- [ ] **Step 2: 全局残留检查**
+
+Run: `cd C:/Study/shared-skills && grep -rn '实施方案与落成\|usage-notes\|credentials\.md' plugin/`
+Expected: 无输出
+
+- [ ] **Step 3: 全技能测试**
+
+Run: `cd C:/Study/shared-skills && bash tests/run.sh test-case-design`
+Expected: 全部通过
+
+- [ ] **Step 4: 全仓库检查**
+
+Run: `cd C:/Study/shared-skills && bash checks/verify.sh --changed`
+Expected: 通过
+
+- [ ] **Step 5: 七份评测配置校验**
+
+Run:
+```bash
+cd C:/Study/shared-skills
+for f in evals/*/eval.yaml; do skill-up validate "$f" || echo "FAIL: $f"; done
+```
+Expected: 七份全部 `✓ eval.yaml is valid`，无 `FAIL`
+
+- [ ] **Step 6: 人工通读一遍**
+
+读 `SKILL.md` 第 3、30–36、65、161–167 行与 `README.md` 第 15–17、49、64、70–74 行，确认没有留下落成步骤、没有指向已删文件的路径。
+
+- [ ] **Step 7: 提交**
+
+```bash
+cd C:/Study/shared-skills
+git add plugin/.claude-plugin/plugin.json .claude-plugin/marketplace.json
+git commit -m "chore: 抬插件版本号到 1.41.4"
+```
+
+---
+
+## Self-Review
+
+**Spec coverage：**
+
+| 设计里的要求 | 落在哪个任务 |
+|:---|:---|
+| 新建 `方案说明.md`（全文照抄） | Task 1 |
+| 删三份垫片 | Task 5 |
+| `实施方案与落成.md` → `实施方案规格说明.md`，只留第一节，内部四处 | Task 2 |
+| `SKILL.md` 20 行 | Task 4 |
+| `README.md` 15 行与文件树 | Task 3 |
+| `文档模板.md` / `文档示例.md` 第十节改三块，以及第 97、223、269、294–296、316、326、382、417、419 行 | Task 2（97、316）、Task 5（417、419、269）、Task 6（其余） |
+| `check_docs.py` 四改三与文案 | Task 6 |
+| `test_check_docs.py` 夹具与用例 | Task 6 |
+| `test_example.py` 常量、函数、清单 | Task 5 |
+| 删两个规则文件、`25-rules-sync.sh` 列表、`session-start` 清理、验证段 | Task 7 |
+| 删 `docs/maintainers/` | Task 8 |
+| `compat.env` 抬到 0.17.0，注释改指 skill-upper | Task 8 |
+| 插件版本号两处一致 | Task 9 |
+
+**Step scan：** 每个 Step 都有可检查的结果（文件存在、`grep` 输出、测试通过、模块通过）。设计里「照抄」的段落由设计文档提供，计划不重复正文。
+
+**Type consistency：** 三个文件名在全部任务里一致：`方案说明.md`、`实施方案规格说明.md`、`usage-notes.md`（只出现在「不许再有」的检查里）。`IMPL_BLOCKS` 三元组只在 Task 6 定义。
+
+**Review Focus 逐条有检查：** 旧文件名 → Task 2、3、4、5 各自 grep + Task 9 Step 2；`IMPL_BLOCKS` → Task 6 Step 5；「还没落成」→ Task 6 Step 5 的 `test_check_landing.py`；`session-start` 越界 → Task 7 Step 5 的 `user-own.md` 用例；落成流程残留 → Task 3 Step 3、Task 4 Step 3、Task 9 Step 6。
+
+**Proportion：** 计划 9 个任务，正文不复述设计里的改后原文，只给文件、顺序与判据。
