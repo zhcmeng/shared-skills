@@ -65,14 +65,14 @@ plan.md（按设计依赖拆成阶段；同时判断阶段 1、阶段 2 是否�
 
 ## 3. 设计阶段的技术检查与文档状态
 
-### 技术检查
+**技术检查**
 
 - 每个适用的设计阶段（阶段 1、2、3..N）在 `superpowers:writing-plans` 之前做一次技术检查：用 `superpowers:brainstorming` 自带的 builder check 子代理，把四门技能的判据作为额外输入交给它——`shared-skills:architecture-design`、`shared-skills:high-level-design`、`shared-skills:detailed-design` 按当前阶段给本层判据，`shared-skills:language-idioms` 给语言判据。不新增流程节点，不新增审查技能。
 - 需求环节不派子代理：需求由用户核对意图。
 - 检查发现的问题直接修进设计文档；不另存审查报告，不建 `reviews/` 目录。
 - 完成标志：全局设计文档的 Status 走到 `frozen`。阶段设计文档不设状态字段，以用户批准为准。
 
-### 两套文档状态
+**两套文档状态**
 
 Status 每次只填一个值。
 
@@ -81,7 +81,7 @@ Status 每次只填一个值。
 - 谁写文档谁维护状态：需求文档归需求环节的宿主，两份全局设计文档归 `superpowers:brainstorming`；不适用层的结论文档例外，由当前会话写并维护（见下一段）。技能只提供模板与判据，不写状态字段。
 - `stages/stage-design-N.md` 与 `stages/stage-plan-N.md` 不套这套状态字段。
 
-### 不适用层的处理
+**不适用层的处理**
 
 - 拆 `plan.md` 时按各层职责边界判断阶段 1、阶段 2 是否适用；判断与依据写进该阶段的「目的」，用户确认。拿不准时判适用。不适用层仍是 `plan.md` 里一个有编号的阶段，不删号。
 - 架构层职责：系统边界、模块划分、依赖方向、变化范围、技术与部署约束。高层层职责：跨组件、跨模块的完整场景数据流、通信协议、持久化与事务边界。
@@ -100,7 +100,7 @@ Status 每次只填一个值。
 - 不适用层不经 `superpowers:brainstorming`、不派 builder check、不进 `superpowers:writing-plans`、不执行。结论文档不是设计，没有设计内容可供检查或落地；三份技能的前置只检查 `Status`，冻结即满足。
 - 设计过程中发现判断有误：停止当前设计，回 `plan.md` 改判断；改判为适用的层补做完整设计；已冻结的结论按设计文档变更规则退回 `draft`，重走用户确认。
 
-### 实现阶段发现设计缺陷
+**实现阶段发现设计缺陷**
 
 - 不新增停止条件，按 `superpowers:executing-plans` 与 `superpowers:subagent-driven-development` 原文处理。
 - `superpowers:writing-plans` 的 `Spec` 字段写当前阶段的设计文档 `stages/stage-design-N.md`；该文档在开头引用它依赖的 `architecture-design.md` 与 `high-level-design.md`，执行技能顺着引用读全局设计，不把三份都塞进 `Spec` 字段。
