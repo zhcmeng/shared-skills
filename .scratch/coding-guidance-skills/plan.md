@@ -217,7 +217,7 @@
 
 > 结论来源：[票 04](./issues/04-language-idioms-scope.md)。
 >
-> 完成记录：技能两文件已建出（`SKILL.md` 四部分；`references/erlang.md` 34 条，四组 24 / 5 / 3 / 2，含条目目录与档位保留提示）。评测 12 条用例（代码审查型 8、知识取用型 3、条目交付型 1）。跑测过程：第一轮三遍 36 条结果全部 PASS；评审（高 0、中 3、低 5）8 处全修后重跑，首遍 TC-9 因判据过严改为「版本条件或正确边界」二选一（DEC-16），TC-10 因模型把第一档 B 条目转述进第一档 A 而给参考文件补档位保留提示（DEC-17）；最终版两遍跑测 24 条结果全部 PASS（用户 2026-12-09 定两遍通过即可，不跑第三遍）。七份文档终检零错，落成对照零错。`bash checks/verify.sh --changed`（挑到 `70-version-consistency` 与 `90-test-case-design`）与 `bash checks/verify.sh test-case-design` 实际执行并通过。版本号已抬到 1.43.0（`plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 两处一致）。本批尚未提交，交付提交号待补。
+> 完成记录：技能两文件已建出（`SKILL.md` 四部分；`references/erlang.md` 34 条，四组 24 / 5 / 3 / 2，含条目目录与档位保留提示）。评测 12 条用例（代码审查型 8、知识取用型 3、条目交付型 1）。跑测过程：第一轮三遍 36 条结果全部 PASS；评审（高 0、中 3、低 5）8 处全修后重跑，首遍 TC-9 因判据过严改为「版本条件或正确边界」二选一（DEC-16），TC-10 因模型把第一档 B 条目转述进第一档 A 而给参考文件补档位保留提示（DEC-17）；最终版两遍跑测 24 条结果全部 PASS（用户 2026-12-09 定两遍通过即可，不跑第三遍）。七份文档终检零错，落成对照零错。`bash checks/verify.sh --changed`（挑到 `70-version-consistency` 与 `90-test-case-design`）与 `bash checks/verify.sh test-case-design` 实际执行并通过。版本号已抬到 1.43.0（`plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 两处一致）。交付提交 `e00d77d`。
 >
 > 已知情况：用例配置写的被测模型是 `anthropic/claude-sonnet-4-6`，判官记录为 `anthropic` / `sonnet`。`agent_home: temporary` 只到用例粒度，同一条用例内被测与判官仍共用一个临时 home；它只认显式凭据（`ANTHROPIC_API_KEY` 或 `ANTHROPIC_AUTH_TOKEN`）。
 
@@ -250,33 +250,49 @@
 - `evals/language-idioms/test-case-design/` 下七份文档齐全，`test-case-design` 的终检跑到零错。
 - `skill-up run` 实际跑过，用例通过；`bash checks/verify.sh test-case-design` 通过。
 
-## 阶段 7：改 coding-workflow.md
+## 阶段 7：改 coding-workflow.md（已完成）
 
-> 结论来源：[票 09](./issues/09-coding-workflow-changes.md)。
+> 结论来源：[票 09](./issues/09-coding-workflow-changes.md)、[票 10](./issues/10-coding-workflow-loading.md)、[票 11](./issues/11-non-applicable-design-layers.md)、[票 12](./issues/12-nonfunctional-requirements-not-applicable.md)。
+>
+> 完成记录：两份详细规则副本与两份短规则副本已改出，`bash checks/verify.sh rules` 通过；两对副本逐字一致，第 6 节与改动前逐字相同，六节齐全，六个 `shared-skills:` 技能名与目录名一一对应。加载行为验证：项目级副本在不读写 `.scratch/` 的会话里只加载短规则（trigger 1 条、详细规则 0 条）；用 Read 读取 `.scratch/` 下文件后详细规则加载，`load_reason` 为 `path_glob_match`。本机用户级旧规则仍会在启动时加载，日志按 `memory_type` 区分，不计入这项验证。交付提交 `7290eb2`、`5a3f68f`、`37de7f8`。
 
 **目的**
 
-让常驻规则与六门技能一致。规则每会话注入，写的是「什么时候调哪门技能、产物放哪」；技能存在而规则不提，模型不会调用它们。
+让常驻规则与六门技能一致。规则每会话注入，写的是「什么时候调哪门技能、产物放哪」；技能存在而规则不提，模型不会调用它们。同时拆开加载方式：不做新需求的会话只加载几行入口规则。某层不适用时只写结论并冻结，详细设计的前置链条不断。
 
 **改哪些文件**
 
 - `plugin/rules/coding-workflow.md`
 - `.claude/rules/coding-workflow.md`
+- `plugin/rules/coding-workflow-trigger.md`（新增）
+- `.claude/rules/coding-workflow-trigger.md`（新增）
+- `checks/verify.d/25-rules-sync.sh`
+- `README.md`
+- `.claude/skills/package-offline-kit/include.json`
+- `plugin/.claude-plugin/plugin.json`
+- `.claude-plugin/marketplace.json`
 
 **关键实现点**
 
-1. 调用顺序图完整重画：wayfinder → 需求环节 → `plan.md` → 阶段 1 架构设计 → 阶段 2 高层设计 → 阶段 3..N 详细设计；每个设计阶段标注调用的技能与产物。
-2. 产物目录树与产物表补四份文档：`requirements.md`、`nonfunctional-requirements.md`、`architecture-design.md`、`high-level-design.md`。
-3. 新增需求环节段：需求环节位置、宿主核对维度、读非功能清单只问缺项、两份文档、缺项不进设计、缺口回退规则。
+1. 调用顺序图完整重画：wayfinder → 需求环节 → `plan.md` → 阶段 1 架构设计 → 阶段 2 高层设计 → 阶段 3..N 详细设计；每个设计阶段标注调用的技能与产物。阶段 1、2 各带「不适用」与「适用」两个分支：不适用时由当前会话写结论文档（只写结论与依据）并经用户确认冻结。
+2. 产物目录树与产物表补四份文档：`requirements.md`、`nonfunctional-requirements.md`、`architecture-design.md`、`high-level-design.md`。两份全局设计文档的说明与产出者写明不适用时的写法（只写结论与依据，由当前会话写）。
+3. 新增需求环节段：需求环节位置、宿主核对维度、读非功能清单只问缺项、两份文档、缺项不进设计、缺口回退规则。非功能清单筛完没有适用条目时，`nonfunctional-requirements.md` 只写「本需求不涉及非功能约束」与依据，`Status` 仍走 `ready`。
 4. 新增设计阶段技术检查：用 `superpowers:brainstorming` 自带的 builder check，四门技能的判据作为输入。
 5. 新增文档状态与语言判据依据：需求文档 `needs-info` / `ready`；设计文档 `draft` / `frozen`；引用语言判据时写条目名作依据。
-6. 两份副本同步改，`25-rules-sync.sh` 只校验不代改。
+6. 拆分加载方式：短规则启动加载，详细规则加 YAML 列表形式的 `paths`；`25-rules-sync.sh` 双副本列表加短规则，README 常驻规则表加一行、总数改二十一条、加载方式说明更新，离线包白名单与两份插件描述同步加短规则。
+7. 不适用层的处理：拆 `plan.md` 时按职责边界判断阶段 1、阶段 2 是否适用，判断写进该阶段小节并经用户确认；不适用层仍建结论文档、只写结论与依据并冻结，不经 brainstorming、不派 builder check、不进 writing-plans。技能前置不改。
+8. 两份副本同步改，`25-rules-sync.sh` 只校验不代改。
 
 **完成判据**
 
 - `bash checks/verify.sh rules` 通过。
-- 两份副本内容一致。
+- 两对副本（详细规则与短规则）都逐字一致。
 - 规则里引用的六个技能名与 `plugin/skills/` 下的目录名逐字相同。
+- 加载行为验证通过（按项目级副本 `memory_type: Project` 统计）：不读写 `.scratch/` 的会话不加载详细规则；读写后加载。
+- `README.md` 常驻规则表与数量、加载方式说明更新；离线包白名单含短规则；两份插件描述写「二十一条」并含「需求开发入口」。
+- 规则第 3 节写明不适用层的处理，结论文档仍要冻结。
+- 规则第 2 节写明非功能约束整份不适用的写法：文档仍建、只写结论与依据、`Status` 仍为 `ready`。
+- 调用顺序图与产物表都体现不适用层：图里阶段 1、2 有不适用分支，产物表写明不适用时的产出者与写法。
 
 ## 阶段 8：端到端验收
 
@@ -314,12 +330,41 @@
 - `plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 的版本号一致，且比本次改动前抬了中间那位（五门新增技能、一门改名，按仓库约定新增功能抬中间那位）。
 - 六门技能各有一份 `evals/<技能名>/eval.yaml` 与七份 `test-case-design/` 文档，`skill-up run` 都实际跑过且用例通过。
 
+## 阶段 9：安装插件新版本
+
+> 结论来源：用户 2026-12-09 定，把插件升级与用户级规则更新单独作为一个阶段。
+
+**目的**
+
+把含本批改动的插件版本装到本机，让用户级 `~/.claude/rules/` 的副本从旧写法换成新写法，并验证用户级副本的加载行为——阶段 7 的加载验证只覆盖项目级副本。
+
+**改哪些文件**
+
+- 不改仓库文件；`plan.md` 登记阶段完成。
+- 验证临时文件放 `.tmp/plugin-install/`，验收完删掉，不提交。
+
+**关键实现点**
+
+1. 前置是阶段 8 完成：版本号已在 `plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 两处抬好且一致。把分支合回 `main` 并推送，确认 GitHub 上的 `zhcmeng/shared-skills` 是新版本。
+2. 依次跑 `claude plugin marketplace update shared-skills` 与 `claude plugin update shared-skills@shared-skills`；更新后要新开会话才生效。
+3. 新开一个 `claude -p` 会话触发 SessionStart 同步；核对 `~/.claude/rules/` 下四份规则（`coding-workflow.md`、`coding-workflow-trigger.md`、`mattpocock-skills.md`、`superpowers.md`）与插件新版本目录逐字一致。
+4. 用户级加载验证在仓库外目录跑，按 `"memory_type":"User"` 过滤：不读写 `.scratch/` 时只加载 `coding-workflow-trigger.md`，不加载 `coding-workflow.md`；用 Read 读取 `.scratch/` 下的文件后 `coding-workflow.md` 加载，`load_reason` 不是 `session_start`。
+5. 确认旧版本安装目录已删、`installed_plugins.json` 记录新版本与提交号。
+
+**完成判据**
+
+- `claude plugin list` 与 `installed_plugins.json` 显示新版本，安装目录是新版本目录。
+- 用户级 `~/.claude/rules/` 下四份规则与插件目录逐字一致，含短规则；`coding-workflow.md` 带 `paths`。
+- 用户级加载记录：不读写 `.scratch/` 时只有短规则启动加载；读写后详细规则加载，`load_reason` 不是 `session_start`。
+- 版本号两处一致。
+- `.tmp/plugin-install/` 已删，`git status` 没有本次遗留的临时文件。
+
 ## 依赖关系
 
 ```text
 阶段 1 ─┐
 阶段 2 ─┤
-阶段 3 ─┼─→ 各自独立，可并行 ─→ 阶段 7 ─→ 阶段 8
+阶段 3 ─┼─→ 各自独立，可并行 ─→ 阶段 7 ─→ 阶段 8 ─→ 阶段 9
 阶段 4 ─┤
 阶段 5 ─┤
 阶段 6 ─┘
@@ -329,6 +374,7 @@
 - 阶段 2 是改名加模板，不改动既有 `checklist.md` 的内容，与其他阶段无代码依赖。
 - 阶段 7 依赖阶段 1 至 6 全部完成：规则要引用六门技能的名字与职责，不在中间状态改，避免规则指向半套技能。
 - 阶段 8 依赖阶段 7：验收要核对规则与技能一致，规则得先改完。
+- 阶段 9 依赖阶段 8：安装要用阶段 8 抬好的版本号，推送的内容要包含阶段 7 的规则改动；用户级副本在安装并新开会话后才更新。
 
 ## 范围外
 
