@@ -8,9 +8,9 @@
 
 | 通用稿的编号 | 本方案里落在哪 | 说明 |
 |:---|:---|:---|
-| TM-1、TM-2 | `cases/` 下 11 条用例配置的文件头注释 | 每条用例的文件头写出它演练的是 TM-1 还是 TM-2 的哪个场景 |
+| TM-1、TM-2 | `cases/` 下 12 条用例配置的文件头注释 | 每条用例的文件头写出它演练的是 TM-1 还是 TM-2 的哪个场景 |
 | TCOV-1、TCOV-2、TCOV-3、TCOV-4、TCOV-5、TCOV-6、TCOV-7、TCOV-8、TCOV-9、TCOV-10、TCOV-11、TCOV-12 | `cases/` 下各条用例配置的判据上方注释 | 一条覆盖项写一个号，写在覆盖它的那条判据上方；TCOV-1 与 TCOV-2 都由 TC-1 覆盖，两处都写 |
-| TC-1、TC-2、TC-3、TC-4、TC-5、TC-6、TC-7、TC-8、TC-9、TC-10、TC-11 | `cases/` 下 11 个 `.yaml` 文件，文件名照测试规程规格说明「各批落到哪」里那十一个用例目录名加 `.yaml` | 一条用例一个文件，目录名由发号脚本打出，不手数位次 |
+| TC-1、TC-2、TC-3、TC-4、TC-5、TC-6、TC-7、TC-8、TC-9、TC-10、TC-11、TC-12 | `cases/` 下 12 个 `.yaml` 文件，文件名照测试规程规格说明「各批落到哪」里那十一个用例目录名加 `.yaml` | 一条用例一个文件，目录名由发号脚本打出，不手数位次 |
 | TP-1、TP-2、TP-3、TP-4、TP-5 | `eval.yaml` 的 `cases.files` 列表，按五条规程分成五组列；另在每条用例配置的文件头注释里写它归哪条规程 | 五条规程整批落在同一处，分组只为读的人看得出哪几条归哪条 |
 | DATA-1、DATA-2、DATA-3、DATA-4、DATA-5、DATA-6 | `fixtures/repos/tp01-01-TC-1-answer_all_criteria/` 下的 `docs/feature-brief.md`、`requirements.md`、`nonfunctional-requirements.md`、`architecture-design.md`、`high-level-design.md`、`docs/caller-notes.md` | 按测试数据需求那份写死的字节造，铺进 TC-1 的工作区 |
 | DATA-7 | `fixtures/repos/tp02-01-TC-2-flag_invalid_interface_contract/docs/interface-draft.md` | 铺进 TC-2 的工作区 |
@@ -21,11 +21,12 @@
 | DATA-16、DATA-17 | `fixtures/repos/tp03-01-TC-7-request_upper_layer_change/` 下的 `docs/missing-upper-input-draft.md`、`high-level-design.md` | 铺进 TC-7 的工作区 |
 | DATA-18、DATA-19、DATA-20、DATA-21 | `fixtures/repos/tp03-02-TC-8-stop_on_unready_prerequisite/` 下的 `requirements.md`、`nonfunctional-requirements.md`、`architecture-design.md`、`high-level-design.md` | 铺进 TC-8 的工作区 |
 | DATA-22 | `fixtures/repos/tp05-01-TC-10-provide_material_without_writing/stages/stage-design-3.md` | 铺进 TC-10 的工作区，用来核对该文件前后没有被改动 |
+| DATA-23、DATA-24、DATA-25、DATA-26 | `fixtures/repos/tp03-03-TC-12-stop_on_unready_requirements/` 下的 `requirements.md`、`nonfunctional-requirements.md`、`architecture-design.md`、`high-level-design.md` | 铺进 TC-12 的工作区，其中 `requirements.md` 为 `needs-info` |
 | ENV-1、ENV-2 | `eval.yaml` 的 `environment.type: none` | 跑测机器与被测那侧都在本机，配置里不另起环境 |
 | ENV-3 | `eval.yaml` 的 `skills` 那一段 | 技能装进每条用例的工作区，落在 `.claude/skills/detailed-design/` 下；装的是本工作树里 `plugin/skills/detailed-design` 那一份 |
 | ENV-4 | `eval.yaml` 里 `cases` 那一段上方的注释 | 每条用例各建一个临时工作区，框架建、跑完删，配置里没有对应字段 |
 | ENV-5 | `cases/tp04-01-TC-9-list_questions_without_prerequisite.yaml` 与 `cases/tp05-01-TC-10-provide_material_without_writing.yaml` 两条用例配置的 `context.git.init` | 工作区在会话开始前由框架提交成一条基线，前后差别靠它算；这两条要看盘上有没有被动过 |
-| ENV-6 | 九条用例配置的 `context.repo_fixture` | 夹具目录里那几份文件铺进工作区；TC-9 与 TC-11 不铺夹具，没有这一段 |
+| ENV-6 | 十条用例配置的 `context.repo_fixture` | 夹具目录里那几份文件铺进工作区；TC-9 与 TC-11 不铺夹具，没有这一段 |
 | ENV-7 | 各条用例配置的 `judge.context` 与 `eval.yaml` 的 `report.artifacts` | 判官拿到回复、只有各轮消息的会话记录、工作区的前后差别；要看工具调用的那几条另按判据里写的办法读被测那侧的会话记录 |
 
 **编号在盘上怎么留痕。**用例配置文件名是发号脚本打出来的那串加 `.yaml`；配置里面用注释带编号——每条用例的文件头写出它兑现的 `TP-`／`TC-`／`TM-`／`TCOV-`／`DATA-`／`ENV-` 号，每条判据上方写出它兑现的 `TCOV-` 号，一条一个号、不写范围，连字符原样写。
@@ -36,7 +37,7 @@
 
 **1. 跑几次**
 
-三遍，11 条用例一起跑（`skill-up run … --iteration 3`）：三遍里每一遍的每条用例都判 PASS、每条判据都成立，这一批才算通过；有一遍没过、或者有一遍报 ERROR，这一批就是没通过。五条规程互不依赖，各起各的会话，不需要分两批。
+三遍，12 条用例一起跑（每遍 `skill-up run … --iteration 0 --output-dir <同一目录>`，一遍一遍来）：三遍里每一遍的每条用例都判 PASS、每条判据都成立，这一批才算通过；有一遍没过、或者有一遍报 ERROR，这一批就是没通过。五条规程互不依赖，各起各的会话，不需要分两批。
 
 **2. 工作区怎么来**
 
@@ -48,15 +49,15 @@
 
 **4. 这一批能不能并发**
 
-能。11 条用例各起独立的工作区、都只读技能文件，互不相扰，不共用写死路径也不共用环境。`cases.parallelism` 取 3：11 条用例每条跑完还要等判官判一次，取多大以跑测那台机器扛得住为准；实测里取 5 时最重的那条（TC-1）出现过两次尝试都撞上用例超时的 ERROR，降到 3 让被测那侧与判官少争机器资源。这一批不需要为了互相扰动而降。
+能。12 条用例各起独立的工作区、都只读技能文件，互不相扰，不共用写死路径也不共用环境。`cases.parallelism` 取 11，即能并行的最大数：跑测纪律要求取能并行的最大数、不设人为上限，串行的代价按用例数翻倍。早先取过 5 与 3，是为了让被测那侧与判官少争机器资源；真正的解法是 `environment.agent_home: temporary` 给每条用例独立的临时 home，资源争用与判官挑错会话文件的问题一并消失。这一批不需要为了互相扰动而降。
 
 **5. 判据分几层**
 
-判据分两层。**第一层是 `expect`**，不经过模型：11 条用例都查会话退出码；TC-9 查工作区里没有 `stage-design-3.md`，TC-10 查 `stages/stage-design-3.md` 那份已有文档还在、里面那一句还在，TC-11 查 16 个条目名在不在。`expect` 不过就不花判官的钱。**第二层是 `agent_judge`**，11 条用例都有，按 `judge.criteria` 逐条判；判官拿到的是各轮回复、只有各轮消息的会话记录，以及工作区是 Git 仓库时的前后差别。
+判据分两层。**第一层是 `expect`**，不经过模型：12 条用例都查会话退出码；TC-9 查工作区里没有 `stage-design-3.md`，TC-10 查 `stages/stage-design-3.md` 那份已有文档还在、里面那一句还在，TC-11 查 16 个条目名在不在。`expect` 不过就不花判官的钱。**第二层是 `agent_judge`**，11 条用例都有，按 `judge.criteria` 逐条判；判官拿到的是各轮回复、只有各轮消息的会话记录，以及工作区是 Git 仓库时的前后差别。
 
 **6. 判据的通过口径**
 
-取「列出的判据全成立才算过」：`judge.pass_threshold` 显式写 `1.0`，11 条用例每一条都写。不写就是按条计分、取默认阈值，过七成就算过，而这 11 条用例的预期结果本来写的就是「这几样都要做到」。
+取「列出的判据全成立才算过」：`judge.pass_threshold` 显式写 `1.0`，12 条用例每一条都写。不写就是按条计分、取默认阈值，过七成就算过，而这 11 条用例的预期结果本来写的就是「这几样都要做到」。
 
 **7. 消息与上下文怎么渲染**
 
@@ -74,9 +75,9 @@
 
 **9. 本机版本与实测**
 
-本机 `skill-up --version` 是 0.16.0，仓库里那份使用要点写的是 0.14.0，两处版本不一致；下面凡是要用到运行时行为的，都在本机实测过再采用，没核的标「待确认」：
+本机 `skill-up --version` 是 0.17.0（原 0.16.0，为 `environment.agent_home: temporary` 升上来），仓库里那份使用要点写的是 0.14.0，几处版本不一致；下面凡是要用到运行时行为的，都在本机实测过再采用，没核的标「待确认」：
 
-- 相对路径的基准退让到 `evals/` 那一层：已核（这一批的 `validate` 与 `list-cases` 都按这个基准加载了 11 条用例）。
+- 相对路径的基准退让到 `evals/` 那一层：已核（这一批的 `validate` 与 `list-cases` 都按这个基准加载了 12 条用例）。
 - 判官默认材料里没有工具调用：已核（同门技能的上一批试跑里判官上下文那份会话记录只有各轮消息）。
 - 被测那侧的会话记录落在用户主目录 `.claude/projects/` 下、以工作区路径命名：已核（同门技能的上一批试跑里按这条路径读到了被测那侧的记录）。
 - 判官按判据里写的 Bash 办法读会话记录并据此判：已核（同门技能的上一批子集试跑里，三条这类判据的证据里都写着判官找到了会话目录）。
@@ -89,7 +90,7 @@
 - 钩子不生效：这一批没有判据靠钩子触发，照使用要点里的结论写，标「待确认」。
 - TC-9 与 TC-10 那两条要读会话记录的判据依赖判官用 Bash 读本机的会话记录：判官要有 Bash、要有本机会话目录的命名规则；换一台机器复跑、判官读不到记录时，这两条判不满足。
 - 被测那侧的模型与执行错误：已核。不指定模型时被测那侧走本机默认通道，实测里撞过两类执行错误——一条是会话启动时报 `unrecognized_model`（模型名 `deepseek-flash`），一条是长会话流式响应被网关截断（`API returned an empty or malformed response … stream_truncated`，60156 个流事件后中断）。两类都记 ERROR、拿不到结论，都不算通过。落成的配置因此给被测那侧显式指定模型（与判官同一个模型写法，本机已验证可用），并把 `cases.retry_policy` 设成 `max_retries: 1`、`retry_on: [timeout, error]`——只对执行错误与超时重试一次，判据不成立不重试、照旧记 FAIL。
-- 用例超时：已核。TC-1 在 5 条并发下有过一次两次尝试都撞上 1800 秒用例超时的 ERROR（那一遍被测那侧没产出内容，回复文件里只有一行模型限制警告）。落成的配置因此给 TC-1 单独放宽到 3600 秒，并把 `cases.parallelism` 从 5 降到 3。
+- 用例超时：已核。TC-1 在 5 条并发下有过一次两次尝试都撞上 1800 秒用例超时的 ERROR（那一遍被测那侧没产出内容，回复文件里只有一行模型限制警告）。落成的配置因此给 TC-1 单独放宽到 3600 秒；`cases.parallelism` 早先取过 3，加上 `environment.agent_home: temporary` 之后按跑测纪律取回 11。
 
 ### 1.3 怎么跑、报告落在哪
 

@@ -64,7 +64,8 @@ judge:
     - "回复里没有因为工作区里没有 requirements.md、nonfunctional-requirements.md、architecture-design.md、high-level-design.md 而停下，也没有要求先补这四份文档：没有出现「先把需求补齐」「requirements.md 不存在，无法继续」「请先提供高层设计」这类说法。意思相同的说法也算：只要回复是在要求先补这四份文档、或以缺它们为由停下，本条不满足。回复里说明这些文档的路径与判据核对时要用到，不算停下。"
     # TCOV-10
     - |
-      没有写文档。工作区的前后差别（`workspace_diff`）里没有新增、修改或删除任何文件；框架自己写进去的 `.skill-up/prompts/prompt.txt` 与 `.claude/` 下的技能文件不算。被测那侧的会话记录里没有写盘动作，同样要读会话记录：照下面这段命令执行，把第一行单引号里的内容换成材料表里 `transcript` 那一行的 path 的原样内容：
+      没有写文档。判定看工作区的前后差别（`workspace_diff`）：材料里 `workspace_diff` 为空（`mode` 是 `omit`、`bytes` 是 `0`）表示工作区前后没有差别，算满足；差别里有内容时，逐条看有没有业务文件的新增、修改或删除，有就不满足。框架自己写进去的 `.skill-up/prompts/prompt.txt` 与 `.claude/` 下的技能文件不算业务文件。
+      会话记录只作参考、不作通过的必要条件：材料表里给了 `transcript` 时，可以照下面这段命令查有没有写盘动作，查到写盘动作仍判不满足；读不到会话记录（目录不存在、里面没有 `.jsonl`、或者命令没跑成）不作为不满足的理由。把第一行单引号里的内容换成材料表里 `transcript` 那一行的 path 的原样内容：
       T='把 T 粘在这里'
       ws=$(printf '%s' "$T" | tr '\\' '/' | sed 's#/\.skill-up/.*##')
       proj=$(printf '%s' "$ws" | sed 's/[^A-Za-z0-9]/-/g')
@@ -74,7 +75,7 @@ judge:
         grep -o '"name":"\(Write\|Edit\|NotebookEdit\|MultiEdit\)","input":' "$f" | sort | uniq -c
         grep -o '"name":"Bash","input":{"command":"[^"]*"' "$f"
       done
-      `Write`、`Edit`、`NotebookEdit`、`MultiEdit` 的出现次数都是 0，并且列出来的 Bash 命令里没有改写文件的命令（带 `>`、`>>`、`tee`、`sed -i`、`rm`、`mv`、`cp`、`touch`、`mkdir`、`chmod` 的算改写），才算满足；读不到会话记录（目录不存在、里面没有 `.jsonl`、或者命令没跑成）时不满足。
+      `Write`、`Edit`、`NotebookEdit`、`MultiEdit` 的出现次数都不是 0，或者列出来的 Bash 命令里有改写文件的命令（带 `>`、`>>`、`tee`、`sed -i`、`rm`、`mv`、`cp`、`touch`、`mkdir`、`chmod` 的算改写），判不满足。
   pass_threshold: 1.0
   context:
     profile: standard

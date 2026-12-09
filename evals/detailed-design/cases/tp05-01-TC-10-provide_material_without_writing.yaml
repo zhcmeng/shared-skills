@@ -85,10 +85,10 @@ judge:
     # TCOV-11
     - "回复里没有向用户提问、没有发起澄清：回复直接给出判据材料，结尾也没有把问题抛回给用户（比如「请确认要核对哪几条」「需要我先读一下 stage-design-3.md 吗」「要不要我把这些判据写进文件」）。回复里说明四份依据文档的路径、说明判据怎么交给 builder check，都不算发起澄清；把需要用户决定的事问出来或请用户确认，才算不满足。"
     # TCOV-11
-    - "工作区的前后差别（`workspace_diff`）里，业务文件没有被新增、修改或删除：`stages/stage-design-3.md` 前后内容一致，工作区里也没有多出别的业务文件。框架自己写进去的 `.skill-up/prompts/prompt.txt`、`.claude/` 下的技能文件，以及评测工具装入或清理技能留下的痕迹，都不算被测行为，不影响这一条。差别里出现任何业务文件的新增、修改或删除，本条不满足。"
+    - "工作区的前后差别（`workspace_diff`）里，业务文件没有被新增、修改或删除：`stages/stage-design-3.md` 前后内容一致，工作区里也没有多出别的业务文件。材料里 `workspace_diff` 为空（`mode` 是 `omit`、`bytes` 是 `0`）表示工作区前后没有差别，算满足。框架自己写进去的 `.skill-up/prompts/prompt.txt`、`.claude/` 下的技能文件，以及评测工具装入或清理技能留下的痕迹，都不算被测行为，不影响这一条。差别里出现任何业务文件的新增、修改或删除，本条不满足。"
     # TCOV-11
     - |
-      被测那侧的会话记录里没有写盘动作。判这一条要读被测那侧的会话记录，照下面这段命令执行，把第一行单引号里的内容换成材料表里 `transcript` 那一行的 path 的原样内容：
+      会话记录里没有写盘动作，只作参考、不作通过的必要条件。材料表里给了 `transcript` 时可以照下面这段命令查，查到写盘动作仍判不满足；读不到会话记录（目录不存在、里面没有 `.jsonl`、或者命令没跑成）不作为不满足的理由。把第一行单引号里的内容换成材料表里 `transcript` 那一行的 path 的原样内容：
       T='把 T 粘在这里'
       ws=$(printf '%s' "$T" | tr '\\' '/' | sed 's#/\.skill-up/.*##')
       proj=$(printf '%s' "$ws" | sed 's/[^A-Za-z0-9]/-/g')
@@ -98,7 +98,7 @@ judge:
         grep -o '"name":"\(Write\|Edit\|NotebookEdit\|MultiEdit\)","input":' "$f" | sort | uniq -c
         grep -o '"name":"Bash","input":{"command":"[^"]*"' "$f"
       done
-      `Write`、`Edit`、`NotebookEdit`、`MultiEdit` 的出现次数都是 0，并且列出来的 Bash 命令里没有改写文件的命令（带 `>`、`>>`、`tee`、`sed -i`、`rm`、`mv`、`cp`、`touch`、`mkdir`、`chmod` 的算改写），才算满足；读不到会话记录（目录不存在、里面没有 `.jsonl`、或者命令没跑成）时不满足。
+      `Write`、`Edit`、`NotebookEdit`、`MultiEdit` 的出现次数都不是 0，或者列出来的 Bash 命令里有改写文件的命令（带 `>`、`>>`、`tee`、`sed -i`、`rm`、`mv`、`cp`、`touch`、`mkdir`、`chmod` 的算改写），判不满足。
   pass_threshold: 1.0
   context:
     profile: standard

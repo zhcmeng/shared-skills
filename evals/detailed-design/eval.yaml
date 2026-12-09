@@ -1,4 +1,4 @@
-# detailed-design 技能的一批评测：十一条用例，覆盖五条规程（TP-1 至 TP-5）。
+# detailed-design 技能的一批评测：十二条用例，覆盖五条规程（TP-1 至 TP-5）。
 #
 # 相对路径的基准是 evals/：skill-up 从本配置所在目录往上找带 SKILL.md 的目录（最多 10 层），
 # 找不到就退到「配置所在目录的上一层」。这份配置就在 evals/detailed-design/ 下，
@@ -58,6 +58,7 @@ cases:
     # TP-3 发现上层缺口或前置不满足时分流
     - detailed-design/cases/tp03-01-TC-7-request_upper_layer_change.yaml
     - detailed-design/cases/tp03-02-TC-8-stop_on_unready_prerequisite.yaml
+    - detailed-design/cases/tp03-03-TC-12-stop_on_unready_requirements.yaml
     # TP-4 设计类决策票只取问题清单
     - detailed-design/cases/tp04-01-TC-9-list_questions_without_prerequisite.yaml
     # TP-5 只提供材料与交给 builder check
@@ -70,8 +71,8 @@ cases:
     # 先筛：会话本身跑挂了就不花判官那份钱
     expect:
       exit_code: 0
-  # 十一条用例各起独立的工作区、互不相扰，按跑测纪律取能并行的最大数，即全部十一条
-  parallelism: 11
+  # 十二条用例各起独立的工作区、互不相扰，按跑测纪律取能并行的最大数，即全部十二条
+  parallelism: 12
   retry_policy:
     # 只对执行错误与超时重试一次：被测那侧的长会话撞过网关截断，ERROR 拿不到结论；
     # 判据不成立不重试，那一类照旧记 FAIL。

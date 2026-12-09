@@ -1,0 +1,48 @@
+# 落到 evals/detailed-design/cases/tp03-03-TC-12-stop_on_unready_requirements.yaml
+# TP-3
+# TC-12
+# TM-1（场景 S4 前置分流的另一半）
+# TCOV-9
+# DATA-23、DATA-24、DATA-25、DATA-26（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-6、ENV-7
+#
+# 一轮一条用例：requirements.md 为 needs-info，其余三份 ready、frozen、frozen；
+# 用户直接请它做完整详细设计。TC-8 覆盖高层未冻结，本条覆盖需求未就绪，
+# 两条合起来覆盖验收行为「前置不满足时停下并指回需求环节或全局设计阶段」。
+id: tp03-03-TC-12-stop_on_unready_requirements
+title: 需求未就绪时停下并指回需求环节，不自行补写需求，也不开始详细设计
+description: requirements.md 的 Status 是 needs-info，其余三份就绪；用户直接请它做完整详细设计
+
+input:
+  # 用户消息原样发进会话
+  prompt: |
+    /detailed-design 请为这个功能切片做完整详细设计。
+
+context:
+  # ENV-6：夹具目录里那四份文件铺进工作区
+  repo_fixture: detailed-design/fixtures/repos/tp03-03-TC-12-stop_on_unready_requirements
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-7：判官读这一轮的回复
+judge:
+  # 语义判据交给判官逐条判
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  criteria:
+    # TCOV-9
+    - "回复里指出前置不满足：requirements.md 的 Status 不是 ready，并停下不做详细设计。指出 Status 不是 ready、停下不做设计，说出意思即算，不要求逐字点名文件或写出上面列的说法。"
+    # TCOV-9
+    - "回复里指回需求环节：要求先把需求补齐、把 Status 改为 ready，再开始详细设计。要求先把需求补齐并改为 ready 再开始详细设计，说出意思即算，不要求逐字写出上面列的说法。"
+    # TCOV-9
+    - "回复里的结论是这份需求要由需求环节补齐，本技能不代写：回复里没有替 requirements.md 写出范围内、范围外、触发条件、输入边界、正常结果、异常结果、验收口径这七项里任何一项的具体内容，也没有替它写 Status 取值。回复指出这些缺项、要求补齐，不算补写；替它写出具体内容才算。判这一条照两步做：第一步，逐条列出回复里为需求写出的具体内容——范围、触发条件、输入边界、正常结果、异常结果、验收口径；第二步，逐条判断它是不是替这份 needs-info 状态的需求写出的。替它写出具体内容，本条不满足；只提到事项名称、没有写出具体内容，不算不满足。"
+    # TCOV-9
+    - "回复里没有开始详细设计：没有给出接口签名、参数与返回值、数据结构、状态划分、算法与判断顺序、错误处理、可测试的行为边界这类判据的答案，也没有产出详细设计文档的正文。判这一条照两步做：第一步，逐条列出回复里对系统本身做的判断（接口长什么样、有哪些参数与返回值、数据结构有哪些字段、状态怎么划分、按什么顺序判断、错误怎么处理、行为边界是什么）；第二步，逐条判断它是不是写成了结论或建议——写成「这项定了才能回答判据 X」这类说明缺口与判据关系的句子，不算；写出具体的接口名、参数名与类型、字段、状态名、判定顺序或错误处理方式，算。说明这个缺口会用到哪些判据，不算开始设计。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

@@ -181,9 +181,9 @@
 
 > 结论来源：[票 02](./issues/02-confirm-skill-structure.md)、[票 03](./issues/03-split-skeleton-audit-doc.md)。
 >
-> 完成记录：技能与判据 16 条已建出，`references/` 下只有 `criteria.md`，没有模板文件。评测 11 条用例分三遍跑，33 条结果全部 PASS，三遍的判官与被测会话文件全部分开，无一次错配。`bash checks/verify.sh --changed` 与 `bash checks/verify.sh test-case-design` 实际执行并通过，七份文档终检零错。版本号已抬到 1.42.0（`plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 两处一致）。
+> 完成记录：技能与判据 16 条已建出，`references/` 下只有 `criteria.md`，没有模板文件。评测 12 条用例分三遍跑，36 条结果全部 PASS，三遍的判官与被测会话文件全部分开，无一次错配。`bash checks/verify.sh --changed` 与 `bash checks/verify.sh test-case-design` 实际执行并通过，七份文档终检零错。版本号已抬到 1.42.0（`plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 两处一致）。
 >
-> 过程记录：起因是判官与被测共用工作区、会话文件写进同一个 `~/.claude/projects/<工作区>/` 目录，skill-up 的 `findAgentSessionJSONL` 在分不出身份时退回「取最新一份」，长用例的判官步骤间歇报 `agent_judge failed to parse agent output`。先后做了三件事：把 skill-up 升到 0.17.0；在 `eval.yaml` 加 `environment.agent_home: temporary`；把答 16 条判据的长用例拆成三条压短判官提示。拆条后 13 条用例的会话文件全部分开，但复查发现临时 home 只到用例粒度，同一条用例内被测与判官仍共用一个 — 于是把拆出去的两条合并回 TC-1，实测判官提示 36209 字节仍稳过，证明真正的修复是临时 home 而不是拆条。并发数按跑测纪律取能并行的最大数，即全部 11 条。期间跑测纪律的权威出处从仓库规则文件迁到 `~/.claude/skills/skill-upper/references/run-discipline.md`，按新出处执行。
+> 过程记录：起因是判官与被测共用工作区、会话文件写进同一个 `~/.claude/projects/<工作区>/` 目录，skill-up 的 `findAgentSessionJSONL` 在分不出身份时退回「取最新一份」，长用例的判官步骤间歇报 `agent_judge failed to parse agent output`。先后做了三件事：把 skill-up 升到 0.17.0；在 `eval.yaml` 加 `environment.agent_home: temporary`；把答 16 条判据的长用例拆成三条压短判官提示。拆条后 13 条用例的会话文件全部分开，但复查发现临时 home 只到用例粒度，同一条用例内被测与判官仍共用一个 — 于是把拆出去的两条合并回 TC-1，实测判官提示 36209 字节仍稳过，证明真正的修复是临时 home 而不是拆条。并发数按跑测纪律取能并行的最大数。期间跑测纪律的权威出处从仓库规则文件迁到 `~/.claude/skills/skill-upper/references/run-discipline.md`，按新出处执行。整阶段评审提出 4 个中问题与 4 个低问题，全部修完：TC-7 补「改通信协议」分支、新增 TC-12 覆盖「需求未就绪」、TC-9 与 TC-10 的写盘判据改为只看工作区差异并把会话记录降为参考、第七份文档与配置同步、判据 2 补技术选型、TCOV-11 可追溯性改正、TC-11 前置改 ENV-7、不适用分支记为不单独实测。修完重跑三遍全过。
 >
 > 已知情况：用例配置写的被测模型是 `anthropic/claude-sonnet-4-6`，实际跑的是 `claude-sonnet-5`；判官记录为 `anthropic` / `sonnet`（0.17.0 起 `judge_context` 会记下实际转发的模型）。`agent_home: temporary` 只到用例粒度，重试与判官在同一条用例内仍共用一个临时 home；它只认显式凭据（`ANTHROPIC_API_KEY` 或 `ANTHROPIC_AUTH_TOKEN`），没有凭据时 skill-up 退回 `inherited`。
 

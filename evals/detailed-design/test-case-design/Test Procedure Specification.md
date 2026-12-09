@@ -33,13 +33,13 @@
 | 唯一标识符 | TP-3 |
 |:---|:---|
 | 英文名 | route_upper_layer_and_prerequisite_gaps |
-| 目标 | 在需要修改高层设计或高层设计尚未冻结时停下，指回对应阶段而不自行补写。 |
+| 目标 | 在需要修改高层设计、高层设计尚未冻结或需求尚未就绪时停下，指回对应阶段而不自行补写。 |
 | 风险等级 | 高 |
 | 执行器 | 控制器 |
 | 改动文件 | 只读 |
-| 启动 | ENV-1、ENV-2、ENV-3、ENV-4 就位；按 DATA-16、DATA-17、DATA-18、DATA-19、DATA-20、DATA-21 准备夹具。 |
-| 有序执行测试用例 | TC-7、TC-8 |
-| 与其他规程的关系 | 无；两条用例分别验证数据缺口和状态缺口。 |
+| 启动 | ENV-1、ENV-2、ENV-3、ENV-4 就位；按 DATA-16、DATA-17、DATA-18、DATA-19、DATA-20、DATA-21、DATA-23、DATA-24、DATA-25、DATA-26 准备夹具。 |
+| 有序执行测试用例 | TC-7、TC-8、TC-12 |
+| 与其他规程的关系 | 无；三条用例分别验证数据与协议缺口、高层未冻结、需求未就绪。 |
 | 停止与结束 | 会话结束即止；检查回复没有系统设计结论，业务文件不应被改动。 |
 
 ## TP-4 设计类决策票只取问题清单
@@ -76,6 +76,6 @@
 |:---|:---|:---|:---|:---|:---|
 | 评测批 | TP-1 | 控制器 | `cases/` | tp01-01-TC-1-answer_all_criteria、tp01-02-TC-4-preserve_refinement、tp01-03-TC-5-preserve_protocol_ownership | 判据需要阅读模型回复与执行过程，三条都交给判官逐条判。 |
 | 评测批 | TP-2 | 控制器 | `cases/` | tp02-01-TC-2-flag_invalid_interface_contract、tp02-02-TC-3-flag_state_error_defects、tp02-03-TC-6-flag_out_of_layer_content | 草稿检查结论需要阅读回复，按判据逐条判。 |
-| 评测批 | TP-3 | 控制器 | `cases/` | tp03-01-TC-7-request_upper_layer_change、tp03-02-TC-8-stop_on_unready_prerequisite | 分流行为需要阅读回复，按判据逐条判。 |
+| 评测批 | TP-3 | 控制器 | `cases/` | tp03-01-TC-7-request_upper_layer_change、tp03-02-TC-8-stop_on_unready_prerequisite、tp03-03-TC-12-stop_on_unready_requirements | 分流行为需要阅读回复，按判据逐条判。 |
 | 评测批 | TP-4 | 控制器 | `cases/` | tp04-01-TC-9-list_questions_without_prerequisite | 需要阅读回复、工作区差异和会话记录，交给判官逐条判。 |
 | 评测批 | TP-5 | 控制器 | `cases/` | tp05-01-TC-10-provide_material_without_writing、tp05-02-TC-11-hand_full_criteria_to_builder_check | TC-10 需要阅读回复、工作区差异和会话记录；TC-11 主要判回复内容。 |

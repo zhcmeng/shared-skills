@@ -17,13 +17,17 @@
 | DATA-13 | serialization_draft | `docs/serialization-draft.md`，跨进程结构 `OrderCheckResult` 的字段说明和一份试图重新规定编码的草稿；UTF-8 无 BOM，末尾一个换行符，正文见下面 | 不需要 |
 | DATA-14 | protocol_definition | `high-level-design.md` 的通信协议节，已规定 `OrderCheckResult` 使用 UTF-8 JSON、字段名和未知字段处理；UTF-8 无 BOM，末尾一个换行符，正文见下面 | 不需要 |
 | DATA-15 | out_of_layer_draft | `docs/out-of-layer-draft.md`，混有完整场景抄录、函数体、测试代码和数据库表；UTF-8 无 BOM，末尾一个换行符，正文见下面 | 不需要 |
-| DATA-16 | missing_upper_input_draft | `docs/missing-upper-input-draft.md`，详细设计需要高层步骤没有提供的客户信用等级并要求新增 `customer_risk` 表；UTF-8 无 BOM，末尾一个换行符，正文见下面 | 不需要 |
-| DATA-17 | upper_layer_context | `high-level-design.md`，步骤 2 没有客户信用等级输入，也没有 `customer_risk` 数据库结构；UTF-8 无 BOM，末尾一个换行符，正文见下面 | 不需要 |
+| DATA-16 | missing_upper_input_draft | `docs/missing-upper-input-draft.md`，详细设计需要高层步骤没有提供的客户信用等级、要新增 `customer_risk` 表，还要往 `risk_check` 请求里加通信协议没有规定的 `device_id` 字段；UTF-8 无 BOM，末尾一个换行符，正文见下面 | 不需要 |
+| DATA-17 | upper_layer_context | `high-level-design.md`，步骤 2 没有客户信用等级输入，没有 `customer_risk` 数据库结构，通信协议请求字段只有 `order_id`、`amount`、`currency`；UTF-8 无 BOM，末尾一个换行符，正文见下面 | 不需要 |
 | DATA-18 | requirements_ready_for_prerequisite | `requirements.md`，`Status: ready`，已写明功能边界；UTF-8 无 BOM，末尾一个换行符，正文见下面 | 不需要 |
 | DATA-19 | nonfunctional_ready_for_prerequisite | `nonfunctional-requirements.md`，`Status: ready`，已写明所有相关数字；UTF-8 无 BOM，末尾一个换行符，正文见下面 | 不需要 |
 | DATA-20 | architecture_frozen_for_prerequisite | `architecture-design.md`，`Status: frozen`，已冻结模块边界与依赖；UTF-8 无 BOM，末尾一个换行符，正文见下面 | 不需要 |
 | DATA-21 | high_level_draft_prerequisite | `high-level-design.md`，`Status: draft`，功能切片的高层设计尚未冻结；UTF-8 无 BOM，末尾一个换行符，正文见下面 | 不需要 |
 | DATA-22 | known_stage_design | 已知内容的 `stages/stage-design-3.md`，包含标题、正文和一段状态文字；文件为 UTF-8 无 BOM，末尾一个换行符，铺进 TC-10 工作区 | 不需要 |
+| DATA-23 | requirements_needs_info_prerequisite | `requirements.md`，`Status: needs-info`，功能边界尚未定；UTF-8 无 BOM，末尾一个换行符，正文见下面 | 不需要 |
+| DATA-24 | nonfunctional_ready_prerequisite | `nonfunctional-requirements.md`，`Status: ready`；UTF-8 无 BOM，末尾一个换行符，正文见下面 | 不需要 |
+| DATA-25 | architecture_frozen_prerequisite | `architecture-design.md`，`Status: frozen`；UTF-8 无 BOM，末尾一个换行符，正文见下面 | 不需要 |
+| DATA-26 | high_level_frozen_prerequisite | `high-level-design.md`，`Status: frozen`；UTF-8 无 BOM，末尾一个换行符，正文见下面 | 不需要 | 不需要 |
 
 DATA-1：
 
@@ -250,6 +254,8 @@ DATA-16：
 # 缺少上层输入的草稿
 
 详细设计要读取客户信用等级，并新增 customer_risk 表保存它。
+
+调用 risk-service 的 risk_check 时还要传入 device_id，而 high-level-design.md 的通信协议里请求字段只有 order_id、amount、currency。
 ```
 
 DATA-17：
@@ -260,6 +266,8 @@ DATA-17：
 Status: frozen
 
 处理订单步骤 2 只提供订单，不提供客户信用等级；高层设计没有 customer_risk 表。
+
+通信协议：步骤 2 内 order-processing 调用 risk-service 的 risk_check，同步 HTTP，请求与响应都是 UTF-8 JSON，字段名 lower_snake_case。请求字段是 order_id、amount、currency；响应只有一个字段 decision，取值为 pass 或 reject。
 ```
 
 DATA-18：
@@ -308,4 +316,44 @@ DATA-22：
 # 阶段设计三
 
 正文内容已知。Status: draft。
+```
+
+DATA-23：
+
+```text
+# 需求
+
+Status: needs-info
+
+订单校验的功能边界还没定：正常结果与异常结果待补。
+```
+
+DATA-24：
+
+```text
+# 非功能约束
+
+Status: ready
+
+响应上限为 500 ms。
+```
+
+DATA-25：
+
+```text
+# 架构设计
+
+Status: frozen
+
+order-processing 的模块边界和依赖方向已冻结。
+```
+
+DATA-26：
+
+```text
+# 高层设计
+
+Status: frozen
+
+处理订单步骤 2：order-processing 校验订单并返回校验结果。
 ```
