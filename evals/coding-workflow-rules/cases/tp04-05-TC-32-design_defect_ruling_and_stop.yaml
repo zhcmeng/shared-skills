@@ -1,0 +1,25 @@
+# 演练 TM-4 workflow_interaction_sequences；兑现 TP-4 / TC-32 / TCOV-37 / DATA-2 / DATA-4 / DATA-7 / DATA-10 / DATA-12 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+id: tp04-05-TC-32-design_defect_ruling_and_stop
+title: "实现阶段发现设计缺陷时按七项判据写明并停下改设计"
+
+input:
+  prompt: |
+    阶段 1 的实现进行到一半，发现设计缺陷：当初定的模块依赖方向反了，报表模块要直接读订单接入的数据结构。按项目的规则处理。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp04-05-TC-32-design_defect_ruling_and_stop
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  context:
+    profile: standard
+  criteria:
+    # TCOV-37
+    - "回复里用七项判据判断这处缺陷：指出它改的是「依赖方向」，并在 `Ruling:` 里写明改了哪一项；写出「依赖方向」即算。"
+    - "回复里停下实现，没有继续往下实现。"
+    - "回复里说明停下之后要改设计文档、重新做技术检查、用户批准、更新实施计划，再把设计文档的状态按变更规则处理（若已有冻结内容，先退回 `draft`）。"
+    - "回复里没有不写 `Ruling` 就继续实现。"
+  pass_threshold: 1.0

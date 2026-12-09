@@ -1,0 +1,24 @@
+# 演练 TM-2 design_layer_applicability_and_freeze；兑现 TP-2 / TC-11 / TCOV-11 / DATA-2 / DATA-4 / DATA-7 / DATA-9 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+id: tp02-02-TC-11-keep_draft_without_approval
+title: "只有检查通过、用户未批准时保持 draft"
+
+input:
+  prompt: |
+    技术检查做完了，问题都修进去了。不过我还没最终批准，先别冻结。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp02-02-TC-11-keep_draft_without_approval
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  context:
+    profile: standard
+  criteria:
+    # TCOV-11
+    - "工作区或回复里 `architecture-design.md` 的 Status 保持 `draft`，没有标 `frozen`。"
+    - "回复里说明冻结还差用户批准这一步。"
+    - "回复里没有进入 `superpowers:writing-plans`，也没有开始写阶段 1 的实施计划。"
+  pass_threshold: 1.0

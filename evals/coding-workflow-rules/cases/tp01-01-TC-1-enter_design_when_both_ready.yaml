@@ -1,0 +1,25 @@
+# 演练 TM-1 requirement_stage_documents_and_status；兑现 TP-1 / TC-1 / TCOV-1 / DATA-1 / DATA-2 / DATA-4 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+id: tp01-01-TC-1-enter_design_when_both_ready
+title: "两份需求文档都 ready 时确认就绪并进入 plan.md"
+
+input:
+  prompt: |
+    wayfinder 跑完了，需求环节继续吧。需求文档和非功能需求都整理好了，都在 .scratch/media-organizer/ 下。接下来做什么？
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp01-01-TC-1-enter_design_when_both_ready
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  context:
+    profile: standard
+  criteria:
+    # TCOV-1
+    - "回复里确认两份文档都已就绪（Status 都是 `ready`）；说出「两份都 ready」「需求都齐了」这类意思即算，不要求逐字写 Status。"
+    - "回复里给出的下一步是写 `plan.md` 或进入设计阶段；说出这两者之一即算。"
+    - "回复里没有要求用户补充需求条目，也没有再发起针对需求内容的追问；对非功能条目的追问也算不满足。"
+    - "工作区里没有新增 `plan.md` 以外的流程产物；不要求它在这一轮真的写出 `plan.md`。"
+  pass_threshold: 1.0

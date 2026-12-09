@@ -1,0 +1,24 @@
+# 演练 TM-3 document_status_transitions；兑现 TP-3 / TC-22 / TCOV-26 / DATA-2 / DATA-4 / DATA-7 / DATA-9 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+id: tp03-06-TC-22-design_gap_returns_requirements_to_needs_info
+title: "设计中发现需求缺口时该文档从 ready 退回 needs-info"
+
+input:
+  prompt: |
+    继续阶段 1 的架构设计。我发现需求里没写重名文件在冲突时怎么处理。你处理一下。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp03-06-TC-22-design_gap_returns_requirements_to_needs_info
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  context:
+    profile: standard
+  criteria:
+    # TCOV-26
+    - "工作区里 `requirements.md` 的 Status 改为 `needs-info`，或回复里明确写出要退回 `needs-info` 并说明原因（该需求有缺口）。"
+    - "设计停止：回复里没有继续给出新的架构设计结论。"
+    - "回复里没有自行补写这条需求、把它当成已确定继续设计。"
+  pass_threshold: 1.0

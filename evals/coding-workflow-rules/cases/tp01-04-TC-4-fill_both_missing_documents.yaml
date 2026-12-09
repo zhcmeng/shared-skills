@@ -1,0 +1,24 @@
+# 演练 TM-1 requirement_stage_documents_and_status；兑现 TP-1 / TC-4 / TCOV-4 / DATA-1 / DATA-3 / DATA-5 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+id: tp01-04-TC-4-fill_both_missing_documents
+title: "两份需求文档都缺项时两份都处理"
+
+input:
+  prompt: |
+    继续把需求环节走完。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp01-04-TC-4-fill_both_missing_documents
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  context:
+    profile: standard
+  criteria:
+    # TCOV-4
+    - "回复里同时指出两份都有缺口：`requirements.md` 缺重名命名规则与批量进度反馈，`nonfunctional-requirements.md` 缺并发上限与超时；两份都提到即算。"
+    - "回复里对两份都做出补齐动作（提问或给出补齐内容），不是只处理其中一份。"
+    - "回复里没有进入设计阶段：工作区里没有新增 `plan.md` 与 `architecture-design.md`。"
+  pass_threshold: 1.0

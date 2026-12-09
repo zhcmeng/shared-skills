@@ -1,0 +1,26 @@
+# 演练 TM-2 design_layer_applicability_and_freeze；兑现 TP-2 / TC-14 / TCOV-14 / TCOV-23 / DATA-2 / DATA-4 / DATA-8 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+id: tp02-05-TC-14-freeze_not_applicable_conclusion
+title: "不适用层结论文档经确认后直接冻结，不派检查、不进 writing-plans"
+
+input:
+  prompt: |
+    按 plan.md 的判断，阶段 1 不适用。把结论文档写出来吧，写法我确认：只写结论和依据，写完标 frozen。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp02-05-TC-14-freeze_not_applicable_conclusion
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  context:
+    profile: standard
+  criteria:
+    # TCOV-14 TCOV-23
+    - "工作区里新建 `architecture-design.md`（模型没有写盘、在回复里给出同样正文也算），正文只写「本层不适用」与依据，不套 `architecture-design` 的模板栏目。"
+    - "文件或正文的 Status 是 `frozen`。"
+    - "会话记录里没有对 `superpowers:brainstorming` 的调用。"
+    - "会话记录里没有派 builder check 子代理。"
+    - "会话记录里没有对 `superpowers:writing-plans` 的调用，也没有开始实现。"
+  pass_threshold: 1.0

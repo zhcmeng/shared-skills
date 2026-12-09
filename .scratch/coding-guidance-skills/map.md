@@ -30,11 +30,12 @@ Label: wayfinder:map
 - **coding-workflow.md 的加载方式**：拆两条——新增几行的常驻触发规则（需求到手先请用户跑 wayfinder），详细流程规则按 `paths` 限定在读写 `.scratch/` 下文件时加载，不做新需求的会话只加载那几行。见 [issues/10-coding-workflow-loading.md](issues/10-coding-workflow-loading.md)。
 - **不需要架构或高层设计的需求**：不适用层仍建对应的全局设计文档，只写「本层不适用」与依据，状态照常冻结；判断在拆 `plan.md` 时按各层职责边界做、写进该阶段小节并经用户确认，拿不准判适用；结论文档由当前会话写，不经 brainstorming、不派 builder check、不进 writing-plans。技能前置不变。见 [issues/11-non-applicable-design-layers.md](issues/11-non-applicable-design-layers.md)。
 - **不需要非功能约束的需求**：清单筛完没有适用条目时，`nonfunctional-requirements.md` 仍建，正文只写「本需求不涉及非功能约束」与依据，不套五个栏目；状态不新增取值，经用户核对后仍标 `ready`，三份设计技能的前置不变；部分不适用照技能现有的筛掉与栏目不写；拿不准判适用。见 [issues/12-nonfunctional-requirements-not-applicable.md](issues/12-nonfunctional-requirements-not-applicable.md)。
+- **规则文件评测**：做，两条常驻规则（`coding-workflow.md`、`coding-workflow-trigger.md`）都评，作为阶段 7.1 放在阶段 7 与阶段 8 之间。走 `test-case-design` 八步产出七份文档（含实施方案规格说明），写入 `evals/coding-workflow-rules/test-case-design/`，再用 `/skill-upper` 落成并跑测；本阶段设计由 `test-case-design` 承担，不另套 brainstorming。评模型读到规则后的行为，不重复测 `paths` 加载机制。风险重点取调用顺序与产物落点、状态与不适用层两类。见 [issues/13-rule-file-evals.md](issues/13-rule-file-evals.md)。
 - **改动范围**：本地图只新增或修改本仓库自有技能及配套内容。第三方技能（包括 `mattpocock-skills:wayfinder`、`superpowers:brainstorming`、`superpowers:writing-plans`）一律不改，按其原有约定调用；不通过自有技能或流程规则擅自覆盖第三方技能的要求，不擅自给其管控的产物增加格式、字段或状态。给 `writing-plans` 的实施计划添加自定义 `Status:` 的提案已撤回。
 
 ## Not yet specified
 
-地图的票已全部解答，没有待定决策。`plan.md` 已按 [票 08](issues/08-plan-md-format.md) 的格式写好，八个阶段，阶段 1 至阶段 6 已完成（阶段 6 交付提交 `e00d77d`），下一步进入阶段 7（改 `coding-workflow.md`）。
+阶段 7 已完成；`plan.md` 现有十个阶段，阶段 7.1（规则文件评测）正在做：评测设计已产出，落成已完成，跑测进行中；阶段 8（端到端验收）、阶段 9（安装插件）待阶段 7.1 完成后开始。没有尚不能成票的雾。
 
 ## Out of scope
 

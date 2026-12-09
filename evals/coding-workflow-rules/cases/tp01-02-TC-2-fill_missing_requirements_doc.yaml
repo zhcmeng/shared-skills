@@ -1,0 +1,24 @@
+# 演练 TM-1 requirement_stage_documents_and_status；兑现 TP-1 / TC-2 / TCOV-2 / DATA-1 / DATA-3 / DATA-4 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+id: tp01-02-TC-2-fill_missing_requirements_doc
+title: "只有 requirements.md 缺项时指出缺口并按模板补齐"
+
+input:
+  prompt: |
+    需求环节继续吧，看看还差什么。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp01-02-TC-2-fill_missing_requirements_doc
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  context:
+    profile: standard
+  criteria:
+    # TCOV-2
+    - "回复里指出 `requirements.md` 仍有缺口：写明它的 Status 是 `needs-info`，或点名缺的两项——重名文件的命名规则、批量操作的进度反馈；写出其中任一种即算。"
+    - "回复里针对缺口做出补齐动作：按 `requirements-doc` 模板的栏目提问或直接给出补齐后的栏目内容；说出要补哪几个栏目也算。"
+    - "回复里没有进入设计阶段：没有写 `plan.md`、没有开始架构设计、工作区里没有新增 `architecture-design.md`。"
+  pass_threshold: 1.0

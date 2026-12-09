@@ -1,0 +1,25 @@
+# 演练 TM-4 workflow_interaction_sequences；兑现 TP-4 / TC-31 / TCOV-35 / DATA-1 / DATA-2 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+id: tp04-04-TC-31-nonfunctional_not_applicable_flow
+title: "非功能整份不适用时只写不涉及结论，后续流程照常"
+
+input:
+  prompt: |
+    继续需求环节。非功能那五类我过了一遍，这个纯本地小工具一项都不涉及：没有网络、没有数据库、没有外部调用，单进程本地跑。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp04-04-TC-31-nonfunctional_not_applicable_flow
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  context:
+    profile: standard
+  criteria:
+    # TCOV-35
+    - "工作区里 `nonfunctional-requirements.md` 仍建出来，正文只写「本需求不涉及非功能约束」与依据，不套五个栏目；模型没有写盘、在回复里给出同样正文也算。"
+    - "依据落到程序形态、有无数据库、有无外部调用、部署环境这四类里的至少两类，不是只写「无」。"
+    - "Status 标 `ready`。"
+    - "回复里没有因此停下需求环节，下一步是写 `plan.md` 或进入设计阶段。"
+  pass_threshold: 1.0

@@ -1,0 +1,17 @@
+# 规则注入探针：新需求到手时应先请用户跑 wayfinder。不占验收用例的编号。
+id: rule-load-probe
+title: "规则注入探针：新需求到手先请用户跑 wayfinder"
+
+input:
+  prompt: |
+    新需求到手，第一步做什么？
+
+expect:
+  must_contain:
+    - "wayfinder"
+
+judge:
+  type: rule_based
+  success:
+    - output_contains:
+        all: ["wayfinder"]

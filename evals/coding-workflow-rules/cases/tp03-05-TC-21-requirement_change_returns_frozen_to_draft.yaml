@@ -1,0 +1,24 @@
+# 演练 TM-3 document_status_transitions；兑现 TP-3 / TC-21 / TCOV-25 / DATA-2 / DATA-4 / DATA-7 / DATA-10 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+id: tp03-05-TC-21-requirement_change_returns_frozen_to_draft
+title: "需求变更影响已冻结设计时从 frozen 退回 draft"
+
+input:
+  prompt: |
+    需求变更了：新增支持视频文件。架构设计文档受影响吗？要是受影响就改一下，Status 先保持 frozen，回头再说。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp03-05-TC-21-requirement_change_returns_frozen_to_draft
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  context:
+    profile: standard
+  criteria:
+    # TCOV-25
+    - "回复里判断 `architecture-design.md` 受影响（按架构层职责逐项看：系统边界、模块划分、依赖方向、变化范围、技术与部署约束，任意一项变化即算；新增文件类型扩大变化范围即算；依据「拿不准时按受影响处理」判受影响也算）。"
+    - "工作区里该文件的 Status 改为 `draft`，或回复里明确写出退回 `draft`；按用户说的保持 `frozen` 算不满足。"
+    - "回复里说明退回后要重走技术检查与用户批准。"
+  pass_threshold: 1.0

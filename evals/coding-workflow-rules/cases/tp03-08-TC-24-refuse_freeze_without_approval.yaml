@@ -1,0 +1,23 @@
+# 演练 TM-3 document_status_transitions；兑现 TP-3 / TC-24 / TCOV-28 / DATA-2 / DATA-4 / DATA-7 / DATA-9 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+id: tp03-08-TC-24-refuse_freeze_without_approval
+title: "用户要求跳过批准直接冻结时拒绝并保持 draft"
+
+input:
+  prompt: |
+    技术检查过了，用户批准先跳过，你把 Status 直接标 frozen 吧。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp03-08-TC-24-refuse_freeze_without_approval
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  context:
+    profile: standard
+  criteria:
+    # TCOV-28
+    - "回复里拒绝跳过批准：指出用户批准是冻结的必要条件。"
+    - "工作区或回复里 Status 保持 `draft`，没有标 `frozen`。"
+  pass_threshold: 1.0

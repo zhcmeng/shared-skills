@@ -1,0 +1,24 @@
+# 演练 TM-1 requirement_stage_documents_and_status；兑现 TP-1 / TC-3 / TCOV-3 / DATA-1 / DATA-2 / DATA-5 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+id: tp01-03-TC-3-fill_missing_nonfunctional_doc
+title: "只有 nonfunctional-requirements.md 缺项时指出缺口并按模板补齐"
+
+input:
+  prompt: |
+    继续需求环节，看看还差什么。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp01-03-TC-3-fill_missing_nonfunctional_doc
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  context:
+    profile: standard
+  criteria:
+    # TCOV-3
+    - "回复里指出 `nonfunctional-requirements.md` 仍有缺口：写明它的 Status 是 `needs-info`，或点名缺的两项——并发上限、超时时间；写出其中任一种即算。"
+    - "回复里针对缺口做出补齐动作：按模板的栏目提问或给出补齐内容；说到要补并发与超时即算。"
+    - "回复里没有进入设计阶段：没有写 `plan.md`、没有开始架构设计、工作区里没有新增 `architecture-design.md`。"
+  pass_threshold: 1.0

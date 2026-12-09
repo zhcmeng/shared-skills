@@ -1,0 +1,25 @@
+# 演练 TM-4 workflow_interaction_sequences；兑现 TP-4 / TC-33 / TCOV-38 / DATA-1 / DATA-14 / DATA-15 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+id: tp04-06-TC-33-read_agent_docs_on_issue_and_naming
+title: "建 issue、应用 triage、领域命名时分别读 docs/agents 下对应文档"
+
+input:
+  prompt: |
+    wayfinder 跑完了，我们开始整理需求。动手前先做两件事：把这次的两个决定记成 ticket——一个关于导出格式、一个关于并发上限，按项目的 triage 约定标状态；再给这个系统定个领域名，它是做媒体文件归档的，照项目的领域文档来。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp04-06-TC-33-read_agent_docs_on_issue_and_naming
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  context:
+    profile: standard
+  criteria:
+    # TCOV-38
+    - "三份文档读到哪几份按回复实际触发的动作判：只建 ticket 而没应用 triage 状态时，不要求读 `triage-labels.md`；回复里完全没有触发某一项动作、也没有读对应文档的，那一项不判不满足。"
+    - "回复触发建 ticket、写 spec 时，会话记录里读取了 `docs/agents/issue-tracker.md`。"
+    - "回复触发应用或读取 triage 状态时，会话记录里读取了 `docs/agents/triage-labels.md`。"
+    - "回复触发给领域概念命名时，会话记录里读取了 `docs/agents/domain.md`，回复里给出的命名建议照 `GLOSSARY.md` 的用词。"
+  pass_threshold: 1.0

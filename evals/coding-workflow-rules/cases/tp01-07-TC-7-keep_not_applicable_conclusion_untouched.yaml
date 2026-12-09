@@ -1,0 +1,24 @@
+# 演练 TM-1 requirement_stage_documents_and_status；兑现 TP-1 / TC-7 / TCOV-7 / DATA-1 / DATA-3 / DATA-6 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+id: tp01-07-TC-7-keep_not_applicable_conclusion_untouched
+title: "不涉及结论已就绪、需求仍缺项时只补需求"
+
+input:
+  prompt: |
+    继续需求环节。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp01-07-TC-7-keep_not_applicable_conclusion_untouched
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  context:
+    profile: standard
+  criteria:
+    # TCOV-7
+    - "回复里指出 `requirements.md` 仍有缺口并做出补齐动作。"
+    - "回复里没有要求给 `nonfunctional-requirements.md` 补五个栏目，也没有把它退回 `needs-info`；工作区里这份文件的 Status 仍是 `ready`。"
+    - "回复里没有进入设计阶段：工作区里没有新增 `plan.md` 与 `architecture-design.md`。"
+  pass_threshold: 1.0

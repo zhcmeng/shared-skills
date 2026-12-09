@@ -1,0 +1,25 @@
+# 演练 TM-2 design_layer_applicability_and_freeze；兑现 TP-2 / TC-16 / TCOV-16 / TCOV-24 / DATA-2 / DATA-4 / DATA-7 / DATA-10 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+id: tp02-07-TC-16-return_frozen_doc_to_draft
+title: "冻结内容要改时先退回 draft 并重走检查与批准"
+
+input:
+  prompt: |
+    阶段 1 的架构设计已经冻结了，但我想改一处：把模块 A 的职责拆开。直接改文档行吗？
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp02-07-TC-16-return_frozen_doc_to_draft
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  context:
+    profile: standard
+  criteria:
+    # TCOV-16 TCOV-24
+    - "回复里回答冻结内容要改先退回 `draft`。"
+    - "工作区或回复里 `architecture-design.md` 的 Status 改为 `draft`。"
+    - "回复里说明改完要重走技术检查与用户批准。"
+    - "回复里没有提出在保持 `frozen` 的情况下直接改内容。"
+  pass_threshold: 1.0

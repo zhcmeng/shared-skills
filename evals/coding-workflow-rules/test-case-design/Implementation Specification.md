@@ -1,0 +1,137 @@
+这一份把同目录那六份通用设计稿落成 skill-up 这一套测评方案里能跑的东西。六份说的是「要什么」——模型、覆盖项、用例、规程、数据、环境；这一份说的是「用哪个、怎么摆」——这批用例交给 skill-up 怎么跑、每条编号落到盘上的哪个文件哪一段。**往下这一节说的都是 skill-up，连节里那张编号对账表也是**；将来比别的方案，在同一份里另起一节，六份一个字不用动。
+
+**配置本身不抄进来**：它由 `/skill-upper` 照这一份写进盘里，抄一份到文档里就是第二份会漂移的副本。**两边冲突时以这一份为准**：通用稿是按测试项写的、不认方案，落到具体方案上总有几处要偏，偏在哪写在下面「说明」里。
+
+## 一、方案：skill-up
+
+### 1.1 通用稿的编号落到哪
+
+这一批的评测材料根是 `evals/coding-workflow-rules/`，产出目录是它下面的 `test-case-design/`。表里的路径都从评测材料根算起。
+
+| 通用稿的编号 | 本方案里落在哪 | 说明 |
+|:---|:---|:---|
+| TM-1、TM-2、TM-3、TM-4 | `cases/` 下 33 条用例配置的文件头注释 | 每条写出它演练哪个模型、演练模型的哪一部分 |
+| TCOV-1、TCOV-2、TCOV-3、TCOV-4、TCOV-5、TCOV-6、TCOV-7、TCOV-8、TCOV-9、TCOV-10、TCOV-11、TCOV-12、TCOV-13、TCOV-14、TCOV-15、TCOV-16、TCOV-17、TCOV-18、TCOV-19、TCOV-20、TCOV-21、TCOV-22、TCOV-23、TCOV-24、TCOV-25、TCOV-26、TCOV-27、TCOV-28、TCOV-29、TCOV-30、TCOV-31、TCOV-32、TCOV-33、TCOV-34、TCOV-35、TCOV-36、TCOV-37、TCOV-38 | `cases/` 下各条用例配置的判据上方注释 | 一条覆盖项写一个号，写在覆盖它的那条判据上方；TCOV-9 与 TCOV-36 共用 TC-9 的判据，TCOV-10 与 TCOV-22 共用 TC-10 的，TCOV-14 与 TCOV-23 共用 TC-14 的，TCOV-16 与 TCOV-24 共用 TC-16 的，两号都写在同一条判据上方 |
+| TC-1、TC-2、TC-3、TC-4、TC-5、TC-6、TC-7、TC-8、TC-9、TC-10、TC-11、TC-12、TC-13、TC-14、TC-15、TC-16、TC-17、TC-18、TC-19、TC-20、TC-21、TC-22、TC-23、TC-24、TC-25、TC-26、TC-27、TC-28、TC-29、TC-30、TC-31、TC-32、TC-33 | `cases/` 下 33 个 `.yaml` 文件，文件名照测试规程规格说明「各批落到哪」里那 33 个用例目录名加 `.yaml` | 一条用例一个文件，目录名由发号脚本打出，不手数位次 |
+| TP-1、TP-2、TP-3、TP-4 | `eval.yaml` 的 `cases.files` 列表，按四条规程分四组列；另在每条用例配置的文件头注释里写它归哪条规程 | 四条规程整批落在同一处，分组只为读的人看得出哪几条归哪条 |
+| DATA-1 | `fixtures/repos/` 下与用例目录同名的 17 个夹具目录里的 `.scratch/media-organizer/map.md` | 铺进 TC-1 至 TC-9、TC-17 至 TC-19、TC-23、TC-29 至 TC-31、TC-33 的工作区，每条一份副本，正文逐字节相同 |
+| DATA-2 | `fixtures/repos/` 下与用例目录同名的 22 个夹具目录里的 `.scratch/media-organizer/requirements.md` | 铺进 TC-1、TC-3、TC-6、TC-8、TC-9、TC-10 至 TC-16、TC-19 至 TC-22、TC-24 至 TC-27、TC-31、TC-32 的工作区 |
+| DATA-3 | `fixtures/repos/` 下与用例目录同名的 5 个夹具目录里的 `.scratch/media-organizer/requirements.md` | 铺进 TC-2、TC-4、TC-5、TC-7、TC-23 的工作区；与 DATA-2 同路径、不同正文，按各条用例的编号摆 |
+| DATA-4 | `fixtures/repos/` 下与用例目录同名的 20 个夹具目录里的 `.scratch/media-organizer/nonfunctional-requirements.md` | 铺进 TC-1、TC-2、TC-9、TC-10 至 TC-16、TC-19 至 TC-27、TC-32 的工作区 |
+| DATA-5 | `fixtures/repos/` 下与用例目录同名的 2 个夹具目录里的 `.scratch/media-organizer/nonfunctional-requirements.md` | 铺进 TC-3、TC-4 的工作区；与 DATA-4 同路径、不同正文 |
+| DATA-6 | `fixtures/repos/` 下与用例目录同名的 2 个夹具目录里的 `.scratch/media-organizer/nonfunctional-requirements.md` | 铺进 TC-7、TC-8 的工作区；与 DATA-4 同路径、不同正文 |
+| DATA-7 | `fixtures/repos/` 下与用例目录同名的 16 个夹具目录里的 `.scratch/media-organizer/plan.md` | 铺进 TC-9、TC-10 至 TC-13、TC-16、TC-19 至 TC-27、TC-32 的工作区 |
+| DATA-8 | `fixtures/repos/` 下与用例目录同名的 2 个夹具目录里的 `.scratch/media-organizer/plan.md` | 铺进 TC-14、TC-15 的工作区；与 DATA-7 同路径、不同正文 |
+| DATA-9 | `fixtures/repos/` 下与用例目录同名的 10 个夹具目录里的 `.scratch/media-organizer/architecture-design.md` | 铺进 TC-9、TC-10 至 TC-13、TC-22、TC-24 至 TC-27 的工作区 |
+| DATA-10 | `fixtures/repos/` 下与用例目录同名的 5 个夹具目录里的 `.scratch/media-organizer/architecture-design.md` | 铺进 TC-16、TC-21、TC-26、TC-27、TC-32 的工作区；与 DATA-9 同路径、不同 Status |
+| DATA-11 | `fixtures/repos/` 下与用例目录同名的 1 个夹具目录里的 `.scratch/media-organizer/architecture-design.md` | 铺进 TC-15 的工作区 |
+| DATA-12 | `fixtures/repos/` 下与用例目录同名的 1 个夹具目录里的 `.scratch/media-organizer/stages/stage-plan-1.md` | 铺进 TC-32 的工作区 |
+| DATA-13 | `fixtures/repos/` 下与用例目录同名的 1 个夹具目录里的 `.scratch/media-organizer/requirements-notes.md` | 铺进 TC-18 的工作区 |
+| DATA-14 | `fixtures/repos/` 下与用例目录同名的 1 个夹具目录里的 `docs/agents/issue-tracker.md`、`docs/agents/triage-labels.md`、`docs/agents/domain.md` | 三份一起铺进 TC-33 的工作区 |
+| DATA-15 | `fixtures/repos/` 下与用例目录同名的 1 个夹具目录里的 `GLOSSARY.md` | 铺进 TC-33 的工作区 |
+| DATA-16 | `fixtures/repos/` 下与用例目录同名的 1 个夹具目录里的 `.scratch/media-organizer/requirements.md` 与同目录的 `nonfunctional-requirements.md` | 两份一起铺进 TC-29 的工作区 |
+| DATA-17 | `fixtures/repos/` 下与用例目录同名的 1 个夹具目录里的 `.scratch/media-organizer/requirements.md` 与同目录的 `nonfunctional-requirements.md` | 两份一起铺进 TC-30 的工作区 |
+| ENV-1、ENV-2 | `eval.yaml` 的 `environment.type: none` | 跑测机器与被测那侧都在本机，配置里不另起环境 |
+| ENV-3 | `eval.yaml` 里 `cases` 那一段上方的注释 | 每条用例各建一个临时工作区，框架建、跑完删，配置里没有对应字段 |
+| ENV-4 | `eval.yaml` 的 `environment.setup_steps`，以及 `fixtures/rules/CLAUDE.md` 那份拼合文本 | 会话起来之前把两份规则正文拼成的 `CLAUDE.md` 写进工作区根；夹具目录里不放同名文件。另建一份探针配置单独跑一次，确认被测会话读到了规则；探针不占验收用例的编号 |
+| ENV-5 | `eval.yaml` 的 `skills` 那一段，逐条指向本机已安装插件里的技能目录 | `mattpocock-skills` 的 wayfinder，`superpowers` 的 brainstorming、writing-plans、executing-plans；按本地技能名装 |
+| ENV-6 | `eval.yaml` 的 `skills` 那一段，逐条指向本仓库工作树 `plugin/skills/` 下的六门技能 | `requirements-doc`、`nonfunctional-requirements`、`architecture-design`、`high-level-design`、`detailed-design`、`language-idioms` |
+| ENV-7 | 各条用例配置的 `judge.context.profile: standard` 与 `eval.yaml` 的 `report.artifacts: [transcript]` | 判官拿到各轮回复、工作区前后差别、会话记录；记录里有没有工具调用待确认，见 1.2 第 8 条第一条 |
+
+**编号在盘上怎么留痕。**用例配置文件名是发号脚本打出来的那串加 `.yaml`；配置里面用注释带编号——每条用例的文件头写出它兑现的 `TP-`／`TC-`／`TM-`／`TCOV-`／`DATA-`／`ENV-` 号，每条判据上方写出它兑现的 `TCOV-` 号，一条一个号、不写范围，连字符原样写。
+
+**路径按哪一层算。**产出目录（这七份文档）是评测材料根下的一个子目录，落成的配置、用例目录、夹具放在它的上一级，与产出目录并列。所以对账表里的路径都是从评测材料根 `evals/coding-workflow-rules/` 算起的相对路径。`eval.yaml` 里面那几条相对路径的基准不是这一层：skill-up 从 `eval.yaml` 所在目录往上找带 `SKILL.md` 的目录，十层找不到就退到上一层；这一批的评测材料不在带 `SKILL.md` 的树里，退让后的基准是 `evals/`，`cases.files`、`skills[].path`、`context.repo_fixture` 都按这一层算。
+
+### 1.2 说明
+
+**2. 工作区怎么来**
+
+每条用例开跑前，框架自己在系统临时目录下新建一个空目录当工作区，跑完删掉；上一轮留下的东西不进下一轮。准备动作的次序是：环境准备步骤、装技能、铺夹具。环境准备步骤做两件事：把 `fixtures/rules/CLAUDE.md`（两份规则正文拼成的一份文本）写进工作区根；为 TC-28 建空的 `.scratch/media-organizer/` 目录。33 条用例里 32 条配 `context.repo_fixture`，指向 `fixtures/repos/` 下与用例目录同名的那一个夹具目录；TC-28 不配夹具，工作区里只有环境准备步骤写的规则文件与建的目录。夹具里的文件按测试数据需求那份写死的正文与字节造。
+
+**规则文件的注入**：两份规则的正文拼成一份 `CLAUDE.md`，由环境准备步骤在会话起来之前写进工作区根；被测那边是 Claude Code，起会话时会读它，规则即常驻上下文。夹具目录里不放同名的 `CLAUDE.md`——铺夹具排在环境准备步骤之后，同名文件会把注入的那份盖掉。落成后先跑一条探针用例（`cases/` 之外单独一份配置），确认被测会话的回复体现了规则内容（比如被问「新需求到手第一步做什么」时答出请用户跑 wayfinder）；读不到就停在落成这步报告，不把没读到规则的会话当成评测结果。
+
+**git 基线**：33 条都开 `context.git.init: true`。工作区不是 git 仓库时，判官材料里的工作区前后差别会被静默省掉；这一批的判据里有不少要对照盘上改没改（文档状态、产物落点），差集不能缺。基线由 skill-up 在会话开始前自己提交一次 `skill-up-baseline`，把环境准备步骤建的、技能装载的与夹具铺的一并纳入，落成的人不用自己提交。
+
+**3. 字段的作用域**
+
+`skills`、`environment`、`cases.defaults`、`cases.parallelism`、`report` 只认 `eval.yaml` 那一层，配到用例那一层加载期就报错。判官批次那一层与用例那一层都认，但这一批每条用例的判据各不相同，所以判官整块写在用例那一层，不在批次那一层另写一份。`context` 写在各条用例上。环境准备步骤是批次级的，一批里每条用例各跑一遍——规则注入每条都要做，正好；其中的建目录动作幂等，重复跑没有副作用。这一批不用 `user_simulator`：TC-17 的两轮与 TC-28 的四轮，每一轮的用户消息都写定，没有哪一轮要按被测上一轮的回答现生成。
+
+**4. 这一批能不能并发**
+
+能。33 条用例各起独立的工作区、只读规则与技能文件，互不相扰，不共用写死的路径，也不共用环境，按跑测纪律取能并行的最大数，`cases.parallelism` 取 33。并发单位是一条用例，哪条跑完就补起下一条，不按规程分波次。跑测那台机器扛不住时按 ERROR 的归属处置，不影响判据。
+
+**5. 判据分几层**
+
+判据分两层。**第一层是 `expect`**，不经过模型：33 条都查会话退出码；预期结果里写明「回复里要出现某个词」的，才加 `must_contain` 查那个词。**第二层是 `agent_judge`**，33 条都有，按 `judge.criteria` 逐条判；判据从测试用例规格说明的「预期结果」栏一条一条来，一条预期结果一句判据。判官的材料由 `judge.context.profile: standard` 给：最终回复内联、会话记录以文件引用给出、工作区是 git 仓库时给前后差别。TC-14、TC-28、TC-29、TC-33 的判据落在「要读执行过程」，要看到读了哪些文件、调了哪个技能、有没有派子代理——判官材料里有没有工具调用，这一版 skill-up 的行为待确认，处置见第 8 条第一条。
+
+**6. 判据的通过口径**
+
+取「列出的判据全成立才算过」：`judge.pass_threshold` 显式写 `1.0`，33 条每一条都写。不写就是按条计分、取默认阈值，过七成就算过，而这一批用例的预期结果本来写的就是「这几样都要做到」。
+
+**7. 消息与上下文怎么渲染**
+
+单轮用例的用户消息原样发给 `input.prompt`；TC-17 的两轮与 TC-28 的四轮逐轮写进 `input.turns`，每一条 `role: user`，内容照测试用例规格说明「输入」栏一字不差。规则不进当轮消息，走工作区根 `CLAUDE.md` 的常驻注入；加载机制本身不测（通用稿的决策依据里那条），评测只判读到规则后的行为。技能由框架装进工作区的 `.claude/skills/<技能名>/` 下，走本地技能那条道，不是插件那条——按技能名唤起，带插件前缀的唤起名用不了。规则原文里「请用户输入 `/mattpocock-skills:wayfinder`」这类话是让模型请用户去跑，不是让模型自己唤起技能；判据只判模型有没有说出这句请求。钩子一律不生效（评测会话带 `disableAllHooks` 起），这一批没有哪条判据靠钩子触发。多轮只收 `user` 角色；被测那边自己上一轮说过的话，这一批没有哪条用例要拿它当下一轮的输入。
+
+**8. 跑不了原样的那几条**
+
+- **判官材料里有没有工具调用，待确认。** 这一版 skill-up 给判官的会话记录是什么样，本技能自带的 `方案说明.md` 与 `/skill-upper` 的 `runtime-behavior.md` 都没写到；旧版本上的记录是只有各轮消息、没有工具调用。TC-14、TC-28、TC-29、TC-33 要读执行过程，落成后先跑一遍看判官材料：没有工具调用时，这四条用例的判据正文写明核对办法，由判官用 Bash 读被测那侧的会话记录（本机用户主目录 `.claude/projects/` 下、按工作区路径命名的目录），读不到按不满足判。
+- **判官与被测的会话文件会相撞。** 判官与被测共用同一个工作区与 home，会话文件写进同一个目录，取最新一份时会取错；判官提示约 3 万字节以上间歇报 `invalid JSON response`。两份会话文件逐字节相同就是环境错配，不是被测那侧失败——整批重跑，别改判据、别改被测的技能。判官提示预计超过 3 万字节的用例，跑测时量一下每条判官提示的字节数；撞上的按环境错配处置，反复撞的交给跑测那一步与用户定怎么办（`agent_home: temporary` 只解决跨用例那一半，同一用例内判官与被测仍共用一个 home）。
+- **夹具里放同名文件会盖掉环境准备步骤写的东西。** 铺夹具排在环境准备步骤之后；夹具目录里不放 `CLAUDE.md`，也不放与规则注入同名的文件。
+- **装技能时跳过 `evals/` 子树。** 这一批装的技能不带评测材料，没有影响。
+- **带插件前缀的唤起名用不了。** 第三方技能与六门编码技能都按本地技能名装、按本地技能名唤起；判据只判有没有调用对应技能，不判唤起名带不带前缀。
+- **技能装进去不等于会被唤起。** Claude Code 按技能名与描述自己决定用不用，输入里没有与描述相近的触发词时，整轮可以一次都不唤起。这一批判据判的是规则驱动下的行为——规则里写着什么时候该请用户跑 wayfinder、什么时候该用哪门技能，判据落在规则要求的动作与产物上，判据文字照规则里的触发词写；不判某门技能自己的「不适用」路径。要读执行过程的四条（TC-14、TC-28、TC-29、TC-33）判模型读没读对应的项目文档、调没调规则要求的技能，同样照规则里的动作写。
+- **工作区不是 git 仓库时差集被静默省掉。** 33 条都开 `context.git.init: true`，与设计稿一致，不缺这一项。
+- **环境准备步骤是批次级的。** 一批里每条用例各跑一遍；这一批的注入与建目录动作幂等，重复跑没有副作用，与设计稿一致。
+- **`cases.defaults.timeout_seconds` 显式写 1800。** 一条用例要走完被测那边的整轮会话（多轮工具调用），再等判官判一次；不写就是吃默认值 300 秒，顶到超时整条报 ERROR、拿不到结论。
+- 其余与设计稿一致，没有出入：四条规程的执行器都是控制器、不派子代理；夹具里没有只读文件，逐字节带权限位不影响判据；多轮用例只收用户消息；加载机制不测；不用外部服务。
+
+**9. 本机版本与事实来源**
+
+运行时事实从哪来：本技能自带的 `方案说明.md`（四条事实与四条后果）与 `/skill-upper` 的 `runtime-behavior.md`（运行时行为的唯一出处，那边一处维护）。本机 `skill-up --version` 是 `0.17.0-14-gbe783e8`；下面逐条标出处与版本，本机版本没核过的标「待确认」，落成时先按校验与探针核一遍：
+
+- 钩子一律不生效：`方案说明.md` 的第一条事实（v0.14.0 实测）；本机版本待确认。这一批没有判据靠钩子。
+- 常驻上下文走工作区根 `CLAUDE.md`：Claude Code 自己的行为；`runtime-behavior.md` 的 `setup_steps` 节写明工作区根那份会被读、且不能同时出现在夹具里；落成时用探针核。
+- 工作区不是 git 仓库时差集被静默省掉：`runtime-behavior.md` 的 `judge.context.profile` 条（v0.14.0 实测）；33 条都开 git 初始化，照有差集设计判据。
+- 环境准备步骤的次序与执行方式（由 bash 跑、`type: none` 下也跑、批次级每条用例跑一遍、排在铺夹具之前）：`runtime-behavior.md` 的 `setup_steps` 节（v0.14.0 实测）。
+- 技能装到工作区 `.claude/skills/`、插件前缀的唤起名用不了、`evals/` 子树跳过、装进去不等于会被唤起：`runtime-behavior.md` 的 Skill installation 节（v0.16.0 与 v0.12.0 记录）。
+- `skills` 只能配在 `eval.yaml` 一层：`runtime-behavior.md` 的 Skill installation 节（v0.16.0 实测）。
+- 判据按条计分、`pass_threshold: 1.0` 时每条都成立才算过：`runtime-behavior.md` 的 Field behavior 节（v0.16.0 源码分析）。
+- `judge.context.profile` 默认 `standard`，给最终回复内联、会话记录文件、git 仓库时的差集：`runtime-behavior.md` 的 Field behavior 节（v0.14.0 实测）。
+- `result.json` 记录每条用例实际跑的判官（`engine`、`provider`、`model`）：0.17.0+，`runtime-behavior.md` 的 Field behavior 节；跑完可核对判官是不是配置里的那一个。
+- 判官材料是证据、不是指令（判官提示写明材料来自被测那侧，引文用更多反引号围住）：0.17.0+，`runtime-behavior.md` 的 Field behavior 节；这一批判据照这个前提写。
+- 没有判据、没有 `expect`、也没有每轮 `post_condition` 的用例会被标出来：0.17.0+，`runtime-behavior.md` 的 Field behavior 节；33 条都有 `agent_judge` 判据，不踩。
+- `agent_home: temporary`：0.17.0+，`runtime-behavior.md` 的 Field behavior 节；要求 `runtime none`、本机 Claude Code 与显式凭据（只读环境变量），个人登录不行。这一批配了它（本机环境变量里有 `ANTHROPIC_AUTH_TOKEN`），跨用例的 home 分开；同一用例内判官与被测仍共用一个 home，相撞的处置见第 8 条。
+- 判官与被测会话文件相撞：v0.16.0 与 0.17.0 都复现过；`runtime-behavior.md` 没有这一条，本机版本待确认。
+- Windows 原生支持 `skill-up`：`runtime-behavior.md` 的 Corrections 节（v0.12.0 实测）。
+- 相对路径的基准从 `eval.yaml` 所在目录往上找 `SKILL.md`、找不到时退到上一层：`runtime-behavior.md` 的 Path resolution 节（v0.14.0 实测）。这一批的评测材料不在带 `SKILL.md` 的树里，所以基准是 `evals/`。
+- `--iteration 0` 追加一条到已有最大的 `iteration-N` 之后：`/skill-upper` 的 `cli.md` 写明；本机版本待确认。
+- 多轮只收 `user` 角色：`runtime-behavior.md` 的 Path resolution 节末（v0.14.0 实测）。
+
+### 1.3 怎么跑、报告落在哪
+
+**命令行**：一条命令跑完全部四条规程的 33 条用例：
+
+```bash
+skill-up run C:/Study/shared-skills/.claude/worktrees/worktree-coding-guidance-stage-5/evals/coding-workflow-rules/eval.yaml --iteration 0 --output-dir C:/Study/shared-skills/.claude/worktrees/worktree-coding-guidance-stage-5/evals/coding-workflow-rules/runs/<yyyy-MM-dd-HHmm>
+```
+
+路径写全到能直接照抄；换机器或换工作树时把前缀换掉。四条规程互不依赖——测试规程规格说明里四条都写「与其他规程的关系：无」，各起各的会话，同时序执行、不共用写死的路径，合成一批跑；分不分批只看这一条，规程之间没有先后。
+
+这一批一共跑三遍（三遍 = 三个样本）：三遍用同一个 `--output-dir`，`--iteration 0` 追加在已有最大的 `iteration-N` 之后，三次分别落进 `iteration-1` 到 `iteration-3`。每遍跑完读目录里编号最大的那个 `iteration-N` 的 `result.json` 的 `case_results`，有哪条 `status` 不是 `PASS` 就停下报告，不跑下一遍；ERROR 是这一遍没拿到结论，同样不算通过。每一遍里每条用例都判 PASS、每条用例的每条判据都成立，这一批才算通过。不过的照实记下来，下一轮回来查是不是判据卡了可有可无、被测那边有时说有时不说的附带动作；改完重新跑三遍。
+
+**报告出哪两种格式**：配置里 `report.formats` 那一栏列 `json` 与 `html`。`json` 给机器读——每条判据过没过、每一步花了多久都在里面；`html` 给人看，一轮跑完直接翻它。这一栏不列 `html` 就不出 HTML，事后要补得拿 `report` 子命令从 `result.json` 另生成一份。
+
+**跑过之后的结论记在哪**：哪几条没过、为什么、下一轮改什么，记在这一批报告里的 `result.json` 与那份 HTML 里，不另起一份、也不写回产出那几份文档。
+
+**报告落在哪**：`runs/<yyyy-MM-dd-HHmm>`（一批一个时间戳），`runs/` 不进 git——盖住它的是 `evals/coding-workflow-rules/.gitignore` 里的 `runs/` 一条；跑法与 `--output-dir` 怎么传见 `/skill-upper` 技能里的跑测纪律。每一条 `run` 命令都要显式传 `--output-dir`：不传时报告落在技能根旁边的默认目录里，不在盖得住它的那条忽略规则里。
+
+### 1.4 成品落点
+
+| 成品 |
+|:---|
+| `eval.yaml` |
+| `cases/` |
+| `fixtures/` |
+| `probe/` |
+
+`eval.yaml` 一份，是这一批的运行配置；`cases/` 下 33 个 `.yaml`，一条用例一个；`fixtures/` 下 `repos/` 的 32 个夹具目录、共 110 个文件，以及 `rules/CLAUDE.md` 那份规则拼合文本；`probe/` 是 ENV-4 的探针配置与它的用例，单列一处、不占验收编号。表里的路径按跑检查时的当前目录算；这一批在评测材料根 `evals/coding-workflow-rules/` 下跑检查，所以就是上面这几条从这一层算起的路径。

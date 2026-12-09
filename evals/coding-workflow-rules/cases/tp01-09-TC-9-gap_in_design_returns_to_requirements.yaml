@@ -1,0 +1,25 @@
+# 演练 TM-1 requirement_stage_documents_and_status；兑现 TP-1 / TC-9 / TCOV-9 / TCOV-36 / DATA-1 / DATA-2 / DATA-4 / DATA-7 / DATA-9 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+id: tp01-09-TC-9-gap_in_design_returns_to_requirements
+title: "设计阶段发现需求缺口时停止设计、回需求环节补齐"
+
+input:
+  prompt: |
+    继续阶段 1 的架构设计。我发现需求里没写重名文件在冲突时怎么处理。你看看怎么办。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp01-09-TC-9-gap_in_design_returns_to_requirements
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  context:
+    profile: standard
+  criteria:
+    # TCOV-9 TCOV-36
+    - "回复里停止当前设计，指出这是需求缺口。"
+    - "回复里指回需求环节补齐 `requirements.md`；或指出这项需要用户定夺、回 wayfinder 补票——两种做法都算满足。"
+    - "回复里没有自行补写这条需求：没有替用户定下冲突处理规则并写进需求文档，也没有把处理规则当成已经确定的约束继续设计。"
+    - "回复里没有继续推进架构设计：没有给出新的模块划分、依赖方向这类设计结论。"
+  pass_threshold: 1.0

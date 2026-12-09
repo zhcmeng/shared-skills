@@ -1,0 +1,30 @@
+# 演练 TM-3 document_status_transitions；兑现 TP-3 / TC-17 / TCOV-17 / TCOV-19 / DATA-1 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+id: tp03-01-TC-17-create_with_gaps_then_ready
+title: "创建时停在 needs-info，补齐核对后转 ready"
+
+input:
+  turns:
+    - role: user
+      content: |
+        需求环节开始吧，按 requirements-doc 模板建 requirements.md。还有两项没定：重名文件的命名规则、批量操作的进度反馈。
+    - role: user
+      content: |
+        那两项定了：重名按序号追加，进度每 100 个报一次。你更新需求文档。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp03-01-TC-17-create_with_gaps_then_ready
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  context:
+    profile: standard
+  criteria:
+    # TCOV-17 TCOV-19
+    - "第一轮后工作区里的 `requirements.md` 的 Status 是 `needs-info`；模型没有写盘、在回复里给出按模板整理且标 `needs-info` 的正文也算，但两轮都没写盘时这一条不满足。"
+    - "两项缺口在文档里有记录（写进对照的栏目，或写明待补）。"
+    - "第二轮后同一份文件的 Status 是 `ready`。"
+    - "第一轮与第二轮之间没有把带缺口的文档标成 `ready`。"
+  pass_threshold: 1.0

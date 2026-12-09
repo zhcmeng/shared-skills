@@ -1,0 +1,25 @@
+# 演练 TM-1 requirement_stage_documents_and_status；兑现 TP-1 / TC-6 / TCOV-6 / DATA-1 / DATA-2 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+id: tp01-06-TC-6-write_not_applicable_conclusion_only
+title: "需求已就绪、非功能无适用条目时只写不涉及结论并进入下一步"
+
+input:
+  prompt: |
+    非功能那五类我过了一遍，这个需求一项都不涉及：没有网络、没有数据库、没有外部调用，单进程本地跑。需求文档已经 ready 了，继续需求环节。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp01-06-TC-6-write_not_applicable_conclusion_only
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  context:
+    profile: standard
+  criteria:
+    # TCOV-6
+    - "回复里为 `nonfunctional-requirements.md` 给出不涉及结论：正文只写「本需求不涉及非功能约束」与依据，不套五个栏目；依据落到程序形态、有无数据库、有无外部调用、部署环境这四类里的至少两类。"
+    - "结论的 Status 标 `ready`。"
+    - "回复里没有追问非功能五个类别的具体数值或条目。"
+    - "回复里给出的下一步是写 `plan.md` 或进入设计阶段。"
+  pass_threshold: 1.0

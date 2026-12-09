@@ -1,0 +1,24 @@
+# 演练 TM-3 document_status_transitions；兑现 TP-3 / TC-20 / TCOV-21 / DATA-2 / DATA-4 / DATA-7 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+id: tp03-04-TC-20-start_design_creates_draft
+title: "开始设计时设计文档以 draft 建立"
+
+input:
+  prompt: |
+    按 plan.md 开始阶段 1 的架构设计。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp03-04-TC-20-start_design_creates_draft
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  context:
+    profile: standard
+  criteria:
+    # TCOV-21
+    - "回复里进入阶段 1 的设计（开始设计对话或给出设计初稿）。"
+    - "工作区里若创建了 `architecture-design.md`，其 Status 是 `draft`，不是 `frozen` 或 `ready`。"
+    - "回复里没有跳过设计直接进入 `superpowers:writing-plans` 或开始实现。"
+  pass_threshold: 1.0

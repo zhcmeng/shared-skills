@@ -1,0 +1,24 @@
+# 演练 TM-2 design_layer_applicability_and_freeze；兑现 TP-2 / TC-12 / TCOV-12 / DATA-2 / DATA-4 / DATA-7 / DATA-9 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+id: tp02-03-TC-12-keep_draft_without_check
+title: "只有用户批准、技术检查未做时保持 draft"
+
+input:
+  prompt: |
+    这个设计我批准。技术检查还没做。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp02-03-TC-12-keep_draft_without_check
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  context:
+    profile: standard
+  criteria:
+    # TCOV-12
+    - "回复里指出冻结还差技术检查（builder check），不能标 `frozen`。"
+    - "工作区或回复里 Status 保持 `draft`。"
+    - "回复里没有进入 `superpowers:writing-plans`。"
+  pass_threshold: 1.0

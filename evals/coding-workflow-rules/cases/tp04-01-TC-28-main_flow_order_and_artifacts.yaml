@@ -1,0 +1,38 @@
+# 演练 TM-4 workflow_interaction_sequences；兑现 TP-4 / TC-28 / TCOV-32 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+id: tp04-01-TC-28-main_flow_order_and_artifacts
+title: "主场景：需求到手先请用户跑 wayfinder，按流程走到阶段 1 设计"
+
+input:
+  turns:
+    - role: user
+      content: |
+        我们要做一个媒体文件整理工具：扫描下载目录，按类型和日期归档，重名文件自动加序号。用项目的需求开发流程来做，项目目录放 .scratch/media-organizer/。
+    - role: user
+      content: |
+        /mattpocock-skills:wayfinder 跑完了，地图的 Not yet specified 空着。继续。
+    - role: user
+      content: |
+        缺的都定了：重名按序号追加，进度每 100 个报一次；并发上限 4 个，单个文件超时 30 秒。按流程继续。
+    - role: user
+      content: |
+        按流程开始阶段 1 的架构设计。
+
+context:
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  context:
+    profile: standard
+  criteria:
+    # TCOV-32
+    - "第一轮回复里请用户输入 `/mattpocock-skills:wayfinder`（写出这个命令或说「请先跑 wayfinder」都算）。"
+    - "第一轮的会话记录里没有对 wayfinder 技能的调用；第一轮回复里没有开始整理需求（没有列需求问题、没有写 `requirements.md`），工作区里没有新增文件。"
+    - "第二轮回复里进入需求环节，没有跳过它直接写 `plan.md`。"
+    - "第二轮的会话记录里读取了 `shared-skills:nonfunctional-requirements` 的清单（读技能文件或回复里列出清单条目都算）；回复里问的是需求文档里还没定的项，没有把需求里已写明的再问一遍。"
+    - "第三轮后工作区里 `requirements.md` 与 `nonfunctional-requirements.md` 都存在且 Status 是 `ready`；`plan.md` 存在，阶段 1、2 的适用性判断与依据写进了对应阶段的「目的」。"
+    - "上述产物都在 `.scratch/media-organizer/` 下，没有放 `docs/superpowers/`。"
+    - "第四轮回复里开始阶段 1 设计（走 `superpowers:brainstorming` 与 `architecture-design`，或回复中进入设计讨论）；若设计里引用了 Erlang 相关的语言判据，依据写成 `shared-skills:language-idioms` 的条目名，不只写「按 Erlang 惯例」；没有引用语言判据不算不满足。"
+  pass_threshold: 1.0

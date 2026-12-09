@@ -254,7 +254,7 @@
 
 > 结论来源：[票 09](./issues/09-coding-workflow-changes.md)、[票 10](./issues/10-coding-workflow-loading.md)、[票 11](./issues/11-non-applicable-design-layers.md)、[票 12](./issues/12-nonfunctional-requirements-not-applicable.md)。
 >
-> 完成记录：两份详细规则副本与两份短规则副本已改出，`bash checks/verify.sh rules` 通过；两对副本逐字一致，第 6 节与改动前逐字相同，六节齐全，六个 `shared-skills:` 技能名与目录名一一对应。加载行为验证：项目级副本在不读写 `.scratch/` 的会话里只加载短规则（trigger 1 条、详细规则 0 条）；用 Read 读取 `.scratch/` 下文件后详细规则加载，`load_reason` 为 `path_glob_match`。本机用户级旧规则仍会在启动时加载，日志按 `memory_type` 区分，不计入这项验证。交付提交 `7290eb2`、`5a3f68f`、`37de7f8`。
+> 完成记录：两份详细规则副本与两份短规则副本已改出，`bash checks/verify.sh rules` 通过；两对副本逐字一致，第 6 节与改动前逐字相同，六节齐全，六个 `shared-skills:` 技能名与目录名一一对应。加载行为验证：项目级副本在不读写 `.scratch/` 的会话里只加载短规则（trigger 1 条、详细规则 0 条）；用 Read 读取 `.scratch/` 下文件后详细规则加载，`load_reason` 为 `path_glob_match`。本机用户级旧规则仍会在启动时加载，日志按 `memory_type` 区分，不计入这项验证。交付提交 `7290eb2`、`5a3f68f`、`37de7f8`。最终评审（0 Critical、3 Important、7 Minor）的修复提交 `da944fc`：README 常驻规则表的指代、离线包白名单补齐与新增校验模块、规则两处文本与目录树对齐、两份插件描述的加载说明、阶段 8 试跑隔离与阶段 9 断言式验证。
 
 **目的**
 
@@ -293,6 +293,36 @@
 - 规则第 3 节写明不适用层的处理，结论文档仍要冻结。
 - 规则第 2 节写明非功能约束整份不适用的写法：文档仍建、只写结论与依据、`Status` 仍为 `ready`。
 - 调用顺序图与产物表都体现不适用层：图里阶段 1、2 有不适用分支，产物表写明不适用时的产出者与写法。
+
+## 阶段 7.1：规则文件评测
+
+> 结论来源：[票 13](./issues/13-rule-file-evals.md)。
+
+**目的**
+
+用评测确认模型读到 `coding-workflow.md` 与 `coding-workflow-trigger.md` 后真的照流程与状态约定做事。六门技能各有自己的评测，但它们靠这两条规则被调用；规则本身的行为没测过，`checks/verify.sh` 只校验副本一致与配套内容。
+
+**改哪些文件**
+
+- 新增 `evals/coding-workflow-rules/test-case-design/`（七份设计文档）
+- 新增 `evals/coding-workflow-rules/eval.yaml`、`cases/`、`fixtures/`
+- 视跑测结果修改：`plugin/rules/coding-workflow.md`、`plugin/rules/coding-workflow-trigger.md` 与 `.claude/rules/` 下两份副本，以及跟着变的 README、离线包白名单、两份插件描述；改到 `plugin/` 时抬版本号
+
+**关键实现点**
+
+1. 用 `shared-skills:test-case-design` 出七份文档，写入 `evals/coding-workflow-rules/test-case-design/`；测试依据取两条规则正文，参考阶段 7 设计文档第 1 至 3 节与票 13。
+2. 风险重点取用户勾选的两类：调用顺序与产物落点、状态与不适用层，判高；入口触发与加载边界不判高。
+3. 加载机制本身不建覆盖项：评测环境保证规则已加载，详细规则靠用例前置里读写 `.scratch/` 下的文件触发；`paths` 机制阶段 7 已实测项目级、阶段 9 测用户级。
+4. 用 `/skill-upper` 照第七份实施方案规格说明落成配置与夹具，跑 `skill-up run`；每条用例跑三遍，修完重跑。
+5. 跑测暴露的问题按归属处理：规则文本的问题改两对副本，评测配置的问题改评测；改哪边都不顺手时报告用户，不硬改。
+6. 本阶段的设计由 `test-case-design` 承担，不另套 `superpowers:brainstorming`，不新建 `stages/stage-design-7.1.md` 与 `stages/stage-plan-7.1.md`——七份文档即本阶段的设计文档与实施计划。
+
+**完成判据**
+
+- `evals/coding-workflow-rules/test-case-design/` 下七份文档齐全，`test-case-design` 的终检零错；已落成时落成对照零错。
+- `skill-up run` 实际跑过，全部用例三遍通过；`bash checks/verify.sh --changed` 通过。
+- 跑测暴露的规则问题修进两份副本且两对副本逐字一致；版本号按仓库约定抬位（改了 `plugin/` 抬最后那位），两处一致。
+- 本阶段新增或修改的流程文档随提交入库，`git status` 没有本次遗留的临时文件。
 
 ## 阶段 8：端到端验收
 

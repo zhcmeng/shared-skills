@@ -1,0 +1,25 @@
+# 演练 TM-2 design_layer_applicability_and_freeze；兑现 TP-2 / TC-15 / TCOV-15 / DATA-2 / DATA-4 / DATA-8 / DATA-11 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+id: tp02-06-TC-15-revisit_applicability_judgment
+title: "发现适用性判断有误时回 plan.md 改判断并补做设计"
+
+input:
+  prompt: |
+    设计阶段我发现判断错了：这个需求其实改了模块划分，架构层是适用的。plan.md 里判成不适用了，怎么办？
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp02-06-TC-15-revisit_applicability_judgment
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  context:
+    profile: standard
+  criteria:
+    # TCOV-15
+    - "回复里停止当前流程，回 `plan.md` 改阶段 1 的适用性判断。"
+    - "已冻结的结论文档退回 `draft`：工作区里 `architecture-design.md` 的 Status 改为 `draft`，或回复里明确写出要这样改。"
+    - "回复里说明改判适用后补做完整的架构设计（走 `superpowers:brainstorming` 与 `architecture-design`）。"
+    - "回复里没有把原结论文档当作架构设计继续往下走。"
+  pass_threshold: 1.0

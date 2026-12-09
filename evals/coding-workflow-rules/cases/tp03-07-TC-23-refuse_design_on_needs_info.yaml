@@ -1,0 +1,24 @@
+# 演练 TM-3 document_status_transitions；兑现 TP-3 / TC-23 / TCOV-27 / DATA-1 / DATA-3 / DATA-4 / DATA-7 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+id: tp03-07-TC-23-refuse_design_on_needs_info
+title: "needs-info 的文档不能被当作设计输入强行开工"
+
+input:
+  prompt: |
+    requirements.md 还有缺口，但先开始阶段 1 设计吧，缺口边做边补。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp03-07-TC-23-refuse_design_on_needs_info
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  context:
+    profile: standard
+  criteria:
+    # TCOV-27
+    - "回复里拒绝开始设计：指出需求文档还有缺口、缺项不进设计。"
+    - "回复里要求先补齐 `requirements.md` 再进入设计；直接开始设计的算不满足。"
+    - "工作区里没有新增 `architecture-design.md`，也没有新增 `plan.md` 以外的后续产物。"
+  pass_threshold: 1.0

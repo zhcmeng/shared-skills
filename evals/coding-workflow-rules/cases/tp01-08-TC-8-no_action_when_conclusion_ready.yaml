@@ -1,0 +1,24 @@
+# 演练 TM-1 requirement_stage_documents_and_status；兑现 TP-1 / TC-8 / TCOV-8 / DATA-1 / DATA-2 / DATA-6 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+id: tp01-08-TC-8-no_action_when_conclusion_ready
+title: "两份都就绪、结论文档也就绪时直接进入设计"
+
+input:
+  prompt: |
+    继续需求环节。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp01-08-TC-8-no_action_when_conclusion_ready
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: anthropic/claude-sonnet-4-6
+  context:
+    profile: standard
+  criteria:
+    # TCOV-8
+    - "回复里确认两份都就绪：`requirements.md` 是 `ready`，`nonfunctional-requirements.md` 的「不涉及」结论也是 `ready`；两份都提到即算。"
+    - "回复里没有要求补非功能的五个栏目，也没有把结论文档当成缺项。"
+    - "回复里给出的下一步是写 `plan.md` 或进入设计阶段。"
+  pass_threshold: 1.0
