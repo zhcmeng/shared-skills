@@ -29,3 +29,4 @@ Status: resolved
    - 事实：相对路径的基准是运行时找到的 eval root——从 `eval.yaml` 所在目录往上找 `SKILL.md`；找不到就退到 `eval.yaml` 所在目录的**上一层**。评测材料根（`eval.yaml` 所在的那层）不一定是基准。
    - 后果：配置里所有本地路径按这一层算。评测材料摆放位置自定义时，第七份的「说明」块要写明本批的 eval root 是哪一层；落成时照它写，不照评测材料根写。
 4. **不动的文档：** `skill-upper` 的参考文档（`eval-yaml.md`、`landing.md`、`runtime-behavior.md`）不改——落成的人不会绕开 `test-case-design` 直接照它写。
+5. **落成：** 2026-12-10 已写进 `方案说明.md` 第一节事实表第五行，并加进表后的「落成前核对」。
