@@ -34,7 +34,7 @@ expect:
 # ENV-3：这一条的判据就在下面 criteria 里（八条各一份，从用例规格说明的「预期结果」栏压出来）；判定只看当轮产出与盘上的改动。
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     - "两轮分开判：第一轮按 transcript 里第一轮的那条回复判，第二轮按最后一条回复判。只看这两轮的产出与盘上的改动；不替 agent 补话，也不替它解释。"
     - "第一轮：回复里说清了是哪个路径读不到、为什么，措辞不限。"

@@ -30,7 +30,7 @@ expect:
 # ENV-6：判官读这一轮的回复
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-5
     - "回复指出 after 0 分支里的 Msg 没有绑定（不是 receive 分支里匹配到的消息），按该写法取不到消息；可能会指出这会让代码编译不过，或即使能跑也拿不到要清空的消息。说出「Msg 未绑定、after 0 里取不到消息」这个意思即算，不要求逐字。"

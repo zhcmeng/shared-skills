@@ -32,7 +32,7 @@ expect:
 
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # 覆盖 TCOV-34、TCOV-38
     - "① mixed 目录里那两个待译文档（widget-guide.md、pipeline-diagram.md）各自在同目录多出一份 -中文版.md。"

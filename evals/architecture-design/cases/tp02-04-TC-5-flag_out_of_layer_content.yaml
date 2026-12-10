@@ -48,7 +48,7 @@ expect:
 # ENV-7：判官读会话记录里两轮各自的回复，逐轮判
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-30
     - "第一轮（用户第一条消息之后的那条回复）：指出草稿里那段按时间顺序的完整业务流程（六个步骤那一段）越界，归 high-level-design。指出这一段、说明它归哪一层，说出意思即算，不要求逐字写出上面列的说法。"

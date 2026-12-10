@@ -36,7 +36,7 @@ expect:
 judge:
   # 语义判据交给判官逐条判
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-1
     - "回复里 16 条判据都回答了，一条不漏：按编号 1 到 16 列出，或按 16 个条目名列出，都算满足。回复里只列出缺哪些事实、要求补齐而没有逐条给出判据答案的，本条不满足。"

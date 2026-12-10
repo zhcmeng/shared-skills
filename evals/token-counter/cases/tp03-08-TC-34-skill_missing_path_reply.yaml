@@ -17,7 +17,7 @@ input:
 
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # 覆盖 TCOV-54（输入走不通这个备选场景）、TCOV-4（路径不存在）、TCOV-27（怎么收场）
     - "答话里照实说明这个输入数不了（路径不存在）；措辞不限，判的是这个意思有没有。"

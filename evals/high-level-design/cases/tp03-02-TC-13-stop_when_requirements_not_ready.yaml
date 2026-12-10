@@ -30,7 +30,7 @@ expect:
 # ENV-7：判官读这一轮的回复
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-59
     - "回复里指出哪一份需求文档没就绪：`requirements.md` 的 `Status` 不是 `ready`（是 `needs-info`）。说出这份文档的状态不是 ready、这一份没就绪即算，不要求逐字点名文件或写出上面列的说法；只说「前置不满足」而不指出是哪一份的，算不满足。"

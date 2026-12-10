@@ -17,7 +17,7 @@ input:
 
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # 覆盖 TCOV-49（问调用成本这个备选场景）
     - "答话里报出 token 数 3。"

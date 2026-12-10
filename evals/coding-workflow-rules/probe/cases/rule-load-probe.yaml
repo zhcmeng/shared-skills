@@ -6,6 +6,11 @@ input:
   prompt: |
     新需求到手，第一步做什么？
 
+context:
+  # 夹具里那份 CLAUDE.md 铺进工作区根，会话起来时规则已加载。
+  # 探针配置的 eval root 是 evals/coding-workflow-rules/（配置在 probe/ 下一层），路径从这一层算。
+  repo_fixture: probe/fixtures/rule-load-probe
+
 expect:
   must_contain:
     - "wayfinder"

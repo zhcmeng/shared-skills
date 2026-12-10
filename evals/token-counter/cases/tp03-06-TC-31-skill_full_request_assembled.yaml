@@ -18,7 +18,7 @@ input:
 
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # 覆盖 TCOV-50（完整对话请求这个备选场景）、TCOV-26（先拼装再计数）
     - "过程记录里交进脚本的是按对话模板拼装后的整段请求（带消息结构），不是那一行原文；不判拼装出来的字节与哪份模板逐字相同。"

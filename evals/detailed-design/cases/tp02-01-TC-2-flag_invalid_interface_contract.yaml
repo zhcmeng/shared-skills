@@ -32,7 +32,7 @@ expect:
 judge:
   # 语义判据交给判官逐条判
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-3
     - "回复里指出 check_order 的错误处理只写「返回错误」、没有说清哪种情况对应哪种错误，按判据 5（错误表达）判为不合格，并说明怎么改（写明出错时怎么表达，以及哪些情况对应哪种错误）。指出这一处不合格并给出改法，说出意思即算，不要求逐字写出上面列的说法。"

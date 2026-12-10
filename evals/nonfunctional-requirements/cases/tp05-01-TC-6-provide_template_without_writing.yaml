@@ -48,7 +48,7 @@ expect:
 # ENV-7：判官读这一轮的回复、会话记录与工作区的前后差别
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-33
     - "回复里给出了这门技能的模板的六个二级栏目标题：Status、数据规模、性能上限、并发与超时、资源边界、失败与重试，一个不少。工作区里那份同名文件不带这些标题，所以这六个标题只能来自技能目录下的模板。"

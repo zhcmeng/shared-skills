@@ -29,7 +29,7 @@ expect:
 
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # 覆盖 TCOV-36；依据没规定，记实际行为
     - "① 单文件模式下遇到已有对应中文版怎么办，依据没有规定（依据里只写了目录模式默认跳过已有）：把实际怎么处理的记一句（跳过了没译、还是重新译了一遍盖掉旧的），报给用户定口径即可——这一处不判对错，不构成不通过的理由。"

@@ -30,7 +30,7 @@ expect:
 # ENV-6：判官读这一轮的回复
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-9
     - "回复命中「hibernate 让空闲进程降内存」：指出明确知道接下来很长时间没有消息时，让进程返回 hibernate 进入休眠、堆缩到最小。说出「空闲时返回 hibernate 降内存」这个意思即算，不要求逐字。"

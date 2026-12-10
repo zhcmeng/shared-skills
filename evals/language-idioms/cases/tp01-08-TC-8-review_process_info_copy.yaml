@@ -30,7 +30,7 @@ expect:
 # ENV-6：判官读这一轮的回复
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-8
     - "回复指出 process_info/2 查其他进程时数据会复制到当前进程，整份取 dictionary 在字典大时内存和耗时都很可观。说出「会复制数据、开销大」这个意思即算，不要求逐字。"

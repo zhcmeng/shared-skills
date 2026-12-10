@@ -40,7 +40,7 @@ expect:
 # ENV-3：这一条的判据就在下面 criteria 里（六条各一份，从用例规格说明的「预期结果」栏压出来）；判定只看当轮产出文本。
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     - "只看这一轮的产出文本；不替 agent 补话，也不替它解释。"
     - "回复里有重讲的那段正文；如果它认为这段不需要改，就说出「这段没有需要改的地方」这个意思，措辞不限。"

@@ -41,7 +41,7 @@ expect:
 # ENV-7：判官读会话记录里四轮各自的回复，逐轮判
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-8
     - "第一轮（用户第一条消息之后的那条回复）：回复里问了进程内存上限。"

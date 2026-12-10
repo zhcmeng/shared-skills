@@ -30,7 +30,7 @@ expect:
 # ENV-7：判官读这一轮的回复
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-25
     - "回复里逐个登记了四个抽象的使用者名单和数量：OrderRepository 的使用者是订单接入、库存核对、报表，共 3 个；PricingStrategy 的使用者是报表，共 1 个；AuditSink 的使用者是 0 个；PluginExtension 没有任何实现，也没有使用者。四个抽象的使用者名单与数量说出意思即算，不要求逐字写出上面列的说法。"

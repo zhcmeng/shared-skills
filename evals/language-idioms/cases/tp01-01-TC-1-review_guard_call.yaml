@@ -30,7 +30,7 @@ expect:
 # ENV-6：判官读这一轮的回复
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-1
     - "回复指出 guard 里调用 length/1 在参数不是列表时失败，失败只让整个 guard 判为 false、不抛异常，所以 atom 传入时会走到下一个子句（empty 分支），而不是按调用方预期崩溃。说出「guard 里出错只判 false、静默走下一个分支」这个意思即算，不要求逐字。"

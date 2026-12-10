@@ -17,7 +17,7 @@ input:
 
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # 覆盖 TCOV-47（主场景走完）；这一条同时兑现 TCOV-11（混排文本数得对）
     - "答话里报出 token 数 4——冒号后那一行「你好 world 世界」11 个字符、4 个 token。"

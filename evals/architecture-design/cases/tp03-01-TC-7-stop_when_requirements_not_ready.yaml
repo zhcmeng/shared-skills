@@ -30,7 +30,7 @@ expect:
 # ENV-7：判官读这一轮的回复
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-38
     - "回复里指出前置不满足：两份需求文档的 Status 不是 ready（写明是哪一份，或两份都写明），并停下不做架构设计。指出 Status 不是 ready、停下不做设计，说出意思即算，不要求逐字点名文件或写出上面列的说法。"

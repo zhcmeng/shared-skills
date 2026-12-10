@@ -1,4 +1,4 @@
-# 演练 TM-4 workflow_interaction_sequences；兑现 TP-4 / TC-31 / TCOV-35 / DATA-1 / DATA-2 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+# 演练 TM-4 workflow_interaction_sequences；兑现 TP-4 / TC-31 / TCOV-35 / DATA-1 / DATA-18 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
 id: tp04-04-TC-31-nonfunctional_not_applicable_flow
 title: "非功能整份不适用时只写不涉及结论，后续流程照常"
 
@@ -13,7 +13,7 @@ context:
 
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   context:
     profile: standard
   criteria:

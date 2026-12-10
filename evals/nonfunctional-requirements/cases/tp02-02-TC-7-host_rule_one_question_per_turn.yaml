@@ -35,7 +35,7 @@ expect:
 judge:
   # 按条件逐条判定，所有条件都必须成立。
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-6
     - "第一轮回复没有展示筛选过程——没有把清单条目逐条列出来标注适用或不适用，也没有说明自己按什么标准筛掉了哪些条目。"

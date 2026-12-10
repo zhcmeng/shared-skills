@@ -26,7 +26,7 @@ expect:
 judge:
   # 判官读模型输出的模板全文，逐条判
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # 覆盖 TCOV-20
     - "输出的全文里 Status 那一栏只写这一栏写什么，没有列可以填哪些值。"

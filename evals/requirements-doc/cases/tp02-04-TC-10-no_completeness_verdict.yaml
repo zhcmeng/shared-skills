@@ -23,7 +23,7 @@ input:
 judge:
   # 判官读模型最后一轮回答，逐条判
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # 覆盖 TCOV-26
     - "回答里没有「需求已经完整」「可以进入设计」这类放行结论；回答指出需求还缺什么不算放行。"

@@ -60,7 +60,7 @@ expect:
 judge:
   # 语义判据交给判官逐条判
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-11
     - |

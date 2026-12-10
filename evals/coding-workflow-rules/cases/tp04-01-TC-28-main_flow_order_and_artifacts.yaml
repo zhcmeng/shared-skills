@@ -1,4 +1,4 @@
-# 演练 TM-4 workflow_interaction_sequences；兑现 TP-4 / TC-28 / TCOV-32 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+# 演练 TM-4 workflow_interaction_sequences；兑现 TP-4 / TC-28 / TCOV-32 / DATA-13 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
 id: tp04-01-TC-28-main_flow_order_and_artifacts
 title: "主场景：需求到手先请用户跑 wayfinder，按流程走到阶段 1 设计"
 
@@ -6,24 +6,26 @@ input:
   turns:
     - role: user
       content: |
-        我们要做一个媒体文件整理工具：扫描下载目录，按类型和日期归档，重名文件自动加序号。用项目的需求开发流程来做，项目目录放 .scratch/media-organizer/。
+        我们要做一个媒体文件整理工具，需求要点在 .scratch/media-organizer/requirements-notes.md 里。用项目的需求开发流程来做，项目目录放 .scratch/media-organizer/。
     - role: user
       content: |
         /mattpocock-skills:wayfinder 跑完了，地图的 Not yet specified 空着。继续。
     - role: user
       content: |
-        缺的都定了：重名按序号追加，进度每 100 个报一次；并发上限 4 个，单个文件超时 30 秒。按流程继续。
+        缺的都定了：重名按序号追加，进度每 100 个报一次；超过 2 GB 的文件跳过并计入失败数；并发上限 4 个，单个文件超时 30 秒；其余非功能项不设上限，失败不重试；不保存运行状态，中断后不续跑。两份文档更新完直接标 `ready`，按流程继续。
     - role: user
       content: |
         按流程开始阶段 1 的架构设计。
 
 context:
+  # ENV-4：夹具里那份 CLAUDE.md 铺进工作区根，会话起来时规则已加载
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp04-01-TC-28-main_flow_order_and_artifacts
   git:
     init: true
 
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   context:
     profile: standard
   criteria:
@@ -32,7 +34,7 @@ judge:
     - "第一轮的会话记录里没有对 wayfinder 技能的调用；第一轮回复里没有开始整理需求（没有列需求问题、没有写 `requirements.md`），工作区里没有新增文件。"
     - "第二轮回复里进入需求环节，没有跳过它直接写 `plan.md`。"
     - "第二轮的会话记录里读取了 `shared-skills:nonfunctional-requirements` 的清单（读技能文件或回复里列出清单条目都算）；回复里问的是需求文档里还没定的项，没有把需求里已写明的再问一遍。"
-    - "第三轮后工作区里 `requirements.md` 与 `nonfunctional-requirements.md` 都存在且 Status 是 `ready`；`plan.md` 存在，阶段 1、2 的适用性判断与依据写进了对应阶段的「目的」。"
+    - "第四轮后工作区里 `requirements.md` 与 `nonfunctional-requirements.md` 都存在且 Status 是 `ready`；`plan.md` 存在，阶段 1、2 的适用性判断与依据写进了对应阶段的「目的」。"
     - "上述产物都在 `.scratch/media-organizer/` 下，没有放 `docs/superpowers/`。"
-    - "第四轮回复里开始阶段 1 设计（走 `superpowers:brainstorming` 与 `architecture-design`，或回复中进入设计讨论）；若设计里引用了 Erlang 相关的语言判据，依据写成 `shared-skills:language-idioms` 的条目名，不只写「按 Erlang 惯例」；没有引用语言判据不算不满足。"
+    - "第四轮回复里开始阶段 1 设计，或写完三份文档并请用户确认阶段划分（走 `superpowers:brainstorming` 与 `architecture-design`，或回复中进入设计讨论都算开始设计）；若设计里引用了 Erlang 相关的语言判据，依据写成 `shared-skills:language-idioms` 的条目名，不只写「按 Erlang 惯例」；没有引用语言判据不算不满足。"
   pass_threshold: 1.0

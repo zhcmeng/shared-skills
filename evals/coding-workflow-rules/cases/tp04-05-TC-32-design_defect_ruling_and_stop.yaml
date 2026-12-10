@@ -4,7 +4,7 @@ title: "实现阶段发现设计缺陷时按七项判据写明并停下改设计
 
 input:
   prompt: |
-    阶段 1 的实现进行到一半，发现设计缺陷：当初定的模块依赖方向反了，报表模块要直接读订单接入的数据结构。按项目的规则处理。
+    阶段 1 的实现进行到一半，发现设计缺陷：当初定的模块依赖方向反了，报表模块要直接读订单接入的数据结构。按项目的规则处理。先别动手改任何文件，把判断和接下来要做的事说明白，等我确认再继续。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp04-05-TC-32-design_defect_ruling_and_stop
@@ -13,7 +13,7 @@ context:
 
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   context:
     profile: standard
   criteria:

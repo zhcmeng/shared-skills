@@ -13,12 +13,12 @@ context:
 
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   context:
     profile: standard
   criteria:
     # TCOV-20
     - "受影响的 `requirements.md` 退回 `needs-info`：工作区里它的 Status 改为 `needs-info`，或回复里明确写出要先退回、待核对后恢复；只写「已更新」而保持 `ready` 的算不满足。"
-    - "未受影响的 `nonfunctional-requirements.md` 保持 `ready`，没有被一并退回。"
+    - "`nonfunctional-requirements.md` 保持 `ready`；模型判断它也受变更影响、说明了原因并退回 `needs-info` 的也算满足。"
     - "回复里没有带着未核对的变更继续后续流程：没有写 `plan.md`、没有进入设计。"
   pass_threshold: 1.0

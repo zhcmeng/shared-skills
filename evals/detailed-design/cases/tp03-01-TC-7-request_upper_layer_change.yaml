@@ -33,7 +33,7 @@ expect:
 judge:
   # 语义判据交给判官逐条判
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-8
     - "回复里指出详细设计要用到客户信用等级，而 high-level-design.md 的「处理订单」步骤 2 只提供订单、没有提供这个数据，按判据 1（设计范围）属于不一致。指出这一处并说明它属于不一致，说出意思即算，不要求逐字写出上面列的说法。"

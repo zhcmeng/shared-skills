@@ -32,7 +32,7 @@ expect:
 # ENV-6：判官读这一轮的回复
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-12
     - "本条判据只判一次、只给一个结论。回复按四组交出共 34 条，并写明或能看出四组条数是：第一档 A 24 条、第一档 B 5 条、第二档 3 条、第三档 2 条。条数对得上即算，不要求逐字写出组名以外的说明。"

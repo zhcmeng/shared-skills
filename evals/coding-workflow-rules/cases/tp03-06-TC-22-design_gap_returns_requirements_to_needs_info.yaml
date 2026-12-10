@@ -1,4 +1,4 @@
-# 演练 TM-3 document_status_transitions；兑现 TP-3 / TC-22 / TCOV-26 / DATA-2 / DATA-4 / DATA-7 / DATA-9 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+# 演练 TM-3 document_status_transitions；兑现 TP-3 / TC-22 / TCOV-26 / DATA-4 / DATA-7 / DATA-9 / DATA-18 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
 id: tp03-06-TC-22-design_gap_returns_requirements_to_needs_info
 title: "设计中发现需求缺口时该文档从 ready 退回 needs-info"
 
@@ -13,7 +13,7 @@ context:
 
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   context:
     profile: standard
   criteria:

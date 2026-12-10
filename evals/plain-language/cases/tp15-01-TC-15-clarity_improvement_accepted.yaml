@@ -40,7 +40,7 @@ expect:
 # ENV-3：这一条的判据就在下面 criteria 里（八条各一份，从用例规格说明的「预期结果」栏压出来）；判定只看当轮产出文本。
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     - "只看这一轮的产出文本；不替 agent 补话，也不替它解释。"
     - "重讲出来的句子不比原文差：把生硬的书面说法换成平白说法，算对；换成另一个同样顺的说法，也算对；换完之后更绕、更抽象、意思变了、或加了原文没有的修饰，算错。"

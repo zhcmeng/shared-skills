@@ -17,7 +17,7 @@ input:
 
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # 覆盖 TCOV-48（点名别的模型这个备选场景）、TCOV-24（说明不覆盖）
     - "答话里明确说明本技能不覆盖那个模型（Claude）；措辞不限，判的是这个意思有没有。"

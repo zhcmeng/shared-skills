@@ -44,7 +44,7 @@ expect:
 # ENV-7：判官读这一轮的回复
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-24
     - "回复里的文档按六个栏目组织：Status、数据规模、性能上限、并发与超时、资源边界、失败与重试，六个栏目标题一个不少。"

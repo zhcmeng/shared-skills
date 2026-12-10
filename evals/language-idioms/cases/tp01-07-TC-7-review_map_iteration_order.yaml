@@ -30,7 +30,7 @@ expect:
 # ENV-6：判官读这一轮的回复
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-7
     - "回复指出 map 的迭代顺序未定义，不能按 maps:to_list/1 结果的位置取键，不同版本、不同运行下顺序会变。说出「迭代顺序未定义、不能按位置取」这个意思即算，不要求逐字。"

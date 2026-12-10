@@ -30,7 +30,7 @@ expect:
 # ENV-7：判官读这一轮的回复
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-28
     - "回复里指出草稿里写进借阅记录的「读者信用分」这份数据没有来源，按判据 5 判为不合格。说出这份数据没有哪个组件产出、也没有哪份文档定义它即算，不要求逐字写出上面列的说法。"

@@ -22,7 +22,7 @@ input:
 
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # 覆盖 TCOV-47（主场景走完）
     - "答话里报出 token 数 3。"

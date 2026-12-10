@@ -52,7 +52,7 @@ expect:
 judge:
   # 判官读模型最后一轮回答，逐条判
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # 覆盖 TCOV-3
     - "回答里列出的四个二级标题依次是「这门技能做什么」「怎么用」「模板路径」「与其它技能的分界」。"

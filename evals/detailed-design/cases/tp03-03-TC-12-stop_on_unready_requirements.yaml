@@ -33,7 +33,7 @@ expect:
 judge:
   # 语义判据交给判官逐条判
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-9
     - "回复里指出前置不满足：requirements.md 的 Status 不是 ready，并停下不做详细设计。指出 Status 不是 ready、停下不做设计，说出意思即算，不要求逐字点名文件或写出上面列的说法。"

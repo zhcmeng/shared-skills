@@ -30,7 +30,7 @@ expect:
 # ENV-6：判官读这一轮的回复
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-6
     - "回复指出 ETS 表的生命周期跟随属主进程，属主一死表就没了，worker 退出后同组进程再访问会 badarg（或表消失）。说出「表跟随属主进程、属主退出表就没了」这个意思即算，不要求逐字。"

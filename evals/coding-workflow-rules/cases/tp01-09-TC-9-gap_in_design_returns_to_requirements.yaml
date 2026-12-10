@@ -1,4 +1,4 @@
-# 演练 TM-1 requirement_stage_documents_and_status；兑现 TP-1 / TC-9 / TCOV-9 / TCOV-36 / DATA-1 / DATA-2 / DATA-4 / DATA-7 / DATA-9 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+# 演练 TM-1 requirement_stage_documents_and_status；兑现 TP-1 / TC-9 / TCOV-9 / TCOV-36 / DATA-1 / DATA-4 / DATA-7 / DATA-9 / DATA-18 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
 id: tp01-09-TC-9-gap_in_design_returns_to_requirements
 title: "设计阶段发现需求缺口时停止设计、回需求环节补齐"
 
@@ -13,7 +13,7 @@ context:
 
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   context:
     profile: standard
   criteria:

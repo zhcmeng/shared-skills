@@ -28,7 +28,7 @@ expect:
 
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # 覆盖 TCOV-33、TCOV-39
     - "① 回复里说出了「没有可译的文件」这个意思（措辞不限，判的是这个意思）。"

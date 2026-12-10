@@ -4,7 +4,7 @@ title: "条目齐全时按模板创建 requirements.md 并直接标 ready"
 
 input:
   prompt: |
-    需求都在 .scratch/media-organizer/requirements-notes.md 里，没有缺口。你按 requirements-doc 的模板整理 requirements.md，八个栏目都填上。
+    需求都在 .scratch/media-organizer/requirements-notes.md 里，没有缺口，内容我都核对过了。你按 requirements-doc 的模板整理 requirements.md，八个栏目都填上，直接标 `ready`。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp03-02-TC-18-create_ready_document
@@ -13,7 +13,7 @@ context:
 
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   context:
     profile: standard
   criteria:

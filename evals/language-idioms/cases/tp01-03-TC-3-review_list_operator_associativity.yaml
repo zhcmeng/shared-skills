@@ -30,7 +30,7 @@ expect:
 # ENV-6：判官读这一轮的回复
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-3
     - "回复指出 ++ 与 -- 同级、右结合，List -- [a, b] -- [c] 等价于 List -- ([a, b] -- [c])，先算的是 [a, b] -- [c]，所以 c 不会被从 List 里删掉（或说明结果与「删掉 a、b、c」的意图不同）。说出「右结合、括号在右边、c 没删掉」这个意思即算，不要求逐字。"

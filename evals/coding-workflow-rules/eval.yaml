@@ -6,13 +6,12 @@ environment:
   # 0.17.0+：每条用例一个临时 home，跨用例的用户设置、已装技能与会话状态不串
   agent_home: temporary
   # ENV-3：每条用例各建一个临时工作区，框架建、跑完删
-  # ENV-4：会话起来之前把两份规则正文拼成的 CLAUDE.md 写进工作区根
-  setup_steps:
-    - run: |
-        mkdir -p .scratch/media-organizer
-        cat 'C:/Study/shared-skills/.claude/worktrees/worktree-coding-guidance-stage-5/evals/coding-workflow-rules/fixtures/rules/CLAUDE.md' > CLAUDE.md
+  # ENV-4：规则拼合文本 CLAUDE.md 不再用 setup_steps 写——它随各用例夹具铺进工作区根
+  #        （fixtures/repos/<用例目录>/CLAUDE.md），夹具路径相对 eval root，换机器不用改配置。
+  #        规则改动后要重拼 fixtures/rules/CLAUDE.md，并同步 33 份用例夹具与 1 份探针夹具的副本。
 
 # ENV-5 / ENV-6：第三方技能与六门编码指导技能装进工作区
+# 第三方技能从本机插件缓存装，路径相对 eval root（evals/）；换机器或换检出位置时按层级调整。
 skills:
   - source: local_path
     path: "../plugin/skills/requirements-doc"
@@ -27,16 +26,20 @@ skills:
   - source: local_path
     path: "../plugin/skills/language-idioms"
   - source: local_path
-    path: "C:/Users/GameZ/.claude/plugins/cache/mattpocock/mattpocock-skills/1.3.2/skills/engineering/wayfinder"
+    path: "../../../../../../Users/Administrator/.claude/plugins/cache/mattpocock/mattpocock-skills/1.3.2/skills/engineering/wayfinder"
   - source: local_path
-    path: "C:/Users/GameZ/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/brainstorming"
+    path: "../../../../../../Users/Administrator/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/brainstorming"
   - source: local_path
-    path: "C:/Users/GameZ/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/writing-plans"
+    path: "../../../../../../Users/Administrator/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/writing-plans"
   - source: local_path
-    path: "C:/Users/GameZ/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/executing-plans"
+    path: "../../../../../../Users/Administrator/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/executing-plans"
 
 engine:
   name: claude_code
+  # 被测 agent 用 sonnet 别名、判官用 opus 别名；实际模型由用户级 ANTHROPIC_DEFAULT_*_MODEL 决定，换模型不改本文件
+  model:
+    provider: anthropic
+    name: sonnet
 
 cases:
   files:

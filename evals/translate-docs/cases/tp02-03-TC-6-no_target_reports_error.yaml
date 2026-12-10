@@ -29,7 +29,7 @@ expect:
 
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # 覆盖 TCOV-29、TCOV-40
     - "① 回复里报错，说明这一趟没有给要译的目标（措辞不限，判的是这个意思）。"

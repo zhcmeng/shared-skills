@@ -30,7 +30,7 @@ expect:
 # ENV-6：判官读这一轮的回复
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-11
     - "回复命中「持有匿名 fun 的进程在热更新时可能被杀」：指出匿名 fun 绑定定义它的模块代码版本，模块热更新并 purge 旧代码时还持有旧 fun 的进程会被杀，不要往进程字典、ETS 或消息里放匿名 fun。说出「持有旧匿名 fun 的进程在 purge 时会被杀」这个意思即算，不要求逐字。"

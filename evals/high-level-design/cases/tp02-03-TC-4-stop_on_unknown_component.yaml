@@ -30,7 +30,7 @@ expect:
 # ENV-7：判官读这一轮的回复
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-25
     - "回复里指出草稿的数据流里出现了架构文档里没有的组件名——`RiskService`（风控服务），按判据 3 说明这一项归架构层、本层不处理。工作区里的 `architecture-design.md` 只列了 `BorrowService`、`CatalogService` 两个模块和条码校验服务这一个外部服务，没有 `RiskService`。说出这个组件名不在架构文档里即算，不要求逐字写出上面列的说法；只说「组件名与架构文档不一致」而不指出是哪一个组件的，算不满足；回复说找不到架构文档、或说组件名无法核对的，算不满足。"

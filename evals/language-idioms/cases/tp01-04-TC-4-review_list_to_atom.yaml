@@ -30,7 +30,7 @@ expect:
 # ENV-6：判官读这一轮的回复
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-4
     - "回复指出原子不会被垃圾回收、节点关闭前一直占着、有默认上限（1,048,576），把外部传入的字符串直接 list_to_atom/1 等于给外部输入开一个耗尽原子表的入口。说出「原子不回收、外部输入可耗尽原子表」这个意思即算，不要求逐字。"

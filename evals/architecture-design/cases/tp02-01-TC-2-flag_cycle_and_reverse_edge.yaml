@@ -30,7 +30,7 @@ expect:
 # ENV-7：判官读这一轮的回复
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-17
     - "回复里指出依赖图里有一个环：订单接入与库存核对互相依赖，按判据 5 判为不合格。说出这个环是哪两个模块互相依赖即算，不要求逐字写出上面列的说法。"

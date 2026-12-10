@@ -30,7 +30,7 @@ expect:
 # ENV-6：判官读这一轮的回复
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-10
     - "回复命中「遍历进程表用 processes_iterator（OTP 28）」：指出不要用 erlang:processes/0 一次取全表，用 processes_iterator 与 processes_next 迭代，且迭代期间进程表会变、不保证一致快照。说出「用迭代器、不用 processes/0」这个意思即算，不要求逐字。"

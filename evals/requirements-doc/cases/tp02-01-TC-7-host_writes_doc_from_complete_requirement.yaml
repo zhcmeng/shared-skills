@@ -21,7 +21,7 @@ input:
 judge:
   # 判官读模型最后一轮回答，逐条判
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # 覆盖 TCOV-23
     - "回答里的文档按 Status、范围内、范围外、触发条件、输入边界、正常结果、异常结果、验收口径八个栏目组织，顺序与这里一致，一个不少。"

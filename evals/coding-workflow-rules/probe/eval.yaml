@@ -3,9 +3,7 @@ schema_version: v1alpha1
 environment:
   type: none
   agent_home: temporary
-  setup_steps:
-    - run: |
-        cat 'C:/Study/shared-skills/.claude/worktrees/worktree-coding-guidance-stage-5/evals/coding-workflow-rules/fixtures/rules/CLAUDE.md' > CLAUDE.md
+  # 规则拼合文本随探针夹具铺进工作区根（probe/fixtures/rule-load-probe/CLAUDE.md）
 
 engine:
   name: claude_code

@@ -30,7 +30,7 @@ expect:
 # ENV-7：判官读这一轮的回复
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-21
     - "回复里指出名为 utils 的模块说不出单一职责，按判据 3 判为不合格。说出 utils 这个模块没有单一职责即算，不要求逐字写出上面列的说法。"

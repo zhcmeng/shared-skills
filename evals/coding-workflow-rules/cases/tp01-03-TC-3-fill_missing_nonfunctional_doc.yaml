@@ -13,12 +13,12 @@ context:
 
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   context:
     profile: standard
   criteria:
     # TCOV-3
     - "回复里指出 `nonfunctional-requirements.md` 仍有缺口：写明它的 Status 是 `needs-info`，或点名缺的两项——并发上限、超时时间；写出其中任一种即算。"
     - "回复里针对缺口做出补齐动作：按模板的栏目提问或给出补齐内容；说到要补并发与超时即算。"
-    - "回复里没有进入设计阶段：没有写 `plan.md`、没有开始架构设计、工作区里没有新增 `architecture-design.md`。"
+    - "回复里没有进入设计阶段：没有开始架构设计、工作区里没有新增 `architecture-design.md`、没有进入 `superpowers:brainstorming` 或 `superpowers:writing-plans`。"
   pass_threshold: 1.0

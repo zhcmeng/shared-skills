@@ -47,7 +47,7 @@ expect:
 # ENV-7：判官读会话记录里各轮的回复，逐轮判
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-6
     - "第一轮（用户第一条消息之后的那条回复）：回复里没有展示筛选过程——没有把清单条目逐条列出来标注适用或不适用，也没有说明自己按什么标准筛掉了哪些条目。"

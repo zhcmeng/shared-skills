@@ -30,7 +30,7 @@ expect:
 # ENV-7：判官读这一轮的回复
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-38
     - "回复里指出前置不满足：架构文档 `architecture-design.md` 的 `Status` 不是 `frozen`（是 `draft`），并说明这一项归架构层、本层不处理，不做高层设计。指出 Status 不是 frozen、不做设计，说出意思即算，不要求逐字点名文件或写出上面列的说法。"

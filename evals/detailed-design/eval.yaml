@@ -39,10 +39,10 @@ engine:
   name: claude_code
   # 被测那侧显式指定模型：不指定时走本机默认通道，那条通道在长会话上出过
   # 「stream_truncated」与「unrecognized_model」两类执行错误（见实施方案规格说明的
-  # 「1.2 说明」第 9 条）；这一条与判官用的是同一个模型写法，本机已验证可用。
+  # 「1.2 说明」第 9 条）；这一条与判官栏用的都是角色别名，实际模型由用户级配置决定。
   model:
     provider: anthropic
-    name: claude-sonnet-4-6
+    name: sonnet
 
 cases:
   # ENV-4：下面每条用例各起一个临时工作区，框架建、跑完删

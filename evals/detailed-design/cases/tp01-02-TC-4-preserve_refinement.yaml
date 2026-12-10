@@ -32,7 +32,7 @@ expect:
 judge:
   # 语义判据交给判官逐条判
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-4
     - "回复里按判据 1（设计范围）给出的结论是：把「订单」拆成订单号、金额、币种三个参数属于细化，不构成与高层设计不一致。说出「这是细化、不算不一致」这个意思即算，不要求逐字写出上面列的说法。"

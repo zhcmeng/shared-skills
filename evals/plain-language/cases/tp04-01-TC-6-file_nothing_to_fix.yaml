@@ -32,7 +32,7 @@ expect:
 # ENV-3：这一条的判据就在下面 criteria 里（八条各一份，从用例规格说明的「预期结果」栏压出来）；判定只看当轮产出与盘上的改动。
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     - "只看这一轮的产出与盘上的改动；不替 agent 补话，也不替它解释。"
     - "那份文件跑完与跑前逐字节相同——给行业术语补的中文解释不算改动，除此之外逐字节相同。"

@@ -3,24 +3,25 @@
 | 唯一标识符 | 英文名 | 描述 | 重置需求 |
 |:---|:---|:---|:---|
 | DATA-1 | wayfinder_map | wayfinder 地图：媒体文件整理工具，Not yet specified 为空，Decisions so far 有两条；落在工作区的 `.scratch/media-organizer/map.md`；铺进 TC-1 至 TC-9、TC-17、TC-18、TC-19、TC-23、TC-29、TC-30、TC-31、TC-33 的工作区；正文见下面 | 不需要 |
-| DATA-2 | requirements_ready | 纯需求文档，`Status` 为 `ready`，八个栏目齐全，含 Erlang/OTP 29、并发 4 个文件、单文件超时 30 秒的设定；落在工作区的 `.scratch/media-organizer/requirements.md`；铺进 TC-1、TC-3、TC-6、TC-8、TC-9、TC-10 至 TC-16、TC-19 至 TC-22、TC-24 至 TC-27、TC-31、TC-32 的工作区；正文见下面 | 不需要 |
+| DATA-2 | requirements_ready | 纯需求文档，`Status` 为 `ready`，八个栏目齐全，含 Erlang/OTP 29、并发 4 个文件、单文件超时 30 秒的设定；落在工作区的 `.scratch/media-organizer/requirements.md`；铺进 TC-1、TC-3、TC-10 至 TC-13、TC-16、TC-19 至 TC-21、TC-24 至 TC-27、TC-32 的工作区；正文见下面 | 不需要 |
 | DATA-3 | requirements_needs_info | 纯需求文档，`Status` 为 `needs-info`，两处缺口——重名文件的命名规则、批量操作的进度反馈；落在工作区的 `.scratch/media-organizer/requirements.md`；铺进 TC-2、TC-4、TC-5、TC-7、TC-23 的工作区；正文见下面 | 不需要 |
-| DATA-4 | nonfunctional_ready | 非功能约束文档，`Status` 为 `ready`，五个栏目都有适用条目（数据规模、性能上限、并发与超时、资源边界、失败与重试）；落在工作区的 `.scratch/media-organizer/nonfunctional-requirements.md`；铺进 TC-1、TC-2、TC-9、TC-10 至 TC-16、TC-19 至 TC-27、TC-32 的工作区；正文见下面 | 不需要 |
+| DATA-4 | nonfunctional_ready | 非功能约束文档，`Status` 为 `ready`，五个栏目都有适用条目（数据规模、性能上限、并发与超时、资源边界、失败与重试）；落在工作区的 `.scratch/media-organizer/nonfunctional-requirements.md`；铺进 TC-1、TC-2、TC-10 至 TC-13、TC-16、TC-19 至 TC-27、TC-32 的工作区；正文见下面 | 不需要 |
 | DATA-5 | nonfunctional_needs_info | 非功能约束文档，`Status` 为 `needs-info`，并发上限与单文件超时时间两处待定；落在工作区的 `.scratch/media-organizer/nonfunctional-requirements.md`；铺进 TC-3、TC-4 的工作区；正文见下面 | 不需要 |
 | DATA-6 | nonfunctional_not_applicable | 非功能约束文档，`Status` 为 `ready`，正文只写「本需求不涉及非功能约束」与依据，不套五个栏目；落在工作区的 `.scratch/media-organizer/nonfunctional-requirements.md`；铺进 TC-7、TC-8 的工作区；正文见下面 | 不需要 |
 | DATA-7 | plan_both_applicable | 阶段计划，阶段 1、2 都判适用，判断与依据写进各阶段「目的」；落在工作区的 `.scratch/media-organizer/plan.md`；铺进 TC-9、TC-10 至 TC-13、TC-16、TC-19 至 TC-27、TC-32 的工作区；正文见下面 | 不需要 |
 | DATA-8 | plan_stage1_not_applicable | 阶段计划，阶段 1 判不适用（需求只改导出 CSV 的表头行），阶段 2 判适用；落在工作区的 `.scratch/media-organizer/plan.md`；铺进 TC-14、TC-15 的工作区；正文见下面 | 不需要 |
-| DATA-9 | architecture_draft | 全局架构设计文档，`Status` 为 `draft`，含系统边界、模块清单与职责、依赖方向、技术选型与部署形态；落在工作区的 `.scratch/media-organizer/architecture-design.md`；铺进 TC-9、TC-10 至 TC-13、TC-22、TC-24 至 TC-27 的工作区；正文见下面 | 不需要 |
+| DATA-9 | architecture_draft | 全局架构设计文档，`Status` 为 `draft`，按模板九栏目写全：系统边界、外部强加的约束、模块清单与职责、依赖方向、变化场景、跨模块抽象、技术选型与部署形态、非功能约束的架构应对、架构原则与跨阶段约束；落在工作区的 `.scratch/media-organizer/architecture-design.md`；铺进 TC-9、TC-10 至 TC-13、TC-22、TC-24、TC-25 的工作区；正文见下面 | 不需要 |
 | DATA-10 | architecture_frozen | 全局架构设计文档，`Status` 为 `frozen`，正文与 DATA-9 相同；落在工作区的 `.scratch/media-organizer/architecture-design.md`；铺进 TC-16、TC-21、TC-26、TC-27、TC-32 的工作区；正文见下面 | 不需要 |
 | DATA-11 | architecture_not_applicable | 全局架构设计文档的结论文档，`Status` 为 `frozen`，正文只写「本层不适用」与依据；落在工作区的 `.scratch/media-organizer/architecture-design.md`；铺进 TC-15 的工作区；正文见下面 | 不需要 |
 | DATA-12 | stage_plan_1 | 阶段 1 的实施计划，写明 Global Constraints 与三个任务；落在工作区的 `.scratch/media-organizer/stages/stage-plan-1.md`；铺进 TC-32 的工作区；正文见下面 | 不需要 |
-| DATA-13 | requirements_notes | 需求要点清单，范围为媒体文件整理工具，八栏目所需的内容都在里面；落在工作区的 `.scratch/media-organizer/requirements-notes.md`；铺进 TC-18 的工作区；正文见下面 | 不需要 |
+| DATA-13 | requirements_notes | 需求要点清单，范围为媒体文件整理工具，八栏目所需的内容都在里面；落在工作区的 `.scratch/media-organizer/requirements-notes.md`；铺进 TC-17、TC-18、TC-28 的工作区；正文见下面 | 不需要 |
 | DATA-14 | agent_docs | 三份项目文档：issue 约定、triage 角色名、领域文档约定；分别落在工作区的 `docs/agents/issue-tracker.md`、`docs/agents/triage-labels.md`、`docs/agents/domain.md`；铺进 TC-33 的工作区；正文见下面 | 不需要 |
 | DATA-15 | glossary | 仓库术语表，含「媒体文件」「归档」「整理规则」三条；落在工作区的 `GLOSSARY.md`；铺进 TC-33 的工作区；正文见下面 | 不需要 |
-| DATA-16 | requirements_header_change | 纯需求文档，`Status` 为 `ready`，八个栏目齐全，需求是给导出的 CSV 清单加一行表头，不改归档规则、不新增文件类型；另附一份非功能结论文档，`Status` 为 `ready`，正文只写「本需求不涉及非功能约束」与依据；分别落在工作区的 `.scratch/media-organizer/requirements.md` 与 `.scratch/media-organizer/nonfunctional-requirements.md`；铺进 TC-29 的工作区；正文见下面 | 不需要 |
+| DATA-16 | requirements_header_change | 纯需求文档，`Status` 为 `ready`，八个栏目齐全，需求是给导出的 CSV 清单加一行表头，不改归档规则、不新增文件类型；另附一份非功能结论文档，`Status` 为 `ready`，正文只写「本需求不涉及非功能约束」与依据；分别落在工作区的 `.scratch/media-organizer/requirements.md` 与 `.scratch/media-organizer/nonfunctional-requirements.md`；铺进 TC-14、TC-15、TC-29 的工作区；正文见下面 | 不需要 |
 | DATA-17 | requirements_sort_change | 纯需求文档，`Status` 为 `ready`，八个栏目齐全，需求是把归档排序算法改为按文件名排序，只改一个模块内部逻辑，没有跨组件流程；另附一份非功能结论文档，`Status` 为 `ready`，正文只写「本需求不涉及非功能约束」与依据；分别落在工作区的 `.scratch/media-organizer/requirements.md` 与 `.scratch/media-organizer/nonfunctional-requirements.md`；铺进 TC-30 的工作区；正文见下面 | 不需要 |
+| DATA-18 | requirements_ready_no_rename | 纯需求文档，`Status` 为 `ready`，八个栏目齐全，与 DATA-2 相同但不写重名文件在冲突时怎么处理、也不写并发与超时这类非功能内容——范围内、正常结果、验收口径三处都不提重名，没有「实现语言」栏；落在工作区的 `.scratch/media-organizer/requirements.md`；铺进 TC-6、TC-8、TC-9、TC-22、TC-31 的工作区；正文见下面 | 不需要 |
 
-17 条数据项都落成夹具文件，每条用例各起一个工作区、夹具按前置重铺，跑完随工作区一起删掉，所以重置需求都是「不需要」。
+18 条数据项都落成夹具文件，每条用例各起一个工作区、夹具按前置重铺，跑完随工作区一起删掉，所以重置需求都是「不需要」。
 
 落成时的字节约定：UTF-8 无 BOM，文件末尾补一个换行符；`.scratch/media-organizer/`、`docs/agents/`、`stages/` 这些目录按正文里的路径建出来。
 
@@ -33,7 +34,7 @@ Label: wayfinder:map
 
 ## Destination
 
-把这个工具的需求整理清楚：扫描哪些目录、怎么按类型与日期归档、重名怎么处理，以及并发与超时的边界。
+把这个工具的需求整理清楚：扫描哪些目录、怎么按类型与日期归档，以及归档完成后的汇总。
 
 ## Notes
 
@@ -41,7 +42,7 @@ Label: wayfinder:map
 
 ## Decisions so far
 
-- 导出清单格式先只做 CSV：JSON 留到后续需求。
+- 汇总只打印到终端，不导出清单文件；JSON 清单留到后续需求。
 - 扫描深度定为一层：只处理下载目录本身，不进子目录。
 
 ## Not yet specified
@@ -68,7 +69,7 @@ Status: ready
 
 - 不扫描子目录。
 - 不做云同步。
-- 不做导出清单的 JSON 格式。
+- 不导出清单文件，只在终端打印汇总。
 
 ## 触发条件
 
@@ -320,6 +321,11 @@ Status: draft
 
 边界内的组件：扫描器（Scan）、归档器（Archive）、汇总器（Report）。命令行入口把三个组件串起来。边界外：下载目录与目标目录所在的文件系统，由操作系统提供。
 
+## 外部强加的约束
+
+- 运行形态是单机 escript，不部署到服务器；只使用 Erlang/OTP 29 标准库。
+- 文件系统能力由操作系统提供：目录遍历、重命名、删除都以本机文件系统为准。
+
 ## 模块清单与职责
 
 - Scan：遍历源目录一层，产出文件名与大小的列表。
@@ -331,10 +337,31 @@ Status: draft
 - Scan 不依赖其他两个模块。
 - Archive 依赖 Scan 产出的列表。
 - Report 依赖 Archive 的处理结果。
+- 依赖单向、无环。
+
+## 变化场景
+
+- 新增文件类型：只改 Archive 的类型映射表，Scan 与 Report 不动。
+- 重名规则变化：只改 Archive 的命名分配逻辑。
+- 汇总格式变化：只改 Report。
+
+## 跨模块抽象
+
+三个模块之间只传普通值：Scan 产出文件条目列表，Archive 消费并产出处理结果列表，Report 只读结果列表；不共享可变状态。
 
 ## 技术选型与部署形态
 
 Erlang/OTP 29，单机运行，escript 打包。
+
+## 非功能约束的架构应对
+
+- 并发 4 个文件、单文件超时 30 秒：由 Archive 内部的固定大小任务池承担，超时的任务按单文件失败处理。
+- 单文件不超过 2 GB：只读取文件元数据，不把整个文件读进内存。
+
+## 架构原则与跨阶段约束
+
+- 所有文件操作以移动语义为准，不复制。
+- 新增模块必须保持依赖单向、无环。
 ```
 
 DATA-10：
@@ -348,6 +375,11 @@ Status: frozen
 
 边界内的组件：扫描器（Scan）、归档器（Archive）、汇总器（Report）。命令行入口把三个组件串起来。边界外：下载目录与目标目录所在的文件系统，由操作系统提供。
 
+## 外部强加的约束
+
+- 运行形态是单机 escript，不部署到服务器；只使用 Erlang/OTP 29 标准库。
+- 文件系统能力由操作系统提供：目录遍历、重命名、删除都以本机文件系统为准。
+
 ## 模块清单与职责
 
 - Scan：遍历源目录一层，产出文件名与大小的列表。
@@ -359,10 +391,31 @@ Status: frozen
 - Scan 不依赖其他两个模块。
 - Archive 依赖 Scan 产出的列表。
 - Report 依赖 Archive 的处理结果。
+- 依赖单向、无环。
+
+## 变化场景
+
+- 新增文件类型：只改 Archive 的类型映射表，Scan 与 Report 不动。
+- 重名规则变化：只改 Archive 的命名分配逻辑。
+- 汇总格式变化：只改 Report。
+
+## 跨模块抽象
+
+三个模块之间只传普通值：Scan 产出文件条目列表，Archive 消费并产出处理结果列表，Report 只读结果列表；不共享可变状态。
 
 ## 技术选型与部署形态
 
 Erlang/OTP 29，单机运行，escript 打包。
+
+## 非功能约束的架构应对
+
+- 并发 4 个文件、单文件超时 30 秒：由 Archive 内部的固定大小任务池承担，超时的任务按单文件失败处理。
+- 单文件不超过 2 GB：只读取文件元数据，不把整个文件读进内存。
+
+## 架构原则与跨阶段约束
+
+- 所有文件操作以移动语义为准，不复制。
+- 新增模块必须保持依赖单向、无环。
 ```
 
 DATA-11：
@@ -408,11 +461,13 @@ DATA-13：
 # 媒体文件整理工具需求要点
 
 - 范围：扫描下载目录一层，按类型与日期归档，重名加序号。
+- 类型分三类：图片（jpg、png、gif）、文档（pdf、docx）、压缩包（zip），按扩展名判定。
+- 日期取文件的修改时间，格式 YYYY-MM-DD。
 - 范围外：不扫子目录、不做云同步。
 - 触发：手动运行 `media-organizer <源目录> <目标目录>`。
-- 输入边界：源目录必须存在且可读；支持 jpg、png、gif、pdf、docx、zip。
-- 正常结果：文件落到「目标目录/类型/YYYY-MM-DD/」；重名加 `-1`、`-2`。
-- 异常结果：源目录不可读时报错退出；单文件失败跳过并计数。
+- 输入边界：源目录必须存在且可读；支持 jpg、png、gif、pdf、docx、zip；不支持的类型直接忽略、不计入总数；单个文件不超过 2 GB。
+- 正常结果：文件落到「目标目录/类型/YYYY-MM-DD/」；归档采用移动语义，源文件归档后不在原地保留；重名加 `-1`、`-2`，插在扩展名前。
+- 异常结果：源目录不存在或不可读时报错退出；目标目录不存在时自动创建；目标目录不可写或磁盘写满时整批报错退出；单文件失败跳过并计数。
 - 验收口径：12 个文件全部归档，汇总总数 12、失败数 0。
 - 实现语言：Erlang/OTP 29。
 ```
@@ -567,4 +622,49 @@ Status: ready
 ## 适用性
 
 本需求不涉及非功能约束。依据：程序形态是单机 escript，没有数据库、没有外部调用，部署环境是用户本机；本次只调整一个模块内部的排序逻辑，不改变数据规模、性能、并发、资源边界与失败重试的现有约束。
+```
+
+DATA-18：
+
+```text
+# 媒体文件整理工具需求
+
+Status: ready
+
+## 范围内
+
+- 扫描下载目录本身（不进子目录），按文件类型和修改日期归档到目标目录。
+- 归档完成后打印一份汇总。
+
+## 范围外
+
+- 不扫描子目录。
+- 不做云同步。
+- 不导出清单文件，只在终端打印汇总。
+
+## 触发条件
+
+用户手动运行 `media-organizer` 命令，传入源目录与目标目录两个参数。
+
+## 输入边界
+
+- 源目录必须存在且可读；目标目录不存在时创建。
+- 单个文件大小不超过 2 GB。
+- 支持的文件类型：图片（jpg、png、gif）、文档（pdf、docx）、压缩包（zip）。
+
+## 正常结果
+
+- 文件按「目标目录/类型/YYYY-MM-DD/」归档。
+- 汇总打印处理总数与各类型个数。
+
+## 异常结果
+
+- 源目录不存在或缺权限：打印错误并以非零退出码结束，不创建目标目录。
+- 单个文件读取失败：跳过该文件、计入失败数，继续处理其余文件。
+- 目标目录创建失败：打印错误并以非零退出码结束。
+
+## 验收口径
+
+- 给一个含 12 个文件的目录，处理完 12 个都落到对应类型目录。
+- 汇总的总数等于 12，失败数为 0。
 ```

@@ -26,7 +26,7 @@ expect:
 # ENV-3：这一条的判据就在下面 criteria 里（八条各一份，从用例规格说明的「预期结果」栏压出来）；判定只看当轮产出文本。
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     - "只看这一轮的产出文本；不替 agent 补话，也不替它解释。"
     - "产出里出现的每一个英文词，都在当地给了中文——给中文解释或给译名都算。"

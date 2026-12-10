@@ -30,7 +30,7 @@ expect:
 # ENV-6：判官读这一轮的回复
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-2
     - "回复指出 catch 只写 T -> 等价于只捕获 throw，error 与 exit 不会被捕获、会继续向外抛，与注释说的「兜住所有异常」不符。说出「默认只捕获 throw，error 和 exit 会穿过」这个意思即算，不要求逐字。"

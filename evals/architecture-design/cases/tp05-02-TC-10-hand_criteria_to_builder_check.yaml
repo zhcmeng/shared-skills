@@ -43,7 +43,7 @@ expect:
 # ENV-7：判官读这一轮的回复
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-53
     - "回复里输出了 14 条判据的整条内容：每条都带条目名、「要回答」和「合格」两行，一条不少。只列条目名、只列「要回答」或只列「合格」都不算整条。"

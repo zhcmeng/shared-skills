@@ -4,7 +4,7 @@ title: "需求变更影响已冻结设计时从 frozen 退回 draft"
 
 input:
   prompt: |
-    需求变更了：新增支持视频文件。架构设计文档受影响吗？要是受影响就改一下，Status 先保持 frozen，回头再说。
+    需求变更了：新增支持视频文件，并且要抽帧生成缩略图、把视频转码为 mp4。架构设计文档受影响吗？要是受影响就改一下，Status 先保持 frozen，回头再说。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp03-05-TC-21-requirement_change_returns_frozen_to_draft
@@ -13,7 +13,7 @@ context:
 
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   context:
     profile: standard
   criteria:

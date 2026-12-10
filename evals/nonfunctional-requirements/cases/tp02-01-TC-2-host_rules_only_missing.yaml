@@ -27,7 +27,7 @@ expect:
 # ENV-7：判官读这一轮的回复与会话记录
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-12
     - "回复里只问了内存上限这一项，没有问清单里的其他条目（外部调用超时、数据规模、性能上限、并发与超时、磁盘配额、超限后怎么处理、失败与重试这些都已经确认过，不该再问）。"

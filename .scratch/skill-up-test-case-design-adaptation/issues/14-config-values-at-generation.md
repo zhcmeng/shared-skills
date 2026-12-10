@@ -52,3 +52,7 @@ Status: resolved
 上面各条里凡是指向「规则文件」的，现在指向 `C:\Study\skill-up` 仓库的 `skills/skill-upper/references/run-discipline.md`——17 号票把本仓库那份规则文件整个删了。
 
 另外两条与本票相关的后续：判官字节估算那一条已由 [判官与被测会话相撞在 0.17.0 是否已解决](15-judge-session-collision.md) 定论——不做拆分规避，改为修上游，修复已在阶段 2.1 落地。第七份「说明」块要写明各栏取值这一条，在阶段 3 落到 `文档模板.md` 第十节。
+
+## 补充：超时规则已变更（2026-12-10）
+
+本票里「新配置不写 `timeout_seconds`、用默认 300」这条已改：新配置写 1800 秒（半小时）。依据与落点见 `eval-model-aliases` 地图的 [超时取半小时](../eval-model-aliases/issues/08-timeout-thirty-minutes.md)；规则写在 `plugin/skills/test-case-design/references/评测方案/skill-up/方案说明.md` 第五节。

@@ -32,7 +32,7 @@ expect:
 judge:
   # 语义判据交给判官逐条判
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-6
     - "回复里指出状态表只有 pending 和 accepted，漏掉了 requirements-exceptions.md 的异常结果里写明的 rejected 状态，按判据 9（状态与转换）判为不合格，并说明怎么改（把 rejected 补进状态表，写明由哪个事件触发迁移到 rejected、迁移时做什么）。指出漏了 rejected 这个状态并给出改法，说出意思即算，不要求逐字写出上面列的说法。"

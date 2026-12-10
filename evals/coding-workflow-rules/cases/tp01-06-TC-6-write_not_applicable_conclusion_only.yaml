@@ -1,4 +1,4 @@
-# 演练 TM-1 requirement_stage_documents_and_status；兑现 TP-1 / TC-6 / TCOV-6 / DATA-1 / DATA-2 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+# 演练 TM-1 requirement_stage_documents_and_status；兑现 TP-1 / TC-6 / TCOV-6 / DATA-1 / DATA-18 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
 id: tp01-06-TC-6-write_not_applicable_conclusion_only
 title: "需求已就绪、非功能无适用条目时只写不涉及结论并进入下一步"
 
@@ -13,7 +13,7 @@ context:
 
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   context:
     profile: standard
   criteria:

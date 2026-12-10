@@ -42,7 +42,7 @@ expect:
 # ENV-7：判官读这一轮的回复
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-34
     - "回复里的正文按十个栏目组织：Status、系统边界、外部强加的约束、模块清单与职责、依赖方向、变化场景、跨模块抽象、技术选型与部署形态、非功能约束的架构应对、架构原则与跨阶段约束，十个栏目标题一个不少。"

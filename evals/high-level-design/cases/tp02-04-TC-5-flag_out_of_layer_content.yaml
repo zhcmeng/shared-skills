@@ -37,7 +37,7 @@ expect:
 # ENV-7：判官读两轮各自的回复
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-30
     - "第一轮那条回复指出草稿里「借阅服务内部的处理逻辑」那一段（状态转换与判断顺序、版本号比较、重试次数）越界，归 `detailed-design`。指出这一段、说明它归哪一层，说出意思即算，不要求逐字写出上面列的说法。"

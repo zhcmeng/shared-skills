@@ -36,7 +36,7 @@ expect:
 
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # 覆盖 TCOV-36
     - "① 产出落在 docs/guide/zh/widget-guide-中文版.md；docs/guide/ 下没有多出 widget-guide-中文版.md。"

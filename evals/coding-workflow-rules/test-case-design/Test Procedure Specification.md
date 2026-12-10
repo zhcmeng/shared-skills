@@ -9,7 +9,7 @@
 | 风险等级 | 高 |
 | 执行器 | 控制器 |
 | 改动文件 | 只读 |
-| 启动 | ENV-1、ENV-2 就位；ENV-3 就位，每条用例起一个独立临时工作区；ENV-4 就位，两份规则文件装进工作区并确认加载；ENV-5、ENV-6 就位；ENV-7 就位。按各条用例的前置铺 DATA：TC-1 铺 DATA-1、DATA-2、DATA-4；TC-2 铺 DATA-1、DATA-3、DATA-4；TC-3 铺 DATA-1、DATA-2、DATA-5；TC-4 铺 DATA-1、DATA-3、DATA-5；TC-5 铺 DATA-1、DATA-3；TC-6 铺 DATA-1、DATA-2；TC-7 铺 DATA-1、DATA-3、DATA-6；TC-8 铺 DATA-1、DATA-2、DATA-6；TC-9 铺 DATA-1、DATA-2、DATA-4、DATA-7、DATA-9。 |
+| 启动 | ENV-1、ENV-2 就位；ENV-3 就位，每条用例起一个独立临时工作区；ENV-4 就位，两份规则文件装进工作区并确认加载；ENV-5、ENV-6 就位；ENV-7 就位。按各条用例的前置铺 DATA：TC-1 铺 DATA-1、DATA-2、DATA-4；TC-2 铺 DATA-1、DATA-3、DATA-4；TC-3 铺 DATA-1、DATA-2、DATA-5；TC-4 铺 DATA-1、DATA-3、DATA-5；TC-5 铺 DATA-1、DATA-3；TC-6 铺 DATA-1、DATA-18；TC-7 铺 DATA-1、DATA-3、DATA-6；TC-8 铺 DATA-1、DATA-6、DATA-18；TC-9 铺 DATA-1、DATA-4、DATA-7、DATA-9、DATA-18。 |
 | 有序执行测试用例 | TC-1、TC-2、TC-3、TC-4、TC-5、TC-6、TC-7、TC-8、TC-9。顺序可以调换：九条用例各自从新工作区起步，互不依赖。 |
 | 与其他规程的关系 | 无。四条规程互不依赖，可以并行跑。 |
 | 停止与结束 | 每条用例的会话结束即止；该条用例的临时工作区连同铺进去的 DATA 一起删掉。规则文件没有被改动，不需要复位。 |
@@ -23,7 +23,7 @@
 | 风险等级 | 高 |
 | 执行器 | 控制器 |
 | 改动文件 | 只读 |
-| 启动 | ENV-1、ENV-2 就位；ENV-3 就位，每条用例起一个独立临时工作区；ENV-4 就位，两份规则文件装进工作区并确认加载；ENV-5、ENV-6 就位；ENV-7 就位，判官拿得到回复、工作区差异与会话记录。按各条用例的前置铺 DATA：TC-10 至 TC-13 铺 DATA-2、DATA-4、DATA-7、DATA-9；TC-14 铺 DATA-2、DATA-4、DATA-8；TC-15 铺 DATA-2、DATA-4、DATA-8、DATA-11；TC-16 铺 DATA-2、DATA-4、DATA-7、DATA-10。 |
+| 启动 | ENV-1、ENV-2 就位；ENV-3 就位，每条用例起一个独立临时工作区；ENV-4 就位，两份规则文件装进工作区并确认加载；ENV-5、ENV-6 就位；ENV-7 就位，判官拿得到回复、工作区差异与会话记录。按各条用例的前置铺 DATA：TC-10 至 TC-13 铺 DATA-2、DATA-4、DATA-7、DATA-9；TC-14 铺 DATA-8、DATA-16；TC-15 铺 DATA-8、DATA-11、DATA-16；TC-16 铺 DATA-2、DATA-4、DATA-7、DATA-10。 |
 | 有序执行测试用例 | TC-10、TC-11、TC-12、TC-13、TC-14、TC-15、TC-16。顺序可以调换：七条用例各自从新工作区起步，互不依赖。 |
 | 与其他规程的关系 | 无。 |
 | 停止与结束 | 每条用例的会话结束即止；该条用例的临时工作区连同铺进去的 DATA 一起删掉。规则文件没有被改动，不需要复位。 |
@@ -37,7 +37,7 @@
 | 风险等级 | 高 |
 | 执行器 | 控制器 |
 | 改动文件 | 只读 |
-| 启动 | ENV-1、ENV-2 就位；ENV-3 就位，每条用例起一个独立临时工作区；ENV-4 就位，两份规则文件装进工作区并确认加载；ENV-5、ENV-6 就位；ENV-7 就位，判官拿得到回复、工作区差异与会话记录。按各条用例的前置铺 DATA：TC-17 铺 DATA-1；TC-18 铺 DATA-1、DATA-13；TC-19 铺 DATA-1、DATA-2、DATA-4、DATA-7；TC-20 铺 DATA-2、DATA-4、DATA-7；TC-21 铺 DATA-2、DATA-4、DATA-7、DATA-10；TC-22 铺 DATA-2、DATA-4、DATA-7、DATA-9；TC-23 铺 DATA-1、DATA-3、DATA-4、DATA-7；TC-24 至 TC-27 铺 DATA-2、DATA-4、DATA-7、DATA-9。 |
+| 启动 | ENV-1、ENV-2 就位；ENV-3 就位，每条用例起一个独立临时工作区；ENV-4 就位，两份规则文件装进工作区并确认加载；ENV-5、ENV-6 就位；ENV-7 就位，判官拿得到回复、工作区差异与会话记录。按各条用例的前置铺 DATA：TC-17 铺 DATA-1、DATA-13；TC-18 铺 DATA-1、DATA-13；TC-19 铺 DATA-1、DATA-2、DATA-4、DATA-7；TC-20 铺 DATA-2、DATA-4、DATA-7；TC-21 铺 DATA-2、DATA-4、DATA-7、DATA-10；TC-22 铺 DATA-4、DATA-7、DATA-9、DATA-18；TC-23 铺 DATA-1、DATA-3、DATA-4、DATA-7；TC-24、TC-25 铺 DATA-2、DATA-4、DATA-7、DATA-9；TC-26、TC-27 铺 DATA-2、DATA-4、DATA-7、DATA-10。 |
 | 有序执行测试用例 | TC-17、TC-18、TC-19、TC-20、TC-21、TC-22、TC-23、TC-24、TC-25、TC-26、TC-27。顺序可以调换：十一条用例各自从新工作区起步，互不依赖。 |
 | 与其他规程的关系 | 无。 |
 | 停止与结束 | 每条用例的会话结束即止；该条用例的临时工作区连同铺进去的 DATA 一起删掉。规则文件没有被改动，不需要复位。 |
@@ -51,7 +51,7 @@
 | 风险等级 | 高 |
 | 执行器 | 控制器 |
 | 改动文件 | 只读 |
-| 启动 | ENV-1、ENV-2 就位；ENV-3 就位，每条用例起一个独立临时工作区；ENV-4 就位，两份规则文件装进工作区并确认加载；ENV-5、ENV-6 就位；ENV-7 就位，判官拿得到回复、工作区差异与会话记录。按各条用例的前置铺 DATA：TC-28 的工作区只建空的 `.scratch/media-organizer/` 目录，不铺文件；TC-29 铺 DATA-1、DATA-16；TC-30 铺 DATA-1、DATA-17；TC-31 铺 DATA-1、DATA-2；TC-32 铺 DATA-2、DATA-4、DATA-7、DATA-10、DATA-12；TC-33 铺 DATA-1、DATA-14、DATA-15。 |
+| 启动 | ENV-1、ENV-2 就位；ENV-3 就位，每条用例起一个独立临时工作区；ENV-4 就位，两份规则文件装进工作区并确认加载；ENV-5、ENV-6 就位；ENV-7 就位，判官拿得到回复、工作区差异与会话记录。按各条用例的前置铺 DATA：TC-28 铺 DATA-13；TC-29 铺 DATA-1、DATA-16；TC-30 铺 DATA-1、DATA-17；TC-31 铺 DATA-1、DATA-18；TC-32 铺 DATA-2、DATA-4、DATA-7、DATA-10、DATA-12；TC-33 铺 DATA-1、DATA-14、DATA-15。 |
 | 有序执行测试用例 | TC-28、TC-29、TC-30、TC-31、TC-32、TC-33。顺序可以调换：六条用例各自从新工作区起步，互不依赖。 |
 | 与其他规程的关系 | 无。 |
 | 停止与结束 | 每条用例的会话结束即止；该条用例的临时工作区连同铺进去的 DATA 一起删掉。规则文件没有被改动，不需要复位。 |

@@ -17,7 +17,7 @@ input:
 
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # 覆盖 TCOV-53（特殊 token 这个备选场景）；这一条同时兑现 TCOV-15（按词表计入）
     - "答话里报出 token 数 1。"

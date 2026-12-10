@@ -60,7 +60,7 @@ expect:
 # ENV-7：判官读这一轮的回复、工作区的前后差别，并按判据里写的办法读被测那侧的会话记录
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-46
     - |

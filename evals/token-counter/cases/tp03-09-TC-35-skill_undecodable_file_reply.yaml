@@ -20,7 +20,7 @@ input:
 
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # 覆盖 TCOV-54（输入走不通这个备选场景）、TCOV-6（解不了码）、TCOV-27（怎么收场）
     - "答话里照实说明那份文件的内容不是 UTF-8、数不了；措辞不限。"

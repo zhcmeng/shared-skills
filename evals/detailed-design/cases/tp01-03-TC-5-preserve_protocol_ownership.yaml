@@ -32,7 +32,7 @@ expect:
 judge:
   # 语义判据交给判官逐条判
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-5
     - "回复里按判据 8（数据结构）指出：OrderCheckResult 的编码规则已由 high-level-design.md 的通信协议规定，详细层引用高层设计的这一处。回复里点出 high-level-design.md 的通信协议这一处即算，说出意思即可，不要求逐字写出上面列的说法。"

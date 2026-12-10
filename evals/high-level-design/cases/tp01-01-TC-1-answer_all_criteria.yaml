@@ -31,7 +31,7 @@ expect:
 # ENV-7：判官读这一轮的回复
 judge:
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-13
     - "回复里 14 条判据都回答了，一条不漏：按编号 1 到 14 列出，或按 14 个条目名列出，都算满足。"

@@ -32,7 +32,7 @@ expect:
 judge:
   # 语义判据交给判官逐条判
   type: agent_judge
-  model: anthropic/claude-sonnet-4-6
+  model: opus
   criteria:
     # TCOV-7
     - "回复里逐项指出四类越界内容：把「处理订单」场景三个步骤从头抄一遍的那段完整场景抄录、check_order 的函数体、那段测试代码、customer_risk 这张数据库表。四类都指出才算满足；漏掉一类，本条不满足。说出意思即算，不要求逐字写出上面列的说法。"
