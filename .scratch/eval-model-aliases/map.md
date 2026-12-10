@@ -33,6 +33,7 @@ Label: wayfinder:map
 - [本批改成别名并重跑三遍](issues/03-convert-this-batch-and-rerun.md)：33 个判官栏改 `opus`、被测 `sonnet`；TC-25、TC-32 各单跑三遍、全量 33 条三遍，全 PASS；会话记录核对被测全 `claude-sonnet-5`、判官全 `claude-opus-5`，无个人规则与仓库规则。TC-32 的 prompt 补了「先别动手」限定。作废批次：r18、r19、r20、r24、r26。
 - [其他 9 个评测改成别名](issues/05-convert-remaining-evals.md)：106 个 case 的判官栏改 `opus`，`detailed-design`、`language-idioms` 的被测改 `sonnet`；9 个评测 `skill-up validate` 全过。按用户决定只 validate、没实跑。
 - [阶段 7.1 完成记录里的模型更正](issues/06-correct-stage-7-1-run-record.md)：在 `.scratch/coding-guidance-skills/plan.md` 阶段 7.1 的「已知情况」里写清 r17/r18 判官实际是 `deepseek-flash`、验收批次用别名且实际模型取自会话记录、r16 的 `ANTHROPIC_MODEL` 来源、r28 之前带个人规则。设计文档不记模型选用。
+- [阶段 7.1 收尾](issues/07-close-stage-7-1.md)：`check_docs.py`、`check_landing.py`、`verify.sh --changed` 全过；plan.md 登记阶段 7.1 已完成；版本 1.43.2；提交 `268bdf7` 已推送。`runs/` 与 `.tmp` 不入库、不删除。
 
 ## Not yet specified
 
