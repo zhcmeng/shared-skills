@@ -1,6 +1,6 @@
 ---
 name: detailed-design
-description: 当要定某个模块的接口输入输出、数据结构、状态转换、算法与判断顺序、错误处理或可测试的行为边界时使用；设计类决策票需要详细层问题清单时也用。
+description: 当要定某个模块的接口输入输出、数据结构、状态转换、算法与判断顺序、错误处理时使用；设计类决策票需要详细层问题清单时也用。
 ---
 
 ## 何时用
@@ -27,16 +27,16 @@ description: 当要定某个模块的接口输入输出、数据结构、状态�
 
 ## 这门技能做什么
 
-提供详细层判据 16 条；不发起对话、不接管流程、不写文件、不写状态字段。
+提供详细层判据 15 条；不发起对话、不接管流程、不写文件、不写状态字段。
 
 ## 怎么用
 
 两个入口。
 
 - **完整详细设计**：读 [references/criteria.md](references/criteria.md)，逐条回答「要回答」，按「合格」自检；判据整条交给 builder check（见下）。照已有草稿按判据做检查，也走这个入口，只是不检查前置。逐条回答「要回答」时，需求与上层设计的事实以已有的依据为准：需求文档、非功能约束文档、架构设计、高层设计与宿主给的其它材料里写到的、主持设计时从人那里问来并确认的，都算依据；还没有依据的不补、不猜，也不把估计或推断写成已知事实，答案要用到时标明是假设或推断并写明缺什么。标假设只用于答案要用到、但不是判据本身要回答的那类事实；判据要回答的事实本身缺了（缺接口的调用方、缺状态由谁持有、缺约束数字这类）时不停在这里：从头做完整详细设计时写明缺什么，停下回需求环节或对应的全局设计阶段补齐；照已有草稿做检查时，写明缺什么，不替需求和上层设计补东西。
-- **只取问题清单（设计类决策票）**：只读 [references/criteria.md](references/criteria.md)，列出 16 条的「要回答」；不检查前置、不写文档。
+- **只取问题清单（设计类决策票）**：只读 [references/criteria.md](references/criteria.md)，列出 15 条的「要回答」；不检查前置、不写文档。
 
-builder check 指 `superpowers:brainstorming` 的那一步。判据怎么交给 builder check：把 `references/criteria.md` 的 16 条整条交给 builder check 作为额外输入，按条目名引用，不另行整理成别的格式；一并给出判据要核对的文档的路径——`architecture-design.md`、`high-level-design.md`、`nonfunctional-requirements.md`、`requirements.md`，builder check 只读它们核对，不修改它们。builder check 自带的判据是「能不能照着做」，这 16 条补上「是否符合详细层判据」。
+builder check 指 `superpowers:brainstorming` 的那一步。判据怎么交给 builder check：把 `references/criteria.md` 的 15 条整条交给 builder check 作为额外输入，按条目名引用，不另行整理成别的格式；一并给出判据要核对的文档的路径——`architecture-design.md`、`high-level-design.md`、`nonfunctional-requirements.md`、`requirements.md`，builder check 只读它们核对，不修改它们。builder check 自带的判据是「能不能照着做」，这 15 条补上「是否符合详细层判据」。
 
 ## 判据路径
 
