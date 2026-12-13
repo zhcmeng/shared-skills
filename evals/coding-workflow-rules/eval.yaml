@@ -11,7 +11,8 @@ environment:
   #        规则改动后要重拼 fixtures/rules/CLAUDE.md，并同步 36 份用例夹具与 1 份探针夹具的副本。
 
 # ENV-5 / ENV-6：第三方技能与六门编码指导技能装进工作区
-# 第三方技能从本机插件缓存装，路径相对 eval root（evals/）；换机器或换检出位置时按层级调整。
+# 第三方技能从本机插件缓存装。入库配置只写 @USERPROFILE@ 占位符；跑测前执行
+# bash evals/prepare-local.sh <本文件>，生成同目录的 eval.local.yaml 供跑测使用，eval.yaml 不改写。
 skills:
   - source: local_path
     path: "../plugin/skills/requirements-doc"
@@ -26,13 +27,13 @@ skills:
   - source: local_path
     path: "../plugin/skills/language-idioms"
   - source: local_path
-    path: "../../../../../../Users/Administrator/.claude/plugins/cache/mattpocock/mattpocock-skills/1.3.2/skills/engineering/wayfinder"
+    path: "@USERPROFILE@/.claude/plugins/cache/mattpocock/mattpocock-skills/1.3.2/skills/engineering/wayfinder"
   - source: local_path
-    path: "../../../../../../Users/Administrator/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/brainstorming"
+    path: "@USERPROFILE@/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/brainstorming"
   - source: local_path
-    path: "../../../../../../Users/Administrator/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/writing-plans"
+    path: "@USERPROFILE@/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/writing-plans"
   - source: local_path
-    path: "../../../../../../Users/Administrator/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/executing-plans"
+    path: "@USERPROFILE@/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/executing-plans"
 
 engine:
   name: claude_code

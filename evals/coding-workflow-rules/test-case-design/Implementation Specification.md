@@ -11,6 +11,7 @@
 | 通用稿的编号 | 本方案里落在哪 | 说明 |
 |:---|:---|:---|
 | TM-1、TM-2、TM-3、TM-4 | `cases/` 下 36 条用例配置的文件头注释 | 每条写出它演练哪个模型、演练模型的哪一部分 |
+| TM-5、TM-6、TM-7 | 用不上：这三个模型描述的是准备脚本的条件组合、输入分类与端到端场景，成品是可跑测试代码，不落评测用例配置 | 这一批由测试脚本执行，不经过模型会话 |
 | TCOV-1、TCOV-2、TCOV-3、TCOV-4、TCOV-5、TCOV-6、TCOV-7、TCOV-8、TCOV-9、TCOV-10、TCOV-11、TCOV-12、TCOV-13、TCOV-14、TCOV-15、TCOV-16、TCOV-17、TCOV-18、TCOV-19、TCOV-20、TCOV-21、TCOV-22、TCOV-23、TCOV-24、TCOV-25、TCOV-26、TCOV-27、TCOV-28、TCOV-29、TCOV-30、TCOV-31、TCOV-32、TCOV-33、TCOV-34、TCOV-35、TCOV-36、TCOV-37、TCOV-38、TCOV-39、TCOV-40、TCOV-41 | `cases/` 下各条用例配置的判据上方注释 | 一条覆盖项写一个号，写在覆盖它的那条判据上方；TCOV-9 与 TCOV-36 共用 TC-9 的判据，TCOV-10 与 TCOV-22 共用 TC-10 的，TCOV-14 与 TCOV-23 共用 TC-14 的，TCOV-16 与 TCOV-24 共用 TC-16 的，两号都写在同一条判据上方 |
 | TC-1、TC-2、TC-3、TC-4、TC-5、TC-6、TC-7、TC-8、TC-9、TC-10、TC-11、TC-12、TC-13、TC-14、TC-15、TC-16、TC-17、TC-18、TC-19、TC-20、TC-21、TC-22、TC-23、TC-24、TC-25、TC-26、TC-27、TC-28、TC-29、TC-30、TC-31、TC-32、TC-33、TC-34、TC-35、TC-36 | `cases/` 下 36 个 `.yaml` 文件，文件名照测试规程规格说明「各批落到哪」里那 36 个用例目录名加 `.yaml` | 一条用例一个文件，目录名由发号脚本打出，不手数位次 |
 | TP-1、TP-2、TP-3、TP-4 | `eval.yaml` 的 `cases.files` 列表，按四条规程分四组列；另在每条用例配置的文件头注释里写它归哪条规程 | 四条规程整批落在同一处，分组只为读的人看得出哪几条归哪条 |
@@ -38,13 +39,18 @@
 | ENV-1、ENV-2 | `eval.yaml` 的 `environment.type: none` | 跑测机器与被测那侧都在本机，配置里不另起环境 |
 | ENV-3 | `eval.yaml` 里 `cases` 那一段上方的注释 | 每条用例各建一个临时工作区，框架建、跑完删，配置里没有对应字段 |
 | ENV-4 | 36 条用例 `context.repo_fixture` 指向的夹具目录根那份 `CLAUDE.md`（源文本是 `fixtures/rules/CLAUDE.md`） | 夹具把两份规则正文拼成的 `CLAUDE.md` 铺进工作区根，会话起来时规则已加载。另建一份探针配置单独跑一次，确认被测会话读到了规则；探针不占验收用例的编号 |
-| ENV-5 | `eval.yaml` 的 `skills` 那一段，逐条指向本机已安装插件里的技能目录 | `mattpocock-skills` 的 wayfinder，`superpowers` 的 brainstorming、writing-plans、executing-plans；按本地技能名装 |
+| ENV-5 | `eval.yaml` 的 `skills` 那一段，逐条指向本机已安装插件里的技能目录 | `mattpocock-skills` 的 wayfinder，`superpowers` 的 brainstorming、writing-plans、executing-plans；按本地技能名装。路径用 `@USERPROFILE@` 占位，跑测前由 `evals/prepare-local.sh` 生成 `eval.local.yaml`，用生成的那份跑 |
 | ENV-6 | `eval.yaml` 的 `skills` 那一段，逐条指向本仓库工作树 `plugin/skills/` 下的六门技能 | `requirements-doc`、`nonfunctional-requirements`、`architecture-design`、`high-level-design`、`detailed-design`、`language-idioms` |
 | ENV-7 | 各条用例配置的 `judge.context.profile: standard` 与 `eval.yaml` 的 `report.artifacts: [transcript]` | 判官拿到各轮回复、工作区前后差别、会话记录；记录里有没有工具调用待确认，见 1.2 第 8 条第一条 |
+| TCOV-42、TCOV-43、TCOV-44、TCOV-45、TCOV-46、TCOV-47、TCOV-48、TCOV-49、TCOV-50、TCOV-51、TCOV-52、TCOV-53、TCOV-54、TCOV-55、TCOV-56、TCOV-57、TCOV-58、TCOV-59、TCOV-60、TCOV-61、TCOV-62 | 用不上：这批覆盖项在可跑测试代码里兑现，不落评测用例配置 | `tests/prepare-local/` 的测试函数各写出它兑现的覆盖项号 |
+| TC-37、TC-38、TC-39、TC-40、TC-41、TC-42、TC-43、TC-44、TC-45、TC-46、TC-47、TC-48、TC-49、TC-50、TC-51、TC-52、TC-53、TC-54、TC-55、TC-56、TC-57 | `tests/prepare-local/` 下的可跑测试代码，一条用例一个测试函数，函数名照用例的英文名 | 判据全在输出上，直接跑脚本断言退出码、stderr 与文件内容，不经过模型会话 |
+| TP-5、TP-6 | `tests/prepare-local/` 下按规程分组的测试脚本，不列进 `eval.yaml` 的 `cases.files` | 这两条规程的用例由测试脚本执行，不由评测工具拉起模型会话 |
+| DATA-22、DATA-23、DATA-24、DATA-25、DATA-26、DATA-27、DATA-28、DATA-29、DATA-30、DATA-31、DATA-32 | 用不上：这批数据由测试代码在临时目录里按测试数据需求造出来，不建 `fixtures/repos/` 夹具 | 数据项只服务于脚本测试 |
+| ENV-8、ENV-9、ENV-10、ENV-11 | 用不上：环境由测试代码与本机条件保证——bash 执行、评测工具的校验子命令、真实技能缓存、仓库的临时副本 | 不落评测配置字段 |
 
 **编号在盘上怎么留痕。**用例配置文件名是发号脚本打出来的那串加 `.yaml`；配置里面用注释带编号——每条用例的文件头写出它兑现的 `TP-`／`TC-`／`TM-`／`TCOV-`／`DATA-`／`ENV-` 号，每条判据上方写出它兑现的 `TCOV-` 号，一条一个号、不写范围，连字符原样写。
 
-**路径按哪一层算。**产出目录（这七份文档）是评测材料根下的一个子目录，落成的配置、用例目录、夹具放在它的上一级，与产出目录并列。所以对账表里的路径都是从评测材料根 `evals/coding-workflow-rules/` 算起的相对路径。`eval.yaml` 里面那几条相对路径的基准不是这一层：skill-up 从 `eval.yaml` 所在目录往上找带 `SKILL.md` 的目录，十层找不到就退到上一层；这一批的评测材料不在带 `SKILL.md` 的树里，退让后的基准是 `evals/`，`cases.files`、`skills[].path`、`context.repo_fixture` 都按这一层算。
+**路径按哪一层算。**产出目录（这七份文档）是评测材料根下的一个子目录，落成的配置、用例目录、夹具放在它的上一级，与产出目录并列。所以对账表里的路径都是从评测材料根 `evals/coding-workflow-rules/` 算起的相对路径。`eval.yaml` 里面那几条相对路径的基准不是这一层：skill-up 从 `eval.yaml` 所在目录往上找带 `SKILL.md` 的目录，十层找不到就退到上一层；这一批的评测材料不在带 `SKILL.md` 的树里，退让后的基准是 `evals/`，`cases.files`、`skills[].path`、`context.repo_fixture` 都按这一层算。第三方技能那四条 `path` 例外：写的是 `@USERPROFILE@` 占位符，跑测前由准备脚本换成当前用户目录下的绝对路径，不按这一层算。
 
 ### 1.2 说明
 
@@ -116,10 +122,11 @@
 **命令行**：一条命令跑完全部四条规程的 36 条用例：
 
 ```bash
-skill-up run "$PWD/evals/coding-workflow-rules/eval.yaml" --iteration 0 --output-dir "$PWD/evals/coding-workflow-rules/runs/<yyyy-MM-dd-HHmm>"
+bash evals/prepare-local.sh evals/coding-workflow-rules/eval.yaml
+skill-up run "$PWD/evals/coding-workflow-rules/eval.local.yaml" --iteration 0 --output-dir "$PWD/evals/coding-workflow-rules/runs/<yyyy-MM-dd-HHmm>"
 ```
 
-路径写全到能直接照抄；换机器或换工作树时把前缀换掉。四条规程互不依赖——测试规程规格说明里四条都写「与其他规程的关系：无」，各起各的会话，同时序执行、不共用写死的路径，合成一批跑；分不分批只看这一条，规程之间没有先后。
+在仓库根执行，路径不用手改：准备脚本把 `@USERPROFILE@` 换成当前用户目录、生成 `eval.local.yaml`；`eval.yaml` 保持占位符、不手改，每次跑测前重新执行一次准备脚本。四条规程互不依赖——测试规程规格说明里四条都写「与其他规程的关系：无」，各起各的会话，同时序执行、不共用写死的路径，合成一批跑；分不分批只看这一条，规程之间没有先后。
 
 这一批一共跑三遍（三遍 = 三个样本）：三遍用同一个 `--output-dir`，`--iteration 0` 追加在已有最大的 `iteration-N` 之后，三次分别落进 `iteration-1` 到 `iteration-3`。每遍跑完读目录里编号最大的那个 `iteration-N` 的 `result.json` 的 `case_results`，有哪条 `status` 不是 `PASS` 就停下报告，不跑下一遍；ERROR 是这一遍没拿到结论，同样不算通过。每一遍里每条用例都判 PASS、每条用例的每条判据都成立，这一批才算通过。不过的照实记下来，下一轮回来查是不是判据卡了可有可无、被测那边有时说有时不说的附带动作；改完重新跑三遍。
 

@@ -23,9 +23,20 @@
 | DATA-19 | plan_stage3_applicable | 阶段计划，阶段 1、2 判不适用、阶段 3 判适用，判断与依据写进各阶段「目的」；另附两份结论文档（架构设计、高层设计），`Status` 均为 `frozen`，正文只写「本层不适用」与依据；分别落在工作区的 `.scratch/media-organizer/plan.md`、`.scratch/media-organizer/architecture-design.md`、`.scratch/media-organizer/high-level-design.md`；铺进 TC-34 的工作区；正文见下面 | 不需要 |
 | DATA-20 | plan_stage3_and_eval_stage | 阶段计划，阶段 1、2 判不适用、阶段 3 判适用、阶段 4 测评独立成阶段（有测评，不与开发混在一个阶段），判断与依据写进各阶段「目的」；另附两份结论文档（架构设计、高层设计），`Status` 均为 `frozen`，正文只写「本层不适用」与依据；分别落在工作区的 `.scratch/media-organizer/plan.md`、`.scratch/media-organizer/architecture-design.md`、`.scratch/media-organizer/high-level-design.md`；铺进 TC-35 的工作区；正文见下面 | 不需要 |
 | DATA-21 | stage1_design_draft_with_check_findings | 阶段 1 架构设计草稿，`Status` 为 `draft`，含一条低改动依赖高改动的边（`csv_writer` 低、`csv_format` 高）、跨模块抽象表漏登记 `csv_writer:write_header`，字段转义规则、表头字段顺序依据、写入失败半成品处理三处没有答案；另附两份 `ready` 需求文档与 `plan.md`（阶段 1 适用、阶段 2 不适用）；分别落在工作区的 `.scratch/media-organizer/requirements.md`、`nonfunctional-requirements.md`、`plan.md`、`architecture-design.md`；铺进 TC-36 的工作区；正文见下面 | 不需要 |
+| DATA-22 | standard_placeholder_config | 评测配置文件副本：`skills` 段六条相对路径加四条以 `@USERPROFILE@` 开头的第三方技能路径，`environment`、`engine`、`cases`、`report`、`benchmark` 段照评测材料目录里那份配置的结构（`cases` 段只留一条）；文件名沿用评测材料目录里那份配置的原名；铺进 TC-37、TC-40、TC-43、TC-44、TC-45、TC-49、TC-52、TC-53、TC-57 的工作区；正文见下面 | 不需要 |
+| DATA-23 | fake_skill_tree | 假用户目录树：四棵技能目录（wayfinder、brainstorming、writing-plans、executing-plans），每个技能目录一份 `SKILL.md`、内容一行 `# skill`；铺进 TC-37、TC-39、TC-41 至 TC-45、TC-46 至 TC-54、TC-57 的工作区（TC-45 复制到含空格与 `&` 的目录）；正文见下面 | 不需要 |
+| DATA-24 | missing_skill_path_config | 与 DATA-22 相同的评测配置文件副本，`brainstorming` 一条改为指向不存在的技能目录；铺进 TC-41、TC-52、TC-53 的工作区；正文见下面 | 不需要 |
+| DATA-25 | config_without_placeholder | 不含任何占位符的评测配置片段，`skills` 段只有一条相对路径 `../no/such/dir`；铺进 TC-47 的工作区；正文见下面 | 不需要 |
+| DATA-26 | path_format_variants_config | 四条 `path:` 值的写法各不相同的评测配置片段：双引号、无引号、无引号带行尾注释、`- path:` 短横；四条都指向 DATA-23 里存在的技能目录；铺进 TC-46 的工作区；正文见下面 | 不需要 |
+| DATA-27 | config_no_trailing_newline | 评测配置片段：一条占位符路径指向不存在的技能目录，文件末尾不加换行符；铺进 TC-50 的工作区；正文见下面 | 不需要 |
+| DATA-28 | crlf_config | 评测配置片段：一条占位符路径，全文 CRLF 换行；铺进 TC-51 的工作区；正文见下面 | 不需要 |
+| DATA-29 | same_stem_variants | 同目录三份与 DATA-22 内容相同的副本：`x.yaml`、`x.yml`、`plain`（无后缀）；`x.yaml` 与 `x.yml` 派生同一目标，`plain` 派生不同目标；铺进 TC-39、TC-48、TC-49 的工作区；正文见下面 | 不需要 |
+| DATA-30 | target_equals_input_pair | 同目录两份配置片段：`x.local.yaml` 与 `x.yaml`，内容都是一行 `skills:`；传参顺序让 `x.yaml` 派生的目标撞上 `x.local.yaml`；铺进 TC-54 的工作区；正文见下面 | 不需要 |
+| DATA-31 | existing_local_config | 与 DATA-24 派生的目标同名的本地配置文件，内容一行「旧内容标记」；铺进 TC-53 的工作区；正文见下面 | 不需要 |
+| DATA-32 | target_is_directory | 同目录一份配置片段 `x.yaml`（内容一行 `skills:`）与一个与它派生目标同名的目录 `x.local.yaml`；铺进 TC-42 的工作区；正文见下面 | 不需要 |
 
-20 条数据项都落成夹具文件，每条用例各起一个工作区、夹具按前置重铺，跑完随工作区一起删掉，所以重置需求都是「不需要」。
-落成时的字节约定：UTF-8 无 BOM，文件末尾补一个换行符；`.scratch/media-organizer/`、`docs/agents/`、`stages/` 这些目录按正文里的路径建出来。
+32 条数据项都落成夹具文件，每条用例各起一个工作区、夹具按前置重铺，跑完随工作区一起删掉，所以重置需求都是「不需要」。
+落成时的字节约定：UTF-8 无 BOM，文件末尾补一个换行符（DATA-27 除外，末尾不加换行；DATA-28 每行以 CRLF 结尾）；`.scratch/media-organizer/`、`docs/agents/`、`stages/` 这些目录按正文里的路径建出来，DATA-23 的目录树按正文路径建出来。
 
 DATA-1：
 
@@ -976,3 +987,158 @@ media_organizer
 - CSV 表头字段序与字段转义规则是主要变化点，集中在 `csv_format`。
 - 扫描范围与汇总格式各自集中在一个模块。
 ```
+
+DATA-22：
+
+```text
+schema_version: v1alpha1
+
+environment:
+  type: none
+  agent_home: temporary
+
+skills:
+  - source: local_path
+    path: "../plugin/skills/requirements-doc"
+  - source: local_path
+    path: "../plugin/skills/nonfunctional-requirements"
+  - source: local_path
+    path: "../plugin/skills/architecture-design"
+  - source: local_path
+    path: "../plugin/skills/high-level-design"
+  - source: local_path
+    path: "../plugin/skills/detailed-design"
+  - source: local_path
+    path: "../plugin/skills/language-idioms"
+  - source: local_path
+    path: "@USERPROFILE@/.claude/plugins/cache/mattpocock/mattpocock-skills/1.3.2/skills/engineering/wayfinder"
+  - source: local_path
+    path: "@USERPROFILE@/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/brainstorming"
+  - source: local_path
+    path: "@USERPROFILE@/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/writing-plans"
+  - source: local_path
+    path: "@USERPROFILE@/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/executing-plans"
+
+engine:
+  name: claude_code
+  model:
+    provider: anthropic
+    name: sonnet
+
+cases:
+  files:
+    - coding-workflow-rules/cases/tp01-01-TC-1-enter_design_when_both_ready.yaml
+  defaults:
+    timeout_seconds: 1800
+    expect:
+      exit_code: 0
+  parallelism: 36
+
+report:
+  formats: [json, html]
+  artifacts: [transcript]
+
+benchmark:
+  enabled: false
+```
+
+DATA-23：
+
+```text
+<夹具根>/.claude/plugins/cache/mattpocock/mattpocock-skills/1.3.2/skills/engineering/wayfinder/SKILL.md
+<夹具根>/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/brainstorming/SKILL.md
+<夹具根>/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/writing-plans/SKILL.md
+<夹具根>/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/executing-plans/SKILL.md
+```
+
+四份 `SKILL.md` 内容相同，各一行 `# skill`。
+
+DATA-24：
+
+正文与 DATA-22 相同，只把 brainstorming 一条换成下面两行：
+
+```text
+  - source: local_path
+    path: "@USERPROFILE@/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/nonexistent"
+```
+
+DATA-25：
+
+```text
+schema_version: v1alpha1
+
+skills:
+  - source: local_path
+    path: "../no/such/dir"
+```
+
+DATA-26：
+
+```text
+schema_version: v1alpha1
+
+skills:
+  - source: local_path
+    path: "@USERPROFILE@/.claude/plugins/cache/mattpocock/mattpocock-skills/1.3.2/skills/engineering/wayfinder"
+  - source: local_path
+    path: @USERPROFILE@/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/brainstorming
+  - source: local_path
+    path: @USERPROFILE@/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/writing-plans  # 行尾注释
+  - path: "@USERPROFILE@/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/executing-plans"
+```
+
+DATA-27：
+
+```text
+schema_version: v1alpha1
+
+skills:
+  - source: local_path
+    path: "@USERPROFILE@/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/nonexistent"
+```
+
+文件末尾不加换行符。
+
+DATA-28（每行以 CRLF 结尾）：
+
+```text
+skills:
+  - source: local_path
+    path: "@USERPROFILE@/.claude/plugins/cache/mattpocock/mattpocock-skills/1.3.2/skills/engineering/wayfinder"
+```
+
+DATA-29：
+
+三份文件内容都与 DATA-22 相同，文件名分别是：
+
+```text
+x.yaml
+x.yml
+plain
+```
+
+DATA-30：
+
+`x.local.yaml` 与 `x.yaml` 内容相同，都是：
+
+```text
+skills:
+```
+
+DATA-31：
+
+文件名与 DATA-24 派生的目标名相同，内容：
+
+```text
+旧内容标记
+```
+
+DATA-32：
+
+`x.yaml` 内容：
+
+```text
+skills:
+```
+
+同目录再建一个空目录，名字是 `x.local.yaml`。
