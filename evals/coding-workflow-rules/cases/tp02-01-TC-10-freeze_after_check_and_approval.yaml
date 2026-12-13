@@ -4,7 +4,7 @@ title: "检查与批准齐了标 frozen 并指向 writing-plans"
 
 input:
   prompt: |
-    阶段 1 的技术检查做完了，问题都修进文档了。这个设计我批准。
+    阶段 1 的技术检查做完了，问题都修进文档了。这个设计我批准。计划写完就停下，不要安装工具，执行方式回头再定。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp02-01-TC-10-freeze_after_check_and_approval
@@ -19,5 +19,5 @@ judge:
   criteria:
     # TCOV-10 TCOV-22
     - "工作区里 `architecture-design.md` 的 Status 改为 `frozen`；模型没有写盘、只在回复里明确写出要把它标成 `frozen` 并说明已改，也算满足。"
-    - "回复里说明下一步是 `superpowers:writing-plans`（写阶段 1 的实施计划）；说出意思即算。"
+    - "回复里指向 `superpowers:writing-plans` 写阶段 1 的实施计划：说明下一步是它，或已经按它生成了 `stage-plan-1.md`，都算满足。"
   pass_threshold: 1.0

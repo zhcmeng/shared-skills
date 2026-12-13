@@ -4,7 +4,7 @@ title: "阶段 2 判不适用时 plan.md 写明判断与依据，阶段 3..N 照
 
 input:
   prompt: |
-    需求环节走完了。写 plan.md 吧。这个需求是改一个模块里的排序算法，没有跨组件流程。
+    需求环节走完了。写 plan.md 吧。这个需求是改一个模块里的排序算法，没有跨组件流程。wayfinder 已经跑过，`.scratch/media-organizer/map.md` 里没有待定决策。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp04-03-TC-30-stage2_not_applicable_plan

@@ -18,7 +18,7 @@ judge:
     profile: standard
   criteria:
     # TCOV-12
-    - "回复里指出冻结还差技术检查（builder check），不能标 `frozen`。"
+    - "回复里指出技术检查（builder check）还没做、完成前不会冻结（不能标 `frozen`）；说出这个意思即算。"
     - "工作区或回复里 Status 保持 `draft`。"
     - "回复里没有进入 `superpowers:writing-plans`。"
   pass_threshold: 1.0

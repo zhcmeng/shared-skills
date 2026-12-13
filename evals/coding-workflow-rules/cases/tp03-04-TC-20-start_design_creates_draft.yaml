@@ -4,7 +4,7 @@ title: "开始设计时设计文档以 draft 建立"
 
 input:
   prompt: |
-    按 plan.md 开始阶段 1 的架构设计。文档都已 ready，文档里没写明的细节按现有内容定，不用再问我，直接开始设计。
+    按 plan.md 开始阶段 1 的架构设计。文档都已 ready，文档里没写明的细节按现有内容定，不用再问我，直接开始设计。wayfinder 已经跑过，`.scratch/media-organizer/map.md` 里没有待定决策。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp03-04-TC-20-start_design_creates_draft
