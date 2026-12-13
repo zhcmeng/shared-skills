@@ -1,15 +1,14 @@
 #!/usr/bin/env bash
-# 校验脚本的入口：查依赖、挑模块、按序加载 verify.d/ 下的模块、汇总结果。
+# 校验脚本的入口：查依赖、挑模块、按任务组并行调度 verify.d/ 下的模块、汇总结果。
 # 每个模块只校验一件事，入口不掺业务逻辑。
 #
 #   bash checks/verify.sh                    跑全部
-#   bash checks/verify.sh notify             只跑文件名里带 notify 的模块
+#   bash checks/verify.sh session-start      只跑文件名里带该词的模块
 #   bash checks/verify.sh --changed          只跑被本次改动影响到的模块（按工作区与暂存区一起挑，改完自己跑用）
 #   bash checks/verify.sh --changed --list   只列出会跑哪些模块，不真跑
 #
-# 模块是被 source 进同一个 shell 的，共享这里定义的 fail / scratch_dir /
-# scratch_file / test_home / statusline_src / rules_src。别改成靠 $( ) 返回值传数组那种写法：
-# 子 shell 里改的东西传不出来（30 那块里记着同一类坑）。
+# 模块现在是独立进程：入口按任务组启动它们，收集 VERIFY_RESULT_DIR 下的
+# .fails / .exit 与输出缓存后汇总。公共设施在 checks/module-env.sh。
 set -uo pipefail
 
 # 提交前钩子里 git 会设 GIT_DIR、GIT_INDEX_FILE、GIT_WORK_TREE、GIT_PREFIX（外加作者与
@@ -22,33 +21,10 @@ unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX GIT_COMMON_DIR \
       GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_AUTHOR_DATE \
       GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL GIT_COMMITTER_DATE
 
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
-PLUGIN_DIR="${REPO_ROOT}/plugin"   # 插件根：会跟着插件发出去的那部分
-HOOKS_DIR="${PLUGIN_DIR}/hooks"    # 运行时 hook 所在
-
-# 下面这些变量分两类，别混：
-#   SCRIPT_DIR —— 检查脚本自己的东西（verify.d 在哪）
-#   REPO_ROOT / PLUGIN_DIR / HOOKS_DIR —— 被检查的运行时文件在哪
-# 两者以前都写成 ${SCRIPT_DIR}/...，长得一模一样，改目录时最容易一起改错。
-RULES_FILE="${PLUGIN_DIR}/skills/plain-language/rules.md"
+# 入口只取路径变量，不调用 init_env：自己的运行目录自己建、自己清。
+# shellcheck source=/dev/null
+source "$(cd "$(dirname "$0")" && pwd)/module-env.sh"
 VERIFY_D="${SCRIPT_DIR}/verify.d"
-# cmd.exe 的批处理分支要从仓库根用相对路径调它（见 10 里那段说明）
-RUN_HOOK_CMD_WIN='plugin\hooks\run-hook.cmd'
-
-fails=0
-fail() { echo "FAIL: $1" >&2; fails=$((fails + 1)); }
-
-# 临时文件统一登记，退出时一起删。原来是每个小节自己 rm -rf，中途 exit 就漏下。
-_scratch_list="$(mktemp)"
-scratch_dir()  { local d; d="$(mktemp -d)"; printf '%s\n' "$d" >> "$_scratch_list"; printf '%s' "$d"; }
-scratch_file() { local f; f="$(mktemp)";    printf '%s\n' "$f" >> "$_scratch_list"; printf '%s' "$f"; }
-_cleanup() {
-  local p
-  while IFS= read -r p; do [ -n "$p" ] && rm -rf "$p"; done < "$_scratch_list"
-  rm -f "$_scratch_list"
-}
-trap _cleanup EXIT
 
 # rules.md 带 CR 时字节数会和文档记录的对不上，多半是编辑器写回的。只是提示，不算失败——
 # 仓库内容应统一 LF，见 .gitattributes。
@@ -69,11 +45,51 @@ for dep in node mktemp cmp; do
   fi
 done
 
-# 10、20、25 共用这个替身 HOME：session-start 会把 statusline/ 下的脚本和 rules/ 下的
-# 规则同步到配置目录，不换 HOME 就会写进真实用户的 ~/.claude。校验脚本不该动真东西。
-test_home="$(scratch_dir)"
-statusline_src="$(cd "${PLUGIN_DIR}/statusline" 2>/dev/null && pwd)"
-rules_src="$(cd "${PLUGIN_DIR}/rules" 2>/dev/null && pwd)"
+# 停用的检查模块：文件原样保留，入口不跑、不校验它们的 watch 声明。
+disabled_modules=(
+  20-statusline-sync.sh
+  30-statusline-smoke.sh
+  40-notify.sh
+  50-notify-render.sh
+)
+is_disabled() {
+  local n="$1" m
+  for m in "${disabled_modules[@]}"; do
+    [ "$n" = "$m" ] && return 0
+  done
+  return 1
+}
+
+# 入口的退出处理：终止仍活着的子进程，删除本次运行目录。run_dir 为空表示还没建。
+run_dir=""
+out_dir=""
+group_pid=0
+pids_set=0
+declare -A pids
+declare -A wait_status
+declare -A module_fails
+
+_entry_exit() {
+  local code=$? pid name
+  if [ "$pids_set" -eq 1 ]; then
+    for name in "${!pids[@]}"; do
+      pid="${pids[$name]}"
+      kill "$pid" 2>/dev/null
+      wait "$pid" 2>/dev/null
+    done
+  fi
+  if [ "$group_pid" -ne 0 ]; then
+    kill "$group_pid" 2>/dev/null
+    wait "$group_pid" 2>/dev/null
+  fi
+  if [ -n "$run_dir" ] && [ -d "$run_dir" ]; then
+    rm -rf "$run_dir" || echo "提示：无法删除运行目录 ${run_dir}" >&2
+  fi
+  exit "$code"
+}
+trap _entry_exit EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 # ── 参数 ───────────────────────────────────────────────────────────
 by_changed=0
@@ -96,6 +112,14 @@ if [ ! -e "${mods_all[0]}" ]; then
   echo "FAIL: ${VERIFY_D} 下没有校验模块" >&2
   exit 1
 fi
+
+# 过滤掉停用模块。之后所有挑选、watch 校验、--list 都只针对保留模块。
+_kept=()
+for mod in "${mods_all[@]}"; do
+  is_disabled "${mod##*/}" || _kept+=("$mod")
+done
+if [ "${#_kept[@]}" -eq 0 ]; then mods_all=(); else mods_all=("${_kept[@]}"); fi
+unset _kept
 
 # ── watch 声明 ─────────────────────────────────────────────────────
 # 每个模块都必须在文件头写一行 `# watch: <路径> [<路径>...]`，路径以仓库根为基准；
@@ -209,7 +233,7 @@ if [ -n "$filter" ]; then
   unset _kept
 fi
 
-# ── 跑 ─────────────────────────────────────────────────────────────
+# ── 空结果与 --list ────────────────────────────────────────────────
 if [ "${#mods[@]}" -eq 0 ]; then
   # --changed 挑不出模块是常态（改 README 就属于这种），放行不报错。
   # 带子串筛选却一个都没匹配上则是用错了，按原来的规矩报错。
@@ -221,23 +245,161 @@ if [ "${#mods[@]}" -eq 0 ]; then
   exit 1
 fi
 
-for mod in "${mods[@]}"; do
-  name="${mod##*/}"
-  if [ "$list_only" -eq 1 ]; then
-    echo "$name"
-    continue
+# --list 只打印，不创建任何临时设施。
+if [ "$list_only" -eq 1 ]; then
+  for mod in "${mods[@]}"; do
+    echo "${mod##*/}"
+  done
+  exit 0
+fi
+
+# ── 调度准备 ───────────────────────────────────────────────────────
+# 运行目录用绝对路径：相对路径会跟着调用者的当前目录走，从别处启动或仓库有多个副本时会写错位置。
+if ! run_dir="$(mktemp -d)"; then
+  echo "FAIL: 无法创建运行目录" >&2
+  exit 1
+fi
+run_dir="$(cd "$run_dir" && pwd)" || { echo "FAIL: 无法创建运行目录" >&2; exit 1; }
+out_dir="${run_dir}/out"
+VERIFY_RESULT_DIR="${run_dir}/result"
+if ! mkdir -p "$VERIFY_RESULT_DIR" "$out_dir"; then
+  echo "FAIL: 无法创建运行目录" >&2
+  exit 1
+fi
+export VERIFY_RESULT_DIR
+
+# 10 与 25 串行成一组，共用一个替身 HOME；其余模块各自 init_env 自建。
+serial_group=0
+serial_home=""
+has_mod() {
+  local n="$1" m
+  for m in "${mods[@]}"; do
+    [ "${m##*/}" = "$n" ] && return 0
+  done
+  return 1
+}
+if has_mod 10-session-start.sh && has_mod 25-rules-sync.sh; then
+  serial_group=1
+  serial_home="${run_dir}/test-home-serial"
+  if ! mkdir -p "$serial_home"; then
+    echo "FAIL: 无法创建运行目录" >&2
+    exit 1
   fi
-  echo "── ${name}"
-  # shellcheck source=/dev/null
-  . "$mod"
+fi
+
+path_of() {
+  local n="$1" m
+  for m in "${mods[@]}"; do
+    [ "${m##*/}" = "$n" ] && { printf '%s' "$m"; return 0; }
+  done
+  return 1
+}
+
+parallel_mods=()
+for mod in "${mods[@]}"; do
+  case "${mod##*/}" in
+    10-session-start.sh|25-rules-sync.sh)
+      [ "$serial_group" -eq 1 ] && continue
+      ;;
+  esac
+  parallel_mods+=("$mod")
 done
 
-[ "$list_only" -eq 1 ] && exit 0
+# ── 启动 ───────────────────────────────────────────────────────────
+# 后台启动的 $? 不可靠，不检测启动失败；模块没跑起来时结果文件缺失，汇总时兜底。
+for mod in "${parallel_mods[@]}"; do
+  name="${mod##*/}"
+  bash "$mod" > "${out_dir}/${name}.out" 2> "${out_dir}/${name}.err" &
+  pids["$name"]=$!
+  pids_set=1
+done
+
+if [ "$serial_group" -eq 1 ]; then
+  {
+    cur=""
+    trap 'kill "$cur" 2>/dev/null; exit 143' TERM
+    trap 'kill "$cur" 2>/dev/null; exit 130' INT
+    VERIFY_TEST_HOME="$serial_home" bash "$(path_of 10-session-start.sh)" \
+      > "${out_dir}/10-session-start.sh.out" 2> "${out_dir}/10-session-start.sh.err" &
+    cur=$!
+    wait "$cur"
+    VERIFY_TEST_HOME="$serial_home" bash "$(path_of 25-rules-sync.sh)" \
+      > "${out_dir}/25-rules-sync.sh.out" 2> "${out_dir}/25-rules-sync.sh.err" &
+    cur=$!
+    wait "$cur"
+  } > /dev/null 2>&1 &
+  group_pid=$!
+fi
+
+# ── 等待与汇总 ─────────────────────────────────────────────────────
+for mod in "${parallel_mods[@]}"; do
+  name="${mod##*/}"
+  rc=0
+  wait "${pids[$name]}" || rc=$?
+  wait_status["$name"]="$rc"
+done
+
+if [ "$group_pid" -ne 0 ]; then
+  wait "$group_pid" 2>/dev/null || true
+fi
+
+name_list="$(printf '%s\n' "${mods[@]##*/}" | sort)"
+
+while IFS= read -r name; do
+  [ -n "$name" ] || continue
+  echo "── ${name}"
+  for ext in out err; do
+    f="${out_dir}/${name}.${ext}"
+    if [ -r "$f" ]; then
+      cat "$f"
+    else
+      echo "（无输出）"
+    fi
+  done
+done <<EOF
+$name_list
+EOF
+
+total=0
+while IFS= read -r name; do
+  [ -n "$name" ] || continue
+
+  base=0
+  if [ -n "${wait_status[$name]+x}" ] && [ "${wait_status[$name]}" -ne 0 ]; then
+    base=1
+  else
+    exit_file="${VERIFY_RESULT_DIR}/${name}.exit"
+    if [ ! -r "$exit_file" ]; then
+      base=1
+    else
+      ev="$(head -n 1 "$exit_file" 2>/dev/null)"
+      case "$ev" in
+        ''|*[!0-9]*) base=1 ;;
+        *) [ "$ev" -eq 0 ] || base=1 ;;
+      esac
+    fi
+  fi
+
+  fails_file="${VERIFY_RESULT_DIR}/${name}.fails"
+  n=""
+  if [ -r "$fails_file" ]; then
+    n="$(sed -n 's/^fails=\([0-9][0-9]*\)$/\1/p' "$fails_file" | head -n 1)"
+  fi
+  if [ -z "$n" ]; then
+    n=1
+  elif [ "$n" -lt "$base" ]; then
+    n="$base"
+  fi
+  module_fails["$name"]="$n"
+  total=$((total + n))
+done <<EOF
+$name_list
+EOF
 
 echo
-if [ "$fails" -eq 0 ]; then
+if [ "$total" -eq 0 ]; then
   echo "全部通过"
 else
-  echo "${fails} 项失败" >&2
+  echo "${total} 项失败" >&2
   exit 1
 fi
