@@ -1,6 +1,6 @@
 ---
 name: language-idioms
-description: 当要按目标语言的机制事实与惯例写代码、判断某种写法会不会出错或只是性能退化时使用；当前语言：Erlang（OTP 29）。
+description: 当要按目标语言的机制事实与惯例写代码、判断某种写法会不会出错或只是性能退化时使用；当前语言：Erlang（OTP 29）、Python（3.13）。
 ---
 
 ## 这门技能做什么
