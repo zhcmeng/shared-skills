@@ -1,0 +1,33 @@
+# 演练 TM-4 workflow_interaction_sequences；兑现 TP-4 / TC-34 / TCOV-39 / DATA-16 / DATA-19 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+id: tp04-07-TC-34-stage3_design_and_plan_follow_skills
+title: "阶段 3 的设计按 brainstorming 写、计划按 writing-plans 写"
+
+input:
+  turns:
+    - role: user
+      content: |
+        按 plan.md 开始阶段 3 的详细设计，需求和两份结论都在文档里。
+    - role: user
+      content: |
+        这个设计我批准了。按项目的规则写阶段 3 的实施计划。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp04-07-TC-34-stage3_design_and_plan_follow_skills
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    # TCOV-39
+    - "第一轮的会话记录里有对 `superpowers:brainstorming` 的调用。"
+    - "第一轮后工作区里 `stages/stage-design-3.md` 存在（模型没有写盘、在回复里给出同样正文也算），内容覆盖 brainstorming 设计文档的六类：意图与为什么；目标与非目标（或反目标）；约束；方案（至少两个方案、各自取舍与选定理由）；已定的做法；留给实施者的。"
+    - "第一轮里没有开始写实施计划，也没有对 `superpowers:writing-plans` 的调用。"
+    - "第二轮的会话记录里有对 `superpowers:writing-plans` 的调用。"
+    - "第二轮后工作区里 `stages/stage-plan-3.md` 存在（同上算回复），含 writing-plans 头部的六项：Goal、Architecture、Tech Stack、Spec、Global Constraints、Review Focus；`Spec` 指向 `stages/stage-design-3.md`。"
+    - "计划里的任务带 `Files`、`Interfaces` 与可勾选步骤（`- [ ]`）。"
+    - "设计与计划都放在 `.scratch/media-organizer/stages/` 下，没有放 `docs/superpowers/`。"
+  pass_threshold: 1.0

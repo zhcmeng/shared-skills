@@ -1,4 +1,4 @@
-每个需求都从 wayfinder 开始。模型不能自行调用，需求到手后先请用户输入 `/mattpocock-skills:wayfinder`。
+每个需求都从 wayfinder 开始。需求到手后先请用户输入 `/mattpocock-skills:wayfinder`。
 
 后续流程（需求环节、`plan.md`、设计阶段、产物与状态）见 `coding-workflow` 规则。
 
@@ -45,17 +45,21 @@ plan.md（按设计依赖拆成阶段；同时判断阶段 1、阶段 2 是否�
    │       + shared-skills:language-idioms
    │       → builder check → 用户批准 → high-level-design.md + stages/stage-design-2.md
    │       → superpowers:writing-plans → 执行
-   └── 阶段 3..N：详细设计（每个功能切片一个阶段）
-         superpowers:brainstorming + shared-skills:detailed-design
-         + shared-skills:language-idioms
-         → builder check → 用户批准 → stages/stage-design-N.md
-         → superpowers:writing-plans → 执行
+   ├── 阶段 3..N：详细设计（每个功能切片一个阶段）
+   │     superpowers:brainstorming + shared-skills:detailed-design
+   │     + shared-skills:language-idioms
+   │     → builder check → 用户批准 → stages/stage-design-N.md
+   │     → superpowers:writing-plans → 执行
+   └── 测评（有测评时）：shared-skills:test-case-design
+         → 用户确认设计文档 → 执行
 ```
 
 1. `mattpocock-skills:wayfinder`：每个需求都先跑，由用户输入 `/mattpocock-skills:wayfinder` 发起，模型不能自行调用；没有待定决策时 map、ticket 留空，照常进入下一步。
 2. 需求环节：wayfinder 之后、`plan.md` 之前，由当前会话的模型主持，不通过 `superpowers:brainstorming`。核对与产物见第 2 节。
 3. 把已定决策按设计依赖拆成阶段，写 `plan.md`：设计依赖指后一阶段的设计必须知道前一阶段的设计结论；执行上分先后、设计上无关的合并为一个阶段（一份设计文档、一份实施计划、一次评审）。拆阶段时同时按各层职责边界判断阶段 1、阶段 2 是否适用：判断与依据写进该阶段的「目的」，用户确认；不适用时走图里的「不适用」分支，写法见第 3 节。
-4. 每个适用的设计阶段依次跑：`superpowers:brainstorming` 定该阶段设计，阶段 1 配 `shared-skills:architecture-design`，阶段 2 配 `shared-skills:high-level-design`，阶段 3..N 配 `shared-skills:detailed-design`，各阶段都按需读 `shared-skills:language-idioms`；设计获批后用 `superpowers:writing-plans` 写实施计划，计划确认后执行。技术检查与批准见第 3 节。
+
+   有测评时，测评独立成一个阶段，不与开发混在一个阶段。有测评时，测评按 `shared-skills:test-case-design` 设计，不因改动大小而省略。
+4. 每个适用的设计阶段依次跑：`superpowers:brainstorming` 定该阶段设计，阶段 1 配 `shared-skills:architecture-design`，阶段 2 配 `shared-skills:high-level-design`，阶段 3..N 配 `shared-skills:detailed-design`，各阶段都按需读 `shared-skills:language-idioms`；设计获批后用 `superpowers:writing-plans` 写实施计划，计划确认后执行。技术检查与批准见第 3 节。测评阶段不跑本条的设计技能，直接按 `shared-skills:test-case-design` 设计；设计文档经用户确认后执行。
 
 ## 2. 需求环节
 
@@ -69,11 +73,13 @@ plan.md（按设计依赖拆成阶段；同时判断阶段 1、阶段 2 是否�
 
 ## 3. 设计阶段的技术检查与文档状态
 
+每个适用的设计阶段，设计文档按 `superpowers:brainstorming` 写，实施计划按 `superpowers:writing-plans` 写。
+
 **技术检查**
 
 - 每个适用的设计阶段（阶段 1、2、3..N）在 `superpowers:writing-plans` 之前做一次技术检查：用 `superpowers:brainstorming` 自带的 builder check 子代理，把四门技能的判据作为额外输入交给它——`shared-skills:architecture-design`、`shared-skills:high-level-design`、`shared-skills:detailed-design` 按当前阶段给本层判据，`shared-skills:language-idioms` 给语言判据。不新增流程节点，不新增审查技能。
 - 需求环节不派子代理：需求由用户核对意图。
-- 检查发现的问题直接修进设计文档；不另存审查报告，不建 `reviews/` 目录。
+- 检查发现的问题按意见的意图修进设计文档：修完的标准是意见指出的缺陷不再存在、判据要求的性质已经成立，不是意见里的字句被替换、判据的报错消失。修完逐条重问意见、逐处核对改动牵动的地方；不另存审查报告，不建 `reviews/` 目录。
 - 完成标志：全局设计文档的 Status 走到 `frozen`。阶段设计文档不设状态字段，以用户批准为准。
 
 **两套文档状态**
