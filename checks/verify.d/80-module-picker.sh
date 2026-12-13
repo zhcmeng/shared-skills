@@ -10,6 +10,11 @@
 # 被动到这模块就会跑到，不会因为挑模块挑错而把自己跳过。
 # watch: checks/
 
+_mod_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=/dev/null
+source "${_mod_dir}/../module-env.sh"
+init_env
+
 entry="${SCRIPT_DIR}/verify.sh"
 
 # 喂一份改动清单进去，要回它会挑哪些模块（一行一个）
@@ -42,22 +47,14 @@ expect_not_pick() {   # expect_not_pick <说明> <改动清单> <不该挑中的
   done
 }
 
-# 改通知判定：只跑 40
-expect_pick "改 plugin/hooks/notify" "plugin/hooks/notify" "40-notify.sh"
-expect_not_pick "改 plugin/hooks/notify" "plugin/hooks/notify" "50-notify-render.sh" "30-statusline-smoke.sh"
+# 停用模块不再被挑中：文件保留，入口不跑它们
+expect_not_pick "改 plugin/hooks/notify" "plugin/hooks/notify" "40-notify.sh" "50-notify-render.sh" "30-statusline-smoke.sh"
+expect_not_pick "改 plugin/hooks/notify.ps1" "plugin/hooks/notify.ps1" "40-notify.sh" "50-notify-render.sh"
+expect_not_pick "改 statusline 脚本" "plugin/statusline/statusline.py" "20-statusline-sync.sh" "30-statusline-smoke.sh"
 
-# 改 notify.ps1：只跑 50。40 与 50 的前缀关系最容易误伤——按前缀匹配的话
-# "plugin/hooks/notify" 会把 "plugin/hooks/notify.ps1" 也吃进来，白白多跑 51 秒
-expect_pick "改 plugin/hooks/notify.ps1" "plugin/hooks/notify.ps1" "50-notify-render.sh"
-expect_not_pick "改 plugin/hooks/notify.ps1" "plugin/hooks/notify.ps1" "40-notify.sh"
-
-# 改状态栏脚本：20 与 30 都要跑
-expect_pick "改 statusline 脚本" "plugin/statusline/statusline.py" "20-statusline-sync.sh" "30-statusline-smoke.sh"
-expect_not_pick "改 statusline 脚本" "plugin/statusline/statusline.py" "40-notify.sh"
-
-# 改 session-start：10、20、25 都要跑（它们都靠它把东西同步出去）
-expect_pick "改 session-start" "plugin/hooks/session-start" "10-session-start.sh" "20-statusline-sync.sh" "25-rules-sync.sh"
-expect_not_pick "改 session-start" "plugin/hooks/session-start" "30-statusline-smoke.sh"
+# 改 session-start：10 与 25 都要跑（它们都靠它把东西同步出去）；20 已停用
+expect_pick "改 session-start" "plugin/hooks/session-start" "10-session-start.sh" "25-rules-sync.sh"
+expect_not_pick "改 session-start" "plugin/hooks/session-start" "20-statusline-sync.sh" "30-statusline-smoke.sh"
 
 # 改插件根之外的文档：一个都不跑。这是常态，不是异常
 expect_not_pick "改 README" "README.md" "10-session-start.sh" "40-notify.sh"
@@ -73,10 +70,12 @@ fi
 # 文件没了正是最该跑检查的时候，照样要挑中。
 # 输入和上面「改 notify」那条字面一样，因为入口从 git 拿到的只有路径、看不出是改是删——
 # 这一条要钉的就是「删除也照样出现在清单里、也照样挑得中」，别把它当成重复的删掉。
-expect_pick "被删掉的 notify" "plugin/hooks/notify" "40-notify.sh"
+expect_not_pick "被删掉的 notify" "plugin/hooks/notify" "40-notify.sh"
+expect_pick "被删掉的 skill-up-check" "plugin/hooks/skill-up-check" "65-skill-up-check.sh"
 
 # 夹具自己被动过：跑全套，不是只跑某一个。夹具的问题会波及所有模块
-expect_pick "改入口自己" "checks/verify.sh" "10-session-start.sh" "40-notify.sh" "60-wiring.sh" "80-module-picker.sh"
+expect_pick "改入口自己" "checks/verify.sh" "10-session-start.sh" "60-wiring.sh" "80-module-picker.sh"
+expect_not_pick "改入口自己" "checks/verify.sh" "40-notify.sh"
 
 # ── 真 git 那条路径 ────────────────────────────────────────────────
 # 上面那些走的是 VERIFY_CHANGED_FROM，绕开了 git。真实那条路要单独验一次，因为它有
@@ -100,6 +99,7 @@ else
   gits="$(scratch_dir)"
   mkdir -p "${gits}/checks/verify.d" "${gits}/plugin/hooks" "${gits}/src" "${gits}/docs"
   cp "$entry" "${gits}/checks/verify.sh"
+  cp "${SCRIPT_DIR}/module-env.sh" "${gits}/checks/module-env.sh"
   printf '# watch: plugin/\n' > "${gits}/checks/verify.d/10-a.sh"
   printf '# watch: src/\n'    > "${gits}/checks/verify.d/20-b.sh"
   printf '# watch: docs/\n'   > "${gits}/checks/verify.d/30-c.sh"
