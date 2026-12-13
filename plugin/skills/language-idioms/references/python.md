@@ -4,10 +4,10 @@
 
 **条目目录**（按组；条目名就是各节标题）
 
-- **第一档 A**：函数内任何位置给名字赋值，整个函数内该名字都是局部变量，赋值前读取抛 UnboundLocalError｜在函数内修改全局变量必须声明 global，漏写时静默创建同名局部变量｜nonlocal 只能绑定已存在的外层函数变量，找不到时编译期抛 SyntaxError｜闭包按变量捕获而不是按值，循环中创建的闭包都读到最后一次迭代的值｜类块作用域不延伸到方法和 comprehension，类体里的 comprehension 引用类变量抛 NameError｜3.13 起 locals() 在函数内返回独立快照，修改返回值不再影响局部变量｜默认参数在 def 执行时求值一次，可变默认值被所有调用共享｜赋值不复制对象，原地修改通过两个名字都可见｜浅拷贝只复制外层容器，深拷贝递归复制但会原样返回模块、函数和类｜列表乘法只重复元素引用，[[]] * 3 的三个元素是同一个列表｜定义 __eq__ 不定义 __hash__ 会让实例不可 hash，可变对象不能作 dict 键｜+= 对可变对象原地修改，tuple 内 list 的 += 先修改再抛 TypeError｜迭代器是一次性的，耗尽后再迭代得到空结果｜生成器函数调用只创建对象，第一次 next 才执行；生成器内泄漏的 StopIteration 从 3.7 起转为 RuntimeError｜迭代 dict 时增删条目可能抛 RuntimeError，也可能静默漏掉条目｜迭代 list 时增删元素不报错，迭代器按下标前进会跳过元素｜zip 与 map 返回一次性迭代器，zip 默认在最短输入耗尽时静默截断｜is 比较对象身份、== 比较值；None 一律用 is / is not，if x 不能代替 if x is not None｜CPython 缓存 -5 到 256 的整数、可能驻留字符串，但语言不保证相同字面量共享对象｜NaN 不等于自身，容器对同一 NaN 对象按身份短路，dict 中以 NaN 为键的查找依赖对象身份｜bool 是 int 的子类，True 与 1、False 与 0 是同一个 dict 键｜except 子句按书写顺序匹配第一个，父类在前会截获子类异常｜裸 except 捕获 BaseException，会吞掉 SystemExit、KeyboardInterrupt 与 GeneratorExit｜except 的 as 目标在块结束时被删除，块外引用得到 NameError 或 UnboundLocalError｜finally 里的 return、break、continue 会丢弃正在传播的异常，finally 的 return 还会覆盖 try 的 return｜except* 处理异常组，不能与 except 混用，块内禁止 return/break/continue｜int / int 的真除法返回 float，// 向下取整，% 的结果与除数同号｜浮点数不能精确表示大多数十进制小数，不要用 == 比较浮点结果｜round 在恰好平分时向偶数舍入，浮点输入还可能给出与十进制直觉不符的结果｜从 float 构造 Decimal 会带入二进制误差，Decimal 与 float 混用算术抛 TypeError、比较为 False｜int 与 str 的十进制转换默认限制 4300 位，超限抛 ValueError｜int(float) 向零截断而非舍入，float(int) 超出范围抛 OverflowError｜list.sort 原地修改并返回 None，sorted 返回新列表｜排序过程中比较或 key 抛异常会让列表停留在部分修改状态｜切片越界会静默截断到合法范围，步长为 0 抛 ValueError｜协程函数只创建协程对象，没 await 或调度时函数体不执行｜Task 只被事件循环弱引用，没保存强引用会在完成前被 GC｜asyncio.run 不能在已有事件循环运行的同一线程里调用｜asyncio.run() 作为程序入口只调用一次，循环关闭后不再使用 asyncio 对象｜asyncio 对象几乎都不是线程安全的，跨线程必须走线程安全入口｜信号处理只在主线程，事件循环的 add_signal_handler 同此限制｜Task 和 Future 的异常没人取回时只在 GC 时记一条日志｜异步生成器提前退出要显式关闭，同一个异步生成器不能被并发迭代或边迭代边关闭｜子线程里的未捕获异常不会传播到主线程｜daemon 线程在解释器退出时被突然停止，资源可能不释放｜非 daemon 线程不结束，进程就不会退出｜可导入模块的入口逻辑必须放进 __main__ 保护，spawn 子进程会重新导入主模块｜Process 的参数在 spawn/forkserver 下必须可 pickle，target 必须定义在可导入模块里｜内建类型的单次操作看似原子，并发修改语义从未被保证｜free-threaded 构建下跨线程共享同一个迭代器或 frame 可能重复、丢元素或崩溃｜没确认程序不产生循环引用就关闭 gc，或回收过程中重入 gc.collect，行为不可靠｜不是所有对象都能被弱引用，list、dict、int、str 等内建类型不支持｜解释器关闭时不依赖 __del__ 与对象析构做清理｜资源管理必须用 with 保证异常路径释放，不要成对调用 acquire/release｜naive 与 aware datetime 混用会静默判不相等，排序和减法直接抛 TypeError｜datetime.now() 不带参数返回本地 naive 时间，utcnow() 与 utcfromtimestamp() 返回 naive UTC 且 3.12 起弃用｜naive datetime 的 timestamp() 按本地时间解释，且受平台范围限制｜strftime 的格式码与输出依赖平台 C 库和当前 locale｜夏令时重复时段用 fold 消歧，但同区 fold 不同的 aware 时间仍可比较相等｜strptime 缺年份时用 1900 作默认年，2 月 29 日解析失败（3.13 起另有弃用警告）｜Decimal 不可变，所有运算返回新对象，忽略返回值等于没算｜decimal 默认上下文 prec=28、ROUND_HALF_EVEN，且上下文按线程独立｜JSON 对象的键必须是字符串，非字符串键会被静默转成字符串｜JSON 数字默认解析为 float，精确十进制要用 parse_float=Decimal｜JSON 默认允许 NaN 和 Infinity，输出不符合 JSON 规范｜datetime、Decimal、set 等类型默认不可 JSON 序列化，需显式转换或 default｜不可信 JSON 可能耗尽 CPU 和内存，官方要求限制解析规模｜re.match 只从字符串开头匹配，re.search 才扫描任意位置｜正则表达式应写原始字符串，3.12 起无效转义发 SyntaxWarning｜量词默认贪婪，加 ? 才是非贪婪｜模块首次导入后进入 sys.modules 缓存，删除缓存项再导入会得到不同模块对象｜循环导入时一方拿到的是尚未执行完的模块对象｜sys.path 按顺序搜索，脚本目录或当前目录排在最前，会遮蔽同名标准库模块｜from module import * 会把名字全部灌进当前命名空间，可能静默覆盖已有名字｜相对导入只能在包内使用，直接运行包内脚本会因没有父包而失败｜包内模块用 python -m 运行，直接运行文件路径会丢失包信息｜缺 __init__.py 不必然报错，3.3 起会按命名空间包处理并可能合并多个目录｜open() 不写 encoding 时默认用 locale 编码，3.13 仍是 locale 相关｜文本模式的 newline=None 会转换换行符，读写后的字节与原文不同｜os.path.join 遇到绝对路径段会丢弃前面所有段，Windows 的 c:foo 是驱动器相对路径｜Path 的平台 flavour 固定为运行平台，WindowsPath/PosixPath 不能在另一平台实例化｜Path 对象与字符串用 + 拼接抛 TypeError，组合路径用 / 或显式 str()｜~ 只有 expanduser 才展开，路径函数不会自动处理｜os.path.commonprefix 按字符比较，可能返回无效路径，应使用 commonpath｜dataclass 字段直接赋可变默认值，类定义时抛 ValueError｜3.13 起 Path.glob('**') 同时返回文件和目录，不再只返回目录
-- **第一档 B**：循环内用 += 拼字符串是平方级开销，用 join 一次拼接｜成员测试在 list 上逐元素比较，在 set/dict 上是 hash 查找｜从 list 头部 pop(0) 或 insert(0) 是线性开销，两端频繁操作改用 deque｜try 本身几乎零开销，异常被抛出和捕获的代价很高，不要用异常做常规控制流｜回溯正则的嵌套量词可能指数级回溯，官方不承诺最坏复杂度｜模块级 re 函数每次都查缓存，热路径上显式 compile 并复用 Pattern｜GIL 下 CPU 密集的多线程不加速，CPU 密集用 multiprocessing｜协程里直接调用阻塞函数会卡住整个事件循环，阻塞调用放 executor｜日志 handler 同步写输出，在事件循环里会阻塞其他协程
-- **第二档**：参数按对象引用传递，函数内重绑定形参不影响调用方｜转换异常时用 raise ... from 保留因果链，不需要时显式 raise ... from None｜管理一组相关任务默认用 asyncio.TaskGroup，不要裸用 gather｜模块级可变状态是进程内单例，跨模块共享时默认改为显式传参｜json.dumps 默认 ensure_ascii=True，非 ASCII 字符被转义｜re.LOCALE 只对 bytes 模式有效｜库模块导入时只做定义，不做 IO、网络、进程启动｜开发与 CI 开启 EncodingWarning 找出未声明编码的文本 IO｜codecs.open 从 3.11 起弃用，统一用内置 open｜字符串插值默认用 f-string｜路径操作默认用 pathlib.Path，os.path 用于遗留接口｜数据载体默认用 dataclass 或 NamedTuple，不要手写样板类｜简单映射与过滤默认用推导式，map/filter 留给已存在的函数｜性能敏感代码先测量再优化，用 profile / cProfile 定位热点
-- **第三档**：循环变量在循环结束后仍然存在｜比较链按短路求值；除 == 与 != 外，不同类型比较抛 TypeError｜sorted 与 list.sort 是稳定排序｜3.12 起 sum() 对 float 使用 Neumaier 补偿求和，精度变高但速度有变化｜free-threaded 构建是实验性选项，默认不启用，单线程性能约有明显开销｜free-threaded 下未声明 Py_mod_gil 的 C 扩展会自动重新启用 GIL｜JIT 编译器是实验性的，3.13 默认禁用｜内存管理是引用计数加循环垃圾回收，两者分别处理不同对象｜弱引用适合缓存、观察者登记与打破循环引用｜weakref.finalize 比 __del__ 更适合做清理｜multiprocessing 队列传递的是 pickle 副本，不是共享对象｜multiprocessing 默认启动方式随平台而异，spawn 与 fork 语义不同｜threading.Lock 只提供互斥，复杂同步需要 Condition/Semaphore/Event｜选择并发模型按任务类型划分：I/O 密集用线程或 asyncio，CPU 密集用进程｜dataclass、NamedTuple、dict 的取舍｜__slots__ 降低实例内存与属性访问开销，但限制动态属性｜生成器是惰性求值，副作用与异常推迟到迭代时发生｜类型注解不做运行时类型检查
+- **第一档 A**：函数内任何位置给名字赋值，整个函数内该名字都是局部变量，赋值前读取抛 UnboundLocalError｜在函数内修改全局变量必须声明 global，漏写时静默创建同名局部变量｜nonlocal 只能绑定已存在的外层函数变量，找不到时编译期抛 SyntaxError｜闭包按变量捕获而不是按值，循环中创建的闭包都读到最后一次迭代的值｜类块作用域不延伸到方法和 comprehension，类体里的 comprehension 引用类变量抛 NameError｜3.13 起 locals() 在函数内返回独立快照，修改返回值不再影响局部变量｜默认参数在 def 执行时求值一次，可变默认值被所有调用共享｜赋值不复制对象，原地修改通过两个名字都可见｜浅拷贝只复制外层容器，深拷贝递归复制但会原样返回模块、函数和类｜列表乘法只重复元素引用，[[]] * 3 的三个元素是同一个列表｜定义 __eq__ 不定义 __hash__ 会让实例不可 hash，可变对象不能作 dict 键｜+= 对可变对象原地修改，tuple 内 list 的 += 先修改再抛 TypeError｜迭代器是一次性的，耗尽后再迭代得到空结果｜生成器函数调用只创建对象，第一次 next 才执行；生成器内泄漏的 StopIteration 从 3.7 起转为 RuntimeError｜迭代 dict 时增删条目可能抛 RuntimeError，也可能静默漏掉条目｜迭代 list 时增删元素不报错，迭代器按下标前进会跳过元素｜zip 与 map 返回一次性迭代器，zip 默认在最短输入耗尽时静默截断｜is 比较对象身份、== 比较值；None 一律用 is / is not，if x 不能代替 if x is not None｜CPython 缓存 -5 到 256 的整数、可能驻留字符串，但语言不保证相同字面量共享对象｜NaN 不等于自身，容器对同一 NaN 对象按身份短路，dict 中以 NaN 为键的查找依赖对象身份｜bool 是 int 的子类，True 与 1、False 与 0 是同一个 dict 键｜except 子句按书写顺序匹配第一个，父类在前会截获子类异常｜裸 except 捕获 BaseException，会吞掉 SystemExit、KeyboardInterrupt 与 GeneratorExit｜except 的 as 目标在块结束时被删除，块外引用得到 NameError 或 UnboundLocalError｜finally 里的 return、break、continue 会丢弃正在传播的异常，finally 的 return 还会覆盖 try 的 return｜except* 处理异常组，不能与 except 混用，块内禁止 return/break/continue｜int / int 的真除法返回 float，// 向下取整，% 的结果与除数同号｜浮点数不能精确表示大多数十进制小数，不要用 == 比较浮点结果｜round 在恰好平分时向偶数舍入，浮点输入还可能给出与十进制直觉不符的结果｜从 float 构造 Decimal 会带入二进制误差，Decimal 与 float 混用算术抛 TypeError、比较为 False｜int 与 str 的十进制转换默认限制 4300 位，超限抛 ValueError｜int(float) 向零截断而非舍入，float(int) 超出范围抛 OverflowError｜list.sort 原地修改并返回 None，sorted 返回新列表｜排序过程中比较或 key 抛异常会让列表停留在部分修改状态｜切片越界会静默截断到合法范围，步长为 0 抛 ValueError｜协程函数只创建协程对象，没 await 或调度时函数体不执行｜Task 只被事件循环弱引用，没保存强引用会在完成前被 GC｜asyncio.run 不能在已有事件循环运行的同一线程里调用｜asyncio.run() 作为程序入口只调用一次，循环关闭后不再使用 asyncio 对象｜asyncio 对象几乎都不是线程安全的，跨线程必须走线程安全入口｜信号处理只在主线程，事件循环的 add_signal_handler 同此限制｜Task 和 Future 的异常没人取回时只在 GC 时记一条日志｜异步生成器提前退出要显式关闭，同一个异步生成器不能被并发迭代或边迭代边关闭｜子线程里的未捕获异常不会传播到主线程｜daemon 线程在解释器退出时被突然停止，资源可能不释放｜非 daemon 线程不结束，进程就不会退出｜可导入模块的入口逻辑必须放进 __main__ 保护，spawn 子进程会重新导入主模块｜Process 的参数在 spawn/forkserver 下必须可 pickle，target 必须定义在可导入模块里｜内建类型的单次操作看似原子，并发修改语义从未被保证｜free-threaded 构建下跨线程共享同一个迭代器或 frame 可能重复、丢元素或崩溃｜没确认程序不产生循环引用就关闭 gc，或回收过程中重入 gc.collect，行为不可靠｜不是所有对象都能被弱引用，list、dict、int、str 等内建类型不支持｜解释器关闭时不依赖 __del__ 与对象析构做清理｜资源管理必须用 with 保证异常路径释放，不要成对调用 acquire/release｜naive 与 aware datetime 混用会静默判不相等，排序和减法直接抛 TypeError｜datetime.now() 不带参数返回本地 naive 时间，utcnow() 与 utcfromtimestamp() 返回 naive UTC 且 3.12 起弃用｜naive datetime 的 timestamp() 按本地时间解释，且受平台范围限制｜strftime 的格式码与输出依赖平台 C 库和当前 locale｜夏令时重复时段用 fold 消歧，但同区 fold 不同的 aware 时间仍可比较相等｜strptime 缺年份时用 1900 作默认年，2 月 29 日解析失败（3.13 起另有弃用警告）｜Decimal 不可变，所有运算返回新对象，忽略返回值等于没算｜decimal 默认上下文 prec=28、ROUND_HALF_EVEN，且上下文按线程独立｜JSON 对象的键必须是字符串，非字符串键会被静默转成字符串｜JSON 数字默认解析为 float，精确十进制要用 parse_float=Decimal｜JSON 默认允许 NaN 和 Infinity，输出不符合 JSON 规范｜datetime、Decimal、set 等类型默认不可 JSON 序列化，需显式转换或 default｜不可信 JSON 可能耗尽 CPU 和内存，官方要求限制解析规模｜re.match 只从字符串开头匹配，re.search 才扫描任意位置｜正则表达式应写原始字符串，3.12 起无效转义发 SyntaxWarning｜量词默认贪婪，加 ? 才是非贪婪｜re.LOCALE 只对 bytes 模式有效，str 模式使用会抛 ValueError｜回溯正则的嵌套量词在不可信或长输入上可能指数级回溯，形成拒绝服务风险｜模块首次导入后进入 sys.modules 缓存，删除缓存项再导入会得到不同模块对象｜循环导入时一方拿到的是尚未执行完的模块对象｜sys.path 按顺序搜索，脚本目录或当前目录排在最前，会遮蔽同名标准库模块｜from module import * 会把名字全部灌进当前命名空间，可能静默覆盖已有名字｜相对导入只能在包内使用，直接运行包内脚本会因没有父包而失败｜包内模块用 python -m 运行，直接运行文件路径会丢失包信息｜缺 __init__.py 不必然报错，3.3 起会按命名空间包处理并可能合并多个目录｜open() 不写 encoding 时默认用 locale 编码，3.13 仍是 locale 相关｜文本模式的 newline=None 会转换换行符，读写后的字节与原文不同｜os.path.join 遇到绝对路径段会丢弃前面所有段，Windows 的 c:foo 是驱动器相对路径｜Path 的平台 flavour 固定为运行平台，WindowsPath/PosixPath 不能在另一平台实例化｜Path 对象与字符串用 + 拼接抛 TypeError，组合路径用 / 或显式 str()｜~ 只有 expanduser 才展开，路径函数不会自动处理｜os.path.commonprefix 按字符比较，可能返回无效路径，应使用 commonpath｜dataclass 字段直接赋可变默认值，类定义时抛 ValueError｜3.13 起 Path.glob('**') 同时返回文件和目录，不再只返回目录
+- **第一档 B**：循环内用 += 拼字符串是平方级开销，用 join 一次拼接｜成员测试在 list 上逐元素比较，在 set/dict 上是 hash 查找｜从 list 头部 pop(0) 或 insert(0) 是线性开销，两端频繁操作改用 deque｜try 本身几乎零开销，异常被抛出和捕获的代价很高，不要用异常做常规控制流｜模块级 re 函数每次都查缓存，热路径上显式 compile 并复用 Pattern｜GIL 下 CPU 密集的多线程不加速，CPU 密集用 multiprocessing｜协程里直接调用阻塞函数会卡住整个事件循环，阻塞调用放 executor｜日志 handler 同步写输出，在事件循环里会阻塞其他协程
+- **第二档**：参数按对象引用传递，函数内重绑定形参不影响调用方｜转换异常时用 raise ... from 保留因果链，不需要时显式 raise ... from None｜管理一组相关任务默认用 asyncio.TaskGroup，不要裸用 gather｜模块级可变状态是进程内单例，跨模块共享时默认改为显式传参｜json.dumps 默认 ensure_ascii=True，非 ASCII 字符被转义｜库模块导入时只做定义，不做 IO、网络、进程启动｜开发与 CI 开启 EncodingWarning 找出未声明编码的文本 IO｜codecs.open 从 3.11 起弃用，统一用内置 open｜字符串插值默认用 f-string｜路径操作默认用 pathlib.Path，os.path 用于遗留接口｜数据载体默认用 dataclass 或 NamedTuple，不要手写样板类｜简单映射与过滤默认用推导式，map/filter 留给已存在的函数｜性能敏感代码先测量再优化，用 profile / cProfile 定位热点
+- **第三档**：循环变量在循环结束后仍然存在｜比较链按短路求值；除 == 与 != 外，不同类型比较抛 TypeError｜sorted 与 list.sort 是稳定排序｜3.12 起 sum() 对 float 使用 Neumaier 补偿求和，精度变高但速度有变化｜free-threaded 构建是实验性选项，默认不启用，单线程性能约有明显开销｜未声明 Py_MOD_GIL_NOT_USED 的 C 扩展会自动重新启用 GIL｜JIT 编译器是实验性的，3.13 默认禁用｜内存管理是引用计数加循环垃圾回收，两者分别处理不同对象｜弱引用适合缓存、观察者登记与打破循环引用｜weakref.finalize 比 __del__ 更适合做清理｜multiprocessing 队列传递的是 pickle 副本，不是共享对象｜multiprocessing 默认启动方式随平台而异，spawn 与 fork 语义不同｜threading.Lock 只提供互斥，复杂同步需要 Condition/Semaphore/Event｜选择并发模型按任务类型划分：I/O 密集用线程或 asyncio，CPU 密集用进程｜dataclass、NamedTuple、dict 的取舍｜__slots__ 降低实例内存与属性访问开销，但限制动态属性｜生成器是惰性求值，副作用与异常推迟到迭代时发生｜类型注解不做运行时类型检查
 
 
 ## 第一档 A：会出错或丢数据
@@ -30,7 +30,7 @@
 
 ### nonlocal 只能绑定已存在的外层函数变量，找不到时编译期抛 SyntaxError
 
-事实：3.12 起类型参数禁止被 `nonlocal` 重绑定（PEP 695）。`nonlocal` 使名字指代最近外层函数作用域中先前绑定的变量；外层函数作用域里不存在该名字时编译期抛 `SyntaxError`。`nonlocal` 不能绑定模块级名字。
+事实：3.12 起类型参数禁止被 `nonlocal` 重绑定（PEP 695），`nonlocal` 使名字指代最近外层函数作用域中先前绑定的变量；外层函数作用域里不存在该名字时编译期抛 `SyntaxError`。`nonlocal` 不能绑定模块级名字。
 
 判据：嵌套函数修改外层函数的局部变量用 `nonlocal`；修改模块级变量用 `global`，不要指望 `nonlocal` 越过函数边界。
 
@@ -46,7 +46,7 @@
 
 ### 类块作用域不延伸到方法和 comprehension，类体里的 comprehension 引用类变量抛 NameError
 
-事实：3.12 起 annotation scope 可以访问外层类作用域（PEP 695）；3.13 起类型参数默认值也使用 annotation scope（PEP 696）。类定义块中定义的名字只在该类块内可见；方法体、comprehension 和生成器表达式是独立代码块，看不到类作用域里的名字，类体顶层直接引用则可以。
+事实：3.12 起 annotation scope 可以访问外层类作用域（PEP 695）；3.13 起类型参数默认值也使用 annotation scope（PEP 696），类定义块中定义的名字只在该类块内可见；方法体、comprehension 和生成器表达式是独立代码块，看不到类作用域里的名字，类体顶层直接引用则可以。
 
 判据：类体里的 comprehension 不要直接引用类属性；把值先赋给类体局部变量，或把逻辑移入方法、显式传参。
 
@@ -54,7 +54,7 @@
 
 ### 3.13 起 locals() 在函数内返回独立快照，修改返回值不再影响局部变量
 
-事实：3.13 起（PEP 667）；3.13 前行为依赖实现且不可靠。3.13 起 `locals()` 在函数、生成器、协程、comprehension 等优化作用域返回当前局部变量的独立快照；修改快照不影响局部变量。未显式传命名空间的 `exec()`/`eval()` 同样面向独立快照执行。
+事实：3.13 起（PEP 667）；3.13 前行为依赖实现且不可靠，3.13 起 `locals()` 在函数、生成器、协程、comprehension 等优化作用域返回当前局部变量的独立快照；修改快照不影响局部变量。未显式传命名空间的 `exec()`/`eval()` 同样面向独立快照执行。
 
 判据：禁止用 `locals()` 的返回值修改局部变量；动态执行代码时显式传入一个 dict 作为命名空间。
 
@@ -78,7 +78,7 @@
 
 ### 浅拷贝只复制外层容器，深拷贝递归复制但会原样返回模块、函数和类
 
-事实：3.13 新增 `copy.replace()`，其他行为无变化。浅拷贝新建复合对象后，向其中插入原对象各元素的引用；深拷贝递归复制元素，用 memo 处理递归引用。`module`、函数、类等类型不复制，函数和类「复制」时原样返回。`list.copy()`、`dict.copy()`、`set.copy()`、`sequence[:]` 都是浅拷贝。
+事实：3.13 新增 `copy.replace()`，其他行为无变化，浅拷贝新建复合对象后，向其中插入原对象各元素的引用；深拷贝递归复制元素，用 memo 处理递归引用。`module`、函数、类等类型不复制，函数和类「复制」时原样返回。`list.copy()`、`dict.copy()`、`set.copy()`、`sequence[:]` 都是浅拷贝。
 
 判据：嵌套可变结构需要独立副本时用 `deepcopy`；只是复制外层时用浅拷贝，并清楚内层仍共享。
 
@@ -110,7 +110,7 @@
 
 ### 迭代器是一次性的，耗尽后再迭代得到空结果
 
-事实：free-threaded CPython 自 3.13 起不保证迭代器操作的线程安全。容器每次 `iter()` 或用于 `for` 都产生新的迭代器；迭代器的 `__iter__` 返回自身，`__next__` 耗尽后继续抛 `StopIteration`。对已耗尽的迭代器再次调用 `iter()` 返回同一个对象，后续遍历看起来像空容器。
+事实：free-threaded CPython 自 3.13 起不保证迭代器操作的线程安全，容器每次 `iter()` 或用于 `for` 都产生新的迭代器；迭代器的 `__iter__` 返回自身，`__next__` 耗尽后继续抛 `StopIteration`。对已耗尽的迭代器再次调用 `iter()` 返回同一个对象，后续遍历看起来像空容器。
 
 判据：结果需要多次遍历时先 `list()` 物化；把迭代器当一次性数据流设计。
 
@@ -118,7 +118,7 @@
 
 ### 生成器函数调用只创建对象，第一次 next 才执行；生成器内泄漏的 StopIteration 从 3.7 起转为 RuntimeError
 
-事实：PEP 479 自 3.7 起默认；3.13 起 `close()` 返回生成器 return 的值。生成器函数体在首次 `next()` 时开始执行，在 `yield` 处挂起并保留局部状态；生成器对象只能迭代一次。即将冒出生成器帧的 `StopIteration` 被替换为 `RuntimeError`。
+事实：PEP 479 自 3.7 起默认；3.13 起 `close()` 返回生成器 return 的值，生成器函数体在首次 `next()` 时开始执行，在 `yield` 处挂起并保留局部状态；生成器对象只能迭代一次。即将冒出生成器帧的 `StopIteration` 被替换为 `RuntimeError`。
 
 判据：用 `return` 结束生成器，不要在生成器内 `raise StopIteration`；需要重复遍历时先物化。
 
@@ -126,7 +126,7 @@
 
 ### 迭代 dict 时增删条目可能抛 RuntimeError，也可能静默漏掉条目
 
-事实：3.12 起补充了 tracing 下迭代 `locals()` 的场景。官方文档明确写道：在迭代 dict 视图的同时增加或删除条目，可能抛 `RuntimeError`，也可能无法遍历到所有条目。
+事实：3.12 起补充了 tracing 下迭代 `locals()` 的场景，官方文档明确写道：在迭代 dict 视图的同时增加或删除条目，可能抛 `RuntimeError`，也可能无法遍历到所有条目。
 
 判据：迭代前用 `list(d)`、`list(d.items())` 或 `d.copy()` 取快照；删除时先收集键再统一删除。
 
@@ -142,7 +142,7 @@
 
 ### zip 与 map 返回一次性迭代器，zip 默认在最短输入耗尽时静默截断
 
-事实：`zip(strict=)` 自 3.10 起。`zip()` 返回元组迭代器，默认在最短的可迭代对象耗尽时停止；`map()` 多输入时同样以最短为准；两者遍历一次后耗尽。`zip(strict=True)` 在长度不一致时抛 `ValueError`。官方文档明确警告：不用 `strict=True` 时，长度不一致的 bug 会被静默。
+事实：`zip(strict=)` 自 3.10 起，`zip()` 返回元组迭代器，默认在最短的可迭代对象耗尽时停止；`map()` 多输入时同样以最短为准；两者遍历一次后耗尽。`zip(strict=True)` 在长度不一致时抛 `ValueError`。官方文档明确警告：不用 `strict=True` 时，长度不一致的 bug 会被静默。
 
 判据：假定等长时使用 `zip(..., strict=True)`；结果需要多次遍历时先 `list()`。
 
@@ -158,7 +158,7 @@
 
 ### CPython 缓存 -5 到 256 的整数、可能驻留字符串，但语言不保证相同字面量共享对象
 
-事实：CPython 实现细节，语言规范不承诺。CPython 为 -5 到 256 的整数保存对象数组，在该范围创建 int 会返回现有对象；名字通常被自动驻留，`sys.intern()` 可显式驻留字符串。但语言参考明确：相同值的字面量多次求值，可能得到同一个对象，也可能得到不同对象。
+事实：CPython 实现细节，语言规范不承诺，CPython 为 -5 到 256 的整数保存对象数组，在该范围创建 int 会返回现有对象；名字通常被自动驻留，`sys.intern()` 可显式驻留字符串。但语言参考明确：相同值的字面量多次求值，可能得到同一个对象，也可能得到不同对象。
 
 判据：禁止依赖 `is` 判断值相等；需要减少字符串比较开销时使用 `sys.intern`，而不是假设字面量自动驻留。
 
@@ -174,7 +174,7 @@
 
 ### bool 是 int 的子类，True 与 1、False 与 0 是同一个 dict 键
 
-事实：3.12 起对 bool 使用 `~` 弃用，3.16 起报错。`bool` 是 `int` 的子类；`True == 1`、`hash(True) == hash(1)`，dict 中 `1` 与 `True` 指向同一条目。官方文档明确说依赖这一点被 discouraged。
+事实：3.12 起对 bool 使用 `~` 弃用，3.16 起报错，`bool` 是 `int` 的子类；`True == 1`、`hash(True) == hash(1)`，dict 中 `1` 与 `True` 指向同一条目。官方文档明确说依赖这一点被 discouraged。
 
 判据：禁止把 `True`/`False` 与 `1`/`0` 当作不同的 dict 键或 set 元素混用；需要整数语义时显式转换。
 
@@ -206,7 +206,7 @@
 
 ### finally 里的 return、break、continue 会丢弃正在传播的异常，finally 的 return 还会覆盖 try 的 return
 
-事实：3.8 起 finally 中 `continue` 合法。未处理的异常先被暂存，finally 执行完后重抛；如果 finally 执行 `return`、`break` 或 `continue`，暂存的异常被丢弃。函数返回值由最后执行的 return 决定，因此 finally 中的 return 总是胜出。
+事实：3.8 起 finally 中 `continue` 合法，未处理的异常先被暂存，finally 执行完后重抛；如果 finally 执行 `return`、`break` 或 `continue`，暂存的异常被丢弃。函数返回值由最后执行的 return 决定，因此 finally 中的 return 总是胜出。
 
 判据：禁止在 finally 中写 return/break/continue；finally 只做清理。
 
@@ -214,7 +214,7 @@
 
 ### except* 处理异常组，不能与 except 混用，块内禁止 return/break/continue
 
-事实：3.11 引入（PEP 654）；3.12 与 3.11.4 起修正了单异常重新抛出的包装行为。`except*` 只处理 `BaseExceptionGroup` 实例；同一个 `try` 中不能混用 `except` 与 `except*`；`except*` 块内禁止 `break`、`continue`、`return`；匹配到的非异常组异常会被包装成 `ExceptionGroup`。
+事实：3.11 引入（PEP 654）；3.12 与 3.11.4 起修正了单异常重新抛出的包装行为，`except*` 只处理 `BaseExceptionGroup` 实例；同一个 `try` 中不能混用 `except` 与 `except*`；`except*` 块内禁止 `break`、`continue`、`return`；匹配到的非异常组异常会被包装成 `ExceptionGroup`。
 
 判据：处理并发/批量错误用 `except*`；块内只做记录与局部处理，控制流放到块外或 finally。
 
@@ -222,7 +222,7 @@
 
 ### int / int 的真除法返回 float，// 向下取整，% 的结果与除数同号
 
-事实：Python 3 起 `/` 即真除法。整数与整数做 `/` 返回 float；`//` 对 int 返回 int，结果是数学除法后应用 floor，负数向负无穷取整（`-1 // 2 == -1`）；`%` 的结果符号与第二操作数一致（或为零），`divmod` 与 `//`、`%` 一致。
+事实：Python 3 起 `/` 即真除法，整数与整数做 `/` 返回 float；`//` 对 int 返回 int，结果是数学除法后应用 floor，负数向负无穷取整（`-1 // 2 == -1`）；`%` 的结果符号与第二操作数一致（或为零），`divmod` 与 `//`、`%` 一致。
 
 判据：负数取整/取模不要按 C 的截断语义推断；需要向零截断用 `math.trunc` 或 `int()`。
 
@@ -254,7 +254,7 @@
 
 ### int 与 str 的十进制转换默认限制 4300 位，超限抛 ValueError
 
-事实：3.11 起。CPython 对 int 与 str 的十进制转换设置全局长度限制以缓解拒绝服务攻击；十六进制、八进制、二进制转换不受限；默认上限是 4300 位，超限抛 `ValueError`。
+事实：3.11 起，CPython 对 int 与 str 的十进制转换设置全局长度限制以缓解拒绝服务攻击；十六进制、八进制、二进制转换不受限；默认上限是 4300 位，超限抛 `ValueError`。
 
 判据：处理超长整数的日志、JSON、序列化前评估位数，或显式调整限制；内部数据优先用 2 的幂进制。
 
@@ -318,11 +318,11 @@
 
 ### asyncio.run() 作为程序入口只调用一次，循环关闭后不再使用 asyncio 对象
 
-事实：官方建议把 `asyncio.run()` 作为主入口并且只调用一次；函数返回时关闭事件循环，此后在旧循环上创建 Task 或异步生成器得不到执行，资源在关闭时被丢弃。
+事实：官方建议把 `asyncio.run()` 作为主入口并且只调用一次；函数返回时关闭事件循环并 finalize 异步生成器。此后在已关闭的循环上创建 Task 抛 `RuntimeError: Event loop is closed`，旧循环的 asyncio 对象不应再使用。
 
 判据：禁止在循环关闭后使用 asyncio 对象；需要在同一进程多次执行异步逻辑时用 `asyncio.Runner` 复用循环，而不是反复调用 `run()`。
 
-后果：循环关闭后创建的对象静默不执行或被丢弃。
+后果：循环关闭后再使用旧循环抛 `RuntimeError`，不会得到可用的执行结果。
 
 ### asyncio 对象几乎都不是线程安全的，跨线程必须走线程安全入口
 
@@ -334,7 +334,7 @@
 
 ### 信号处理只在主线程，事件循环的 add_signal_handler 同此限制
 
-事实：asyncio 的信号处理只支持 Unix。Python 信号处理函数总在主线程执行；`loop.add_signal_handler()` 在非主线程调用会失败，Unix 之外不支持。
+事实：asyncio 的信号处理只支持 Unix，Python 信号处理函数总在主线程执行；`loop.add_signal_handler()` 在非主线程调用会失败，Unix 之外不支持。
 
 判据：禁止在子线程安装信号处理；信号处理统一在主线程完成，需要通知工作线程时由信号处理函数设置标志或写入线程安全队列。
 
@@ -358,7 +358,7 @@
 
 ### 子线程里的未捕获异常不会传播到主线程
 
-事实：`threading.excepthook()` 自 3.8 起。`Thread.run()` 抛出的未捕获异常由 `threading.excepthook()` 处理；默认打印到 `sys.stderr`，然后线程退出，其他线程继续运行；`SystemExit` 被静默忽略。
+事实：`threading.excepthook()` 自 3.8 起，`Thread.run()` 抛出的未捕获异常由 `threading.excepthook()` 处理；默认打印到 `sys.stderr`，然后线程退出，其他线程继续运行；`SystemExit` 被静默忽略。
 
 判据：禁止把子线程的异常当作主流程能感知的失败；线程入口用 `try/except` 捕获，并通过队列、`Future`、`Event` 回传给管理线程。
 
@@ -382,7 +382,7 @@
 
 ### 可导入模块的入口逻辑必须放进 __main__ 保护，spawn 子进程会重新导入主模块
 
-事实：spawn 自 3.4 起可用于所有 POSIX 平台；Windows 和 macOS 默认 spawn。模块被导入时 `__name__` 是模块名，顶层入口逻辑会被执行；作为脚本、`-m`、交互式运行时 `__name__` 是 `'__main__'`。spawn 启动的子进程会重新导入主模块；模块顶层直接创建 `Process`/`Pool` 会在 spawn 下失败或递归创建进程。
+事实：spawn 自 3.4 起可用于所有 POSIX 平台；Windows 和 macOS 默认 spawn，模块被导入时 `__name__` 是模块名，顶层入口逻辑会被执行；作为脚本、`-m`、交互式运行时 `__name__` 是 `'__main__'`。spawn 启动的子进程会重新导入主模块；模块顶层直接创建 `Process`/`Pool` 会在 spawn 下失败或递归创建进程。
 
 判据：入口逻辑一律放进 `if __name__ == '__main__':` 或 `main()` 函数；禁止在模块顶层直接创建 `Process`、`Pool`、`Manager`，禁止在库模块顶层启动服务、开进程。
 
@@ -390,7 +390,7 @@
 
 ### Process 的参数在 spawn/forkserver 下必须可 pickle，target 必须定义在可导入模块里
 
-事实：fork 启动方式不重新导入模块，不受此限制。使用 `spawn` 与 `forkserver` 启动方式时，所有传给 `Process` 的参数必须可 pickle；target 必须定义在可导入模块中，子进程才能在 unpickling 时加载它。在 REPL 或局部作用域定义的 callable 会让子进程以未捕获的 `AttributeError` 退出。使用 `fork` 时不重新导入模块，这两个限制不成立，但 fork 只在部分平台可用。
+事实：fork 启动方式不重新导入模块，不受此限制，使用 `spawn` 与 `forkserver` 启动方式时，所有传给 `Process` 的参数必须可 pickle；target 必须定义在可导入模块中，子进程才能在 unpickling 时加载它。在 REPL 或局部作用域定义的 callable 会让子进程以未捕获的 `AttributeError` 退出。使用 `fork` 时不重新导入模块，这两个限制不成立，但 fork 只在部分平台可用。
 
 判据：禁止依赖 fork 例外；默认按可 pickle 设计（跨平台要求），target 放模块顶层，参数用可 pickle 的类型；不要传局部函数、lambda、REPL 中定义的函数。
 
@@ -398,7 +398,7 @@
 
 ### 内建类型的单次操作看似原子，并发修改语义从未被保证
 
-事实：该表述来自 3.13 free-threading howto；对 GIL 构建同样成立。GIL 让一次只有一个线程执行 Python 字节码；free-threaded 构建里的 dict、list、set 用内部锁防止并发修改。但官方明确说明：Python 历史上从未保证这些内建类型并发修改的具体行为，内部锁只是对当前实现的描述，不是保证。
+事实：该表述来自 3.13 free-threading howto；对 GIL 构建同样成立，GIL 让一次只有一个线程执行 Python 字节码；free-threaded 构建里的 dict、list、set 用内部锁防止并发修改。但官方明确说明：Python 历史上从未保证这些内建类型并发修改的具体行为，内部锁只是对当前实现的描述，不是保证。
 
 判据：禁止把「有 GIL」当作共享可变状态的同步方案；读-改-写、先检查再修改等复合操作一律用自己的锁保护。
 
@@ -406,7 +406,7 @@
 
 ### free-threaded 构建下跨线程共享同一个迭代器或 frame 可能重复、丢元素或崩溃
 
-事实：仅 free-threaded 构建（3.13 起实验性）。free-threaded 构建中多线程共享同一个迭代器对象通常不安全，迭代时可能看到重复或缺失的元素，也可能使解释器崩溃；从其他线程访问 frame 对象不安全，`sys._current_frames()` 在 free-threaded 构建中通常不安全。
+事实：仅 free-threaded 构建（3.13 起实验性），free-threaded 构建中多线程共享同一个迭代器对象通常不安全，迭代时可能看到重复或缺失的元素，也可能使解释器崩溃；从其他线程访问 frame 对象不安全，`sys._current_frames()` 在 free-threaded 构建中通常不安全。
 
 判据：禁止跨线程共享迭代器；每个线程使用独立迭代器，或先把迭代结果转成列表再只读共享。禁止在 free-threaded 构建中跨线程使用 frame 对象。
 
@@ -422,7 +422,7 @@
 
 ### 不是所有对象都能被弱引用，list、dict、int、str 等内建类型不支持
 
-事实：不同版本支持弱引用的类型随扩展类型增加而扩大。可被弱引用的对象包括类实例、Python 写的函数、实例方法、`weakref.ref` 对象等；list、dict、int、str 等内建类型不能被弱引用，`weakref.ref()` 抛 `TypeError`。
+事实：不同版本支持弱引用的类型随扩展类型增加而扩大，可被弱引用的对象包括类实例、Python 写的函数、实例方法、`weakref.ref` 对象等；list、dict、int、str 等内建类型不能被弱引用，`weakref.ref()` 抛 `TypeError`。
 
 判据：禁止对 list、dict、int、str 等内建类型创建弱引用；需要可弱引用的容器时用自定义包装类，或改用具名缓存。
 
@@ -438,7 +438,7 @@
 
 ### 资源管理必须用 with 保证异常路径释放，不要成对调用 acquire/release
 
-事实：`contextlib.ExitStack` 自 3.3 起。`with` 保证进入时调用 `__enter__`、退出（包括异常退出）时调用 `__exit__`；文件、锁、socket、`decimal.localcontext()`、`open` 返回的对象都支持上下文管理器协议。
+事实：`contextlib.ExitStack` 自 3.3 起，`with` 保证进入时调用 `__enter__`、退出（包括异常退出）时调用 `__exit__`；文件、锁、socket、`decimal.localcontext()`、`open` 返回的对象都支持上下文管理器协议。
 
 判据：禁止成对调用 acquire/release 或 open/close 而不覆盖异常路径；用 `with`，需要动态数量时用 `contextlib.ExitStack`。
 
@@ -446,7 +446,7 @@
 
 ### naive 与 aware datetime 混用会静默判不相等，排序和减法直接抛 TypeError
 
-事实：相等比较自 3.3 起返回 False 而非抛错；排序与减法仍抛 `TypeError`。`datetime` 对象 `d` 为 aware 的条件是 `d.tzinfo is not None` 且 `d.tzinfo.utcoffset(d)` 不返回 `None`，否则为 naive。相等比较中 naive 与 aware 永远不相等；排序比较和减法在两者混用时抛 `TypeError`。
+事实：相等比较自 3.3 起返回 False 而非抛错；排序与减法仍抛 `TypeError`，`datetime` 对象 `d` 为 aware 的条件是 `d.tzinfo is not None` 且 `d.tzinfo.utcoffset(d)` 不返回 `None`，否则为 naive。相等比较中 naive 与 aware 永远不相等；排序比较和减法在两者混用时抛 `TypeError`。
 
 判据：禁止在同一比较、排序、减法或字典键集合里混用 naive 与 aware；统一用 aware UTC 存储，在输入输出边界显式转换。
 
@@ -454,7 +454,7 @@
 
 ### datetime.now() 不带参数返回本地 naive 时间，utcnow() 与 utcfromtimestamp() 返回 naive UTC 且 3.12 起弃用
 
-事实：`utcnow()`/`utcfromtimestamp()` 自 3.12 起弃用；`datetime.UTC` 别名自 3.11 起。`datetime.now(tz=None)` 返回本地 naive 对象；传 `tz` 才带时区。`utcnow()` 返回 naive UTC，许多 datetime 方法把 naive 对象当作本地时间处理；两者自 3.12 起弃用。
+事实：`utcnow()`/`utcfromtimestamp()` 自 3.12 起弃用；`datetime.UTC` 别名自 3.11 起，`datetime.now(tz=None)` 返回本地 naive 对象；传 `tz` 才带时区。`utcnow()` 返回 naive UTC，许多 datetime 方法把 naive 对象当作本地时间处理；两者自 3.12 起弃用。
 
 判据：要时间戳或跨时区数据时写 `datetime.now(timezone.utc)`（3.11 起可用 `datetime.UTC`）；禁止用 `utcnow()` / `utcfromtimestamp()` 表示 UTC；无参 `now()` 只用于纯本地展示。
 
@@ -462,7 +462,7 @@
 
 ### naive datetime 的 timestamp() 按本地时间解释，且受平台范围限制
 
-事实：`timestamp()` 自 3.3 起。`datetime.timestamp()` 对 naive 实例假定它表示本地时间，依赖平台函数转换，可能对久远过去或未来抛 `OverflowError` 或 `OSError`。文档明确说没有方法能直接把表示 UTC 的 naive 实例转成 POSIX 时间戳。
+事实：`timestamp()` 自 3.3 起，`datetime.timestamp()` 对 naive 实例假定它表示本地时间，依赖平台函数转换，可能对久远过去或未来抛 `OverflowError` 或 `OSError`。文档明确说没有方法能直接把表示 UTC 的 naive 实例转成 POSIX 时间戳。
 
 判据：禁止对 naive UTC 直接调用 `timestamp()`；统一用 aware UTC 后调用，或与 epoch 相减。
 
@@ -470,7 +470,7 @@
 
 ### strftime 的格式码与输出依赖平台 C 库和当前 locale
 
-事实：`%:z` 自 3.12 起新增，整体平台差异始终存在。`strftime()` 调用平台 C 库的实现，支持的格式码集合因平台而异，对不支持格式符的处理方式也不同；输出还依赖当前 locale，字段顺序会变。
+事实：`%:z` 自 3.12 起新增，整体平台差异始终存在，`strftime()` 调用平台 C 库的实现，支持的格式码集合因平台而异，对不支持格式符的处理方式也不同；输出还依赖当前 locale，字段顺序会变。
 
 判据：机器可读、跨平台、需要稳定字节的场景禁止用 `strftime()` 生成，改用 `isoformat()` 或显式字段拼接；`strftime()` 只用于人看的展示。
 
@@ -478,7 +478,7 @@
 
 ### 夏令时重复时段用 fold 消歧，但同区 fold 不同的 aware 时间仍可比较相等
 
-事实：`fold` 自 3.6 起（PEP 495）。`fold` 区分重复时段（0 较早、1 较晚）；同一 `tzinfo` 的两个 aware 对象比较时忽略 `fold`，只比较墙上时间，所以 `fold=0` 与 `fold=1` 的两个对象可判相等，而它们的 `utcoffset()` 与 `timestamp()` 不同。
+事实：`fold` 自 3.6 起（PEP 495），`fold` 区分重复时段（0 较早、1 较晚）；同一 `tzinfo` 的两个 aware 对象比较时忽略 `fold`，只比较墙上时间，所以 `fold=0` 与 `fold=1` 的两个对象可判相等，而它们的 `utcoffset()` 与 `timestamp()` 不同。
 
 判据：涉及本地时间的调度、去重、排序默认转成 aware UTC 再比较；需要区分重复时段时显式设置并检查 `fold`，不要依赖 `==`。
 
@@ -486,7 +486,7 @@
 
 ### strptime 缺年份时用 1900 作默认年，2 月 29 日解析失败（3.13 起另有弃用警告）
 
-事实：3.13 起发 `DeprecationWarning`；3.15 起可能变成错误或改默认年。格式串不含年份时默认年设为 1900，而 1900 不是闰年，解析 `02/29` 抛异常；3.13 起同一路径额外发 `DeprecationWarning`。
+事实：3.13 起发 `DeprecationWarning`；3.15 起可能变成错误或改默认年，格式串不含年份时默认年设为 1900，而 1900 不是闰年，解析 `02/29` 抛异常；3.13 起同一路径额外发 `DeprecationWarning`。
 
 判据：禁止用不含年份的格式解析月日；补一个闰年或完整年份再解析。
 
@@ -502,7 +502,7 @@
 
 ### decimal 默认上下文 prec=28、ROUND_HALF_EVEN，且上下文按线程独立
 
-事实：`localcontext()` 自 3.11 起支持关键字参数设置上下文属性。默认上下文为 `prec=28`、`rounding=ROUND_HALF_EVEN`；构造 Decimal 时保留输入全部有效数字，只有算术运算按当前上下文精度与舍入模式舍入。每个线程有独立的当前上下文。
+事实：`localcontext()` 自 3.11 起支持关键字参数设置上下文属性，默认上下文为 `prec=28`、`rounding=ROUND_HALF_EVEN`；构造 Decimal 时保留输入全部有效数字，只有算术运算按当前上下文精度与舍入模式舍入。每个线程有独立的当前上下文。
 
 判据：库代码禁止修改全局 `getcontext()`；需要特定精度或舍入时用 `with localcontext(...)` 包住，金额结果用 `quantize()` 显式定标。
 
@@ -558,7 +558,7 @@
 
 ### 正则表达式应写原始字符串，3.12 起无效转义发 SyntaxWarning
 
-事实：3.12 起无效转义由 `DeprecationWarning` 改为 `SyntaxWarning`，未来将改为 `SyntaxError`。反斜杠在正则和 Python 字符串字面量里都有转义含义；`r"\n"` 是两个字符，`"\n"` 是换行符。普通字符串里的无效转义自 3.12 起发 `SyntaxWarning`。
+事实：3.12 起无效转义由 `DeprecationWarning` 改为 `SyntaxWarning`，未来将改为 `SyntaxError`，反斜杠在正则和 Python 字符串字面量里都有转义含义；`r"\n"` 是两个字符，`"\n"` 是换行符。普通字符串里的无效转义自 3.12 起发 `SyntaxWarning`。
 
 判据：所有正则模式默认写 `r"..."`；需要匹配字面反斜杠时写 `r"\\"`。
 
@@ -566,11 +566,27 @@
 
 ### 量词默认贪婪，加 ? 才是非贪婪
 
-事实：占有量词与原子组自 3.11 起。`*`、`+`、`?`、`{m,n}` 默认尽可能多匹配；量词后加 `?` 变为非贪婪。`<.*>` 对 `'<a> b <c>'` 匹配整串，`<.*?>` 只匹配 `'<a>'`。
+事实：占有量词与原子组自 3.11 起，`*`、`+`、`?`、`{m,n}` 默认尽可能多匹配；量词后加 `?` 变为非贪婪。`<.*>` 对 `'<a> b <c>'` 匹配整串，`<.*?>` 只匹配 `'<a>'`。
 
 判据：匹配成对分隔符时默认用非贪婪量词或否定字符类（如 `[^>]*`），不要用贪婪 `.*` 再靠回溯补救。
 
 后果：贪婪 `.*` 静默吞掉超出预期的内容，分组提取和替换结果错误。
+
+### re.LOCALE 只对 bytes 模式有效，str 模式使用会抛 ValueError
+
+事实：`re.LOCALE` 标志使字符类匹配依赖当前 locale，只能用于 bytes 模式；对 str 模式使用该标志时抛 `ValueError: cannot use LOCALE flag with a str pattern`。
+
+判据：禁止对 str 模式使用 `re.LOCALE`；大小写不敏感匹配用 `re.IGNORECASE` 等 Unicode 标志；只有处理 bytes 且确实需要 locale 相关语义时才用 `LOCALE`。
+
+后果：对 str 模式使用该标志直接抛 `ValueError`。
+
+### 回溯正则的嵌套量词在不可信或长输入上可能指数级回溯，形成拒绝服务风险
+
+事实：原子组 `(?>...)` 与占有量词 `*+`、`++`、`?+`、`{m,n}+` 自 3.11 起，re 使用回溯匹配；嵌套量词（如 `(a+)+$`）在长输入上可能触发灾难性回溯。官方文档没有给出最坏时间复杂度承诺，只提供原子组与占有量词来禁止回溯。
+
+判据：禁止在不可信或长输入上使用可能灾难性回溯的嵌套量词；处理此类输入时用原子组/占有量词、改写模式，或用专门的正则引擎。
+
+后果：单次匹配的 CPU 时间随输入长度指数增长，进程被拖住，构成拒绝服务风险。
 
 ### 模块首次导入后进入 sys.modules 缓存，删除缓存项再导入会得到不同模块对象
 
@@ -590,7 +606,7 @@
 
 ### sys.path 按顺序搜索，脚本目录或当前目录排在最前，会遮蔽同名标准库模块
 
-事实：`-P` 与 `PYTHONSAFEPATH` 自 3.11 起。程序启动时，`python -m module` 把当前工作目录插到 `sys.path` 最前，`python script.py` 插入脚本所在目录，`python -c` 和交互式解释器插入空串；路径型 finder 按 `sys.path` 顺序查找，脚本旁的 `json.py` 会先于标准库的 `json` 被找到。
+事实：`-P` 与 `PYTHONSAFEPATH` 自 3.11 起，程序启动时，`python -m module` 把当前工作目录插到 `sys.path` 最前，`python script.py` 插入脚本所在目录，`python -c` 和交互式解释器插入空串；路径型 finder 按 `sys.path` 顺序查找，脚本旁的 `json.py` 会先于标准库的 `json` 被找到。
 
 判据：禁止把自己的模块命名成标准库或常用第三方包的名字；生产与 CI 默认用 `-P` 或 `PYTHONSAFEPATH=1` 运行。
 
@@ -598,7 +614,7 @@
 
 ### from module import * 会把名字全部灌进当前命名空间，可能静默覆盖已有名字
 
-事实：PEP 8 的表述是 should be avoided。`from module import *` 把模块中所有不以下划线开头的名字导入当前命名空间，可能覆盖已有名字；在函数内使用会抛 `SyntaxError`。
+事实：`from module import *` 把模块中所有不以下划线开头的名字导入当前命名空间，可能覆盖已有名字；在函数内使用会抛 `SyntaxError`。PEP 8 明确建议避免这种写法。
 
 判据：禁止 `from module import *`；显式导入需要的名字或 `import module`。只允许在包 `__init__.py` 导出接口或交互式会话中使用。
 
@@ -606,7 +622,7 @@
 
 ### 相对导入只能在包内使用，直接运行包内脚本会因没有父包而失败
 
-事实：PEP 328 / PEP 366。相对导入基于当前模块的 `__name__` / `__package__` 解析；主模块没有包信息（直接运行文件时 `__name__` 为 `__main__`、`__package__` 为 `None`），相对导入会被当作顶层模块解析而失败。
+事实：PEP 328 / PEP 366，相对导入基于当前模块的 `__name__` / `__package__` 解析；主模块没有包信息（直接运行文件时 `__name__` 为 `__main__`、`__package__` 为 `None`），相对导入会被当作顶层模块解析而失败。
 
 判据：包内模块默认用相对导入；程序入口用 `python -m package.module` 启动，不要直接用 `python package/module.py` 运行带相对导入的模块。
 
@@ -622,7 +638,7 @@
 
 ### 缺 __init__.py 不必然报错，3.3 起会按命名空间包处理并可能合并多个目录
 
-事实：命名空间包自 3.3 起（PEP 420）。常规包是含 `__init__.py` 的目录；命名空间包不使用 `__init__.py`，可以由 `sys.path` 上多个不同位置的同名目录组成，`__path__` 是动态计算的可迭代对象。
+事实：命名空间包自 3.3 起（PEP 420），常规包是含 `__init__.py` 的目录；命名空间包不使用 `__init__.py`，可以由 `sys.path` 上多个不同位置的同名目录组成，`__path__` 是动态计算的可迭代对象。
 
 判据：默认使用带 `__init__.py` 的常规包，除非明确要跨目录拆分同一个包；不要依赖「忘了 `__init__.py` 会报错」来发现打包错误。
 
@@ -630,7 +646,7 @@
 
 ### open() 不写 encoding 时默认用 locale 编码，3.13 仍是 locale 相关
 
-事实：`locale.getencoding()` 自 3.11 起；PEP 686 的 UTF-8 默认从 3.15 起生效。文本模式下不指定 `encoding` 时，默认编码在 UTF-8 模式下为 UTF-8，否则为 `locale.getencoding()`（Windows 上是 ANSI code page，Unix 上是当前 locale 编码）；解码失败抛 `UnicodeDecodeError`。
+事实：`locale.getencoding()` 自 3.11 起；PEP 686 的 UTF-8 默认从 3.15 起生效，文本模式下不指定 `encoding` 时，默认编码在 UTF-8 模式下为 UTF-8，否则为 `locale.getencoding()`（Windows 上是 ANSI code page，Unix 上是当前 locale 编码）；解码失败抛 `UnicodeDecodeError`。
 
 判据：所有文本文件读写默认显式写 `encoding="utf-8"`；确实要跟随 locale 时写 `encoding="locale"` 并说明理由；二进制数据用 `'rb'/'wb'`。
 
@@ -654,7 +670,7 @@
 
 ### Path 的平台 flavour 固定为运行平台，WindowsPath/PosixPath 不能在另一平台实例化
 
-事实：3.13 起抛 `pathlib.UnsupportedOperation`（此前是 `NotImplementedError`）。`Path` / `PurePath` 在实例化时按运行平台选择 flavour；在 POSIX 上实例化 `WindowsPath`（或在 Windows 上实例化 `PosixPath`）会失败。要操作另一平台的路径字符串用 `PurePosixPath` / `PureWindowsPath`。
+事实：3.13 起抛 `pathlib.UnsupportedOperation`（此前是 `NotImplementedError`），`Path` / `PurePath` 在实例化时按运行平台选择 flavour；在 POSIX 上实例化 `WindowsPath`（或在 Windows 上实例化 `PosixPath`）会失败。要操作另一平台的路径字符串用 `PurePosixPath` / `PureWindowsPath`。
 
 判据：默认用 `Path` 处理本机路径；要解析或生成另一平台路径时用 `PureWindowsPath` / `PurePosixPath`，不要直接构造 `WindowsPath` / `PosixPath`。
 
@@ -686,7 +702,7 @@
 
 ### dataclass 字段直接赋可变默认值，类定义时抛 ValueError
 
-事实：3.11 起判定范围扩为所有 unhashable 对象。`x: list = []` 在类定义时抛 `ValueError`；正确写法是 `field(default_factory=list)`。
+事实：3.11 起判定范围扩为所有 unhashable 对象，`x: list = []` 在类定义时抛 `ValueError`；正确写法是 `field(default_factory=list)`。
 
 判据：禁止给 dataclass 字段直接赋可变默认值；用 `default_factory`。
 
@@ -694,7 +710,7 @@
 
 ### 3.13 起 Path.glob('**') 同时返回文件和目录，不再只返回目录
 
-事实：3.13 起变化；3.12 及更早只返回目录。3.13 修改了 `Path.glob()` 与 `Path.rglob()` 的行为：模式以 `**` 结尾时返回文件和目录两者；要保留只匹配目录的旧行为可在模式末尾加斜杠。
+事实：3.13 起变化；3.12 及更早只返回目录，3.13 修改了 `Path.glob()` 与 `Path.rglob()` 的行为：模式以 `**` 结尾时返回文件和目录两者；要保留只匹配目录的旧行为可在模式末尾加斜杠。
 
 判据：遍历目录树时显式写出意图：只要目录就用 `**/` 或过滤 `p.is_dir()`；升级到 3.13 时检查依赖 `glob('**')` 结果的代码。
 
@@ -704,7 +720,7 @@
 
 ### 循环内用 += 拼字符串是平方级开销，用 join 一次拼接
 
-事实：CPython 对 refcount 为 1 的 `str +=` 有原地扩展优化，属于实现细节，语言不承诺。字符串不可变，`s += part` 一般创建新字符串并复制旧内容；n 次拼接的总复制量与总长度成平方关系。官方 FAQ 推荐用 `''.join(parts)` 处理大量文本。
+事实：CPython 对 refcount 为 1 的 `str +=` 有原地扩展优化，属于实现细节，语言不承诺，字符串不可变，`s += part` 一般创建新字符串并复制旧内容；n 次拼接的总复制量与总长度成平方关系。官方 FAQ 推荐用 `''.join(parts)` 处理大量文本。
 
 判据：默认用 `''.join(parts)` 或先收集到 list 再一次拼接；有实测依据证明 `+=` 在特定循环中不退化时例外。
 
@@ -728,19 +744,11 @@
 
 ### try 本身几乎零开销，异常被抛出和捕获的代价很高，不要用异常做常规控制流
 
-事实：3.11 起进入 try 块几乎无开销（零成本异常）。3.11 起不抛异常的 `try` 语句开销几乎被消除；但抛出并捕获异常仍然昂贵，官方文档明确说明这一点。
+事实：3.11 起进入 try 块几乎无开销（零成本异常），3.11 起不抛异常的 `try` 语句开销几乎被消除；但抛出并捕获异常仍然昂贵，官方文档明确说明这一点。
 
 判据：默认用提前检查、哨兵值或 `dict.get()` 处理可预期分支；异常只用于真正的异常情况。
 
 后果：热路径上大量抛出/捕获异常时耗时显著上升。
-
-### 回溯正则的嵌套量词可能指数级回溯，官方不承诺最坏复杂度
-
-事实：原子组 `(?>...)` 与占有量词 `*+`、`++`、`?+`、`{m,n}+` 自 3.11 起。re 使用回溯匹配；嵌套量词（如 `(a+)+$`）在长输入上可能触发灾难性回溯。官方文档没有给出最坏时间复杂度承诺，只提供原子组与占有量词来禁止回溯。
-
-判据：默认避免嵌套量词作用于有重叠的字符类；处理不可信或长输入时改用原子组/占有量词、改写模式，或用专门的正则引擎。
-
-后果：单次匹配的 CPU 时间随输入长度指数增长，进程被拖住。
 
 ### 模块级 re 函数每次都查缓存，热路径上显式 compile 并复用 Pattern
 
@@ -752,7 +760,7 @@
 
 ### GIL 下 CPU 密集的多线程不加速，CPU 密集用 multiprocessing
 
-事实：free-threaded 构建（3.13 实验性）不适用此条。由于 GIL，同一时刻只有一个线程执行 Python 字节码（部分性能库会释放 GIL）；多线程适合 I/O 等待并发，CPU 密集任务不会随线程数加速。free-threaded 构建没有 GIL，本条不适用。
+事实：free-threaded 构建（3.13 实验性）不适用此条，由于 GIL，同一时刻只有一个线程执行 Python 字节码（部分性能库会释放 GIL）；多线程适合 I/O 等待并发，CPU 密集任务不会随线程数加速。free-threaded 构建没有 GIL，本条不适用。
 
 判据：默认用线程处理 I/O 并发、用 `multiprocessing` 或 `concurrent.futures.ProcessPoolExecutor` 处理 CPU 密集；有实测依据证明库内释放 GIL 时用线程。
 
@@ -794,7 +802,7 @@
 
 ### 管理一组相关任务默认用 asyncio.TaskGroup，不要裸用 gather
 
-事实：3.11 引入。`TaskGroup` 提供结构化并发：块内任一任务失败时取消同组其余任务，所有异常以 `ExceptionGroup` 抛出；`gather()` 中一个任务失败不会自动取消其他任务。
+事实：3.11 引入，`TaskGroup` 提供结构化并发：块内任一任务失败时取消同组其余任务，所有异常以 `ExceptionGroup` 抛出；`gather()` 中一个任务失败不会自动取消其他任务。
 
 判据：默认用 `async with asyncio.TaskGroup() as tg` 管理相关任务；`gather(return_exceptions=True)` 只用于需要逐项收集结果、允许全部跑完的场景。
 
@@ -816,14 +824,6 @@
 
 后果：中文、emoji 等变成转义序列，人类可读性变差，输出体积变大。
 
-### re.LOCALE 只对 bytes 模式有效
-
-事实：`re.LOCALE` 标志使字符类匹配依赖当前 locale，且只能用于 bytes 模式。
-
-判据：默认对 str 模式使用 `re.IGNORECASE` 等 Unicode 标志；只有处理 bytes 且确实需要 locale 相关语义时才用 `LOCALE`。
-
-后果：str 模式使用该标志不受支持，需要改用 bytes 模式或其它标志。
-
 ### 库模块导入时只做定义，不做 IO、网络、进程启动
 
 事实：模块顶层语句在首次导入时执行，并且只执行一次；导入方无法预知或取消这些副作用。
@@ -834,7 +834,7 @@
 
 ### 开发与 CI 开启 EncodingWarning 找出未声明编码的文本 IO
 
-事实：3.10 起（PEP 597）。`-X warn_default_encoding` 或环境变量 `PYTHONWARNDEFAULTENCODING=1` 让未显式指定 `encoding` 的文本 IO 发出 `EncodingWarning`。
+事实：3.10 起（PEP 597），`-X warn_default_encoding` 或环境变量 `PYTHONWARNDEFAULTENCODING=1` 让未显式指定 `encoding` 的文本 IO 发出 `EncodingWarning`。
 
 判据：默认在开发与 CI 中开启，把发现的每一处补上 `encoding`。
 
@@ -842,7 +842,7 @@
 
 ### codecs.open 从 3.11 起弃用，统一用内置 open
 
-事实：3.11 起弃用。`codecs.open()` 已弃用，官方建议改用内置 `open()`；内置 `open` 支持 `encoding`、`newline` 与错误处理策略。
+事实：3.11 起弃用，`codecs.open()` 的官方建议是改用内置 `open()`；内置 `open` 支持 `encoding`、`newline` 与错误处理策略。
 
 判据：默认用 `open(path, mode, encoding=...)`；需要特殊编码处理时用 `errors=` 参数。
 
@@ -850,7 +850,7 @@
 
 ### 字符串插值默认用 f-string
 
-事实：3.12 起 PEP 701 放宽语法（可复用引号、多行表达式）；3.14 起（PEP 750）可用 t-string。f-string 在运行时求值嵌入表达式，支持格式说明符；`%` 与 `str.format()` 也能完成插值。
+事实：3.12 起 PEP 701 放宽语法（可复用引号、多行表达式）；3.14 起（PEP 750）可用 t-string，f-string 在运行时求值嵌入表达式，支持格式说明符；`%` 与 `str.format()` 也能完成插值。
 
 判据：默认用 f-string；需要延迟求值（日志、模板）时用 `string.Template` 或 `%` 风格的惰性参数，不要把 f-string 传给 logging。
 
@@ -858,7 +858,7 @@
 
 ### 路径操作默认用 pathlib.Path，os.path 用于遗留接口
 
-事实：3.12 起 pathlib 增加 `walk()`、`glob` 改进；3.13 起更多类型支持 `os.PathLike`。`Path` 提供面向对象的路径组合、判断、遍历与读写方法；`os.path` 提供等价的函数式接口，两者可互操作。
+事实：3.12 起 pathlib 增加 `walk()`、`glob` 改进；3.13 起更多类型支持 `os.PathLike`，`Path` 提供面向对象的路径组合、判断、遍历与读写方法；`os.path` 提供等价的函数式接口，两者可互操作。
 
 判据：默认用 `Path` 做路径组合与文件系统操作；只在需要 `os.path` 特有函数或保持遗留代码风格时用 `os.path`。
 
@@ -866,7 +866,7 @@
 
 ### 数据载体默认用 dataclass 或 NamedTuple，不要手写样板类
 
-事实：3.10 起 `slots=True`、`kw_only=True`、`match_args`；3.11 起 `slots=True` 相关限制修正。`@dataclass` 自动生成 `__init__`、`__repr__`、`__eq__` 等；`NamedTuple` 生成不可变的 tuple 子类；普通类需要手写这些方法。
+事实：3.10 起 `slots=True`、`kw_only=True`、`match_args`；3.11 起 `slots=True` 相关限制修正，`@dataclass` 自动生成 `__init__`、`__repr__`、`__eq__` 等；`NamedTuple` 生成不可变的 tuple 子类；普通类需要手写这些方法。
 
 判据：默认用 dataclass 表示可变记录、用 NamedTuple 表示不可变记录、用普通 dict 表示临时结构；需要自定义初始化或大量方法时用普通类。
 
@@ -916,7 +916,7 @@
 
 ### 3.12 起 sum() 对 float 使用 Neumaier 补偿求和，精度变高但速度有变化
 
-事实：3.12 起。3.12 起 `sum()` 对浮点数改用 Neumaier 补偿求和，减少累加误差，但比朴素逐项相加慢；对整数的行为与速度不变。
+事实：3.12 起，`sum()` 对浮点数改用 Neumaier 补偿求和，减少累加误差，但比朴素逐项相加慢；对整数的行为与速度不变。
 
 判据：考虑用 `sum()` 做浮点累加；对精度有严格要求的场景改用 `math.fsum()`，对性能极敏感且已验证误差可接受的场景才自行累加。
 
@@ -924,15 +924,15 @@
 
 ### free-threaded 构建是实验性选项，默认不启用，单线程性能约有明显开销
 
-事实：3.13 起实验性（PEP 703）。free-threaded 构建（`python3.13t`）可以同时执行多个线程的 Python 代码；它是实验性的，不是默认构建，单线程性能相比常规构建有约 40% 的开销，官方不建议在生产环境依赖。
+事实：3.13 起实验性（PEP 703），free-threaded 构建（`python3.13t`）可以同时执行多个线程的 Python 代码；它不是默认构建，单线程性能相比常规构建有约 40% 的开销，官方不建议在生产环境依赖。
 
 判据：设计并发方案时把常规 GIL 构建作为默认目标；确需多核 Python 线程时评估 free-threaded 构建并做基准测试。
 
 后果：按 free-threaded 设计、部署到常规构建时多线程不并行；按常规构建设计、切到 free-threaded 时单线程性能下降。
 
-### free-threaded 下未声明 Py_mod_gil 的 C 扩展会自动重新启用 GIL
+### 未声明 Py_MOD_GIL_NOT_USED 的 C 扩展会自动重新启用 GIL
 
-事实：3.13 起（PEP 703）。free-threaded 构建中，导入未声明支持 free-threading（`Py_mod_gil` 槽为 `Py_mod_GIL_NOT_USED`）的 C 扩展时，解释器会重新启用 GIL，并发出 `RuntimeWarning`。
+事实：3.13 起（PEP 703），free-threaded 构建中，导入未声明支持 free-threading（`Py_mod_gil` 槽未设为 `Py_MOD_GIL_NOT_USED`）的 C 扩展时，解释器会重新启用 GIL，并发出 `RuntimeWarning`。
 
 判据：设计依赖 free-threaded 的应用时，逐个核对 C 扩展是否声明支持；否则性能退回 GIL 模式。
 
@@ -940,7 +940,7 @@
 
 ### JIT 编译器是实验性的，3.13 默认禁用
 
-事实：3.13 起（PEP 744）。3.13 引入实验性的 copy-and-patch JIT；默认构建不启用，需要专门的构建配置，官方明确不建议在生产环境依赖。
+事实：3.13 起（PEP 744），3.13 引入实验性的 copy-and-patch JIT；默认构建不启用，需要专门的构建配置，官方明确不建议在生产环境依赖。
 
 判据：设计性能方案时以常规解释执行为基准；评估 JIT 时按实验性特性处理，做独立基准，不进入生产承诺。
 
@@ -948,7 +948,7 @@
 
 ### 内存管理是引用计数加循环垃圾回收，两者分别处理不同对象
 
-事实：free-threaded 构建下循环回收需要暂停所有线程，行为与开销不同。对象在引用计数归零时立即释放；循环引用由 `gc` 模块的循环收集器定期回收，收集器作用范围可配置（`gc.set_threshold`、`gc.freeze`）。
+事实：free-threaded 构建下循环回收需要暂停所有线程，行为与开销不同，对象在引用计数归零时立即释放；循环引用由 `gc` 模块的循环收集器定期回收，收集器作用范围可配置（`gc.set_threshold`、`gc.freeze`）。
 
 判据：设计内存敏感程序时考虑循环引用的累积与 GC 停顿；需要确定性释放时用 `with`/`finalize`，不要依赖 GC。
 
@@ -980,7 +980,7 @@
 
 ### multiprocessing 默认启动方式随平台而异，spawn 与 fork 语义不同
 
-事实：3.14 起 POSIX 默认从 fork 改为 forkserver。Windows 与 macOS 默认 `spawn`；Linux 等 POSIX 平台在 3.13 及更早默认 `fork`；3.14 起 POSIX 默认 `forkserver`。fork 复制父进程状态，spawn 启动全新解释器并重新导入主模块。
+事实：3.14 起 POSIX 默认从 fork 改为 forkserver，Windows 与 macOS 默认 `spawn`；Linux 等 POSIX 平台在 3.13 及更早默认 `fork`；3.14 起 POSIX 默认 `forkserver`。fork 复制父进程状态，spawn 启动全新解释器并重新导入主模块。
 
 判据：设计跨平台多进程程序时显式指定 `mp_context` 或 `set_start_method`；不要在依赖 fork 继承状态的代码上假设平台默认值。
 
@@ -996,7 +996,7 @@
 
 ### 选择并发模型按任务类型划分：I/O 密集用线程或 asyncio，CPU 密集用进程
 
-事实：free-threaded 构建下 CPU 密集可考虑线程（实验性）。线程适合 I/O 等待与阻塞调用；asyncio 适合大量并发连接与显式异步 IO；多进程绕过 GIL，适合 CPU 密集。
+事实：free-threaded 构建下 CPU 密集可考虑线程（实验性），线程适合 I/O 等待与阻塞调用；asyncio 适合大量并发连接与显式异步 IO；多进程绕过 GIL，适合 CPU 密集。
 
 判据：设计并发架构时先分类任务（I/O 等待、CPU 计算、混合），再选模型；混合负载拆成进程池加线程/协程的组合。
 
@@ -1012,7 +1012,7 @@
 
 ### __slots__ 降低实例内存与属性访问开销，但限制动态属性
 
-事实：3.10 起 dataclass 支持 `slots=True`；3.11 起修正 `slots=True` 的相关缺陷。定义 `__slots__` 的类不为实例创建 `__dict__`，实例内存更小、属性访问更快；实例不能添加未声明的属性，`__slots__` 与多继承、弱引用（无 `__weakref__` 槽时）有交互限制。
+事实：3.10 起 dataclass 支持 `slots=True`；3.11 起修正 `slots=True` 的相关缺陷，定义 `__slots__` 的类不为实例创建 `__dict__`，实例内存更小、属性访问更快；实例不能添加未声明的属性，`__slots__` 与多继承、弱引用（无 `__weakref__` 槽时）有交互限制。
 
 判据：设计大量实例的数据结构时评估 `__slots__`；需要动态属性、`vars()`、`__dict__` 的类不要加。
 
@@ -1028,7 +1028,7 @@
 
 ### 类型注解不做运行时类型检查
 
-事实：PEP 526。注解在定义时求值（`from __future__ import annotations` 或 3.14 起默认延迟求值），运行时不检查赋值类型；类型检查依赖外部工具。
+事实：PEP 526，注解在定义时求值（`from __future__ import annotations` 或 3.14 起默认延迟求值），运行时不检查赋值类型；类型检查依赖外部工具。
 
 判据：设计公共接口时用注解表达契约并配类型检查工具；不要指望注解在运行时拦截错误类型。
 
