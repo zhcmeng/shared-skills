@@ -22,8 +22,13 @@ unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX GIT_COMMON_DIR \
       GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL GIT_COMMITTER_DATE
 
 # 入口只取路径变量，不调用 init_env：自己的运行目录自己建、自己清。
+_module_env="$(cd "$(dirname "$0")" && pwd)/module-env.sh"
+if [ ! -r "$_module_env" ]; then
+  echo "FAIL: 缺 checks/module-env.sh（入口的公共设施）" >&2
+  exit 1
+fi
 # shellcheck source=/dev/null
-source "$(cd "$(dirname "$0")" && pwd)/module-env.sh"
+source "$_module_env"
 VERIFY_D="${SCRIPT_DIR}/verify.d"
 
 # rules.md 带 CR 时字节数会和文档记录的对不上，多半是编辑器写回的。只是提示，不算失败——
@@ -46,18 +51,14 @@ for dep in node mktemp cmp; do
 done
 
 # 停用的检查模块：文件原样保留，入口不跑、不校验它们的 watch 声明。
-disabled_modules=(
-  20-statusline-sync.sh
-  30-statusline-smoke.sh
-  40-notify.sh
-  50-notify-render.sh
+declare -A disabled_modules=(
+  [20-statusline-sync.sh]=1
+  [30-statusline-smoke.sh]=1
+  [40-notify.sh]=1
+  [50-notify-render.sh]=1
 )
 is_disabled() {
-  local n="$1" m
-  for m in "${disabled_modules[@]}"; do
-    [ "$n" = "$m" ] && return 0
-  done
-  return 1
+  [ -n "${disabled_modules[$1]:-}" ]
 }
 
 # 入口的退出处理：终止仍活着的子进程，删除本次运行目录。run_dir 为空表示还没建。
@@ -67,7 +68,6 @@ group_pid=0
 pids_set=0
 declare -A pids
 declare -A wait_status
-declare -A module_fails
 
 _entry_exit() {
   local code=$? pid name
@@ -271,22 +271,6 @@ export VERIFY_RESULT_DIR
 # 10 与 25 串行成一组，共用一个替身 HOME；其余模块各自 init_env 自建。
 serial_group=0
 serial_home=""
-has_mod() {
-  local n="$1" m
-  for m in "${mods[@]}"; do
-    [ "${m##*/}" = "$n" ] && return 0
-  done
-  return 1
-}
-if has_mod 10-session-start.sh && has_mod 25-rules-sync.sh; then
-  serial_group=1
-  serial_home="${run_dir}/test-home-serial"
-  if ! mkdir -p "$serial_home"; then
-    echo "FAIL: 无法创建运行目录" >&2
-    exit 1
-  fi
-fi
-
 path_of() {
   local n="$1" m
   for m in "${mods[@]}"; do
@@ -294,6 +278,14 @@ path_of() {
   done
   return 1
 }
+if [ -n "$(path_of 10-session-start.sh)" ] && [ -n "$(path_of 25-rules-sync.sh)" ]; then
+  serial_group=1
+  serial_home="${run_dir}/test-home-serial"
+  if ! mkdir -p "$serial_home"; then
+    echo "FAIL: 无法创建运行目录" >&2
+    exit 1
+  fi
+fi
 
 parallel_mods=()
 for mod in "${mods[@]}"; do
@@ -335,7 +327,7 @@ fi
 for mod in "${parallel_mods[@]}"; do
   name="${mod##*/}"
   rc=0
-  wait "${pids[$name]}" || rc=$?
+  wait "${pids[$name]}" 2>/dev/null || rc=$?
   wait_status["$name"]="$rc"
 done
 
@@ -390,7 +382,6 @@ while IFS= read -r name; do
   elif [ "$n" -lt "$base" ]; then
     n="$base"
   fi
-  module_fails["$name"]="$n"
   total=$((total + n))
 done <<EOF
 $name_list

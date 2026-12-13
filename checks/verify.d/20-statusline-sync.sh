@@ -2,7 +2,7 @@
 # 入口不加载本模块（见 checks/verify.sh 的停用名单）；文件保留，行为说明照旧。
 # settings.json 里的 statusLine 命令指向的是配置目录下的固定路径（插件安装目录带版本号，
 # 指不得），所以这两个脚本有没有被放到那儿，直接决定状态栏能不能用。
-# test_home 与 statusline_src 由 module-env.sh 提供。
+# test_home 由 module-env.sh 提供；statusline_src 原由入口提供，本模块已停用、不执行。
 # watch: plugin/hooks/session-start plugin/statusline/
 test_cfg="${test_home}/.claude"
 

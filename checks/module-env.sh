@@ -69,7 +69,13 @@ _menv_exit() {
 
 init_env() {
   command -v mktemp >/dev/null 2>&1 || { echo "FAIL: 需要 mktemp" >&2; exit 1; }
+  fails=0
   _menv_scratch_list="$(mktemp)" || { echo "FAIL: 无法创建临时文件" >&2; exit 1; }
+  # 先装 trap 再建替身 HOME：后者失败时 EXIT trap 还在，登记表能清掉
+  trap 'exit 129' HUP
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  trap _menv_exit EXIT
   if [ -n "${VERIFY_TEST_HOME:-}" ]; then
     test_home="$VERIFY_TEST_HOME"
     _menv_own_test_home=0
@@ -77,9 +83,4 @@ init_env() {
     test_home="$(mktemp -d)" || { echo "FAIL: 无法创建临时文件" >&2; exit 1; }
     _menv_own_test_home=1
   fi
-  fails=0
-  trap 'exit 129' HUP
-  trap 'exit 130' INT
-  trap 'exit 143' TERM
-  trap _menv_exit EXIT
 }

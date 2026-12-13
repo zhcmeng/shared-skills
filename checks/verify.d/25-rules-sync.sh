@@ -11,7 +11,7 @@ init_env
 
 test_cfg="${test_home}/.claude"
 
-# 自己先跑一次，别指望 20 跑过：单独跑这一块时 20 不会执行
+# 自己先跑一次，别指望别的模块替它同步：单独跑这一块时没有别的模块会执行
 HOME="$test_home" bash "${HOOKS_DIR}/session-start" >/dev/null 2>&1
 
 rules_found=0

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SessionStart hook：把 plain-language 的写作规则注入上下文；顺带把 rules/ 下的
-# 常驻规则同步到配置目录。状态栏脚本的同步已停用（statusline 功能整体移除）。
+# 常驻规则同步到配置目录。状态栏脚本的同步已停用（脚本仍保留在 plugin/statusline/，需要时手动拷）。
 # 任何异常都静默退出——绝不阻塞会话。
 set -uo pipefail
 

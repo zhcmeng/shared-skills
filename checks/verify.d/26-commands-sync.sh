@@ -17,6 +17,8 @@ for cmd_src in "${REPO_ROOT}"/plugin/commands/*.md; do
   cmd_local="${REPO_ROOT}/.claude/commands/${cmd_name}"
   if [ ! -f "$cmd_local" ]; then
     fail "缺项目级副本 .claude/commands/${cmd_name}"
+  elif ! git -C "$REPO_ROOT" ls-files --error-unmatch ".claude/commands/${cmd_name}" >/dev/null 2>&1; then
+    fail ".claude/commands/${cmd_name} 还没入库——干净检出上没有这份副本，检查与提交钩子都会失败"
   elif ! cmp -s "$cmd_src" "$cmd_local"; then
     fail ".claude/commands/${cmd_name} 与 plugin/commands/${cmd_name} 内容不一致——改一处时把另一处一起改"
   fi
