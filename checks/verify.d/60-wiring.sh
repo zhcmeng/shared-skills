@@ -1,27 +1,20 @@
 # ── hooks.json 接线 ────────────────────────────────────────────────
-# 四条通知 hook 少一条，对应那个时刻就再也不提醒，而且不报错。
+# SessionStart 与 skill-up-check 的接线少一条，对应功能就静默失效，而且不报错。
 # 用 node 解析而不是 grep —— JSON 换个缩进、换个字段顺序，grep 就会骗人。
 # watch: plugin/hooks/hooks.json
+_mod_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=/dev/null
+source "${_mod_dir}/../module-env.sh"
+init_env
+
 hook_err="$(node -e '
 const fs = require("fs");
 const j = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
 const errs = [];
 const hooks = j.hooks || {};
 if (!hooks.SessionStart) errs.push("SessionStart 那条被改没了");
-const events = ["UserPromptSubmit", "Stop", "PreToolUse", "Notification"];
-for (const ev of events) {
-  const groups = hooks[ev];
-  if (!Array.isArray(groups) || groups.length === 0) { errs.push("缺 " + ev); continue; }
-  let hit = null;
-  for (const g of groups) for (const h of (g.hooks || [])) {
-    if (/run-hook\.cmd"\s+notify/.test(h.command || "")) hit = h;
-  }
-  if (!hit) { errs.push(ev + " 没有指向 run-hook.cmd notify"); continue; }
-  if (hit.async !== true) errs.push(ev + " 没挂后台（async 不是 true），会挡住操作");
-}
-let pre = false;
-for (const g of (hooks.PreToolUse || [])) if (g.matcher === "AskUserQuestion") pre = true;
-if (!pre) errs.push("PreToolUse 没有匹配 AskUserQuestion（弹选择题那一刻接不住）");
+// 通知事件（UserPromptSubmit、Stop、PostToolUse、Notification）与
+// PreToolUse 的 AskUserQuestion 匹配已停用：接线从 hooks.json 删除，不再校验。
 // skill-up-check 的 handler 少了，模型调 skill-up 就没人核对版本，而且不报错。
 // 所以按 matcher + if 逐条点名，而不是只看「有没有一条」。
 //

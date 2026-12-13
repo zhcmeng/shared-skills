@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# SessionStart hook：把 plain-language 的写作规则注入上下文；顺带把 statusline/ 下的
-# 状态栏脚本和 rules/ 下的常驻规则同步到配置目录。
+# SessionStart hook：把 plain-language 的写作规则注入上下文；顺带把 rules/ 下的
+# 常驻规则同步到配置目录。状态栏脚本的同步已停用（statusline 功能整体移除）。
 # 任何异常都静默退出——绝不阻塞会话。
 set -uo pipefail
 
@@ -9,13 +9,12 @@ PLUGIN_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 RULES_FILE="${PLUGIN_ROOT}/skills/plain-language/rules.md"
 
 # ── 同步到配置目录 ────────────────────────────────────────────────
-# 同步两样东西：statusline/ 下的状态栏脚本，和 rules/ 下的常驻规则。
+# 同步 rules/ 下的常驻规则。状态栏脚本的同步已停用（statusline 功能整体移除），
+# 下面那段循环注释保留，供以后恢复时参考。
 #
 # 为什么要复制，而不是让配置直接指向插件目录：插件安装目录带版本号
-# （.../cache/shared-skills/shared-skills/<版本号>/），升级后旧目录就没了；而
-# statusLine 命令里又拿不到 CLAUDE_PLUGIN_ROOT（官方列举的占位符解析位置不含
-# statusLine）。所以插件带脚本还不够，必须把它落到一个与版本无关的固定位置。
-# rules/ 同理：目标目录 <配置目录>/rules/ 本身就得是个固定路径。
+# （.../cache/shared-skills/shared-skills/<版本号>/），升级后旧目录就没了；
+# 配置目录是固定路径。rules/ 的目标目录 <配置目录>/rules/ 本身就得是个固定路径。
 #
 # 为什么放在这个 hook 里、而不是单独挂一个：单独挂要走一次 run-hook.cmd，本机实测
 # 光进程启动就约 140ms；折在这里复用已算好的 PLUGIN_ROOT，增量只有比较文件的
@@ -51,9 +50,10 @@ sync_file() {
 
 CFG_DIR="$(config_dir)"
 if [ -n "$CFG_DIR" ]; then
-    for f in statusline.py subagent-statusline.py; do
-        sync_file "${PLUGIN_ROOT}/statusline/${f}" "$CFG_DIR" "$f"
-    done
+    # 状态栏脚本同步已停用（statusline 功能整体移除）。恢复时取消下面三行的注释。
+    # for f in statusline.py subagent-statusline.py; do
+    #     sync_file "${PLUGIN_ROOT}/statusline/${f}" "$CFG_DIR" "$f"
+    # done
 
     # rules/ 下每个 .md 同步到 <配置目录>/rules/。那是 Claude Code 的用户级常驻
     # 规则位置，里面的 *.md 会和 CLAUDE.md 一起自动加载。
