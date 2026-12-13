@@ -13,11 +13,15 @@
 # 判失败只会让人把这个检查当噪声。入口里那条 CR 提示用的是同一个分寸。
 #
 # 用 node 解析 JSON 而不是 grep：换个缩进、换个字段顺序，grep 就会骗人（60 那块同理）。
-# fail 由入口提供，别在这儿重定义；SCRIPT_DIR 指 checks/。
+# fail 由 module-env.sh 提供，别在这儿重定义；SCRIPT_DIR 指 checks/。
 #
 # 插件清单位置按两种布局都试：内容整体挪进 plugin/ 之后是 plugin/.claude-plugin/，
 # 没挪就是仓库根的 .claude-plugin/。两种布局并存时以 plugin/ 那份为准。
 # watch: plugin/ .claude-plugin/marketplace.json
+_mod_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=/dev/null
+source "${_mod_dir}/../module-env.sh"
+init_env
 ver_root="$(cd "${SCRIPT_DIR}/.." && pwd)"
 ver_plugin=""
 for ver_p in "${ver_root}/plugin/.claude-plugin/plugin.json" \

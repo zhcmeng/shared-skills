@@ -4,8 +4,13 @@
 # 才发现少了技能、规则或命令。这里校验两个方向：plugin/rules/*.md、plugin/skills/* 与
 # plugin/commands/*.md 都在清单里；清单里列出的这些路径都在盘上存在（删了没删清单）。
 # 用 node 解析 JSON：换个缩进、换个字段顺序，grep 就会骗人（70 那块同一理由）。
-# fail 由入口提供；SCRIPT_DIR 指 checks/。
+# fail 由 module-env.sh 提供；SCRIPT_DIR 指 checks/。
 # watch: plugin/rules/ plugin/skills/ plugin/commands/ .claude/skills/package-offline-kit/include.json
+_mod_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=/dev/null
+source "${_mod_dir}/../module-env.sh"
+init_env
+
 inc_root="$(cd "${SCRIPT_DIR}/.." && pwd)"
 inc_problems="$(node - "${inc_root}" <<'NODE'
 const fs = require('fs');

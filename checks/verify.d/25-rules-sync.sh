@@ -2,8 +2,13 @@
 # rules/ 下的规则要落到 <配置目录>/rules/ 才会被 Claude Code 当用户级常驻规则加载，
 # 而插件安装目录带版本号、指不得，所以只能靠 session-start 每次会话同步过去。
 # 这一步断了，表现是静默的：规则不再进上下文，会话照开，没有任何报错。
-# test_home 与 rules_src 由入口提供。
+# test_home 与 rules_src 由 module-env.sh 提供。
 # watch: plugin/hooks/session-start plugin/rules/ .claude/rules/
+_mod_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=/dev/null
+source "${_mod_dir}/../module-env.sh"
+init_env
+
 test_cfg="${test_home}/.claude"
 
 # 自己先跑一次，别指望 20 跑过：单独跑这一块时 20 不会执行
@@ -25,7 +30,7 @@ if [ "$rules_found" -eq 0 ]; then
   fail "仓库里缺 rules/*.md（同步的源文件）"
 fi
 
-# 幂等：内容一致时不该重写。判据同 20 那块——把目标的时间戳拨回 2000-01-01 再跑一次，
+# 幂等：内容一致时不该重写。判据是：把目标的时间戳拨回 2000-01-01 再跑一次，
 # 拿一个 2000-01-02 的参照文件去比。用参照文件而不是拿源文件的 mtime 比，是因为源文件的
 # mtime 是 checkout 时间，刚克隆完就跑校验时它会和「现在」撞在同一秒。
 for f in "${rules_src}"/*.md; do

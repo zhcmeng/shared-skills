@@ -3,6 +3,11 @@
 # 断言不跟着开发机装没装 skill-up 变。
 # watch: plugin/hooks/skill-up-check plugin/hooks/hooks.json plugin/skills/test-case-design/compat.env
 
+_mod_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=/dev/null
+source "${_mod_dir}/../module-env.sh"
+init_env
+
 bash_bin="$(command -v bash)"
 fx="$(scratch_dir)"
 
@@ -91,7 +96,7 @@ grep -qE '^skill_up_cli=[0-9]+\.[0-9]+\.[0-9]+$' "${PLUGIN_DIR}/skills/test-case
 fixture 0.16.0 在
 # shellcheck source=/dev/null
 . "$fx/plugin/hooks/skill-up-check" </dev/null
-# source 之后 $0 还是入口脚本，脚本自己算出来的 PLUGIN_ROOT 落在仓库根上，不是插件根。
+# source 之后 $0 还是本模块脚本，脚本自己算出来的 PLUGIN_ROOT 落在 checks/ 上，不是插件根。
 # 后面的断言谁也别拿它当插件根用（要的是 PLUGIN_DIR 与 $fx），直接清掉：误用会在 set -u
 # 下当场报错，而不是悄悄拿错路径。
 unset PLUGIN_ROOT

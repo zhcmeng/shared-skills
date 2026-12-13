@@ -24,6 +24,11 @@
 # 往哪门技能里放都得跑到这一段。
 # watch: evals/ plugin/skills/ tests/test-case-design/
 
+_mod_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=/dev/null
+source "${_mod_dir}/../module-env.sh"
+init_env
+
 # 跑一条子命令，过了就算了，没过先把它的输出原样打出来再记一笔失败——
 # 只留一句「没过」的话，还得自己再跑一遍才知道是哪里没过。
 tcd_run() {   # tcd_run <在哪个目录跑> <说明> <命令...>

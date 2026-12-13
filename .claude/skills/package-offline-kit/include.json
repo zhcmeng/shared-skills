@@ -2,6 +2,7 @@
   "include": [
     ".claude-plugin",
     "plugin/.claude-plugin",
+    "plugin/commands",
     "plugin/hooks",
     "plugin/statusline",
     "plugin/rules/chinese-thinking-and-answers.md",
