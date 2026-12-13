@@ -773,3 +773,117 @@
 判据：默认不在事件循环内做重度日志 IO；需要时用 `QueueHandler` / `QueueListener` 把日志移出事件循环线程。
 
 后果：日志落盘或网络慢时，事件循环被阻塞，其他协程延迟。
+
+## 第二档：默认做法
+
+### 参数按对象引用传递，函数内重绑定形参不影响调用方
+
+事实：调用时把实参对象的引用绑定给形参（官方 FAQ 称 call by object reference）；函数内对形参重新赋值只改变本地绑定，不改变调用方的变量。对形参指向的可变对象原地修改时，调用方可见。
+
+判据：默认通过返回值传出结果；需要原地修改时明确文档化，并接受可变对象。不要指望给形参赋值能改到调用方。
+
+后果：调用方看不到期望的修改，不报错。
+
+### 转换异常时用 raise ... from 保留因果链，不需要时显式 raise ... from None
+
+事实：`raise NewError(...) from err` 设置 `__cause__`，traceback 显示「The above exception was the direct cause」；`from None` 设置 `__suppress_context__`，隐藏原异常；两者都不写时原异常作为 `__context__` 隐式附带。
+
+判据：默认在 except 块内抛新异常时写 `raise ... from e`；有意隐藏底层异常时写 `from None`。
+
+后果：丢失「哪个底层错误导致」的信息，排错只能看到最外层异常。
+
+### 管理一组相关任务默认用 asyncio.TaskGroup，不要裸用 gather
+
+事实：3.11 引入。`TaskGroup` 提供结构化并发：块内任一任务失败时取消同组其余任务，所有异常以 `ExceptionGroup` 抛出；`gather()` 中一个任务失败不会自动取消其他任务。
+
+判据：默认用 `async with asyncio.TaskGroup() as tg` 管理相关任务；`gather(return_exceptions=True)` 只用于需要逐项收集结果、允许全部跑完的场景。
+
+后果：gather 的部分失败场景下其余任务继续运行，资源释放与错误归并需要手写；失败细节可能被忽略。
+
+### 模块级可变状态是进程内单例，跨模块共享时默认改为显式传参
+
+事实：模块首次导入后进入 `sys.modules`，同一模块在进程内只有一个实例，所有导入方看到同一份模块级变量。
+
+判据：默认把配置与状态作为参数传递，或封装成对象；确需模块级共享时集中在一处定义，并只对其只读访问。
+
+后果：多处修改同一个全局对象，修改顺序与可见性难以推理，测试之间互相污染。
+
+### json.dumps 默认 ensure_ascii=True，非 ASCII 字符被转义
+
+事实：`ensure_ascii=True`（默认）时所有非 ASCII 字符输出为 `\uXXXX` 转义序列；设 `False` 时按 UTF-8 原样输出。
+
+判据：默认在输出 json 时设 `ensure_ascii=False` 并显式写 `encoding='utf-8'`；只喂给机器或需要纯 ASCII 通道时保留默认。
+
+后果：中文、emoji 等变成转义序列，人类可读性变差，输出体积变大。
+
+### re.LOCALE 只对 bytes 模式有效
+
+事实：`re.LOCALE` 标志使字符类匹配依赖当前 locale，且只能用于 bytes 模式。
+
+判据：默认对 str 模式使用 `re.IGNORECASE` 等 Unicode 标志；只有处理 bytes 且确实需要 locale 相关语义时才用 `LOCALE`。
+
+后果：str 模式使用该标志不受支持，需要改用 bytes 模式或其它标志。
+
+### 库模块导入时只做定义，不做 IO、网络、进程启动
+
+事实：模块顶层语句在首次导入时执行，并且只执行一次；导入方无法预知或取消这些副作用。
+
+判据：默认把可执行动作放进函数或 `if __name__ == '__main__'`；库模块导入时只定义函数、类与常量。
+
+后果：导入即触发网络请求、写文件或启动进程；测试与工具链在收集模块时出现意外行为。
+
+### 开发与 CI 开启 EncodingWarning 找出未声明编码的文本 IO
+
+事实：3.10 起（PEP 597）。`-X warn_default_encoding` 或环境变量 `PYTHONWARNDEFAULTENCODING=1` 让未显式指定 `encoding` 的文本 IO 发出 `EncodingWarning`。
+
+判据：默认在开发与 CI 中开启，把发现的每一处补上 `encoding`。
+
+后果：默认编码相关的故障（乱码、跨平台不一致）留到部署环境才暴露。
+
+### codecs.open 从 3.11 起弃用，统一用内置 open
+
+事实：3.11 起弃用。`codecs.open()` 已弃用，官方建议改用内置 `open()`；内置 `open` 支持 `encoding`、`newline` 与错误处理策略。
+
+判据：默认用 `open(path, mode, encoding=...)`；需要特殊编码处理时用 `errors=` 参数。
+
+后果：继续使用弃用 API，后续版本移除后需要返工。
+
+### 字符串插值默认用 f-string
+
+事实：3.12 起 PEP 701 放宽语法（可复用引号、多行表达式）；3.14 起（PEP 750）可用 t-string。f-string 在运行时求值嵌入表达式，支持格式说明符；`%` 与 `str.format()` 也能完成插值。
+
+判据：默认用 f-string；需要延迟求值（日志、模板）时用 `string.Template` 或 `%` 风格的惰性参数，不要把 f-string 传给 logging。
+
+后果：写法不统一；日志场景用 f-string 会提前求值，即使日志级别关闭也付出格式化开销。
+
+### 路径操作默认用 pathlib.Path，os.path 用于遗留接口
+
+事实：3.12 起 pathlib 增加 `walk()`、`glob` 改进；3.13 起更多类型支持 `os.PathLike`。`Path` 提供面向对象的路径组合、判断、遍历与读写方法；`os.path` 提供等价的函数式接口，两者可互操作。
+
+判据：默认用 `Path` 做路径组合与文件系统操作；只在需要 `os.path` 特有函数或保持遗留代码风格时用 `os.path`。
+
+后果：路径以字符串在函数间传递，拼接与平台差异由调用方各自处理。
+
+### 数据载体默认用 dataclass 或 NamedTuple，不要手写样板类
+
+事实：3.10 起 `slots=True`、`kw_only=True`、`match_args`；3.11 起 `slots=True` 相关限制修正。`@dataclass` 自动生成 `__init__`、`__repr__`、`__eq__` 等；`NamedTuple` 生成不可变的 tuple 子类；普通类需要手写这些方法。
+
+判据：默认用 dataclass 表示可变记录、用 NamedTuple 表示不可变记录、用普通 dict 表示临时结构；需要自定义初始化或大量方法时用普通类。
+
+后果：手写样板方法容易漏、容易与字段不一致。
+
+### 简单映射与过滤默认用推导式，map/filter 留给已存在的函数
+
+事实：list/set/dict comprehension 与生成器表达式能表达映射和过滤；`map`/`filter` 需要配合 lambda 才能表达任意表达式。官方教程的表述是列表推导比 map 加 lambda 更易读。
+
+判据：默认用推导式；已有具名函数、或要组合 `functools.reduce` 时用函数式写法。
+
+后果：lambda 与推导式混用，写法不统一；多行 lambda 无法表达。
+
+### 性能敏感代码先测量再优化，用 profile / cProfile 定位热点
+
+事实：官方提供 `profile`、`cProfile` 与 `timeit` 测量函数调用耗时与代码片段执行时间。
+
+判据：默认先用 `timeit` 比较候选写法、用 `cProfile` 找热点，再改代码；不要凭直觉优化。
+
+后果：优化了不占时间的位置，真正热点仍在。
