@@ -14,18 +14,20 @@
 - 现有规则：`plugin/rules/coding-workflow-trigger.md` 写「模型不能自行调用 wayfinder」；`plugin/rules/coding-workflow.md` 写完整顺序与各环节产物。入口的授权声明要与这两份规则不冲突。
 - 新增命令属于新增功能，版本号抬中间位。
 - 用户明确不要的方向：不往常驻规则里加「任何工作都算需求、模型不得自行归类」的主防线；不把 README 的维护节当作规则依据。
-- 仓库目前没有 `plugin/commands/` 与 `.claude/commands/` 目录，也没有 slash 命令先例；插件是否随包分发命令、清单与检查要不要覆盖，待查证。
+- 已查证：插件随包分发 `plugin/commands/`；`include.json` 列 `plugin/commands`，`checks/verify.d/75-include-manifest.sh` 覆盖该目录。
 
 ## Decisions so far
 
 - [入口 slash 命令的正文与两处落点](issues/01-command-body.md)：`.claude/commands/` 为源，插件命令由检查脚本同步；正文定稿；trigger 规则删「模型不能自行调用」半句，保留用户输入 wayfinder 的要求。
+- [实现入口命令](issues/04-implement-entry.md)：入口命令两处落地，产物由 `26-commands-sync.sh` 从源同步（代改、幂等、删源清产物）；trigger 规则两处一致；离线包清单与 75 检查覆盖命令目录。
+- [发布与检查](issues/03-release.md)：版本号 1.44.0 两处一致；README 技能表格不适用（新增的是命令）；离线包清单与 75 的报错路径实测通过；全量检查通过。
 
 ## Not yet specified
 
-- 插件清单（`include.json`、`plugin.json`）与 `checks/verify.d/75-include-manifest.sh` 是否需要登记与检查命令，等查证后定。
 
 ## Out of scope
 
+- 回退 `architecture-design-doc-format` 改造并用入口重走（[票](issues/02-rebuild-old-change.md)）：用户明确不需要（2026-12-13）。
 - 改 README 的维护节。
 - 在常驻规则里加「模型不得自行归类」的主防线（用户选了入口方案）。
 - 改 `coding-workflow` 规则里的环节顺序与产物要求。

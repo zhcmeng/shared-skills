@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> **执行状态（2026-12-13）：** Task 1-4 的实现与验证步骤已完成（Task 2 Step 1 要求先看旧实现 FAIL，因旧实现已直接改写、无法重演；其余验证均已执行），Task 5 全量检查通过。计划里的各次提交都未执行，等用户指示后统一提交。
+
 **Goal:** 落地入口命令的架构：命令源入库、插件命令目录占位、`26` 负责同步、离线包清单覆盖命令目录。
 
 **Architecture:** `.claude/commands/` 是命令唯一源，`plugin/commands/` 是随插件分发的产物，由 `26-commands-sync.sh` 同步。`.gitignore` 放行源目录，`.gitkeep` 占住产物目录。不扩展 SessionStart hook。

@@ -26,6 +26,8 @@
 
 适用性判断：适用。
 
+执行状态：已完成。实施内容由阶段 1 的实施计划 `stages/stage-plan-1.md` 覆盖并落地（入口命令、`26` 同步、`75` 与离线包清单、trigger 规则），未另出 `stages/stage-design-3.md` 与 `stages/stage-plan-3.md`。
+
 调用：`superpowers:brainstorming` + `shared-skills:detailed-design` + `shared-skills:language-idioms`。
 
 产物：`stages/stage-design-3.md` → builder check → 用户批准 → `stages/stage-plan-3.md` → 执行。
