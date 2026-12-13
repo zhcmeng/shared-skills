@@ -11,7 +11,7 @@
 ```
 plugin/skills/<skill 名>/SKILL.md      # 必需，一个子目录 = 一个独立 skill
 plugin/skills/<skill 名>/<辅助文件>     # 可选：参考文档、脚本、模板
-plugin/statusline/<脚本名>.py          # 状态栏脚本，会被同步到配置目录，见下方「状态栏」
+plugin/statusline/<脚本名>.py          # 状态栏脚本；同步已停用，见下方「状态栏」
 plugin/rules/<规则名>.md               # 常驻规则，会被同步到配置目录，见下方「常驻规则」
 
 tests/<技能名>/test_<脚本名>.py         # 技能里带的脚本，它自己的测试
@@ -51,9 +51,8 @@ tests/<技能名>/test_<脚本名>.py         # 技能里带的脚本，它自�
 
 本仓库同时是一个 Claude Code 插件，`plugin/skills/` 会被自动注册，SessionStart hook 会把
 `plain-language` 的写作规则注入每个会话（`startup` / `clear` / `compact` 三种时机），
-同一个 hook 还会把 `plugin/statusline/` 下的脚本和 `plugin/rules/` 下的常驻规则同步到配置目录
-（见下方「状态栏」「常驻规则」）。
-插件另外挂了五个通知 hook，后台会话需要你时弹 Windows 通知（见下方「通知」）。
+同一个 hook 还会把 `plugin/rules/` 下的常驻规则同步到配置目录（见下方「常驻规则」）。
+状态栏同步与通知 hook 已停用，见下方「状态栏」「通知」。
 
 ```
 /plugin marketplace add zhcmeng/shared-skills
@@ -62,12 +61,13 @@ tests/<技能名>/test_<脚本名>.py         # 技能里带的脚本，它自�
 
 其它 agent 工具读 `~/.agents/skills/`，把 `plugin/skills/<名字>` 复制或链接过去即可；
 两条路互不干扰。只要技能不要常驻注入，删掉 `plugin/hooks/` 即可，`plugin/skills/` 不受影响
-（代价是状态栏脚本也不再同步，那种情况下得自己把 `plugin/statusline/` 下的脚本拷到配置目录）。
+（状态栏同步本来已停用，要用得自己把 `plugin/statusline/` 下的脚本拷到配置目录）。
 
 ## 状态栏
 
-插件带两个状态栏脚本，SessionStart 时自动同步到配置目录（设了 `CLAUDE_CONFIG_DIR`
-就是它，没设就是 `~/.claude`）：
+**状态栏同步已停用**：session-start 不再把脚本拷到配置目录，`checks/verify.d/` 里的
+`20-statusline-sync`、`30-statusline-smoke` 也不再运行（文件保留）。脚本还在
+`plugin/statusline/`，要用得自己拷到配置目录（设了 `CLAUDE_CONFIG_DIR` 就是它，没设就是 `~/.claude`）：
 
 | 脚本 | 显示什么 |
 |:---|:---|
@@ -267,6 +267,9 @@ U+FE0F 同样不要用——它会把 BMP 字符显示成彩色 emoji。
 
 ## 通知
 
+**通知 hook 已停用**：`plugin/hooks/hooks.json` 里没有通知接线，`checks/verify.d/` 里的
+`40-notify`、`50-notify-render` 也不再运行（文件保留）。下面记录原有的行为，恢复时参考。
+
 后台会话需要你的时候弹一条 Windows 通知，提醒你切过去。**当前会话不弹**——你正看着它，
 用不着提醒。
 
@@ -340,28 +343,31 @@ U+FE0F 同样不要用——它会把 BMP 字符显示成彩色 emoji。
 - 弹通知用 Windows 自带的 PowerShell 5.1，不用额外装东西。PowerShell 7 调不了这套系统通知
   接口（实测那个类型加载不出来），所以脚本里是写死调 5.1 的
 
-### 怎么关掉
+### 怎么恢复
 
-只删 `plugin/hooks/hooks.json` 里 `UserPromptSubmit`、`Stop`、`PreToolUse`、`Notification` 这四段，
-`plugin/skills/` 和状态栏都不受影响。
+通知 hook 已从 `plugin/hooks/hooks.json` 移除，不需要再关；`plugin/skills/` 与规则注入不受影响。
+要恢复时，把接线加回 `plugin/hooks/hooks.json`，并照上面「依赖」一节准备环境。
 
 ## 维护
 
-- **校验脚本**：`bash checks/verify.sh` 跑全部，`bash checks/verify.sh --changed` 只跑被本次改动
-  影响到的模块（按工作区与暂存区一起挑：暂存的、改了没暂存的、从没进过 git 的新文件都算，
-  快得多），`bash checks/verify.sh notify` 只跑文件名含该关键词的模块。
-  脚本拆在 `checks/verify.d/` 下，一个模块管一件事，入口只负责按序加载和汇总：
-  `10-session-start`（注入文本、polyglot 两个分支）、`20-statusline-sync`、`25-rules-sync`、
-  `30-statusline-smoke`、`40-notify`（判定）、`50-notify-render`、`60-wiring`（hooks.json 接线）、
+- **校验脚本**：`bash checks/verify.sh` 跑全部保留的模块，它们并行执行（`10` 与 `25` 一组串行，
+  共用同一个替身 HOME），入口按 `VERIFY_RESULT_DIR` 汇总；`bash checks/verify.sh --changed` 只跑
+  被本次改动影响到的模块（按工作区与暂存区一起挑：暂存的、改了没暂存的、从没进过 git 的新文件都算，
+  快得多），`bash checks/verify.sh session-start` 只跑文件名含该关键词的模块。
+  脚本拆在 `checks/verify.d/` 下，一个模块管一件事，公共设施在 `checks/module-env.sh`：
+  `10-session-start`（注入文本、polyglot 两个分支）、`25-rules-sync`、
+  `26-commands-sync`（命令两处副本）、`60-wiring`（hooks.json 接线）、
   `65-skill-up-check`（调用 skill-up 前的版本检查）、`70-version-consistency`、
+  `75-include-manifest`（离线包白名单完整性）、
   `80-module-picker`（`--changed` 挑得对不对这件事本身）、`90-test-case-design`
   （那个技能自己的四份测试，外加 `evals/` 下批次配置的校验）。
+  停用的模块文件还在，入口不进入：`20-statusline-sync`、`30-statusline-smoke`、`40-notify`、`50-notify-render`。
   这份名单会过期（90 就是后加的），以各模块文件头的 `# watch:` 声明为准——那一行写着这块
   盯哪些路径，也就是「改了哪儿该跑哪一块」的答案。
   加校验就加模块，别往入口里塞
 - **提交前钩子**：`.githooks/pre-commit` 在每次 `git commit` 前跑 `bash checks/verify.sh --changed`，
   只跑本次改动碰到的模块，失败就拦住提交。每个克隆启用一次：`git config core.hooksPath .githooks`；
-  临时绕过用 `git commit --no-verify`。它不跑全量、也不跑 `tests/run.sh`——全量约两分钟，按需手动跑。
+  临时绕过用 `git commit --no-verify`。它不跑全量、也不跑 `tests/run.sh`——全量与技能测试按需手动跑。
   仓库没有远程 CI
 - **抬版本号**：**交付前抬一次，且只在插件本身有实际变动时抬**——判据是这批改动动没动到 `plugin/`
   下的东西；仓库根下那些（`checks/`、`docs/`、`evals/`、`tests/`）不跟着发出去，改了不抬。要推到远端、
