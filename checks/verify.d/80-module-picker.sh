@@ -6,9 +6,9 @@
 # 而不是问 git；--list 只列出会跑哪些模块、不真跑。有了这两个，这份检查才是确定
 # 的——不依赖当前暂存区里恰好有什么。
 #
-# 本模块自己盯 checks/，而入口的规矩是「改动碰到 checks/ 就跑全套」，所以夹具一
-# 被动到这模块就会跑到，不会因为挑模块挑错而把自己跳过。
-# watch: checks/
+# 本模块 watch 入口、module-env.sh 与自身实现：改入口或改本模块都会挑中它，
+# 改其它模块不会连带挑中它；它仍以夹具钉住入口的挑模块行为。
+# watch: checks/verify.sh checks/module-env.sh checks/verify.d/80-module-picker.sh
 
 _mod_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=/dev/null
@@ -85,7 +85,30 @@ expect_pick "改入口自己" "checks/verify.sh" "80-module-picker.sh"
 expect_not_pick "改入口自己" "checks/verify.sh" "10-session-start.sh" "60-wiring.sh" "40-notify.sh"
 
 # checks/ 下的改动不再触发全套：与任何模块的 watch 都不沾边的文件，一个都不挑
-expect_not_pick "改 checks 下无关文件" "checks/notes.txt" "10-session-start.sh" "60-wiring.sh"
+expect_not_pick "改 checks 下无关文件" "checks/notes.txt" "80-module-picker.sh" "10-session-start.sh" "60-wiring.sh"
+
+# 改 module-env.sh：每个保留模块都 watch 它，全部挑中；停用模块不在其中
+_out_env="$(pick "checks/module-env.sh")"
+for _f in "${SCRIPT_DIR}/verify.d"/*.sh; do
+  _n="${_f##*/}"
+  case "$_n" in
+    20-*|30-*|40-*|50-*) continue ;;
+  esac
+  case "$_out_env" in
+    *"$_n"*) ;;
+    *) fail "改 module-env.sh：没挑中 ${_n}（实际挑了：${_out_env:-无}）" ;;
+  esac
+done
+for _n in 20-statusline-sync.sh 30-statusline-smoke.sh 40-notify.sh 50-notify-render.sh; do
+  case "$_out_env" in
+    *"$_n"*) fail "改 module-env.sh：不该挑停用模块 ${_n} 却挑了（实际挑了：${_out_env}）" ;;
+  esac
+done
+unset _f _n _out_env
+
+# 改一个模块的脚本：只挑中它自己，不连带 80，也不连带别的模块
+expect_pick "改 70 的脚本" "checks/verify.d/70-version-consistency.sh" "70-version-consistency.sh"
+expect_not_pick "改 70 的脚本" "checks/verify.d/70-version-consistency.sh" "80-module-picker.sh" "65-skill-up-check.sh"
 
 # 无参数与 --changed 是同一件事：同一份改动清单，两边挑出来的必须逐字一样
 for _lst in "plugin/hooks/session-start" "README.md" "checks/verify.sh" ""; do

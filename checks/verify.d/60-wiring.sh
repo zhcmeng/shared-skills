@@ -1,7 +1,7 @@
 # ── hooks.json 接线 ────────────────────────────────────────────────
 # SessionStart 与 skill-up-check 的接线少一条，对应功能就静默失效，而且不报错。
 # 用 node 解析而不是 grep —— JSON 换个缩进、换个字段顺序，grep 就会骗人。
-# watch: plugin/hooks/hooks.json
+# watch: plugin/hooks/hooks.json checks/verify.d/60-wiring.sh checks/module-env.sh
 _mod_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=/dev/null
 source "${_mod_dir}/../module-env.sh"

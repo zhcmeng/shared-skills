@@ -17,7 +17,7 @@
 #
 # 插件清单位置按两种布局都试：内容整体挪进 plugin/ 之后是 plugin/.claude-plugin/，
 # 没挪就是仓库根的 .claude-plugin/。两种布局并存时以 plugin/ 那份为准。
-# watch: plugin/ .claude-plugin/marketplace.json
+# watch: plugin/ .claude-plugin/marketplace.json checks/verify.d/70-version-consistency.sh checks/module-env.sh
 _mod_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=/dev/null
 source "${_mod_dir}/../module-env.sh"

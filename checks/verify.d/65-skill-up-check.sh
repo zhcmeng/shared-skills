@@ -1,7 +1,7 @@
 # ── 调用 skill-up 前的版本检查 ─────────────────────────────────────
 # 脚本在临时目录的插件副本里跑：假 skill-up、假 HOME、只含假 skill-up 的 PATH。
 # 断言不跟着开发机装没装 skill-up 变。
-# watch: plugin/hooks/skill-up-check plugin/hooks/hooks.json plugin/skills/test-case-design/compat.env
+# watch: plugin/hooks/skill-up-check plugin/hooks/hooks.json plugin/skills/test-case-design/compat.env checks/verify.d/65-skill-up-check.sh checks/module-env.sh plugin/hooks/run-hook.cmd
 
 _mod_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=/dev/null

@@ -22,7 +22,7 @@
 # 只声明技能与测试那两处的话，单改配置不会触发这一段。
 # `plugin/skills/` 也声明上：下面那段查的是每门技能目录里有没有混进测试材料，
 # 往哪门技能里放都得跑到这一段。
-# watch: evals/ plugin/skills/ tests/test-case-design/
+# watch: evals/ plugin/skills/ tests/test-case-design/ checks/verify.d/90-test-case-design.sh checks/module-env.sh
 
 _mod_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=/dev/null
