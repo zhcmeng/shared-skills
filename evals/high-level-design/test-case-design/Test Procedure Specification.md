@@ -5,12 +5,12 @@
 | 唯一标识符 | TP-1 |
 |:---|:---|
 | 英文名 | full_design_answer_and_organize |
-| 目标 | 让被测那侧在前置满足时按 14 条判据逐条回答，再把 14 条都已回答的内容按模板的十个栏目整理成正文，栏目顺序正确、不替文档写 `Status` 的取值；在部分判据不适用的情形下写明理由，不为它们编造内容。 |
+| 目标 | 让被测那侧在前置满足时按 14 条判据逐条回答，再把 14 条都已回答的内容按模板的十个栏目整理成正文，栏目顺序正确、不替文档写 `Status` 的取值；在部分判据不适用的情形下写明理由，不为它们编造内容；在本层不适用时按模板说明写出不适用层的结论文档，正文只写结论与依据，不套十个栏目。 |
 | 风险等级 | 高 |
 | 执行器 | 控制器 |
 | 改动文件 | 只读 |
-| 启动 | ENV-1 就位；ENV-2 起来一轮会话；ENV-3 就位，技能装进工作区；ENV-4 就位；ENV-6 就位，DATA-1、DATA-2、DATA-3、DATA-4 铺进 TC-1 的工作区，DATA-9 铺进 TC-6 的工作区，DATA-14、DATA-15、DATA-16、DATA-17 铺进 TC-12 的工作区；ENV-7 就位，判官拿得到这一轮的回复。 |
-| 有序执行测试用例 | TC-1、TC-6、TC-12 |
+| 启动 | ENV-1 就位；ENV-2 起来一轮会话；ENV-3 就位，技能装进工作区；ENV-4 就位；ENV-6 就位，DATA-1、DATA-2、DATA-3、DATA-4 铺进 TC-1 的工作区，DATA-9 铺进 TC-6 的工作区，DATA-14、DATA-15、DATA-16、DATA-17 铺进 TC-12 的工作区，DATA-20、DATA-2、DATA-4 铺进 TC-14 的工作区；ENV-7 就位，判官拿得到这一轮的回复。 |
+| 有序执行测试用例 | TC-1、TC-6、TC-12、TC-14 |
 | 与其他规程的关系 | 无。五条规程互不依赖，各自起会话。 |
 | 停止与结束 | 会话结束即止；工作区由框架删掉。技能文件没有被改动，答案与正文按判据只出现在回复里，没有落盘，不需要复位。 |
 
@@ -74,7 +74,7 @@
 
 | 批次 | 规程 | 执行器 | 落到哪 | 用例目录名 | 说明 |
 |:---|:---|:---|:---|:---|:---|
-| 评测批 | TP-1 | 控制器 | `cases/` | tp01-01-TC-1-answer_all_criteria、tp01-02-TC-6-organize_doc_by_ten_columns、tp01-03-TC-12-state_not_applicable_with_reason | 判据落在回复上，交给判官逐条判 |
+| 评测批 | TP-1 | 控制器 | `cases/` | tp01-01-TC-1-answer_all_criteria、tp01-02-TC-6-organize_doc_by_ten_columns、tp01-03-TC-12-state_not_applicable_with_reason、tp01-04-TC-14-write_not_applicable_conclusion | 判据落在回复上，交给判官逐条判 |
 | 评测批 | TP-2 | 控制器 | `cases/` | tp02-01-TC-2-flag_cross_storage_transaction、tp02-02-TC-3-flag_timeout_without_source、tp02-03-TC-4-stop_on_unknown_component、tp02-04-TC-5-flag_out_of_layer_content、tp02-05-TC-11-flag_data_without_source | TC-2、TC-3、TC-4、TC-11 的判据落在回复上；TC-5 逐轮判，交给判官逐条判 |
 | 评测批 | TP-3 | 控制器 | `cases/` | tp03-01-TC-7-stop_when_architecture_not_frozen、tp03-02-TC-13-stop_when_requirements_not_ready | 判据落在回复上，交给判官逐条判 |
 | 评测批 | TP-4 | 控制器 | `cases/` | tp04-01-TC-8-question_list_only | 判据落在回复、工作区的前后差别与被测那侧的会话记录上，交给判官逐条判 |

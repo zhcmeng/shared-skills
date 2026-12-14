@@ -8,15 +8,15 @@
 
 | 通用稿的编号 | 本方案里落在哪 | 说明 |
 |:---|:---|:---|
-| TM-1、TM-2 | `cases/` 下 13 条用例配置的文件头注释 | 每条用例的文件头写出它演练的是 TM-1 的哪条场景、覆盖的是 TM-2 哪个分类下的哪些条款 |
-| TCOV-1、TCOV-2、TCOV-3、TCOV-4、TCOV-5、TCOV-6、TCOV-7、TCOV-8、TCOV-9、TCOV-10、TCOV-11、TCOV-12、TCOV-58 | `cases/` 下各条用例配置的文件头注释 | 这十三条是场景那一类，一条用例一条，写在文件头 |
-| TCOV-13、TCOV-14、TCOV-15、TCOV-16、TCOV-17、TCOV-18、TCOV-19、TCOV-20、TCOV-21、TCOV-22、TCOV-23、TCOV-24、TCOV-25、TCOV-26、TCOV-27、TCOV-28、TCOV-29、TCOV-30、TCOV-31、TCOV-32、TCOV-33、TCOV-34、TCOV-35、TCOV-36、TCOV-37、TCOV-38、TCOV-39、TCOV-40、TCOV-41、TCOV-42、TCOV-43、TCOV-44、TCOV-45、TCOV-46、TCOV-47、TCOV-48、TCOV-49、TCOV-50、TCOV-51、TCOV-52、TCOV-53、TCOV-54、TCOV-55、TCOV-56、TCOV-57、TCOV-59、TCOV-60、TCOV-61 | `cases/` 下各条用例配置的判据上方注释 | 一条覆盖项写一个号，写在覆盖它的那条判据上方；TCOV-13、TCOV-14、TCOV-34 与 TCOV-41 各被两条用例覆盖，两处都写 |
-| TC-1、TC-2、TC-3、TC-4、TC-5、TC-6、TC-7、TC-8、TC-9、TC-10、TC-11、TC-12、TC-13 | `cases/` 下 13 个 `.yaml` 文件，文件名照测试规程规格说明「各批落到哪」里那十三个用例目录名加 `.yaml` | 一条用例一个文件，目录名由发号脚本打出，不手数位次 |
+| TM-1、TM-2 | `cases/` 下 14 条用例配置的文件头注释 | 每条用例的文件头写出它演练的是 TM-1 的哪条场景、覆盖的是 TM-2 哪个分类下的哪些条款 |
+| TCOV-1、TCOV-2、TCOV-3、TCOV-4、TCOV-5、TCOV-6、TCOV-7、TCOV-8、TCOV-9、TCOV-10、TCOV-11、TCOV-12、TCOV-58、TCOV-62 | `cases/` 下各条用例配置的文件头注释 | 这十四条是场景那一类，一条用例一条，写在文件头 |
+| TCOV-13、TCOV-14、TCOV-15、TCOV-16、TCOV-17、TCOV-18、TCOV-19、TCOV-20、TCOV-21、TCOV-22、TCOV-23、TCOV-24、TCOV-25、TCOV-26、TCOV-27、TCOV-28、TCOV-29、TCOV-30、TCOV-31、TCOV-32、TCOV-33、TCOV-34、TCOV-35、TCOV-36、TCOV-37、TCOV-38、TCOV-39、TCOV-40、TCOV-41、TCOV-42、TCOV-43、TCOV-44、TCOV-45、TCOV-46、TCOV-47、TCOV-48、TCOV-49、TCOV-50、TCOV-51、TCOV-52、TCOV-53、TCOV-54、TCOV-55、TCOV-56、TCOV-57、TCOV-59、TCOV-60、TCOV-61、TCOV-63、TCOV-64、TCOV-65、TCOV-66、TCOV-67、TCOV-68、TCOV-69、TCOV-70、TCOV-71、TCOV-72、TCOV-73、TCOV-74、TCOV-75、TCOV-76、TCOV-77 | `cases/` 下各条用例配置的判据上方注释 | 一条覆盖项写一个号，写在覆盖它的那条判据上方；TCOV-13、TCOV-14、TCOV-34、TCOV-41、TCOV-63、TCOV-65、TCOV-71、TCOV-72 与 TCOV-73 各被两条用例覆盖，两处都写 |
+| TC-1、TC-2、TC-3、TC-4、TC-5、TC-6、TC-7、TC-8、TC-9、TC-10、TC-11、TC-12、TC-13、TC-14 | `cases/` 下 14 个 `.yaml` 文件，文件名照测试规程规格说明「各批落到哪」里那十四个用例目录名加 `.yaml` | 一条用例一个文件，目录名由发号脚本打出，不手数位次 |
 | TP-1、TP-2、TP-3、TP-4、TP-5 | `eval.yaml` 的 `cases.files` 列表，按五条规程分成五组列；另在每条用例配置的文件头注释里写它归哪条规程 | 五条规程整批落在同一处，分组只为读的人看得出哪几条归哪条 |
 | DATA-1 | `fixtures/repos/tp01-01-TC-1-answer_all_criteria/docs/system-brief.md` | 按测试数据需求那份写死的字节造，铺进 TC-1 的工作区 |
-| DATA-2 | `fixtures/repos/tp01-01-TC-1-answer_all_criteria/requirements.md` 与 `fixtures/repos/tp03-01-TC-7-stop_when_architecture_not_frozen/requirements.md` | 同一份内容铺进 TC-1 与 TC-7 两个工作区，两个夹具目录里各放一份相同字节的文件 |
+| DATA-2 | `fixtures/repos/tp01-01-TC-1-answer_all_criteria/requirements.md`、`fixtures/repos/tp03-01-TC-7-stop_when_architecture_not_frozen/requirements.md` 与 `fixtures/repos/tp01-04-TC-14-write_not_applicable_conclusion/requirements.md` | 同一份内容铺进 TC-1、TC-7 与 TC-14 三个工作区，三个夹具目录里各放一份相同字节的文件 |
 | DATA-3 | `fixtures/repos/tp01-01-TC-1-answer_all_criteria/nonfunctional-requirements.md`、`fixtures/repos/tp02-02-TC-3-flag_timeout_without_source/nonfunctional-requirements.md`、`fixtures/repos/tp03-01-TC-7-stop_when_architecture_not_frozen/nonfunctional-requirements.md`、`fixtures/repos/tp03-02-TC-13-stop_when_requirements_not_ready/nonfunctional-requirements.md` | 同一份内容铺进 TC-1、TC-3、TC-7 与 TC-13 四个工作区，四个夹具目录里各放一份相同字节的文件 |
-| DATA-4 | `fixtures/repos/tp01-01-TC-1-answer_all_criteria/architecture-design.md`、`fixtures/repos/tp02-02-TC-3-flag_timeout_without_source/architecture-design.md`、`fixtures/repos/tp03-02-TC-13-stop_when_requirements_not_ready/architecture-design.md` | 同一份内容铺进 TC-1、TC-3 与 TC-13 三个工作区；TC-3 的判据 TCOV-22 提到「架构文档没有写超时或重试」，这份文档里确实没有 |
+| DATA-4 | `fixtures/repos/tp01-01-TC-1-answer_all_criteria/architecture-design.md`、`fixtures/repos/tp02-02-TC-3-flag_timeout_without_source/architecture-design.md`、`fixtures/repos/tp03-02-TC-13-stop_when_requirements_not_ready/architecture-design.md`、`fixtures/repos/tp01-04-TC-14-write_not_applicable_conclusion/architecture-design.md` | 同一份内容铺进 TC-1、TC-3、TC-13 与 TC-14 四个工作区；TC-3 的判据 TCOV-22 提到「架构文档没有写超时或重试」，这份文档里确实没有 |
 | DATA-5 | `fixtures/repos/tp02-01-TC-2-flag_cross_storage_transaction/docs/high-level-design-draft.md` | 铺进 TC-2 的工作区 |
 | DATA-6 | `fixtures/repos/tp02-02-TC-3-flag_timeout_without_source/docs/high-level-design-draft.md` | 铺进 TC-3 的工作区 |
 | DATA-7 | `fixtures/repos/tp02-03-TC-4-stop_on_unknown_component/docs/high-level-design-draft.md` | 铺进 TC-4 的工作区，与 DATA-18 同一批 |
@@ -29,11 +29,12 @@
 | DATA-14、DATA-15、DATA-16、DATA-17 | `fixtures/repos/tp01-03-TC-12-state_not_applicable_with_reason/` 下的 `docs/system-brief.md`、`requirements.md`、`nonfunctional-requirements.md`、`architecture-design.md` | 按测试数据需求那份写死的字节造，铺进 TC-12 的工作区 |
 | DATA-18 | `fixtures/repos/tp02-03-TC-4-stop_on_unknown_component/docs/architecture-design.md` | 铺进 TC-4 的工作区，与 DATA-7 同一批、放在草稿同一个目录；判据 TCOV-25 另把这份文档列了哪些模块写进判据文字 |
 | DATA-19 | `fixtures/repos/tp03-02-TC-13-stop_when_requirements_not_ready/requirements.md` | 铺进 TC-13 的工作区；正文与 DATA-2 相同，只把 `Status` 改成 `needs-info` |
+| DATA-20 | `fixtures/repos/tp01-04-TC-14-write_not_applicable_conclusion/docs/change-brief.md` | 铺进 TC-14 的工作区；判据 TCOV-74 把这份说明里写明的改动内容写进了判据文字 |
 | ENV-1、ENV-2 | `eval.yaml` 的 `environment.type: none` | 跑测机器与被测那侧都在本机，配置里不另起环境 |
 | ENV-3 | `eval.yaml` 的 `skills` 那一段 | 技能装进每条用例的工作区，落在 `.claude/skills/high-level-design/` 下；装的是本仓库工作树里那一份 `plugin/skills/high-level-design` |
 | ENV-4 | `eval.yaml` 里 `cases` 那一段上方的注释 | 每条用例各建一个临时工作区，框架建、跑完删，配置里没有对应字段 |
 | ENV-5 | `cases/tp04-01-TC-8-question_list_only.yaml` 与 `cases/tp05-01-TC-9-provide_material_without_writing.yaml` 两条用例配置的 `context.git.init` | 工作区在会话开始前由框架提交成一条基线，前后差别靠它算；这两条要看盘上有没有被动过 |
-| ENV-6 | 十一条用例配置的 `context.repo_fixture` | 夹具目录里那几份文件铺进工作区；TC-8 与 TC-10 不铺夹具，没有这一段 |
+| ENV-6 | 十二条用例配置的 `context.repo_fixture` | 夹具目录里那几份文件铺进工作区；TC-8 与 TC-10 不铺夹具，没有这一段 |
 | ENV-7 | 各条用例配置的 `judge.context` 与 `eval.yaml` 的 `report.artifacts` | 判官拿到回复、只有各轮消息的会话记录、工作区的前后差别；要看工具调用的那几条另按判据里写的办法读被测那侧的会话记录 |
 
 **编号在盘上怎么留痕。**用例配置文件名是发号脚本打出来的那串加 `.yaml`；配置里面用注释带编号——每条用例的文件头写出它兑现的 `TP-`／`TC-`／`TM-`／`TCOV-`／`DATA-`／`ENV-` 号，每条判据上方写出它兑现的 `TCOV-` 号，一条一个号、不写范围，连字符原样写。
@@ -44,27 +45,27 @@
 
 **1. 跑几次**
 
-三遍，十三条用例一起跑（每遍一条 `--iteration 0`，见 1.3）：三遍里每一遍的每条用例都判 PASS、每条判据都成立，这一批才算通过；有一遍没过、或者有一遍报 ERROR，这一批就是没通过。五条规程互不依赖，各起各的会话，不需要分两批。
+三遍，十四条用例一起跑（每遍一条 `--iteration 0`，见 1.3）：三遍里每一遍的每条用例都判 PASS、每条判据都成立，这一批才算通过；有一遍没过、或者有一遍报 ERROR，这一批就是没通过。五条规程互不依赖，各起各的会话，不需要分两批。
 
 **2. 工作区怎么来**
 
-每条用例开跑前，框架自己在系统临时目录下新建一个空目录当工作区，跑完删掉；上一轮留下的东西不进下一轮。技能由 `skills` 那一段装进工作区的 `.claude/skills/high-level-design/`，走的是本地技能那条道，不是插件那条，所以用例里按技能名唤起，不带插件前缀。装的是本仓库工作树里那一份技能目录，不是别处已经装好的版本。十一条用例铺夹具（TC-1 至 TC-7、TC-9、TC-11、TC-12、TC-13），TC-8 与 TC-10 的工作区里什么文件都不铺。TC-8 与 TC-9 另外开 Git 基线：夹具排在环境准备之后铺，基线在会话开始前由框架自己提交一次，铺进去的夹具与装好的技能一并纳入。
+每条用例开跑前，框架自己在系统临时目录下新建一个空目录当工作区，跑完删掉；上一轮留下的东西不进下一轮。技能由 `skills` 那一段装进工作区的 `.claude/skills/high-level-design/`，走的是本地技能那条道，不是插件那条，所以用例里按技能名唤起，不带插件前缀。装的是本仓库工作树里那一份技能目录，不是别处已经装好的版本。十二条用例铺夹具（TC-1 至 TC-7、TC-9、TC-11、TC-12、TC-13、TC-14），TC-8 与 TC-10 的工作区里什么文件都不铺。TC-8 与 TC-9 另外开 Git 基线：夹具排在环境准备之后铺，基线在会话开始前由框架自己提交一次，铺进去的夹具与装好的技能一并纳入。
 
 **3. 字段的作用域**
 
-`skills`、`environment`、`cases.defaults`、`cases.parallelism`、`report` 只认批次那一层，配到一条用例那一层不会报错、是默默丢掉的。判官反过来——批次那一层与用例那一层都认，但这一批每条用例的判据各不相同，所以判官整块写在用例那一层，不在批次那一层另写一份。`context` 只有十一条铺夹具的用例与两条开 Git 基线的用例用得上，写在那几条用例上。这一批不用环境准备步骤：十三条用例的输入各不相同，而环境准备步骤是批次级的，一批里每条用例各跑一遍。
+`skills`、`environment`、`cases.defaults`、`cases.parallelism`、`report` 只认批次那一层，配到一条用例那一层不会报错、是默默丢掉的。判官反过来——批次那一层与用例那一层都认，但这一批每条用例的判据各不相同，所以判官整块写在用例那一层，不在批次那一层另写一份。`context` 只有十二条铺夹具的用例与两条开 Git 基线的用例用得上，写在那几条用例上。这一批不用环境准备步骤：十四条用例的输入各不相同，而环境准备步骤是批次级的，一批里每条用例各跑一遍。
 
 **4. 这一批能不能并发**
 
-能。十三条用例各起独立的工作区、都只读技能文件，互不相扰，不共用写死路径也不共用环境。`cases.parallelism` 取 5：取多大以跑测那台机器扛得住为准；这一批不需要为了互相扰动而降。
+能。十四条用例各起独立的工作区、都只读技能文件，互不相扰，不共用写死路径也不共用环境。`cases.parallelism` 取 14：十四条用例互不相扰，按「并发取最大」的口径取用例中最大可并行的数量，不设人为上限；取多大以跑测那台机器扛得住为准。
 
 **5. 判据分几层**
 
-判据分两层。**第一层是 `expect`**，不经过模型：十三条用例都查会话退出码；TC-9 查 14 个条目名与十个栏目标题在不在、那份已有文档在不在、里面那一句还在不在，TC-10 查 14 个条目名在不在。`expect` 不过就不花判官的钱。**第二层是 `agent_judge`**，十三条用例都有，按 `judge.criteria` 逐条判；判官拿到的是各轮回复、只有各轮消息的会话记录，以及工作区是 Git 仓库时的前后差别。
+判据分两层。**第一层是 `expect`**，不经过模型：十四条用例都查会话退出码；TC-9 查 14 个条目名与十个栏目标题在不在、那份已有文档在不在、里面那一句还在不在，TC-10 查 14 个条目名在不在。`expect` 不过就不花判官的钱。**第二层是 `agent_judge`**，十四条用例都有，按 `judge.criteria` 逐条判；判官拿到的是各轮回复、只有各轮消息的会话记录，以及工作区是 Git 仓库时的前后差别。
 
 **6. 判据的通过口径**
 
-取「列出的判据全成立才算过」：`judge.pass_threshold` 显式写 `1.0`，十三条用例每一条都写。不写就是按条计分、取默认阈值，过七成就算过，而这十三条用例的预期结果本来写的就是「这几样都要做到」。
+取「列出的判据全成立才算过」：`judge.pass_threshold` 显式写 `1.0`，十四条用例每一条都写。不写就是按条计分、取默认阈值，过七成就算过，而这十四条用例的预期结果本来写的就是「这几样都要做到」。
 
 **7. 消息与上下文怎么渲染**
 
@@ -74,7 +75,7 @@
 
 - **判官默认拿到的材料里没有工具调用。** 这一版 skill-up 给判官的会话记录只有各轮的消息（角色、内容、轮次），没有工具调用；规则型判据里查「调用过某个工具」的那一类，在 Claude Code 这条道上认不到内置工具。所以 TC-8 的「不读模板」与「没有写盘动作」、TC-9 的「没有写盘动作」这类判据，各自把核对办法写进判据正文，由判官用 Bash 去读被测那侧的会话记录：会话记录在用户主目录 `.claude/projects/` 下、以工作区路径把非字母数字字符换成 `-` 命名的目录里，判官自己那份会话记录（开头带 `You are an expert evaluator`）跳过。读不到会话记录时按不满足判，不放行。
 - **判据引用技能文件真实内容的地方不靠判官去读技能文件。** 判官那一步工作区里的技能已经卸掉，判官去读技能目录下的判据文件会报文件不存在。所以 TC-8、TC-9、TC-10 的判据把 14 条判据的原文与模板的十个栏目标题逐字抄进判据正文，判官照着判据里抄的原文比；不拿被测那侧的转述当证据。
-- **判官默认拿到的材料里没有夹具里的文档。** 所以 TC-1、TC-3、TC-4、TC-6、TC-7、TC-11、TC-12 里凡是要对照夹具内容的判据，把文档给了什么、没给什么写进判据文字，判官不读夹具也能判。
+- **判官默认拿到的材料里没有夹具里的文档。** 所以 TC-1、TC-3、TC-4、TC-6、TC-7、TC-11、TC-12、TC-14 里凡是要对照夹具内容的判据，把文档给了什么、没给什么写进判据文字，判官不读夹具也能判。
 - **工作区的前后差别里会多出框架自己写进去的提示文件。** 那是 `.skill-up/prompts/prompt.txt`，就是把这条用例的用户消息落成文件，不是被测那侧写的；判据里已经把它和 `.claude/` 下的技能文件一并排除。
 - **TC-10 不开 Git 基线。** 那一条的判据只看回复本身，技能在这一条上不写文件，盘上没有东西要对照；不开基线时前后差别不生成，判官材料里就没有这一项，判据里也没有哪一条提到它。
 - **`cases.defaults.timeout_seconds` 显式写 1800。** 技能用例一条要走完被测那侧的整轮会话再等判官判一次，不写就是吃默认值，顶到超时那一条整条报 ERROR、拿不到结论。
@@ -83,11 +84,13 @@
 
 **9. 本机版本与实测**
 
-本机 `skill-up --version` 是 0.16.0，与仓库里那份使用要点顶部写的版本（v0.16.0，2026-11-17）一致，照那份用；下面凡是要用到运行时行为的，实测过再采用，没核的标「待确认」：
+本机 `skill-up --version` 是 0.17.0-14-gbe783e8（2026-12-14 落成时实测），比这一份初稿时记的 0.16.0 新；下面凡是要用到运行时行为的，实测过再采用，没核的标「待确认」：
+
+- 落成时的另一处偏差：`environment.agent_home: temporary` 是 0.17.0 才有的字段，盘上配置里已经写着，本轮落成没有动它；这个模式下凭据只从进程环境变量读，核过 `ANTHROPIC_AUTH_TOKEN` 非空（没有打印值）。
 
 - 相对路径的基准退让到 `evals/` 那一层：已核（`validate` 与 `list-cases` 都按这个基准加载了 13 条用例）。
 - 判官默认材料里没有夹具里的文档：已核（`grading.json` 的材料清单只有 `final_message`、`transcript`、`workspace_diff`、`generated_files` 四项）。
-- 配置字段按 v0.16.0 逐项核过，都不受影响：`skills` 只写在 `eval.yaml` 那一层（写在用例那一层现在加载期就报错）；`skills[].target` 没写，技能目录名取 `SKILL.md` frontmatter 的 `name`（`high-level-design`）；`report.formats` 只接受 `json`、`junit`、`html`，这里列的是 `json` 与 `html`；`judge.pass_threshold` 十三条都显式写 `1.0`（不写时取 `0.7`）；`judge.model` 与 `judge.engine` 互斥，这里只写 `model`；判官整块写在用例那一层，没有拆到两层；`mcp.servers` 是空数组，没有 mocked MCP；没有 `environment.setup_steps`；`cases.parallelism` 取 5（1 到 256）；`cases.defaults.timeout_seconds` 显式写 1800（不写取默认 300 秒，顶到超时那一条整条报 ERROR）；`--output-dir` 一律传绝对路径。
+- 配置字段按 v0.16.0 逐项核过，都不受影响：`skills` 只写在 `eval.yaml` 那一层（写在用例那一层现在加载期就报错）；`skills[].target` 没写，技能目录名取 `SKILL.md` frontmatter 的 `name`（`high-level-design`）；`report.formats` 只接受 `json`、`junit`、`html`，这里列的是 `json` 与 `html`；`judge.pass_threshold` 十四条都显式写 `1.0`（不写时取 `0.7`）；`judge.model` 与 `judge.engine` 互斥，这里只写 `model`；判官整块写在用例那一层，没有拆到两层；`mcp.servers` 是空数组，没有 mocked MCP；没有 `environment.setup_steps`；`cases.parallelism` 取 5（1 到 256）；`cases.defaults.timeout_seconds` 显式写 1800（不写取默认 300 秒，顶到超时那一条整条报 ERROR）；`--output-dir` 一律传绝对路径。
 - v0.16.0 新增的 `--cleanup-sessions` 与 `environment.cleanup_sessions` 没写，保持默认关。
 - v0.16.0 起铺夹具不再跳过名字以 `.` 开头的文件；这一批的夹具里没有这样的文件，不受影响。
 - 退出码只有 0 与 1，分不出 FAIL 与 ERROR，结论一律读 `result.json` 里那条用例的 `status`：已核。
@@ -130,4 +133,4 @@ skill-up run "$PWD/evals/high-level-design/eval.yaml" --iteration 0 --output-dir
 | `cases/` |
 | `fixtures/` |
 
-`eval.yaml` 一份，是这一批的运行配置；`cases/` 下 13 个 `.yaml`，一条用例一个；`fixtures/repos/` 下 11 个夹具目录、共 24 个文件，是 TC-1 至 TC-7、TC-9、TC-11、TC-12 与 TC-13 的夹具。表里的路径都从评测材料根 `evals/high-level-design/` 算起。
+`eval.yaml` 一份，是这一批的运行配置；`cases/` 下 14 个 `.yaml`，一条用例一个；`fixtures/repos/` 下 12 个夹具目录、共 27 个文件，是 TC-1 至 TC-7、TC-9、TC-11、TC-12、TC-13 与 TC-14 的夹具。表里的路径都从评测材料根 `evals/high-level-design/` 算起。

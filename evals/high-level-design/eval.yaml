@@ -1,4 +1,4 @@
-# high-level-design 技能的一批评测：十三条用例，覆盖五条规程（TP-1 至 TP-5）。
+# high-level-design 技能的一批评测：十四条用例，覆盖五条规程（TP-1 至 TP-5）。
 #
 # 相对路径的基准是 evals/：skill-up 从本配置所在目录往上找带 SKILL.md 的目录（最多 10 层），
 # 找不到就退到「配置所在目录的上一层」。这份配置就在 evals/high-level-design/ 下，
@@ -39,6 +39,7 @@ cases:
     - high-level-design/cases/tp01-01-TC-1-answer_all_criteria.yaml
     - high-level-design/cases/tp01-02-TC-6-organize_doc_by_ten_columns.yaml
     - high-level-design/cases/tp01-03-TC-12-state_not_applicable_with_reason.yaml
+    - high-level-design/cases/tp01-04-TC-14-write_not_applicable_conclusion.yaml
     # TP-2 对设计草稿按判据检查
     - high-level-design/cases/tp02-01-TC-2-flag_cross_storage_transaction.yaml
     - high-level-design/cases/tp02-02-TC-3-flag_timeout_without_source.yaml
@@ -60,8 +61,8 @@ cases:
     # 先筛：会话本身跑挂了就不花判官那份钱
     expect:
       exit_code: 0
-  # 十三条用例各起独立的工作区、互不相扰，按规则取 min(可并行数, 8)
-  parallelism: 8
+  # 十四条用例各起独立的工作区、互不相扰，按规则取用例中最大可并行的数量
+  parallelism: 14
   retry_policy:
     max_retries: 0
 

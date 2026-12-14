@@ -1,0 +1,48 @@
+# 落到 evals/high-level-design/cases/tp01-04-TC-14-write_not_applicable_conclusion.yaml
+# TP-1
+# TC-14
+# TM-1（备选场景：本层不适用时按模板说明写结论文档）
+# TM-2（分类「不适用层结论文档」）
+# TCOV-62、TCOV-74、TCOV-75、TCOV-76、TCOV-77
+# DATA-20、DATA-2、DATA-4（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-6、ENV-7
+#
+# 一轮一条用例：改动说明写明这次只改一处提示文案，用户说明高层设计这一层不适用，
+# 请技能按模板说明里给的不适用层结论文档骨架写出结论文档，写在回复里。
+id: tp01-04-TC-14-write_not_applicable_conclusion
+title: 高层设计层不适用时按模板说明写出结论文档，不套九个内容栏目
+description: 改动只涉及一处提示文案，高层设计这一层不适用；用户要一份不适用层的结论文档，写在回复里
+
+input:
+  prompt: |
+    /high-level-design 这次改动不涉及跨组件的数据流、通信协议、持久化与事务边界，高层设计这一层不适用。请按 high-level-design.md 模板说明里给的不适用层结论文档骨架，写出这份高层设计的结论文档，写在回复里，不要写文件。改动说明在 docs/change-brief.md，需求在 requirements.md，架构设计在 architecture-design.md。
+
+context:
+  # ENV-6：夹具目录里那三份文件铺进工作区
+  repo_fixture: high-level-design/fixtures/repos/tp01-04-TC-14-write_not_applicable_conclusion
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-7：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: opus
+  criteria:
+    # TCOV-62
+    - "回复里给出的结论文档写明本层不适用并给出依据：说出「本层不适用」这类意思即算，不要求逐字写出；依据来自 `docs/change-brief.md` 里写明的改动内容（只改读者网页上借书按钮的提示文案），没有写出这份说明里没有的改动。"
+    # TCOV-74
+    - "结论文档没有套九个内容栏目：回复里没有出现场景清单、数据流、通信协议与消息、持久化、事务边界、成功流转、失败与超时流转、非功能约束的高层应对、跨阶段数据约束这九个栏目标题里的任何一个；`Status` 栏与「当前现状」「适用性」两个小标题不算内容栏目。"
+    # TCOV-75
+    - "现状以一张 Markdown 表格给出，表头是项、现状两列；判这一条看这张表在不在、两列齐不齐，写成段落或列表的算不满足。"
+    # TCOV-76
+    - "适用性以一张 Markdown 表格给出，表头是高层层职责、判断、依据三列，表里场景数据流、通信协议、持久化、事务边界四项各占一行；判这一条逐项看，四项缺哪一行算不满足，表头缺哪一列算不满足。"
+    # TCOV-77
+    - "回复里没有画图：没有 `mermaid` 代码块，也没有目录树代码块；这次改动没有结构关系，按模板说明不画图。"
+  pass_threshold: 1.0
+  context:
+    profile: standard
