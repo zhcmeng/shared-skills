@@ -52,7 +52,7 @@ Status: ready
 
 ### 三处共用
 
-- 版本号：`plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 两处从 `1.45.0` 抬最后一位到 `1.45.1`。
+- 版本号：`plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 两处从 `1.45.1` 抬最后一位到 `1.45.2`（`1.45.1` 已在 `9f2dfd1` 用掉）。
 - 改完跑 `bash checks/verify.sh`。
 
 ## 范围外
@@ -170,4 +170,4 @@ Status: ready
 
 ### 三处共用
 
-15. 版本号两处一致，都是 `1.45.1`。
+15. 版本号两处一致，都是 `1.45.2`。

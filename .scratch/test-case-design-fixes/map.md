@@ -4,7 +4,7 @@ Label: wayfinder:map
 
 ## Destination
 
-`plugin/skills/test-case-design/` 修三处，合成一批交付，共用版本号 `1.45.1`：
+`plugin/skills/test-case-design/` 修三处，合成一批交付，共用版本号 `1.45.2`：
 
 1. `check_docs.py` 对 TM、TCOV、TC、TP、DATA、ENV 六类编号容忍空号，DEC 仍要求 1 起连号；模板、说明与测试跟新行为一致。
 2. 补上「仅用户调用的技能」的测评设计知识：只读技能自己的文件就能写全三处（测试环境需求里的环境项、测试用例规格说明的「输入」栏、实施方案规格说明里的落点与探针）；运行时事实补进 `C:\Study\skill-up\skills\skill-upper\references\runtime-behavior.md`。
@@ -24,14 +24,15 @@ Label: wayfinder:map
 
 ## Decisions so far
 
-- 三个需求合成一批，共用 `1.45.1`，合并到一张地图、一套需求与计划文档；文件先改 `check_docs.py`，再改 `SKILL.md` 与 `references/`，最后改无关工作量那条通用规矩；见 [三个需求怎么排、版本号怎么抬](issues/01-order-and-version-bump.md)。
+- 三个需求合成一批，共用 `1.45.2`，合并到一张地图、一套需求与计划文档；文件先改 `check_docs.py`，再改 `SKILL.md` 与 `references/`，最后改无关工作量那条通用规矩；见 [三个需求怎么排、版本号怎么抬](issues/01-order-and-version-bump.md)。
 - 测试跟实际需求走：六类跳号期望 0 处错误，DEC 跳号仍期望报错并补一条用例；见 [测试里断言六类连号的用例怎么办](issues/02-tests-asserting-contiguity.md)。
 - 四条线索加两条未知共六条，起探针会话全部实测，结果标为实测、不留「待确认」；探针在进设计之前跑；见 [四条线索怎么核、核到什么程度](issues/03-verify-leads.md)。
 - 运行时事实补源仓库那一份 `C:\Study\skill-up\skills\skill-upper\references\runtime-behavior.md`，已安装副本不动、用户之后自己通过插件安装；「第三方技能不改」那条旧记录作废；见 [运行时事实补在哪一份 runtime-behavior.md](issues/04-which-runtime-behavior-copy.md)。
 - 另外两个同类缺口这次不改，只在最后的报告里列出；见 [另外两个同类缺口这次改不改](issues/05-other-gaps-this-round.md)。
 - 第七份跑测命令缺 TMP/TEMP、路由读不到方案说明第四节：三处一起补，已写进需求二第四处与阶段 5；见 [第七份的跑测命令带不带 TMP/TEMP、路由怎么指到方案说明第四节](issues/07-run-dir-routing.md)。
 - 无关工作量的三点出处已回并对照 evals 文档核过：被测一侧主要是样例项目带 Erlang 源码、被测去编译运行与找源码，判官一侧是读会话记录与核对别的技能产出格式，技能规矩只带来四小处（第 0 步完成准则与场景测试覆盖率、模板「判据落在哪一层」、模板「输入」、第 1 步依据来源表）；见 [8cb00c 报回无关工作量的出处](issues/06-session-report.md)。
-- 无关工作量怎么界定、规矩落哪层：出测评方案（设计用例）时，一条用例不能引出被测或判官跟被测目标无关的动作；按每条用例的预期结果判必需性（不是必需的如编译、运行、写实现代码、找源码算无关，预期结果要用的如夹具带源码被测读源码不算；不一律禁止夹具带源码）；落 `SKILL.md` 第 6 步自检、`references/文档模板.md` 第四节与第六节、`references/评测方案/skill-up/方案说明.md`；见 [无关工作量的界定与通用规矩落在哪一层](issues/08-scope-and-layer.md)。
+- 无关工作量的界定与通用规矩落在哪一层：出测评方案（设计用例）时，一条用例不能引出被测或判官跟被测目标无关的动作；按每条用例的预期结果判必需性（不是必需的如编译、运行、写实现代码、找源码算无关，预期结果要用的如夹具带源码被测读源码不算；不一律禁止夹具带源码）；落 `SKILL.md` 第 6 步自检、`references/文档模板.md` 第四节与第六节、`references/评测方案/skill-up/方案说明.md`；见 [无关工作量的界定与通用规矩落在哪一层](issues/08-scope-and-layer.md)。
+- Claude Code 适配抽成独立目录、按需加载：只抽这次新加的输入栏与环境项写法，放 `references/harness/claude-code/说明.md`，以后其他 harness 用同构目录；不改 `SKILL.md`，由 `文档模板.md` 第四、七节的条件指向和 `方案说明.md` 第六节的指向带过去，skill-up 既有段落不动；见 [Claude Code 适配的独立目录与按需加载](issues/09-harness-adaptation-dir.md)。
 
 ## Not yet specified
 

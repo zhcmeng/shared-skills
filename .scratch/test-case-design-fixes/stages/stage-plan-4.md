@@ -18,7 +18,7 @@
 - 只改 `plugin/skills/test-case-design/scripts/check_docs.py`、`references/文档模板.md`、`SKILL.md`、`tests/test-case-design/test_check_docs.py`；`issue_ids.py` 与 `check_landing.py` 只读核对，不改。
 - 不动 `evals/coding-workflow-rules/` 下任何文件；反向验证只用 `.tmp/` 下的副本。
 - 通过语的编号清单用现有 `brief(nums, prefix)`。
-- 版本号本阶段不抬；整批最后一步两处一起抬到 `1.45.1`。
+- 版本号本阶段不抬；整批最后一步两处一起抬到 `1.45.2`。
 - 提交与否由用户决定；做完成后报告，不自行提交。
 - 语言判据按 `shared-skills:language-idioms` 的 `python.md`：模块级函数用纯函数与显式返回；字典用 `.items()` 遍历时排序后再拼文字。
 

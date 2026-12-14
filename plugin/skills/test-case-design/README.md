@@ -100,6 +100,9 @@ skills/test-case-design/
 │   ├── 评测方案/
 │   │   └── skill-up/          skill-up 那一门方案的设计说明
 │   │       └── 方案说明.md    本技能自己写的：哪条事实意味着哪类用例跑不了原样
+│   ├── harness/                Claude Code 等运行平台（harness）的适配
+│   │   └── claude-code/        Claude Code 一个平台一个目录
+│   │       └── 说明.md         测试用例规格说明「输入」栏与测试环境需求环境项的写法
 │   └── 技术/
 │       ├── 等价类划分.md
 │       ├── 分类树方法.md
