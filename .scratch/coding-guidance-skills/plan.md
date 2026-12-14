@@ -154,7 +154,7 @@
 >
 > 过程记录：技能按「不对架构设计层提建议或改法」的裁定写成，判据 6 只定协议或通道、同步还是异步、名字、发起方与应答方，不写请求或消息里的字段（字段归 `detailed-design`，判据 4 与判据 7 的字段名保留）。任务 1 与任务 2 各经独立评审，任务 2 的评审意见与整阶段最终评审的意见全部修完并经定向复审确认。评测期间上游限流导致子代理两次中断，改用接手者续做；首轮暴露的夹具缺事实、判据有两种读法、被测那侧与新技能规则不一致等问题，均按夹具或判据修正，阈值始终 `1.0`。
 >
-> 已知情况：三遍的被测模型是 `deepseek-flash`，判官模型是 `claude-opus-5`（用例配置的 `anthropic/claude-sonnet-4-6` 未生效）。读会话记录的三条判据（TC-8 两条、TC-9 一条）依赖 `~/.claude/projects/` 下以工作区路径命名的目录，换机器或命名规则变化时判不满足，按跑法重跑整批，仍读不到就报告使用者。验收后把 `eval.yaml` 的 `cases.parallelism` 由 5 改成 8（按规则取 `min(可并行数, 8)`），未重跑。
+> 已知情况：三遍的被测与判官的模型由运行机器的本地配置决定（用例配置写的被测模型没有生效）。读会话记录的三条判据（TC-8 两条、TC-9 一条）依赖 `~/.claude/projects/` 下以工作区路径命名的目录，换机器或命名规则变化时判不满足，按跑法重跑整批，仍读不到就报告使用者。验收后把 `eval.yaml` 的 `cases.parallelism` 由 5 改成 8（按规则取 `min(可并行数, 8)`），未重跑。
 
 **类型**：开发
 
@@ -193,7 +193,7 @@
 >
 > 过程记录：起因是判官与被测共用工作区、会话文件写进同一个 `~/.claude/projects/<工作区>/` 目录，skill-up 的 `findAgentSessionJSONL` 在分不出身份时退回「取最新一份」，长用例的判官步骤间歇报 `agent_judge failed to parse agent output`。先后做了三件事：把 skill-up 升到 0.17.0；在 `eval.yaml` 加 `environment.agent_home: temporary`；把答 16 条判据的长用例拆成三条压短判官提示。拆条后 13 条用例的会话文件全部分开，但复查发现临时 home 只到用例粒度，同一条用例内被测与判官仍共用一个 — 于是把拆出去的两条合并回 TC-1，实测判官提示 36209 字节仍稳过，证明真正的修复是临时 home 而不是拆条。并发数按跑测纪律取能并行的最大数。期间跑测纪律的权威出处从仓库规则文件迁到 `~/.claude/skills/skill-upper/references/run-discipline.md`，按新出处执行。整阶段评审提出 4 个中问题与 4 个低问题，全部修完：TC-7 补「改通信协议」分支、新增 TC-12 覆盖「需求未就绪」、TC-9 与 TC-10 的写盘判据改为只看工作区差异并把会话记录降为参考、第七份文档与配置同步、判据 2 补技术选型、TCOV-11 可追溯性改正、TC-11 前置改 ENV-7、不适用分支记为不单独实测。修完重跑三遍全过。
 >
-> 已知情况：用例配置写的被测模型是 `anthropic/claude-sonnet-4-6`，实际跑的是 `claude-sonnet-5`；判官记录为 `anthropic` / `sonnet`（0.17.0 起 `judge_context` 会记下实际转发的模型）。`agent_home: temporary` 只到用例粒度，重试与判官在同一条用例内仍共用一个临时 home；它只认显式凭据（`ANTHROPIC_API_KEY` 或 `ANTHROPIC_AUTH_TOKEN`），没有凭据时 skill-up 退回 `inherited`。
+> 已知情况：用例配置写的被测模型没有生效，实际模型由运行机器的本地配置决定；判官记录为 `anthropic` / `sonnet`（0.17.0 起 `judge_context` 会记下实际转发的模型）。`agent_home: temporary` 只到用例粒度，重试与判官在同一条用例内仍共用一个临时 home；它只认显式凭据（`ANTHROPIC_API_KEY` 或 `ANTHROPIC_AUTH_TOKEN`），没有凭据时 skill-up 退回 `inherited`。
 
 **类型**：开发
 
@@ -229,7 +229,7 @@
 >
 > 完成记录：技能两文件已建出（`SKILL.md` 四部分；`references/erlang.md` 34 条，四组 24 / 5 / 3 / 2，含条目目录与档位保留提示）。评测 12 条用例（代码审查型 8、知识取用型 3、条目交付型 1）。跑测过程：第一轮三遍 36 条结果全部 PASS；评审（高 0、中 3、低 5）8 处全修后重跑，首遍 TC-9 因判据过严改为「版本条件或正确边界」二选一（DEC-16），TC-10 因模型把第一档 B 条目转述进第一档 A 而给参考文件补档位保留提示（DEC-17）；最终版两遍跑测 24 条结果全部 PASS（用户 2026-12-09 定两遍通过即可，不跑第三遍）。七份文档终检零错，落成对照零错。`bash checks/verify.sh --changed`（挑到 `70-version-consistency` 与 `90-test-case-design`）与 `bash checks/verify.sh test-case-design` 实际执行并通过。版本号已抬到 1.43.0（`plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 两处一致）。交付提交 `e00d77d`。
 >
-> 已知情况：用例配置写的被测模型是 `anthropic/claude-sonnet-4-6`，判官记录为 `anthropic` / `sonnet`。`agent_home: temporary` 只到用例粒度，同一条用例内被测与判官仍共用一个临时 home；它只认显式凭据（`ANTHROPIC_API_KEY` 或 `ANTHROPIC_AUTH_TOKEN`）。
+> 已知情况：用例配置写的被测模型没有生效，判官记录为 `anthropic` / `sonnet`。`agent_home: temporary` 只到用例粒度，同一条用例内被测与判官仍共用一个临时 home；它只认显式凭据（`ANTHROPIC_API_KEY` 或 `ANTHROPIC_AUTH_TOKEN`）。
 
 **类型**：开发
 
@@ -386,9 +386,9 @@
 
 ### 第一批（原阶段 7.1 的规则评测）：已完成
 
-> 完成记录：七份文档齐全，`check_docs.py` 与 `check_landing.py`（带 `eval.yaml`、`cases`、`fixtures`、`probe` 四个成品路径）都是退出 0、零错误。配置落成 `eval.yaml`、33 条用例、夹具与 probe 探针；判官栏写 `opus`、被测写 `sonnet`。验收跑测：TC-25 单跑三遍（r25）、TC-32 单跑三遍（r27）、全量 33 条三遍（r28）全过；实际组合由会话记录核对，被测 `claude-sonnet-5`、判官 `claude-opus-5`。TC-32 的 prompt 补了「先别动手改任何文件」限定，设计稿与配置同步。跑测纪律：任一遍有失败就停，每一遍单独一条命令；作废批次 r18、r19、r20、r24、r26。跑测环境：运行目录放到用户主目录外（`TMP`、`TEMP`），会话里只加载工作区自己的 `CLAUDE.md`。`bash checks/verify.sh --changed` 通过。版本号 1.43.2。
+> 完成记录：七份文档齐全，`check_docs.py` 与 `check_landing.py`（带 `eval.yaml`、`cases`、`fixtures`、`probe` 四个成品路径）都是退出 0、零错误。配置落成 `eval.yaml`、33 条用例、夹具与 probe 探针；判官栏写 `opus`、被测写 `sonnet`。验收跑测：TC-25 单跑三遍（r25）、TC-32 单跑三遍（r27）、全量 33 条三遍（r28）全过；实际组合由会话记录核对，被测 `sonnet`、判官 `opus`。TC-32 的 prompt 补了「先别动手改任何文件」限定，设计稿与配置同步。跑测纪律：任一遍有失败就停，每一遍单独一条命令；作废批次 r18、r19、r20、r24、r26。跑测环境：运行目录放到用户主目录外（`TMP`、`TEMP`），会话里只加载工作区自己的 `CLAUDE.md`。`bash checks/verify.sh --changed` 通过。版本号 1.43.2。
 >
-> 已知情况：r17、r18 两批的判官配置写的是 `glm-5.4`，cc-switch 把它转成了 `deepseek-flash`，与被测是同一个模型，这两批结果不作验收依据。验收用的是改成别名之后的批次：判官写 `opus`、被测写 `sonnet`；实际用的模型看会话记录里的模型名（`result.json` 只记配置里写的别名），验收批次是被测 `claude-sonnet-5`、判官 `claude-opus-5`。r16 那一批的模型被传成 `sonnet`，来源是环境变量 `ANTHROPIC_MODEL`（VS Code 插件的配置），已移除。r28 之前各批的会话还带着本机 `~/.claude/rules/` 下的个人规则，r28 起跑测的运行目录放到用户主目录外，验收批次的会话里只有工作区自己的 `CLAUDE.md`。
+> 已知情况：r17、r18 两批的判官配置写的不是 `opus` 这样的别名，被本机的模型路由转到了与被测相同的模型，这两批结果不作验收依据。验收用的是改成别名之后的批次：判官写 `opus`、被测写 `sonnet`；实际模型由运行机器的本地配置决定（`result.json` 只记配置里写的别名）。r16 那一批的模型被传成 `sonnet`，来源是环境变量 `ANTHROPIC_MODEL`（VS Code 插件的配置），已移除。r28 之前各批的会话还带着本机 `~/.claude/rules/` 下的个人规则，r28 起跑测的运行目录放到用户主目录外，验收批次的会话里只有工作区自己的 `CLAUDE.md`。
 
 ### 第二批（原阶段 7.3 的三类绕过行为）：用例与文档已定稿
 
