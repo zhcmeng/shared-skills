@@ -42,6 +42,7 @@
   - `checks/verify.d/65-skill-up-check.sh`：fixture 改为并行子 shell，各用独立临时目录，失败数写文件后汇总；检查项与判定标准一条不减。
   - `checks/verify.d/80-module-picker.sh`：断言适配按需挑选（无参数不再触发全量），watch 收窄为入口、`module-env.sh` 与自身实现。
   - `README.md`、`CLAUDE.md`：把「无参数跑全部模块」的描述改为「无参数与 `--changed` 都按改动挑选」；另把「全量按需手动跑」这类已不成立的说法一并改掉（`.githooks/pre-commit` 的注释、`nonfunctional-requirements.md` 的「性能上限」两条）。
+  - 执行记录（任务 4）：执行时 `README.md` 已精简为版本、技能与常驻规则清单、安装三节，`CLAUDE.md` 也只剩插件发布规则，两处描述无参数行为与「全量」的句子已不在；按计划不新增描述。`.githooks/pre-commit` 第 5 行已改为「不跑 \`tests/run.sh\`——技能测试按需手动跑。」
 - **要定的事**：入口怎么把无参数与 `--changed` 合并成同一条挑选路径；空结果的打印与退出；`# watch:` 行的补法；`65` 并行 fixture 的分组、临时目录分配与失败汇总；`80` 的断言怎么跟着改。
 - **验收**：干净工作区无参数跑 → 挑中 0 个、打印无匹配、退出 0；改某个检查模块只跑它自己；改 `module-env.sh` 跑全部 9 个；改入口只跑 watch 命中它的 `80`；`--changed`、`--list` 与子串筛选照常；`65` 按需命中时耗时明显低于 91.3s，检查项与判定标准一项不减且通过；提交钩子照常工作。
 
