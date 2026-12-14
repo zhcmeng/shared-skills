@@ -1,5 +1,7 @@
 # 阶段 4 详细设计：统一按需与 65 内部并行重构
 
+依赖的全局设计：`.scratch/verify-speedup/architecture-design.md`、`.scratch/verify-speedup/high-level-design.md`（本文引用其中的场景与步骤号）。
+
 ## 1. 设计范围
 
 本设计覆盖：
