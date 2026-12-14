@@ -374,6 +374,34 @@
 - 校验模块通过；`bash checks/verify.sh --changed` 通过。
 - 版本号两处一致，抬中间那位。
 
+## 阶段 15：详细设计阶段的设计文档结构兼容 brainstorming 与 detailed-design
+
+> 结论来源：[票 17](./issues/17-brainstorming-detailed-design-compat.md)。
+
+**类型**：开发
+
+**目的**
+
+按票 17 在 `coding-workflow` 第 3 节补一段：详细设计阶段（`stages/stage-design-N.md`）的设计文档以 `superpowers:brainstorming` 的 Written Design 六类为一级栏目，`shared-skills:detailed-design` 判据的内容按归属落进对应类。阶段 1（架构设计）、阶段 2（高层设计）不适用：改动只改技能正文的一段文字，不改变系统边界、模块划分、依赖方向、变化范围与技术部署约束，也没有跨组件数据流、通信协议、持久化或事务边界。
+
+**改哪些文件**
+
+- `plugin/skills/coding-workflow/SKILL.md`（第 3 节开头补一段）
+- `plugin/.claude-plugin/plugin.json`、`.claude-plugin/marketplace.json`：版本号抬最后一位，两处一致
+
+**关键实现点**
+
+1. 走设计阶段：`superpowers:brainstorming` + `shared-skills:detailed-design` + `shared-skills:language-idioms` → builder check → 用户批准 → `stages/stage-design-15.md` → `superpowers:writing-plans` 写 `stages/stage-plan-15.md` → 执行。
+2. 第 3 节补的那段照票 17 的 Answer 写：六类做一级栏目；判据 1 进「目标与非目标」；判据 2、13 进「约束」；判据 3–12 按接口、数据结构与状态、处理逻辑与错误、抽象四组进「已定的做法」；判据 14、15 不设栏目，是全文要求；阶段 1、2 的全局设计文档不套这个结构。
+3. `detailed-design` 的 SKILL.md 不动；`coding-workflow` 不拆分。版本号抬最后一位，两处一致。
+4. 测评并入阶段 9.2：评测判据与跑测安排在测评阶段处理。
+
+**完成判据**
+
+- `plugin/skills/coding-workflow/SKILL.md` 第 3 节含票 17 定的结构说明。
+- `bash checks/verify.sh --changed` 通过。
+- 版本号两处一致并抬最后一位。
+
 ## 阶段 9.2：统一测评（测评）
 
 > 结论来源：[票 13](./issues/13-rule-file-evals.md)、[票 16](./issues/16-coding-workflow-as-user-invoked-skill.md)、[requirements.md](./requirements.md)；会话 c9522e8f（4600a2）诊断报告。
@@ -522,7 +550,7 @@
 ```text
 阶段 1 ─┐
 阶段 2 ─┤
-阶段 3 ─┼─→ 各自独立，可并行 ─→ 阶段 7.1 ─→ 阶段 8.1 ─→ 阶段 9.1 ─→ 阶段 9.2 ─→ 阶段 12 ─→ 阶段 13 ─→ 阶段 14
+阶段 3 ─┼─→ 各自独立，可并行 ─→ 阶段 7.1 ─→ 阶段 8.1 ─→ 阶段 9.1 ─→ 阶段 15 ─→ 阶段 9.2 ─→ 阶段 12 ─→ 阶段 13 ─→ 阶段 14
 阶段 4 ─┤
 阶段 5 ─┤
 阶段 6 ─┘
@@ -533,7 +561,8 @@
 - 阶段 7.1 依赖阶段 1 至 6 全部完成：规则要引用六门技能的名字与职责，不在中间状态改，避免规则指向半套技能。
 - 阶段 8.1 依赖阶段 7.1：8.1 只重排存量编号，不改规则文件。
 - 阶段 9.1 依赖阶段 8.1：阶段编号先定下来，技能正文里的类型与编号约定按定下的编号写。
-- 阶段 9.2 依赖阶段 8.1、9.1 全部完成：按票 16，改动落完后统一测评；原阶段 7.2 第二批的跑测并入本阶段。
+- 阶段 15 依赖阶段 9.1：改的是阶段 9.1 建出的 `coding-workflow` 技能正文。
+- 阶段 9.2 依赖阶段 8.1、9.1、15 全部完成：按票 16，改动落完后统一测评；原阶段 7.2 第二批的跑测并入本阶段。
 - 阶段 12 依赖阶段 7.1、8.1、9.1、9.2：验收要核对流程技能正文与六门技能一致，技能得先改完，测评也要先通过。
 - 阶段 13 依赖阶段 12：安装要用阶段 12 抬好的版本号，推送的内容要包含全部改动；用户级副本在安装并新开会话后才更新。
 - 阶段 14 依赖阶段 13：新版本装好后再删旧副本，避免删了旧规则、新版本还没装上的中间状态。

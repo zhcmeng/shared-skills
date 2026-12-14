@@ -275,3 +275,47 @@ Status: ready（已完成）
 - 每条新用例三遍通过。
 - 跑测暴露的规则问题已按票 13 修完并重跑通过。
 - 既有用例无回归。
+
+## 阶段 15 的需求
+
+### 需求：详细设计阶段的设计文档结构兼容 brainstorming 与 detailed-design
+
+Status: ready
+
+#### 范围内
+
+- 在 `plugin/skills/coding-workflow/SKILL.md` 第 3 节开头「每个适用的设计阶段，设计文档按 `superpowers:brainstorming` 写……」之后补一段：详细设计阶段（`stages/stage-design-N.md`）的设计文档以 `superpowers:brainstorming` 的 Written Design 六类为一级栏目；`shared-skills:detailed-design` 判据的内容按归属落进对应类——设计范围（判据 1）进「目标与非目标」；上层约束的承接（判据 2）与非功能约束的详细层应对（判据 13）进「约束」；判据 3–12 的内容按接口、数据结构与状态、处理逻辑与错误、抽象四组进「已定的做法」；判据 14（只写意图，模式写代价）与判据 15（层级分界）不设栏目，是全文要求；阶段 1、2 的全局设计文档不套这个结构。
+- `coding-workflow` 不拆分（保持单文件）；`detailed-design` 的 SKILL.md 不动。
+- 改到 `plugin/` 时按仓库约定抬版本号最后一位，`plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 两处一致。
+
+#### 范围外
+
+- 不改 `superpowers:brainstorming` 等第三方技能。
+- 不改 `detailed-design` 的 SKILL.md。
+- 测评的判据改动与跑测安排留到测评阶段（阶段 9.2）处理。
+
+#### 触发条件
+
+- 用户输入 `/coding-workflow` 后进入详细设计阶段、写 `stages/stage-design-N.md` 的设计文档时。
+
+#### 输入边界
+
+- 决策来源：票 17（`issues/17-brainstorming-detailed-design-compat.md`）。
+- 被改对象：`plugin/skills/coding-workflow/SKILL.md` 第 3 节。
+- 判据依据：`shared-skills:detailed-design` 的 `references/criteria.md` 15 条；`superpowers:brainstorming` 的 Written Design 六类。
+
+#### 正常结果
+
+- `coding-workflow` 第 3 节写明详细设计阶段设计文档的六类一级栏目、detailed-design 判据内容的归属，以及阶段 1、2 的全局设计文档不套这个结构。
+- 模型在写 `stages/stage-design-N.md` 时按六类栏目组织文档，并把详细层判据的内容落进对应类。
+
+#### 异常结果
+
+- 技能正文漏写或归属写错：评测与校验暴露，回头改技能正文。
+- 模型仍只按 detailed-design 判据组织文档、缺六类：在阶段 9.2 的测评里按跑测纪律处理。
+
+#### 验收口径
+
+- `plugin/skills/coding-workflow/SKILL.md` 第 3 节含票 17 定的结构说明。
+- `bash checks/verify.sh --changed` 通过。
+- 版本号两处一致，抬最后一位。
