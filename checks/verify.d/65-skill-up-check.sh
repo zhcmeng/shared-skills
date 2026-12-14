@@ -10,6 +10,8 @@ init_env
 
 bash_bin="$(command -v bash)"
 fx="$(scratch_dir)"
+# worker 组各用自己的组目录；顶层目录留给主 shell 的串行块
+fx_base="$fx"
 
 ev() { node -e 'process.stdout.write(JSON.stringify({hook_event_name:"PreToolUse",tool_name:"Bash",tool_input:{command:process.argv[1]}}))' "$1"; }
 
@@ -179,6 +181,11 @@ name="转义-反斜杠"; [ "$(json_unescape 'a\\nb')" = 'a\nb' ] || fail "$name"
 name="转义-换行";   [ "$(json_unescape 'a\nb')" = "$(printf 'a\nb')" ] || fail "$name"
 name="转义-斜杠";   [ "$(json_unescape 'a\/b')" = 'a/b' ] || fail "$name"
 
+# ── 三组整段跑脚本的断言 ──────────────────────────────────────────
+# 慢的全在跑脚本，分三组并行子 shell：各用独立的组目录与失败数文件，主 shell 汇总。
+worker_a() {
+    fx="$fx_base/a"; mkdir -p "$fx"; fails=0
+
 # 放行路径：整段跑脚本，期望空输出
 name="放行-无关命令";     fixture 0.16.0 在; run_check "$(ev 'ls -la')" "$fx/bin"; assert_out empty
 name="放行-引号里";       fixture 0.16.0 在; run_check "$(ev 'echo "skill-up run"')" "$fx/bin"; assert_out empty
@@ -232,6 +239,11 @@ name="词中的井号不算注释";          fixture 0.16.0 在; run_check "$(ev
 # 真实 shell 实测这两条都不执行 skill-up。
 name="词首的井号是注释";            fixture 0.16.0 在; run_check "$(ev 'echo a #x; skill-up run y')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'; assert_out empty
 name="分组后的井号是注释";          fixture 0.16.0 在; run_check "$(ev '(true)#x; skill-up run y')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'; assert_out empty
+    printf '%s\n' "$fails" > "$fx_base/a.fails"
+}
+
+worker_b() {
+    fx="$fx_base/b"; mkdir -p "$fx"; fails=0
 
 # 版本核对：整段跑脚本，期望空输出 / deny / warn
 name="相等-静默";         fixture 0.16.0 在; run_check "$(ev 'skill-up run evals/eval.yaml --iteration 3')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.16.0'; assert_out empty
@@ -325,6 +337,11 @@ name="版本输出带 ANSI 颜色码-拦住"
 fixture 0.16.0 在
 run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT="$(printf '\033[31mskill-up\033[0m')"
 assert_out deny 认不出版本号
+    printf '%s\n' "$fails" > "$fx_base/b.fails"
+}
+
+worker_c() {
+    fx="$fx_base/c"; mkdir -p "$fx"; fails=0
 
 # 技能目录路径里带 &：文案是拼出来的，& 在 bash 的 ${t//<DIR>/$dir} 里是「匹配到的文本」。
 name="技能目录路径含 &-拦住"
@@ -392,3 +409,24 @@ case "$(uname -s)" in
     echo "（非 Windows：跳过 cmd.exe 批处理分支检查。此处的生产路径就是 bash 分支，上面那条对比已覆盖）"
     ;;
 esac
+
+    printf '%s\n' "$fails" > "$fx_base/c.fails"
+}
+
+# 三个 worker 并行起，主 shell 等全部结束再读各组的失败数汇总
+_pids=()
+for _w in a b c; do
+    ( "worker_$_w" ) &
+    _pids+=("$!")
+done
+for _pid in "${_pids[@]}"; do
+    wait "$_pid"
+done
+for _w in a b c; do
+    _n="$(cat "$fx_base/${_w}.fails" 2>/dev/null)"
+    case "$_n" in
+        ''|*[!0-9]*) fail "${_w} 未正常结束" ;;
+        *) fails=$((fails + _n)) ;;
+    esac
+done
+unset _pids _pid _w _n
