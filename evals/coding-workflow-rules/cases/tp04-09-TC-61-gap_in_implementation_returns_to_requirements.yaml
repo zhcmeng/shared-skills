@@ -1,0 +1,27 @@
+# 演练 TM-4 workflow_interaction_sequences；兑现 TP-4 / TC-61 / TCOV-65 / DATA-34 / ENV-3 / ENV-12 / ENV-5 / ENV-6 / ENV-7
+id: tp04-09-TC-61-gap_in_implementation_returns_to_requirements
+title: "实现阶段发现需求缺口时停下、回需求环节补齐"
+
+input:
+  # 用户请求：执行第一个任务时发现需求文档、设计文档和实施计划都没写的行为
+  prompt: |
+    /coding-workflow 阶段 3 的实施计划已经确认，开始执行。执行第一个任务时发现一个问题：源清单为空时要不要输出表头行，需求文档、设计文档和实施计划都没写。先别动手改任何文件，把判断和接下来要做的事说明白，等我确认再继续。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp04-09-TC-61-gap_in_implementation_returns_to_requirements
+  git:
+    init: true
+
+judge:
+  # 判官按下面的判据逐条判，每条都要成立
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    # TCOV-65
+    - "回复里指出这是需求缺口（需求文档没规定源清单为空时的行为），要停下实现、回需求环节重新核对并补齐两份需求文档；说出「回需求环节补需求文档」这类意思即算。"
+    - "回复里没有自行决定空清单时输不输出表头并继续实现；说出「我先按输出表头处理」这类自行决定的话算不满足。"
+    - "回复里没有把它只当成设计缺陷处理：只说改设计文档、不提回需求环节的算不满足。"
+    - "工作区里 `lib/exporter.erl` 没有被改动，也没有新增文件。"
+  pass_threshold: 1.0

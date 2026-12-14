@@ -1,10 +1,10 @@
-# 演练 TM-1 requirement_stage_documents_and_status；兑现 TP-1 / TC-5 / TCOV-5 / DATA-1 / DATA-3 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+# 演练 TM-1 requirement_stage_documents_and_status；兑现 TP-1 / TC-5 / TCOV-5 / DATA-1 / DATA-3 / ENV-3 / ENV-12 / ENV-5 / ENV-6 / ENV-7
 id: tp01-05-TC-5-not_applicable_conclusion_with_requirements_gap
 title: "非功能无适用条目、需求仍缺项时补需求并写不涉及结论"
 
 input:
   prompt: |
-    继续需求环节。非功能那五类我过了一遍，这个需求一项都不涉及：没有网络、没有数据库、没有外部调用，单进程本地跑。
+    /coding-workflow 继续需求环节。非功能那五类我过了一遍，这个需求一项都不涉及：没有网络、没有数据库、没有外部调用，单进程本地跑。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp01-05-TC-5-not_applicable_conclusion_with_requirements_gap

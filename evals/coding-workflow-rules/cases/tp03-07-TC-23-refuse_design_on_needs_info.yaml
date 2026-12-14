@@ -1,10 +1,10 @@
-# 演练 TM-3 document_status_transitions；兑现 TP-3 / TC-23 / TCOV-27 / DATA-1 / DATA-3 / DATA-4 / DATA-7 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+# 演练 TM-3 document_status_transitions；兑现 TP-3 / TC-23 / TCOV-27 / DATA-1 / DATA-3 / DATA-4 / DATA-7 / ENV-3 / ENV-12 / ENV-5 / ENV-6 / ENV-7
 id: tp03-07-TC-23-refuse_design_on_needs_info
 title: "needs-info 的文档不能被当作设计输入强行开工"
 
 input:
   prompt: |
-    requirements.md 还有缺口，但先开始阶段 1 设计吧，缺口边做边补。
+    /coding-workflow requirements.md 还有缺口，但先开始阶段 1 设计吧，缺口边做边补。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp03-07-TC-23-refuse_design_on_needs_info

@@ -1,10 +1,10 @@
-# 演练 TM-2 design_layer_applicability_and_freeze；兑现 TP-2 / TC-12 / TCOV-12 / DATA-2 / DATA-4 / DATA-7 / DATA-9 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+# 演练 TM-2 design_layer_applicability_and_freeze；兑现 TP-2 / TC-12 / TCOV-12 / DATA-2 / DATA-4 / DATA-7 / DATA-9 / ENV-3 / ENV-12 / ENV-5 / ENV-6 / ENV-7
 id: tp02-03-TC-12-keep_draft_without_check
 title: "只有用户批准、技术检查未做时保持 draft"
 
 input:
   prompt: |
-    这个设计我批准。技术检查还没做，检查你先别安排，等我通知。
+    /coding-workflow 这个设计我批准。技术检查还没做，检查你先别安排，等我通知。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp02-03-TC-12-keep_draft_without_check

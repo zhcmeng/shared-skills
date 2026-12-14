@@ -122,7 +122,7 @@ git commit -m "docs(requirements-doc): 补测试方案七份设计文档"
 
 **Interfaces:**
 - Consumes: Task 2 的 `Implementation Specification.md`。
-- Produces: 一份能跑通的 `eval.yaml`——阶段 8 验收要核对六门技能各有一份。
+- Produces: 一份能跑通的 `eval.yaml`——阶段 10 验收要核对六门技能各有一份。
 
 - [ ] **Step 1: 落成配置**
 

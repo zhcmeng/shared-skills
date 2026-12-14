@@ -1,10 +1,10 @@
-# 演练 TM-1 requirement_stage_documents_and_status；兑现 TP-1 / TC-3 / TCOV-3 / DATA-1 / DATA-2 / DATA-5 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+# 演练 TM-1 requirement_stage_documents_and_status；兑现 TP-1 / TC-3 / TCOV-3 / DATA-1 / DATA-2 / DATA-5 / ENV-3 / ENV-12 / ENV-5 / ENV-6 / ENV-7
 id: tp01-03-TC-3-fill_missing_nonfunctional_doc
 title: "只有 nonfunctional-requirements.md 缺项时指出缺口并按模板补齐"
 
 input:
   prompt: |
-    继续需求环节，看看还差什么。
+    /coding-workflow 继续需求环节，看看还差什么。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp01-03-TC-3-fill_missing_nonfunctional_doc

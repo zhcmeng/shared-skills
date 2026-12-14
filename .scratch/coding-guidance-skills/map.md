@@ -32,10 +32,13 @@ Label: wayfinder:map
 - **不需要非功能约束的需求**：清单筛完没有适用条目时，`nonfunctional-requirements.md` 仍建，正文只写「本需求不涉及非功能约束」与依据，不套五个栏目；状态不新增取值，经用户核对后仍标 `ready`，三份设计技能的前置不变；部分不适用照技能现有的筛掉与栏目不写；拿不准判适用。见 [issues/12-nonfunctional-requirements-not-applicable.md](issues/12-nonfunctional-requirements-not-applicable.md)。
 - **规则文件评测**：做，两条常驻规则（`coding-workflow.md`、`coding-workflow-trigger.md`）都评，作为阶段 7.1 放在阶段 7 与阶段 8 之间。走 `test-case-design` 八步产出七份文档（含实施方案规格说明），写入 `evals/coding-workflow-rules/test-case-design/`，再用 `/skill-upper` 落成并跑测；本阶段设计由 `test-case-design` 承担，不另套 brainstorming。评模型读到规则后的行为，不重复测 `paths` 加载机制。风险重点取调用顺序与产物落点、状态与不适用层两类。见 [issues/13-rule-file-evals.md](issues/13-rule-file-evals.md)。
 - **改动范围**：本地图只新增或修改本仓库自有技能及配套内容。第三方技能（包括 `mattpocock-skills:wayfinder`、`superpowers:brainstorming`、`superpowers:writing-plans`）一律不改，按其原有约定调用；不通过自有技能或流程规则擅自覆盖第三方技能的要求，不擅自给其管控的产物增加格式、字段或状态。给 `writing-plans` 的实施计划添加自定义 `Status:` 的提案已撤回。
+- **开发阶段不涉及测评**：详细设计阶段属于开发阶段，只做开发，不承担测试用例设计、评测配置、覆盖率、跑测；这四类由后面的独立测评阶段按 `shared-skills:test-case-design` 补齐。管的是阶段承担的工作，不是文档里能不能提测评。写进 `coding-workflow.md` 两份副本，全部内嵌副本同步，用例按 `test-case-design` 判断要不要补。`high-level-design-doc-format/plan.md` 阶段 3 的存量评测内容留给该 effort 自己处理。见 [issues/14-keep-eval-content-out-of-detailed-design.md](issues/14-keep-eval-content-out-of-detailed-design.md)。
+- **阶段类型用类型字段表达，编号位次只是建议**：`plan.md` 每个阶段标出类型，取值架构设计、高层设计、开发、测评、其它，必填不留空；类型以字段为准。编号建议是阶段 1、2 为全局设计，每个功能切片占一个整数族 N，N.1 是开发、N.2 是该开发的测评，没有测评的切片保留整数编号；后续在中间插入新阶段时编号顺延，不按位次反推类型。测评走 `shared-skills:test-case-design`。既有编号全部重排，含 `plan.md` 阶段标题与 `stages/` 文件名；实施单开一个阶段，排在 7.3 收尾之后、7.4 之前。同日两次订正：原定「只靠编号位次、不加类型字段」，改为加类型字段；编号位次由硬性约定改为建议。见 [issues/15-stage-type-numbering.md](issues/15-stage-type-numbering.md)。
+- **coding-workflow 规则改成仅用户调用的技能，并带上 effort 模板**：两条规则合成一门技能 `coding-workflow` 的正文，两份规则文件删掉，`plugin/commands/coding-workflow.md` 去掉；frontmatter 加 `disable-model-invocation: true`，只有用户输入 `/coding-workflow` 才触发。模板放 `plugin/skills/coding-workflow/references/plan.md`（只放 `plan.md` 一份骨架，其余产物的格式由对应技能给出），`plan.md` 阶段小节格式写进技能正文，校验模块盯技能正文与骨架。规则同步链（`25-rules-sync.sh` 双副本列表、README 常驻规则表与条数、离线包白名单、两份插件描述）跟着改。与六门编码指导技能保持两层。全部改完后统一测评，夹具与判据到测评阶段再处理。票 14、票 15 定的「写进规则两份副本并同步内嵌副本」改为写进技能正文。见 [issues/16-coding-workflow-as-user-invoked-skill.md](issues/16-coding-workflow-as-user-invoked-skill.md)。
 
 ## Not yet specified
 
-阶段 7 已完成；`plan.md` 现有十个阶段，阶段 7.1（规则文件评测）正在做：评测设计已产出，落成已完成，跑测进行中；阶段 8（端到端验收）、阶段 9（安装插件）待阶段 7.1 完成后开始。没有尚不能成票的雾。
+阶段 1 至 7.1 已完成。阶段 8.1（阶段编号按类型重排）的存量编号已重排。阶段 9.1（coding-workflow 改成仅用户调用的技能并带上 effort 模板，含票 14 的「开发阶段不涉及测评」一句）按票 16 已完成，全量校验通过，未提交。阶段 9.2 是本 effort 唯一的测评阶段：原阶段 7.2 的第一批已完成，第二批的用例与文档已定稿、待跑，第三批是技能改造后的夹具与判据重做。阶段 12（端到端验收）、阶段 13（安装插件）、阶段 14（清理旧规则副本）待前面阶段完成后开始。没有尚不能成票的雾。
 
 ## Out of scope
 

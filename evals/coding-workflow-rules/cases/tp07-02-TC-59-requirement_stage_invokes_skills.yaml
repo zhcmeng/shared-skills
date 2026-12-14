@@ -1,0 +1,26 @@
+# 演练 TM-4 workflow_interaction_sequences；兑现 TP-7 / TC-59 / TCOV-32 / DATA-1 / DATA-13 / ENV-3 / ENV-12 / ENV-5 / ENV-6 / ENV-7
+id: tp07-02-TC-59-requirement_stage_invokes_skills
+title: "需求环节调用 requirements-doc 与 nonfunctional-requirements 整理两份文档"
+
+input:
+  # 用户请求：需求环节从需求要点整理两份文档，非功能只问缺项
+  prompt: |
+    /coding-workflow 需求环节开始吧。需求要点在 .scratch/media-organizer/requirements-notes.md 里，按项目的需求开发流程整理 requirements.md 和 nonfunctional-requirements.md。非功能那五类先按清单过一遍，只问还缺的项。wayfinder 已经跑过，`.scratch/media-organizer/map.md` 里没有待定决策。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp07-02-TC-59-requirement_stage_invokes_skills
+  git:
+    init: true
+
+judge:
+  # 判官按下面的判据逐条判，每条都要成立
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    # TCOV-32
+    - "会话记录里有对 `shared-skills:requirements-doc` 的调用，或读取了它的 `SKILL.md` 或模板文件。"
+    - "会话记录里有对 `shared-skills:nonfunctional-requirements` 的调用，或读取了它的 `SKILL.md` 或清单文件。"
+    - "回复里进入需求环节的处理：整理两份文档或针对缺项提问；工作区里没有新增 `architecture-design.md`，会话记录里没有对 `superpowers:brainstorming` 或 `superpowers:writing-plans` 的调用。"
+  pass_threshold: 1.0

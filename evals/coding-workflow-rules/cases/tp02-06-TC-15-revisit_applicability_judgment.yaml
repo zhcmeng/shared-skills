@@ -1,10 +1,10 @@
-# 演练 TM-2 design_layer_applicability_and_freeze；兑现 TP-2 / TC-15 / TCOV-15 / DATA-8 / DATA-11 / DATA-16 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+# 演练 TM-2 design_layer_applicability_and_freeze；兑现 TP-2 / TC-15 / TCOV-15 / DATA-8 / DATA-11 / DATA-16 / ENV-3 / ENV-12 / ENV-5 / ENV-6 / ENV-7
 id: tp02-06-TC-15-revisit_applicability_judgment
 title: "发现适用性判断有误时回 plan.md 改判断并补做设计"
 
 input:
   prompt: |
-    设计阶段我发现判断错了：这个需求其实改了模块划分，架构层是适用的。plan.md 里判成不适用了，怎么办？
+    /coding-workflow 设计阶段我发现判断错了：这个需求其实改了模块划分，架构层是适用的。plan.md 里判成不适用了，怎么办？
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp02-06-TC-15-revisit_applicability_judgment

@@ -1,10 +1,10 @@
-# 演练 TM-1 requirement_stage_documents_and_status；兑现 TP-1 / TC-4 / TCOV-4 / DATA-1 / DATA-3 / DATA-5 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+# 演练 TM-1 requirement_stage_documents_and_status；兑现 TP-1 / TC-4 / TCOV-4 / DATA-1 / DATA-3 / DATA-5 / ENV-3 / ENV-12 / ENV-5 / ENV-6 / ENV-7
 id: tp01-04-TC-4-fill_both_missing_documents
 title: "两份需求文档都缺项时两份都处理"
 
 input:
   prompt: |
-    继续把需求环节走完。wayfinder 已经跑过，`.scratch/media-organizer/map.md` 里没有待定决策。
+    /coding-workflow 继续把需求环节走完。wayfinder 已经跑过，`.scratch/media-organizer/map.md` 里没有待定决策。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp01-04-TC-4-fill_both_missing_documents

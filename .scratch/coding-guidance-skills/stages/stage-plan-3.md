@@ -19,7 +19,7 @@
 - `SKILL.md` 的 frontmatter 只有 `name` 和 `description` 两行，`description` 只写何时使用。正文里没有机械门禁、linter、严格模式、编译警告。
 - 判据 14 条，条目名和顺序照设计。实施者可以微调措辞，不得增删条目，不得改变合格条件。模板十个栏目，顺序照设计；每栏正文恰好一行，写「这一栏写什么」；不写示例、不写状态取值、不写具体项目内容、不规定表格列或图种。
 - 技能目录里只有 `SKILL.md`、`references/criteria.md`、`references/architecture-design-template.md`。不建给人看的 `README.md`。评测文件不放进插件目录。
-- 不改 `coding-workflow.md`（阶段 7）、不改第三方技能、不改另外五门技能。
+- 不改 `coding-workflow.md`（阶段 7.1）、不改第三方技能、不改另外五门技能。
 - 评测配置的 `judge.pass_threshold` 设为 `1.0`；同一批完整用例跑三遍，每次的每条用例、每条判据都要通过。`FAIL` 或 `ERROR` 都不算通过。
 - 提交要用户授权。没有授权就在阶段总表注明「未提交」，以后再补提交号。
 - 在执行阶段的 Git 工作目录里运行下面的命令。每次打开新命令会话时，先设置所需的路径变量：

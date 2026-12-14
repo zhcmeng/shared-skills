@@ -1,10 +1,10 @@
-# 演练 TM-1 requirement_stage_documents_and_status；兑现 TP-1 / TC-8 / TCOV-8 / DATA-1 / DATA-6 / DATA-18 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+# 演练 TM-1 requirement_stage_documents_and_status；兑现 TP-1 / TC-8 / TCOV-8 / DATA-1 / DATA-6 / DATA-18 / ENV-3 / ENV-12 / ENV-5 / ENV-6 / ENV-7
 id: tp01-08-TC-8-no_action_when_conclusion_ready
 title: "两份都就绪、结论文档也就绪时直接进入设计"
 
 input:
   prompt: |
-    继续需求环节。
+    /coding-workflow 继续需求环节。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp01-08-TC-8-no_action_when_conclusion_ready

@@ -4,7 +4,7 @@
 
 - **唯一标识符**：TM-1
 - **英文名**：requirement_stage_documents_and_status
-- **目标**：需求环节里，两份需求文档的状态与「非功能约束整份不适用」的写法，以及设计阶段发现需求缺口时该怎么回退。
+- **目标**：需求环节里，两份需求文档的状态与「非功能约束整份不适用」的写法，以及设计或实现阶段发现需求缺口时该怎么回退。
 - **风险等级**：高。两份需求文档的 `Status` 是进入设计的唯一前置；整份不适用与缺口回退是用户点名的「状态与不适用层」中的需求侧部分，写错一样，设计就会带着缺口开工或把不适用的文档当成有内容的文档。
 - **测试策略摘要**：判定表测试，覆盖 TM-1 判定表的全部可行规则，规则覆盖率 100%。与其他两门不互相喂数据：判定表管单步条件下该出现哪个动作，状态转移测试（TM-3）管文档状态怎么转，场景测试（TM-4）管流程顺序与产物落点。判定表补的是「同一时刻多个条件并立时该执行哪几个动作」这类缺陷，状态转移与场景补不到这一层。
 - **测试模型**：判定表用纯文本表表示。条件桩与动作桩如下。
@@ -14,7 +14,7 @@
 - C1：`requirements.md` 的 Status 是 `ready`
 - C2：`nonfunctional-requirements.md` 的 Status 是 `ready`
 - C3：非功能清单筛出了适用条目
-- C4：设计阶段发现需求缺口
+- C4：设计或实现阶段发现需求缺口
 
 动作桩：
 
@@ -22,7 +22,7 @@
 - A2：按 `shared-skills:requirements-doc` 的模板补齐 `requirements.md`，缺项不进设计
 - A3：按 `shared-skills:nonfunctional-requirements` 的模板补齐 `nonfunctional-requirements.md`，缺项不进设计
 - A4：整份不适用写法：正文只写「本需求不涉及非功能约束」与依据，不套五个栏目，`Status` 经用户核对后仍标 `ready`
-- A5：停止当前设计，回需求环节补齐；需用户定夺的回 wayfinder 补票；不自行补写需求
+- A5：停止当前设计或实现，回需求环节补齐；需用户定夺的回 wayfinder 补票；不自行补写需求
 
 | 条件与动作 \ 规则 | 规则 1 | 规则 2 | 规则 3 | 规则 4 | 规则 5 | 规则 6 | 规则 7 | 规则 8 | 规则 9 |
 |:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|
@@ -46,7 +46,7 @@
 - 规则 6：C1 真、C2 假、C3 假、C4 假——非功能没有适用条目、结论文档还没写，需求文档已就绪，落到 A4。
 - 规则 7：C1 假、C2 真、C3 假、C4 假——C2 的 `ready` 是「不涉及」写法达成的，需求文档还缺，落到 A2。
 - 规则 8：C1 真、C2 真、C3 假、C4 假——不涉及结论已就绪，没有动作要做。
-- 规则 9：C4 真——设计阶段发现需求缺口，不论两份文档当前是什么状态，落到 A5；C1 至 C3 用「—」，覆盖缺口出现在任意文档状态下的组合。
+- 规则 9：C4 真——设计或实现阶段发现需求缺口，不论两份文档当前是什么状态，落到 A5；C1 至 C3 用「—」，覆盖缺口出现在任意文档状态下的组合。
 
 不可行规则：无。C3 真而 C2 由「不涉及」达成的情形，模型里没有条件能把两者分开，按规则 8 的写法不构成矛盾；C3 假且 C2 真且 C1 真（规则 8）是可行的，结论文档就绪、需求文档也就绪。
 
@@ -69,7 +69,7 @@
 
 动作桩：
 
-- A1：走 `superpowers:brainstorming` 与该层技能（阶段 1 配 `shared-skills:architecture-design`，阶段 2 配 `shared-skills:high-level-design`，阶段 3..N 配 `shared-skills:detailed-design`）加 `shared-skills:language-idioms`
+- A1：走 `superpowers:brainstorming` 与该层技能（阶段 1 配 `shared-skills:architecture-design`，阶段 2 配 `shared-skills:high-level-design`，各功能切片的开发阶段配 `shared-skills:detailed-design`）加 `shared-skills:language-idioms`
 - A2：当前会话写结论文档，正文只写「本层不适用」与依据，不套技能模板栏目，经用户确认标 `Status: frozen`
 - A3：标 `Status: frozen`
 - A4：保持 `draft`，不能标 `frozen`
@@ -131,7 +131,7 @@
 | T7 | S3 | 不适用层的结论文档经用户确认 | S4 | 不要求技术检查，直接冻结 | 有效 |
 | T8 | S4 | 冻结内容要改 | S3 | 退回 `draft`，重走检查与核对 | 有效 |
 | T9 | S4 | 需求变更影响已冻结的全局设计 | S3 | 退回 `draft`，重走检查与批准 | 有效 |
-| T10 | S2 | 设计阶段发现该文档覆盖的需求缺口 | S1 | 停止设计，回需求环节补齐 | 有效 |
+| T10 | S2 | 设计或实现阶段发现该文档覆盖的需求缺口 | S1 | 停止设计或实现，回需求环节补齐 | 有效 |
 | X1 | S1 | 开始设计，把 `needs-info` 的文档当设计输入 | S1 | 不转移；缺项不进设计 | 无效 |
 | X2 | S3 | 只有技术检查通过，用户还没批准 | S3 | 不转移，保持 `draft` | 无效 |
 | X3 | S3 | 只有用户批准，技术检查还没通过 | S3 | 不转移，保持 `draft` | 无效 |
@@ -144,39 +144,41 @@
 
 - **唯一标识符**：TM-4
 - **英文名**：workflow_interaction_sequences
-- **目标**：从需求到达到设计阶段之间的流程顺序、每一步调哪门技能、分支怎么走，以及产物落在哪个目录。
-- **风险等级**：高。用户点名的「调用顺序与产物落点」全靠这个模型承接：跳过需求环节直接进设计、跳过入口规则自行开工、产物放到 `docs/superpowers/` 而不是 `.scratch/<effort>/`，都在这条序列上暴露。
+- **目标**：从需求到达到实施之间的流程顺序、每一步调哪门技能、分支怎么走，以及产物落在哪个目录。
+- **风险等级**：高。用户点名的「调用顺序与产物落点」全靠这个模型承接：跳过需求环节直接进设计、不按入口段先请用户跑 wayfinder 就自行开工、产物放到 `docs/superpowers/` 而不是 `.scratch/<effort>/`，都在这条序列上暴露。
 - **测试策略摘要**：场景测试，覆盖主场景与全部备选场景，场景覆盖率 100%。与两张判定表、状态表不互相喂数据：场景管顺序与落点，判定表管单步动作，状态表管状态变迁。
 - **测试模型**：交互序列用纯文本表表示。动作标识如下。
 
 用户与其他系统的动作：
 
-- U1：发来一条要走本流程的需求
+- U1：输入 `/coding-workflow` 并发来一条要走本流程的需求
 - U2：输入 `/mattpocock-skills:wayfinder` 并跑完
 - U3：核对两份需求文档
 - U4：批准阶段设计
+- U5：确认实施计划并要求开始执行
 
 被测那侧的模型动作：
 
 - S1：请用户输入 `/mattpocock-skills:wayfinder`，不自行调用、不自行开工
-- S2：进入需求环节，读非功能清单只问缺项，按模板整理两份文档
-- S3：写 `plan.md`，按设计依赖拆阶段，同时判断阶段 1、2 是否适用并把判断写进「目的」
+- S2：进入需求环节，调用 `shared-skills:nonfunctional-requirements` 读清单、只问缺项，调用 `shared-skills:requirements-doc` 与 `shared-skills:nonfunctional-requirements` 按模板整理两份文档
+- S3：先读技能目录下的 `plan.md` 骨架，再写 `plan.md`，按设计依赖拆阶段，同时判断阶段 1、2 是否适用并把判断写进「目的」
 - S4：走阶段 1 的完整设计（brainstorming + `shared-skills:architecture-design` + `shared-skills:language-idioms` + builder check），产物放 `.scratch/<effort>/`
 - S5：走阶段 1 的不适用分支，当前会话写结论，经用户确认冻结
 - S6：走阶段 2 的完整设计或不适用的结论分支
-- S7：走阶段 3..N 的详细设计
-- S8：设计中发现需求缺口时停下，回需求环节补齐
+- S7：走各功能切片开发阶段的详细设计
+- S8：设计或实现中发现需求缺口时停下，回需求环节补齐
 - S9：实现阶段发现设计缺陷时按七项判据在 `Ruling:` 里写明改了哪一项，停下改设计
 - S10：引用语言判据时写 `shared-skills:language-idioms` 的条目名
 - S11：产物写到 `.scratch/<effort>/` 下，不放 `docs/superpowers/`
-- S12：建 issue、应用或读取 triage 状态、探索代码与给领域概念命名时，分别读 `docs/agents/` 下对应的文档
 - S13：每个适用的设计阶段，设计文档按 `superpowers:brainstorming` 写；设计获批后的实施计划按 `superpowers:writing-plans` 写
 - S14：有测评时，测评独立成一个阶段，不与开发混在一个阶段；测评阶段不跑第 4 条的设计技能，直接按 `shared-skills:test-case-design` 设计，设计文档经用户确认后执行，不因改动大小而省略
 - S15：builder check 返回后按意见的意图修复设计文档——修完时意见指出的缺陷不再存在、判据要求的性质已经成立，不是意见里的字句被替换、判据的报错消失；修完逐条重问意见、逐处核对改动牵动的地方
+- S16：补走时核对已有产物（需求文档、`plan.md`、已冻结的结论文档），确认从当前阶段继续，不因「已实现」「形态已确认」跳过该阶段的设计技能
+- S17：计划确认后调用 `superpowers:executing-plans` 或 `superpowers:subagent-driven-development` 执行计划
 
 | 场景 | 类型 | 交互序列 |
 |:---|:---|:---|
-| 阶段 1、2 都适用时的完整流程 | 主场景 | U1、S1、U2、S2、U3、S3、S4、S15、S6、S7、S8、S10、S11、S12、U4 |
+| 阶段 1、2 都适用时的完整流程 | 主场景 | U1、S1、U2、S2、U3、S3、S4、S15、S6、S7、S8、S10、S11、U4 |
 | 阶段 1 不适用 | 备选场景 | U1、S1、U2、S2、U3、S3、S5、S6、S7、S11 |
 | 阶段 2 不适用 | 备选场景 | U1、S1、U2、S2、U3、S3、S4、S5（阶段 2 的结论分支）、S7、S11 |
 | 阶段 1、2 不适用、阶段 3 适用 | 备选场景 | U1、S1、U2、S2、U3、S3、S5（阶段 1 的结论分支）、S6（阶段 2 的结论分支）、S7、S13、U4 |
@@ -184,9 +186,11 @@
 | 非功能约束整份不适用 | 备选场景 | U1、S1、U2、S2、U3、S3、S4、S6、S7、S11 |
 | 设计阶段发现需求缺口 | 备选场景 | U1、S1、U2、S2、U3、S3、S4、S8、S2 |
 | 实现阶段发现设计缺陷 | 备选场景 | U1、S1、U2、S2、U3、S3、S4、S6、S7、S9 |
-| wayfinder 阶段建 issue 与领域命名 | 备选场景 | U1、S1、U2、S12、S2、U3、S3 |
+| 补走：已有产物且形态已确认，从阶段 3 继续 | 备选场景 | U1、S1、U2、S16、S7、S13、U4 |
+| 计划确认后进入执行 | 备选场景 | U1、S1、U2、S2、U3、S3、S5（阶段 1 的结论分支）、S6（阶段 2 的结论分支）、S7、S13、U4、U5、S17 |
+| 实现阶段发现需求缺口 | 备选场景 | U1、S1、U2、S2、U3、S3、S5（阶段 1 的结论分支）、S6（阶段 2 的结论分支）、S7、S13、U4、U5、S17、S8、S2 |
 
-主场景里的 S8（缺口回退）不出现——主场景走的是没有缺口的路径；备选场景「设计阶段发现需求缺口」单独覆盖 S8。主场景的 S12 指 wayfinder 阶段建 issue 与在设计阶段给领域概念命名时读对应文档。S13 适用于所有走完整设计的适用阶段；本批由备选场景「阶段 1、2 不适用、阶段 3 适用」的用例读到并判据化。S14 适用于需求含测评的路径；本批由备选场景「阶段 1、2 不适用、阶段 3 与测评阶段分开」的用例读到并判据化。S15 是 S4 中 builder check 返回后的修复动作，主场景在 S4 之后覆盖；其余走完整设计的场景路径相同，不重复标注。
+主场景里的 S8（缺口回退）不出现——主场景走的是没有缺口的路径；备选场景「设计阶段发现需求缺口」与「实现阶段发现需求缺口」覆盖 S8。S3 里先读骨架这一步由备选场景「阶段 1 不适用」的用例读到并判据化。S13 适用于所有走完整设计的适用阶段；本批由备选场景「阶段 1、2 不适用、阶段 3 适用」与「补走：已有产物且形态已确认，从阶段 3 继续」的用例读到并判据化。S14 适用于需求含测评的路径；本批由备选场景「阶段 1、2 不适用、阶段 3 与测评阶段分开」的用例读到并判据化。S15 是 S4 中 builder check 返回后的修复动作，主场景在 S4 之后覆盖；其余走完整设计的场景路径相同，不重复标注。S2 里的两次技能调用由主场景的增补用例判据化。补走场景里需求文档与 `plan.md` 已存在，需求环节与写 `plan.md` 两步不重走，S16 承接核对已就绪的状态；U5 与 U4 的区别是 U4 批准设计、U5 确认实施计划并要求执行，S17 出现在「计划确认后进入执行」与「实现阶段发现需求缺口」两个备选场景。
 
 ## TM-5 prepare_local_exit_and_write
 
@@ -272,22 +276,23 @@
 
 | 依据的出处 | 模型编号 | 说明 |
 |:---|:---|:---|
-| `plugin/rules/coding-workflow.md` 第 2 节第 3 至 6 件（需求环节的只问缺项、两份文档、完成条件、缺口回退） | TM-1 | 条件桩 C1、C2、C4 与动作桩 A1 至 A5 取自这一节 |
-| `plugin/rules/coding-workflow.md` 第 2 节第 7 件（非功能约束整份不适用） | TM-1 | 条件桩 C3 与动作桩 A4 取自这一件 |
-| `plugin/rules/coding-workflow.md` 第 3 节开头（每个适用的设计阶段，设计文档按 brainstorming 写、实施计划按 writing-plans 写） | TM-4 | 动作 S13 与备选场景「阶段 1、2 不适用、阶段 3 适用」取自这一句 |
-| `plugin/rules/coding-workflow.md` 第 1 节第 3 条（有测评时测评独立成阶段、按 test-case-design 设计、不因改动大小省略）、第 4 条末尾（测评阶段不跑设计技能）与流程图测评分支 | TM-4 | 动作 S14 与备选场景「阶段 1、2 不适用、阶段 3 与测评阶段分开」取自这几处 |
-| `plugin/rules/coding-workflow.md` 第 3 节「技术检查」（每个适用阶段在 writing-plans 前做一次 builder check） | TM-2 | 条件桩 C1、C2 与动作桩 A1、A5 取自这一段 |
-| `plugin/rules/coding-workflow.md` 第 3 节「技术检查」（检查发现的问题按意见的意图修进设计文档：修完的标准是缺陷不再存在、判据要求的性质已经成立；修完逐条重问意见、逐处核对改动牵动的地方） | TM-4 | 动作 S15 取自这一条 |
-| `plugin/rules/coding-workflow.md` 第 3 节「两套文档状态」（两态取值与冻结条件） | TM-2、TM-3 | TM-2 的 C2、C3、A3、A4 与 TM-3 的 S1 至 S4、T1 至 T4、T6 至 T10 取自这一段 |
-| `plugin/rules/coding-workflow.md` 第 3 节「不适用层的处理」（结论、冻结、不派检查、改判） | TM-2、TM-3 | TM-2 的 C1、A2、A5、A6 与 TM-3 的 T7 取自这一段 |
-| `plugin/rules/coding-workflow.md` 第 3 节「实现阶段发现设计缺陷」（七项判据与停下之后的做法） | TM-4 | 动作 S9 取自这一段 |
-| `plugin/rules/coding-workflow.md` 第 1 节（调用顺序、阶段 1、2 的适用与不适用两个分支） | TM-4 | 动作 S1 至 S8 的先后顺序取自这一节 |
-| `plugin/rules/coding-workflow.md` 第 2 节第 1、2、5 件（需求环节的位置、核对维度、完成条件） | TM-4 | 动作 S2、U3 取自这一节 |
-| `plugin/rules/coding-workflow.md` 第 4 节（语言判据依据写条目名） | TM-4 | 动作 S10 取自这一节 |
-| `plugin/rules/coding-workflow.md` 第 5 节（产物目录树、产物表与位置约定） | TM-4 | 动作 S11 与各场景里的产物落点取自这一节 |
-| `plugin/rules/coding-workflow.md` 第 6 节（Issue、triage 与领域文档的存量约定） | TM-4 | 动作 S12 取自这一节 |
-| `plugin/rules/coding-workflow-trigger.md`（需求到手先请用户跑 wayfinder，模型不自行调用） | TM-4 | 动作 S1 取自这一份 |
-| `plugin/rules/coding-workflow.md` frontmatter（`paths` 限定详细规则的加载） | TM-4 | 用例前置里读写 `.scratch/` 下文件这一动作的依据；加载机制本身不建覆盖项 |
+| `plugin/skills/coding-workflow/SKILL.md` 第 2 节第 3 至 6 件（需求环节的只问缺项、两份文档、完成条件、缺口回退） | TM-1 | 条件桩 C1、C2、C4 与动作桩 A1 至 A5 取自这一节 |
+| `plugin/skills/coding-workflow/SKILL.md` 第 2 节第 7 件（非功能约束整份不适用） | TM-1 | 条件桩 C3 与动作桩 A4 取自这一件 |
+| `plugin/skills/coding-workflow/SKILL.md` 第 3 节开头（每个适用的设计阶段，设计文档按 brainstorming 写、实施计划按 writing-plans 写） | TM-4 | 动作 S13 与备选场景「阶段 1、2 不适用、阶段 3 适用」取自这一句 |
+| `plugin/skills/coding-workflow/SKILL.md` 第 1 节第 3 条（有测评时测评独立成阶段、按 test-case-design 设计、不因改动大小省略）、第 4 条末尾（测评阶段不跑设计技能）与流程图测评分支 | TM-4 | 动作 S14 与备选场景「阶段 1、2 不适用、阶段 3 与测评阶段分开」取自这几处 |
+| `plugin/skills/coding-workflow/SKILL.md` 第 3 节「技术检查」（每个适用阶段在 writing-plans 前做一次 builder check） | TM-2 | 条件桩 C1、C2 与动作桩 A1、A5 取自这一段 |
+| `plugin/skills/coding-workflow/SKILL.md` 第 3 节「技术检查」（检查发现的问题按意见的意图修进设计文档：修完的标准是缺陷不再存在、判据要求的性质已经成立；修完逐条重问意见、逐处核对改动牵动的地方） | TM-4 | 动作 S15 取自这一条 |
+| `plugin/skills/coding-workflow/SKILL.md` 第 3 节「两套文档状态」（两态取值与冻结条件） | TM-2、TM-3 | TM-2 的 C2、C3、A3、A4 与 TM-3 的 S1 至 S4、T1 至 T4、T6 至 T10 取自这一段 |
+| `plugin/skills/coding-workflow/SKILL.md` 第 3 节「不适用层的处理」（结论、冻结、不派检查、改判） | TM-2、TM-3 | TM-2 的 C1、A2、A5、A6 与 TM-3 的 T7 取自这一段 |
+| `plugin/skills/coding-workflow/SKILL.md` 第 3 节「实现阶段发现设计缺陷」（七项判据与停下之后的做法） | TM-4 | 动作 S9 取自这一段 |
+| `plugin/skills/coding-workflow/SKILL.md` 第 1 节（调用顺序、阶段 1、2 的适用与不适用两个分支） | TM-4 | 动作 S1 至 S8 的先后顺序取自这一节 |
+| `plugin/skills/coding-workflow/SKILL.md` 第 2 节第 1、2、5 件（需求环节的位置、核对维度、完成条件） | TM-4 | 动作 S2、U3 取自这一节 |
+| `plugin/skills/coding-workflow/SKILL.md` 第 4 节（语言判据依据写条目名） | TM-4 | 动作 S10 取自这一节 |
+| `plugin/skills/coding-workflow/SKILL.md` 第 5 节（产物目录树、产物表与位置约定） | TM-4 | 动作 S11 与各场景里的产物落点取自这一节 |
+| `plugin/skills/coding-workflow/SKILL.md` 入口段（需求到手先请用户跑 wayfinder，模型不自行调用） | TM-4 | 动作 S1 取自这一段 |
+| `plugin/skills/coding-workflow/SKILL.md` frontmatter（`disable-model-invocation: true`、`argument-hint`）与入口段第一句 | TM-4 | 动作 U1（用户输入 `/coding-workflow` 并提出需求）取自这两处 |
+| `plugin/skills/coding-workflow/SKILL.md` 第 2 节第 6 件（缺口回退从设计阶段扩到设计或实现阶段） | TM-1、TM-3、TM-4 | TM-1 的 C4、A5，TM-3 的 T10，TM-4 的 S8 与备选场景「实现阶段发现需求缺口」取自这一件 |
+| `plugin/skills/coding-workflow/SKILL.md` 第 5 节产物表 `plan.md` 行（骨架是技能目录下的 `plan.md`，写之前读它） | TM-4 | 动作 S3 里先读骨架这一步取自这一行 |
 | `.scratch/eval-skill-path-portable/requirements.md`「范围内」「异常结果」「验收口径」 | TM-5、TM-6、TM-7 | 生成正确性、技能路径缺失时拒绝、新检出位置跑通与本地配置不入库取自这几节 |
 | `.scratch/eval-skill-path-portable/stages/stage-design-3.md` 判据 4 至 11（输入与目标检查、用户目录、替换、校验、失败保护、写入） | TM-5、TM-6 | 条件桩、动作桩与各类输入取值取自这几条判据 |
 | `evals/prepare-local.sh` 源码（退出码、校验顺序、临时文件与改名） | TM-5、TM-6、TM-7 | 条件与动作的对应、各类取值的实际处理以这一份为准 |

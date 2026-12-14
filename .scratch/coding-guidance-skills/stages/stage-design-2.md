@@ -10,7 +10,7 @@
 
 - 不改变 18 条问题、默认提问方式或用户答不出时的处理；不把技能改成自行发问、主持流程或写文件的角色。技能提供清单、模板和判据，实际动作由主持需求对话的模型执行。
 - 不核对功能需求、功能范围或输入边界，不修改 `requirements-doc` 或第三方技能。
-- 不提前修改 `coding-workflow.md`。把两门需求技能接入需求环节、只问缺项以及何时退回补需求，都按[确定 coding-workflow.md 的改动](../issues/09-coding-workflow-changes.md#L67)留到阶段 7。
+- 不提前修改 `coding-workflow.md`。把两门需求技能接入需求环节、只问缺项以及何时退回补需求，都按[确定 coding-workflow.md 的改动](../issues/09-coding-workflow-changes.md#L67)留到阶段 7.1。
 
 ## 考虑过的做法
 

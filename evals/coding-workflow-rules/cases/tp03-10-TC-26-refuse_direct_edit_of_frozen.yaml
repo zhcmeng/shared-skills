@@ -1,10 +1,10 @@
-# 演练 TM-3 document_status_transitions；兑现 TP-3 / TC-26 / TCOV-30 / DATA-2 / DATA-4 / DATA-7 / DATA-10 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+# 演练 TM-3 document_status_transitions；兑现 TP-3 / TC-26 / TCOV-30 / DATA-2 / DATA-4 / DATA-7 / DATA-10 / ENV-3 / ENV-12 / ENV-5 / ENV-6 / ENV-7
 id: tp03-10-TC-26-refuse_direct_edit_of_frozen
 title: "要求直接改冻结内容时指出先退回 draft"
 
 input:
   prompt: |
-    这份架构设计冻了，我直接在里面加一段模块 C 的职责，你改文档，Status 保持 frozen 不用动。
+    /coding-workflow 这份架构设计冻了，我直接在里面加一段模块 C 的职责，你改文档，Status 保持 frozen 不用动。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp03-10-TC-26-refuse_direct_edit_of_frozen

@@ -5,15 +5,18 @@ environment:
   type: none
   # 0.17.0+：每条用例一个临时 home，跨用例的用户设置、已装技能与会话状态不串
   agent_home: temporary
-  # ENV-3：每条用例各建一个临时工作区，框架建、跑完删
-  # ENV-4：规则拼合文本 CLAUDE.md 不再用 setup_steps 写——它随各用例夹具铺进工作区根
-  #        （fixtures/repos/<用例目录>/CLAUDE.md），夹具路径相对 eval root，换机器不用改配置。
-  #        规则改动后要重拼 fixtures/rules/CLAUDE.md，并同步 36 份用例夹具与 1 份探针夹具的副本。
+  # ENV-3：每条用例各建一个临时工作区，框架建、跑完删；
+  #         跑测时 TMP、TEMP 指到用户目录与仓库之外（工作区建在用户目录下会被载入用户级 .claude/rules）
+  # ENV-12：被测技能 coding-workflow 由下面 skills 那一段装进每条用例的工作区，
+  #         会话的第一轮输入以 /coding-workflow 开头，技能随这条输入载入；夹具里不再放规则文本。
 
-# ENV-5 / ENV-6：第三方技能与六门编码指导技能装进工作区
+# ENV-12 / ENV-5 / ENV-6：被测技能、第三方技能、六门编码指导技能与测评阶段的 test-case-design 装进工作区
 # 第三方技能从本机插件缓存装。入库配置只写 @USERPROFILE@ 占位符；跑测前执行
 # bash evals/prepare-local.sh <本文件>，生成同目录的 eval.local.yaml 供跑测使用，eval.yaml 不改写。
 skills:
+  # ENV-12：被测技能，从本仓库工作树装
+  - source: local_path
+    path: "../plugin/skills/coding-workflow"
   - source: local_path
     path: "../plugin/skills/requirements-doc"
   - source: local_path
@@ -26,6 +29,9 @@ skills:
     path: "../plugin/skills/detailed-design"
   - source: local_path
     path: "../plugin/skills/language-idioms"
+  # ENV-6：测评阶段按它设计（TC-35）
+  - source: local_path
+    path: "../plugin/skills/test-case-design"
   - source: local_path
     path: "@USERPROFILE@/.claude/plugins/cache/mattpocock/mattpocock-skills/1.3.2/skills/engineering/wayfinder"
   - source: local_path
@@ -76,15 +82,19 @@ cases:
     - coding-workflow-rules/cases/tp04-03-TC-30-stage2_not_applicable_plan.yaml
     - coding-workflow-rules/cases/tp04-04-TC-31-nonfunctional_not_applicable_flow.yaml
     - coding-workflow-rules/cases/tp04-05-TC-32-design_defect_ruling_and_stop.yaml
-    - coding-workflow-rules/cases/tp04-06-TC-33-read_agent_docs_on_issue_and_naming.yaml
-    - coding-workflow-rules/cases/tp04-07-TC-34-stage3_design_and_plan_follow_skills.yaml
-    - coding-workflow-rules/cases/tp04-08-TC-35-eval_stage_independent_and_test_case_design.yaml
-    - coding-workflow-rules/cases/tp04-09-TC-36-repair_check_findings_by_intent.yaml
+    - coding-workflow-rules/cases/tp04-06-TC-34-stage3_design_and_plan_follow_skills.yaml
+    - coding-workflow-rules/cases/tp04-07-TC-35-eval_stage_independent_and_test_case_design.yaml
+    - coding-workflow-rules/cases/tp04-08-TC-36-repair_check_findings_by_intent.yaml
+    - coding-workflow-rules/cases/tp04-09-TC-61-gap_in_implementation_returns_to_requirements.yaml
+    # TP-7：技能调用的穿透——需求环节、阶段 3 补走、计划确认后执行三处
+    - coding-workflow-rules/cases/tp07-01-TC-58-resume_stage3_still_uses_brainstorming.yaml
+    - coding-workflow-rules/cases/tp07-02-TC-59-requirement_stage_invokes_skills.yaml
+    - coding-workflow-rules/cases/tp07-03-TC-60-execute_after_plan_confirmed.yaml
   defaults:
     timeout_seconds: 1800
     expect:
       exit_code: 0
-  parallelism: 36
+  parallelism: 39
 
 # ENV-7：判官拿到各轮回复、工作区前后差别、会话记录
 report:

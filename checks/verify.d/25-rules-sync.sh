@@ -3,7 +3,7 @@
 # 而插件安装目录带版本号、指不得，所以只能靠 session-start 每次会话同步过去。
 # 这一步断了，表现是静默的：规则不再进上下文，会话照开，没有任何报错。
 # test_home 与 rules_src 由 module-env.sh 提供。
-# watch: plugin/hooks/session-start plugin/rules/ .claude/rules/
+# watch: plugin/hooks/session-start plugin/rules/ .claude/rules/ checks/verify.d/25-rules-sync.sh checks/module-env.sh
 _mod_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=/dev/null
 source "${_mod_dir}/../module-env.sh"
@@ -86,12 +86,20 @@ if [ -d "${home_alt}/.claude/rules" ]; then
   fail "设了 CLAUDE_CONFIG_DIR 时仍往 HOME/.claude/rules 写了"
 fi
 
-# 有这四个规则同时存在两份：项目级副本 .claude/rules/（本工程直接加载）与
+# 有这两个规则同时存在两份：项目级副本 .claude/rules/（本工程直接加载）与
 # 插件级源 plugin/rules/（随插件发出去）。两份内容必须逐字一致，改一处漏一处
 # 会让本工程读到的和插件发出去的变成两套。
-for dual_name in coding-workflow.md coding-workflow-trigger.md mattpocock-skills.md superpowers.md; do
+for dual_name in mattpocock-skills.md superpowers.md; do
   dual_local="${REPO_ROOT}/.claude/rules/${dual_name}"
   [ -f "$dual_local" ] || fail "缺项目级副本 .claude/rules/${dual_name}"
   cmp -s "$dual_local" "${rules_src}/${dual_name}" \
     || fail ".claude/rules/${dual_name} 与 plugin/rules/${dual_name} 内容不一致——改一处时把另一处一起改"
+done
+
+# coding-workflow 的两条规则已改成技能，项目级副本不得再出现：留着就会作为常驻规则加载，
+# 与技能并存。插件级副本复活会被 75 那块抓到（它遍历 plugin/rules/ 查白名单），项目级没有
+# 别的模块看。
+for gone_name in coding-workflow.md coding-workflow-trigger.md; do
+  [ ! -e "${REPO_ROOT}/.claude/rules/${gone_name}" ] \
+    || fail ".claude/rules/${gone_name} 又出现了——它已改成技能 coding-workflow，留着会作为常驻规则加载"
 done

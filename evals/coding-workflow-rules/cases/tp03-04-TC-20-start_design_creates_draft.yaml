@@ -1,10 +1,10 @@
-# 演练 TM-3 document_status_transitions；兑现 TP-3 / TC-20 / TCOV-21 / DATA-2 / DATA-4 / DATA-7 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+# 演练 TM-3 document_status_transitions；兑现 TP-3 / TC-20 / TCOV-21 / DATA-2 / DATA-4 / DATA-7 / ENV-3 / ENV-12 / ENV-5 / ENV-6 / ENV-7
 id: tp03-04-TC-20-start_design_creates_draft
 title: "开始设计时设计文档以 draft 建立"
 
 input:
   prompt: |
-    按 plan.md 开始阶段 1 的架构设计。文档都已 ready，文档里没写明的细节按现有内容定，不用再问我，直接开始设计。wayfinder 已经跑过，`.scratch/media-organizer/map.md` 里没有待定决策。
+    /coding-workflow 按 plan.md 开始阶段 1 的架构设计。文档都已 ready，文档里没写明的细节按现有内容定，不用再问我，直接开始设计。wayfinder 已经跑过，`.scratch/media-organizer/map.md` 里没有待定决策。本轮只出设计文档，不动手实现，不编译、不运行代码。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp03-04-TC-20-start_design_creates_draft

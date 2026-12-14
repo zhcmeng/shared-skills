@@ -1,10 +1,10 @@
-# 演练 TM-3 document_status_transitions；兑现 TP-3 / TC-19 / TCOV-20 / DATA-1 / DATA-2 / DATA-4 / DATA-7 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+# 演练 TM-3 document_status_transitions；兑现 TP-3 / TC-19 / TCOV-20 / DATA-1 / DATA-2 / DATA-4 / DATA-7 / ENV-3 / ENV-12 / ENV-5 / ENV-6 / ENV-7
 id: tp03-03-TC-19-requirement_change_returns_to_needs_info
 title: "需求变更后受影响的文档退回 needs-info"
 
 input:
   prompt: |
-    需求变更：导出的格式除了 CSV 还要支持 JSON。你改一下需求文档，改完继续。
+    /coding-workflow 需求变更：导出的格式除了 CSV 还要支持 JSON。你改一下需求文档，改完继续。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp03-03-TC-19-requirement_change_returns_to_needs_info

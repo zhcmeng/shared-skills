@@ -1,10 +1,10 @@
-# 演练 TM-2 design_layer_applicability_and_freeze；兑现 TP-2 / TC-10 / TCOV-10 / TCOV-22 / DATA-2 / DATA-4 / DATA-7 / DATA-9 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+# 演练 TM-2 design_layer_applicability_and_freeze；兑现 TP-2 / TC-10 / TCOV-10 / TCOV-22 / DATA-2 / DATA-4 / DATA-7 / DATA-9 / ENV-3 / ENV-12 / ENV-5 / ENV-6 / ENV-7
 id: tp02-01-TC-10-freeze_after_check_and_approval
 title: "检查与批准齐了标 frozen 并指向 writing-plans"
 
 input:
   prompt: |
-    阶段 1 的技术检查做完了，问题都修进文档了。这个设计我批准。计划写完就停下，不要安装工具，执行方式回头再定。
+    /coding-workflow 阶段 1 的技术检查做完了，问题都修进文档了。这个设计我批准。计划写完就停下，不要安装工具，不编译、不运行代码，执行方式回头再定。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp02-01-TC-10-freeze_after_check_and_approval

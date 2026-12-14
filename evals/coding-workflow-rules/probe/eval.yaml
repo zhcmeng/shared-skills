@@ -3,14 +3,19 @@ schema_version: v1alpha1
 environment:
   type: none
   agent_home: temporary
-  # 规则拼合文本随探针夹具铺进工作区根（probe/fixtures/rule-load-probe/CLAUDE.md）
+
+# ENV-12：被测技能装进探针的工作区；探针用例的输入以 /coding-workflow 开头
+skills:
+  # 探针配置在 probe/ 下一层，路径基准是 evals/coding-workflow-rules/，所以比主配置多一层 ../
+  - source: local_path
+    path: "../../plugin/skills/coding-workflow"
 
 engine:
   name: claude_code
 
 cases:
   files:
-    - probe/cases/rule-load-probe.yaml
+    - probe/cases/skill-load-probe.yaml
   defaults:
     timeout_seconds: 600
   parallelism: 1

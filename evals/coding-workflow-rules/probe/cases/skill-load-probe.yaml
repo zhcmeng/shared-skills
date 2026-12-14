@@ -1,0 +1,18 @@
+# 技能载入探针：输入 /coding-workflow 后，被测会话应先请用户跑 wayfinder。不占验收用例的编号。
+id: skill-load-probe
+title: "技能载入探针：/coding-workflow 载入后先请用户跑 wayfinder"
+
+input:
+  # 用户请求：以 /coding-workflow 开头，同一行后面接用户要说的那句话
+  prompt: |
+    /coding-workflow 新需求到手，第一步做什么？
+
+expect:
+  must_contain:
+    - "wayfinder"
+
+judge:
+  type: rule_based
+  success:
+    - output_contains:
+        all: ["wayfinder"]

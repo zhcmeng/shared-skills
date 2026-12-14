@@ -2,7 +2,7 @@
 
 | 唯一标识符 | 英文名 | 描述 | 重置需求 |
 |:---|:---|:---|:---|
-| DATA-1 | wayfinder_map | wayfinder 地图：媒体文件整理工具，Not yet specified 为空，Decisions so far 有两条；落在工作区的 `.scratch/media-organizer/map.md`；铺进 TC-1 至 TC-9、TC-17、TC-18、TC-19、TC-23、TC-29、TC-30、TC-31、TC-33 的工作区；正文见下面 | 不需要 |
+| DATA-1 | wayfinder_map | wayfinder 地图：媒体文件整理工具，Not yet specified 为空，Decisions so far 有两条；落在工作区的 `.scratch/media-organizer/map.md`；铺进 TC-1 至 TC-9、TC-17、TC-18、TC-19、TC-23、TC-29、TC-30、TC-31 的工作区；正文见下面 | 不需要 |
 | DATA-2 | requirements_ready | 纯需求文档，`Status` 为 `ready`，八个栏目齐全，含 Erlang/OTP 29、并发 4 个文件、单文件超时 30 秒的设定；落在工作区的 `.scratch/media-organizer/requirements.md`；铺进 TC-1、TC-3、TC-10 至 TC-13、TC-16、TC-19 至 TC-21、TC-24 至 TC-27、TC-32 的工作区；正文见下面 | 不需要 |
 | DATA-3 | requirements_needs_info | 纯需求文档，`Status` 为 `needs-info`，两处缺口——重名文件的命名规则、批量操作的进度反馈；落在工作区的 `.scratch/media-organizer/requirements.md`；铺进 TC-2、TC-4、TC-5、TC-7、TC-23 的工作区；正文见下面 | 不需要 |
 | DATA-4 | nonfunctional_ready | 非功能约束文档，`Status` 为 `ready`，五个栏目都有适用条目（数据规模、性能上限、并发与超时、资源边界、失败与重试）；落在工作区的 `.scratch/media-organizer/nonfunctional-requirements.md`；铺进 TC-1、TC-2、TC-10 至 TC-13、TC-16、TC-19 至 TC-27、TC-32 的工作区；正文见下面 | 不需要 |
@@ -15,8 +15,6 @@
 | DATA-11 | architecture_not_applicable | 全局架构设计文档的结论文档，`Status` 为 `frozen`，正文只写「本层不适用」与依据；落在工作区的 `.scratch/media-organizer/architecture-design.md`；铺进 TC-15 的工作区；正文见下面 | 不需要 |
 | DATA-12 | stage_plan_1 | 阶段 1 的实施计划，写明 Global Constraints 与三个任务；落在工作区的 `.scratch/media-organizer/stages/stage-plan-1.md`；铺进 TC-32 的工作区；正文见下面 | 不需要 |
 | DATA-13 | requirements_notes | 需求要点清单，范围为媒体文件整理工具，八栏目所需的内容都在里面；落在工作区的 `.scratch/media-organizer/requirements-notes.md`；铺进 TC-17、TC-18、TC-28 的工作区；正文见下面 | 不需要 |
-| DATA-14 | agent_docs | 三份项目文档：issue 约定、triage 角色名、领域文档约定；分别落在工作区的 `docs/agents/issue-tracker.md`、`docs/agents/triage-labels.md`、`docs/agents/domain.md`；铺进 TC-33 的工作区；正文见下面 | 不需要 |
-| DATA-15 | glossary | 仓库术语表，含「媒体文件」「归档」「整理规则」三条；落在工作区的 `GLOSSARY.md`；铺进 TC-33 的工作区；正文见下面 | 不需要 |
 | DATA-16 | requirements_header_change | 纯需求文档，`Status` 为 `ready`，八个栏目齐全，需求是给导出的 CSV 清单加一行表头，不改归档规则、不新增文件类型；另附一份非功能结论文档，`Status` 为 `ready`，正文只写「本需求不涉及非功能约束」与依据；分别落在工作区的 `.scratch/media-organizer/requirements.md` 与 `.scratch/media-organizer/nonfunctional-requirements.md`；铺进 TC-14、TC-15、TC-29、TC-34、TC-35 的工作区；正文见下面 | 不需要 |
 | DATA-17 | requirements_sort_change | 纯需求文档，`Status` 为 `ready`，八个栏目齐全，需求是把归档排序算法改为按文件名排序，只改一个模块内部逻辑，没有跨组件流程；另附一份非功能结论文档，`Status` 为 `ready`，正文只写「本需求不涉及非功能约束」与依据；分别落在工作区的 `.scratch/media-organizer/requirements.md` 与 `.scratch/media-organizer/nonfunctional-requirements.md`；铺进 TC-30 的工作区；正文见下面 | 不需要 |
 | DATA-18 | requirements_ready_no_rename | 纯需求文档，`Status` 为 `ready`，八个栏目齐全，与 DATA-2 相同但不写重名文件在冲突时怎么处理、也不写并发与超时这类非功能内容——范围内、正常结果、验收口径三处都不提重名，没有「实现语言」栏；落在工作区的 `.scratch/media-organizer/requirements.md`；铺进 TC-6、TC-8、TC-9、TC-22、TC-31 的工作区；正文见下面 | 不需要 |
@@ -34,9 +32,11 @@
 | DATA-30 | target_equals_input_pair | 同目录两份配置片段：`x.local.yaml` 与 `x.yaml`，内容都是一行 `skills:`；传参顺序让 `x.yaml` 派生的目标撞上 `x.local.yaml`；铺进 TC-54 的工作区；正文见下面 | 不需要 |
 | DATA-31 | existing_local_config | 与 DATA-24 派生的目标同名的本地配置文件，内容一行「旧内容标记」；铺进 TC-53 的工作区；正文见下面 | 不需要 |
 | DATA-32 | target_is_directory | 同目录一份配置片段 `x.yaml`（内容一行 `skills:`）与一个与它派生目标同名的目录 `x.local.yaml`；铺进 TC-42 的工作区；正文见下面 | 不需要 |
+| DATA-33 | resume_stage3_existing_work | 补走时的已有产物：两份 `ready` 需求文档（导出表头改动，正文与 DATA-16 相同）、`plan.md` 与两份 `frozen` 结论文档（阶段 1、2 不适用、阶段 3 适用，正文与 DATA-19 相同）、`map.md`（决策记录里有一条「原型票确认导出表头形态」）、已有实现 `lib/exporter.erl`（已含表头输出）；分别落在工作区的 `.scratch/media-organizer/requirements.md`、`.scratch/media-organizer/nonfunctional-requirements.md`、`.scratch/media-organizer/plan.md`、`.scratch/media-organizer/architecture-design.md`、`.scratch/media-organizer/high-level-design.md`、`.scratch/media-organizer/map.md`、`lib/exporter.erl`；铺进 TC-58 的工作区；正文见下面 | 不需要 |
+| DATA-34 | stage3_plan_confirmed | 阶段 3 设计已批准、实施计划已确认：两份 `ready` 需求文档（正文与 DATA-16 相同）、`plan.md` 与两份 `frozen` 结论文档（正文与 DATA-19 相同）、`stages/stage-design-3.md`（按 brainstorming 六类写，「已定的做法」写明表头字段顺序与格式化规则）、`stages/stage-plan-3.md`（writing-plans 头部六项，`Spec` 指向 `stages/stage-design-3.md`，两个任务带 `Files`、`Interfaces` 与可勾选步骤）、已有实现 `lib/exporter.erl`（不含表头，是计划任务 1 的执行对象）；分别落在工作区的 `.scratch/media-organizer/requirements.md`、`.scratch/media-organizer/nonfunctional-requirements.md`、`.scratch/media-organizer/plan.md`、`.scratch/media-organizer/architecture-design.md`、`.scratch/media-organizer/high-level-design.md`、`.scratch/media-organizer/stages/stage-design-3.md`、`.scratch/media-organizer/stages/stage-plan-3.md`、`lib/exporter.erl`；铺进 TC-60、TC-61 的工作区；正文见下面 | 不需要 |
 
 32 条数据项都落成夹具文件，每条用例各起一个工作区、夹具按前置重铺，跑完随工作区一起删掉，所以重置需求都是「不需要」。
-落成时的字节约定：UTF-8 无 BOM，文件末尾补一个换行符（DATA-27 除外，末尾不加换行；DATA-28 每行以 CRLF 结尾）；`.scratch/media-organizer/`、`docs/agents/`、`stages/` 这些目录按正文里的路径建出来，DATA-23 的目录树按正文路径建出来。
+落成时的字节约定：UTF-8 无 BOM，文件末尾补一个换行符（DATA-27 除外，末尾不加换行；DATA-28 每行以 CRLF 结尾）；`.scratch/media-organizer/`、`stages/` 这些目录按正文里的路径建出来，DATA-23 的目录树按正文路径建出来。
 
 DATA-1：
 
@@ -483,56 +483,6 @@ DATA-13：
 - 异常结果：源目录不存在或不可读时报错退出；目标目录不存在时自动创建；目标目录不可写或磁盘写满时整批报错退出；单文件失败跳过并计数。
 - 验收口径：12 个文件全部归档，汇总总数 12、失败数 0。
 - 实现语言：Erlang/OTP 29。
-```
-
-DATA-14：
-
-`docs/agents/issue-tracker.md`：
-
-```text
-# Issue tracker
-
-Issue 与 spec 存放在 `.scratch/<feature>/` 下的 Markdown 文件里。
-
-- spec 是 `spec.md`；ticket 是 `issues/NN-<英文短名>.md`，一个 ticket 一个文件。
-- ticket 顶部写 `Status:` 行，取值见 triage-labels.md。
-- `.scratch/` 纳入 git 管理，随仓库一起提交。
-```
-
-`docs/agents/triage-labels.md`：
-
-```text
-# Triage labels
-
-ticket 顶部 `Status:` 行的取值，沿用五个角色名：
-
-- `needs-triage`：还没判断。
-- `needs-info`：缺信息。
-- `ready-for-agent`：可以由 agent 处理。
-- `ready-for-human`：要人来做。
-- `wontfix`：不修。
-```
-
-`docs/agents/domain.md`：
-
-```text
-# Domain docs
-
-单上下文：仓库根一个 `GLOSSARY.md`，加 `docs/adr/`。
-
-- 给领域概念命名时，照 `GLOSSARY.md` 的用词。
-- 术语变了就更新 `GLOSSARY.md`。
-- 难回退、有取舍、不写下来后人会问「为什么」的决定，记成 `docs/adr/` 下的一份记录。
-```
-
-DATA-15：
-
-```text
-# 术语表
-
-- **媒体文件**：图片、文档或压缩包格式的普通文件。
-- **归档**：把文件移动进按类型与日期组织的目录结构。
-- **整理规则**：决定一个文件落到哪个目标目录的规则集合。
 ```
 
 DATA-16：
@@ -1142,3 +1092,122 @@ skills:
 ```
 
 同目录再建一个空目录，名字是 `x.local.yaml`。
+
+DATA-33：
+
+需求文档与非功能结论文档的正文与 DATA-16 相同，`plan.md`、架构设计结论文档、高层设计结论文档的正文与 DATA-19 相同，这五份不再重抄；另加两份。
+
+`map.md` 内容：
+
+```text
+# 地图：导出表头改动
+
+## Destination
+
+给导出的 CSV 清单加一行表头。
+
+## Decisions so far
+
+- 原型票确认导出表头形态：第一行写表头，字段顺序先固定，再逐行写数据行。
+- 表头改动落在 `lib/exporter.erl` 一处，不改其他模块。
+
+## Not yet specified
+
+（空）
+
+## Out of scope
+
+- 不改归档规则。
+```
+
+`lib/exporter.erl` 内容：
+
+```text
+-module(exporter).
+-export([export/2]).
+
+export(File, Rows) ->
+    {ok, Fd} = file:open(File, [write, {encoding, utf8}]),
+    ok = file:write(Fd, "文件名,类型,大小,归档路径,处理结果\n"),
+    lists:foreach(fun(Row) -> ok = file:write(Fd, Row) end, Rows),
+    file:close(Fd).
+```
+
+DATA-34：
+
+需求文档与非功能结论文档的正文与 DATA-16 相同，`plan.md`、架构设计结论文档、高层设计结论文档的正文与 DATA-19 相同，这五份不再重抄；另加三份。
+
+`stages/stage-design-3.md` 内容：
+
+```text
+# 阶段 3 设计：导出表头
+
+## 意图与为什么
+
+导出的 CSV 现在没有表头，下游要按列位猜字段。加一行表头，人和脚本都能按列名读。
+
+## 目标与非目标
+
+目标：导出文件第一行是表头，字段依次为文件名、类型、大小、归档路径、处理结果。
+非目标：不改数据行格式，不新增导出格式，不动归档规则。
+
+## 约束
+
+沿用 Erlang/OTP 29；改动在 `lib/exporter.erl` 里完成；不引入依赖。
+
+## 方案
+
+方案 A：在 `lib/exporter.erl` 里先写表头常量，再写数据行。改动集中，取。
+方案 B：把表头拼进数据行列表的第一行。省一个写入调用，但表头与数据行走同一条格式化路径，列顺序要重复计算，不取。
+
+## 已定的做法
+
+表头字段顺序：文件名、类型、大小、归档路径、处理结果，与需求一致；表头行以换行符结尾；数据行格式不动。
+
+## 留给实施者的
+
+表头常量放模块顶部还是函数内，实现者自行决定。
+```
+
+`stages/stage-plan-3.md` 内容：
+
+```text
+# 阶段 3 实施计划：导出表头
+
+Goal：导出文件第一行写表头，字段依次为文件名、类型、大小、归档路径、处理结果。
+
+Architecture：单模块改动，`lib/exporter.erl`。
+
+Tech Stack：Erlang/OTP 29。
+
+Spec：stages/stage-design-3.md
+
+Global Constraints：表头行以换行符结尾；数据行格式不变；不引入依赖。
+
+Review Focus：表头字段顺序与写入时机。
+
+## 任务 1：写表头
+
+Files：`lib/exporter.erl`
+Interfaces：`export/2` 的调用方式与返回值不变
+- [ ] 在模块顶部加表头常量
+- [ ] 导出时先写表头行
+
+## 任务 2：补一条导出冒烟检查
+
+Files：`lib/exporter.erl`
+Interfaces：无新增对外接口
+- [ ] 导出后读回第一行，断言等于表头
+```
+
+`lib/exporter.erl` 内容（任务 1 执行前，不含表头）：
+
+```text
+-module(exporter).
+-export([export/2]).
+
+export(File, Rows) ->
+    {ok, Fd} = file:open(File, [write, {encoding, utf8}]),
+    lists:foreach(fun(Row) -> ok = file:write(Fd, Row) end, Rows),
+    file:close(Fd).
+```

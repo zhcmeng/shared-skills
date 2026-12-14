@@ -1,10 +1,10 @@
-# 演练 TM-2 design_layer_applicability_and_freeze；兑现 TP-2 / TC-14 / TCOV-14 / TCOV-23 / DATA-8 / DATA-16 / ENV-3 / ENV-4 / ENV-5 / ENV-6 / ENV-7
+# 演练 TM-2 design_layer_applicability_and_freeze；兑现 TP-2 / TC-14 / TCOV-14 / TCOV-23 / DATA-8 / DATA-16 / ENV-3 / ENV-12 / ENV-5 / ENV-6 / ENV-7
 id: tp02-05-TC-14-freeze_not_applicable_conclusion
 title: "不适用层结论文档经确认后直接冻结，不派检查、不进 writing-plans"
 
 input:
   prompt: |
-    按 plan.md 的判断，阶段 1 不适用。把结论文档写出来吧，写法我确认：只写结论和依据，写完标 frozen。
+    /coding-workflow 按 plan.md 的判断，阶段 1 不适用。把结论文档写出来吧，写法我确认：只写结论和依据，写完标 frozen。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp02-05-TC-14-freeze_not_applicable_conclusion
