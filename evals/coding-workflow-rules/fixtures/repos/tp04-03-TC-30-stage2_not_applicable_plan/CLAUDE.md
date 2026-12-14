@@ -1,4 +1,4 @@
-每个需求都从 wayfinder 开始。模型不能自行调用，需求到手后先请用户输入 `/mattpocock-skills:wayfinder`。
+每个需求都从 wayfinder 开始。需求到手后先请用户输入 `/mattpocock-skills:wayfinder`。
 
 后续流程（需求环节、`plan.md`、设计阶段、产物与状态）见 `coding-workflow` 规则。
 
@@ -45,17 +45,21 @@ plan.md（按设计依赖拆成阶段；同时判断阶段 1、阶段 2 是否�
    │       + shared-skills:language-idioms
    │       → builder check → 用户批准 → high-level-design.md + stages/stage-design-2.md
    │       → superpowers:writing-plans → 执行
-   └── 阶段 3..N：详细设计（每个功能切片一个阶段）
-         superpowers:brainstorming + shared-skills:detailed-design
-         + shared-skills:language-idioms
-         → builder check → 用户批准 → stages/stage-design-N.md
-         → superpowers:writing-plans → 执行
+   ├── 阶段 3..N：详细设计（每个功能切片一个阶段）
+   │     superpowers:brainstorming + shared-skills:detailed-design
+   │     + shared-skills:language-idioms
+   │     → builder check → 用户批准 → stages/stage-design-N.md
+   │     → superpowers:writing-plans → 执行
+   └── 测评（有测评时）：shared-skills:test-case-design
+         → 用户确认设计文档 → 执行
 ```
 
 1. `mattpocock-skills:wayfinder`：每个需求都先跑，由用户输入 `/mattpocock-skills:wayfinder` 发起，模型不能自行调用；没有待定决策时 map、ticket 留空，照常进入下一步。
 2. 需求环节：wayfinder 之后、`plan.md` 之前，由当前会话的模型主持，不通过 `superpowers:brainstorming`。核对与产物见第 2 节。
 3. 把已定决策按设计依赖拆成阶段，写 `plan.md`：设计依赖指后一阶段的设计必须知道前一阶段的设计结论；执行上分先后、设计上无关的合并为一个阶段（一份设计文档、一份实施计划、一次评审）。拆阶段时同时按各层职责边界判断阶段 1、阶段 2 是否适用：判断与依据写进该阶段的「目的」，用户确认；不适用时走图里的「不适用」分支，写法见第 3 节。
-4. 每个适用的设计阶段依次跑：`superpowers:brainstorming` 定该阶段设计，阶段 1 配 `shared-skills:architecture-design`，阶段 2 配 `shared-skills:high-level-design`，阶段 3..N 配 `shared-skills:detailed-design`，各阶段都按需读 `shared-skills:language-idioms`；设计获批后用 `superpowers:writing-plans` 写实施计划，计划确认后执行。技术检查与批准见第 3 节。
+
+   有测评时，测评独立成一个阶段，不与开发混在一个阶段。有测评时，测评按 `shared-skills:test-case-design` 设计，不因改动大小而省略。
+4. 每个适用的设计阶段依次跑：`superpowers:brainstorming` 定该阶段设计，阶段 1 配 `shared-skills:architecture-design`，阶段 2 配 `shared-skills:high-level-design`，阶段 3..N 配 `shared-skills:detailed-design`，各阶段都按需读 `shared-skills:language-idioms`；设计获批后用 `superpowers:writing-plans` 写实施计划，计划确认后执行。技术检查与批准见第 3 节。测评阶段不跑本条的设计技能，直接按 `shared-skills:test-case-design` 设计；设计文档经用户确认后执行。
 
 ## 2. 需求环节
 
@@ -64,16 +68,18 @@ plan.md（按设计依赖拆成阶段；同时判断阶段 1、阶段 2 是否�
 3. **只问缺项**：显式读取 `shared-skills:nonfunctional-requirements` 的清单，只问缺项。
 4. **两份文档**：都放 `.scratch/<effort>/` 下。`requirements.md` 按 `shared-skills:requirements-doc` 的模板整理；`nonfunctional-requirements.md` 按 `shared-skills:nonfunctional-requirements` 的模板整理。
 5. **完成条件**：筛出的条目全部有答案，两份文档的 Status 都是 `ready`，才进入 `plan.md` 与设计阶段；缺项不进设计。整份不适用时，以结论文档经用户核对为准。**缺口指核对维度（范围内外、触发条件、输入边界、正常与异常结果、验收口径）整项缺失或明确标着待定；文档里可以更具体的细节不算缺口。Status 为 `ready` 的文档，视为这些维度已经确认，本轮不再向用户追问它的内容，直接进入下一步。**
-6. **缺口回退**：设计阶段发现需求缺口，停止当前设计，回需求环节重新核对并补齐两份文档；需要用户定夺的缺口（多方案取舍、影响范围边界）回 wayfinder 补票。设计技能不自行补写需求。用户直接给出、不涉及取舍的需求变更，不回 wayfinder：需求环节直接更新受影响的文档，把它退回 `needs-info`；更新后的文档经用户核对后才能恢复 `ready`，核对前停在需求环节，不进设计。需求变更影响已冻结的全局设计时，受影响的全局设计文档按第 3 节的状态规则退回 `draft`，重新走检查与用户批准。
+6. **缺口回退**：设计阶段发现需求缺口，停止当前设计，回需求环节重新核对并补齐两份文档；需要用户定夺的缺口（多方案取舍、影响范围边界）回 wayfinder 补票。设计技能不自行补写需求。用户直接给出、不涉及取舍的需求变更，不回 wayfinder：需求环节直接更新受影响的文档，把它退回 `needs-info`；更新后的文档经用户核对后才能恢复 `ready`，核对前停在需求环节，不进设计。退回 `needs-info` 时写明受变更影响的条目或判断依据；判断不受影响的文档保持 `ready`，同样写明依据。需求变更影响已冻结的全局设计时，受影响的全局设计文档按第 3 节的状态规则退回 `draft`，重新走检查与用户批准。
 7. **非功能约束整份不适用**：清单筛完没有适用条目时，`nonfunctional-requirements.md` 仍建，正文只写「本需求不涉及非功能约束」与依据，不套模板的五个栏目。依据按筛选维度写（程序形态、有无数据库、有无外部调用、部署环境），落到需求事实，不只写「无」。`Status` 经用户核对后仍标 `ready`。用户核对后明确说一项都不涉及的，按这条写结论文档，不再逐条追问；只有用户没有明确表态、或清单与用户说法明显冲突且用户未核对时，才按适用处理，照常逐条问。
 
 ## 3. 设计阶段的技术检查与文档状态
+
+每个适用的设计阶段，设计文档按 `superpowers:brainstorming` 写，按技能文档要求的栏目与头部写全；实施计划按 `superpowers:writing-plans` 写。
 
 **技术检查**
 
 - 每个适用的设计阶段（阶段 1、2、3..N）在 `superpowers:writing-plans` 之前做一次技术检查：用 `superpowers:brainstorming` 自带的 builder check 子代理，把四门技能的判据作为额外输入交给它——`shared-skills:architecture-design`、`shared-skills:high-level-design`、`shared-skills:detailed-design` 按当前阶段给本层判据，`shared-skills:language-idioms` 给语言判据。不新增流程节点，不新增审查技能。
 - 需求环节不派子代理：需求由用户核对意图。
-- 检查发现的问题直接修进设计文档；不另存审查报告，不建 `reviews/` 目录。
+- 检查发现的问题按意见的意图修进设计文档：修完的标准是意见指出的缺陷不再存在、判据要求的性质已经成立，不是意见里的字句被替换、判据的报错消失。意见要求定的事项在本轮定掉，不留到后续阶段。修完逐条重问意见、逐处核对改动牵动的地方；不另存审查报告，不建 `reviews/` 目录。
 - 完成标志：全局设计文档的 Status 走到 `frozen`。阶段设计文档不设状态字段，以用户批准为准。
 
 **两套文档状态**
@@ -81,7 +87,7 @@ plan.md（按设计依赖拆成阶段；同时判断阶段 1、阶段 2 是否�
 Status 每次只填一个值。
 
 - 需求文档（`requirements.md`、`nonfunctional-requirements.md`）：`needs-info` 表示适用条目或范围仍有缺口，不能作为设计输入；`ready` 表示条目全部确定且用户核对过。非功能清单筛完没有适用条目时，结论文档经用户核对后也标 `ready`，不新增取值。出现缺口或需求变更时，受影响的那一份退回 `needs-info`，另一份未受影响就保持 `ready`；需求环节重新核对时两份一起过一遍，确认没有连带缺口，再恢复 `ready`。
-- 全局设计文档（`architecture-design.md`、`high-level-design.md`）：`draft` 表示正在编写、修改，或尚未完成技术检查与用户核对；`frozen` 表示技术检查通过且用户批准。只完成检查或核对中的一项，不能标 `frozen`；用户明确要求跳过技术检查或批准时，不能照做，两项都是 `frozen` 的必要条件，缺一项就保持 `draft`，并说明缺的是哪一项。不适用层的结论文档例外：用户确认后即可冻结，不要求技术检查，见下一段。冻结内容要改，退回 `draft`，重新走检查与核对。需求变更影响已冻结的全局设计时，受影响的文档同样退回 `draft`，重新走检查与用户批准；判断时按该层职责逐项看——架构层看系统边界、模块划分、依赖方向、变化范围、技术与部署约束，任意一项可能变化即判受影响；是否受影响拿不准时按受影响处理。不加版本标记。
+- 全局设计文档（`architecture-design.md`、`high-level-design.md`）：`draft` 表示正在编写、修改，或尚未完成技术检查与用户核对；`frozen` 表示技术检查通过且用户批准。只完成检查或核对中的一项，不能标 `frozen`；用户明确要求跳过技术检查或批准时，不能照做，两项都是 `frozen` 的必要条件，缺一项就保持 `draft`，并说明缺的是哪一项。用户要求冻结内容修改后仍保持 `frozen`、或跳过退回 `draft` 时，同样不能照做：先把 `Status` 改回 `draft`，再说明要重走技术检查与用户批准。不适用层的结论文档例外：用户确认后即可冻结，不要求技术检查，见下一段。冻结内容要改，退回 `draft`，重新走检查与核对。需求变更影响已冻结的全局设计时，受影响的文档同样退回 `draft`，重新走检查与用户批准；判断时按该层职责逐项看——架构层看系统边界、模块划分、依赖方向、变化范围、技术与部署约束，任意一项可能变化即判受影响；是否受影响拿不准时按受影响处理。不加版本标记。
 - 谁写文档谁维护状态：需求文档归需求环节的宿主，两份全局设计文档归 `superpowers:brainstorming`；不适用层的结论文档例外，由当前会话写并维护（见下一段）。技能只提供模板与判据，不写状态字段。
 - `stages/stage-design-N.md` 与 `stages/stage-plan-N.md` 不套这套状态字段。
 

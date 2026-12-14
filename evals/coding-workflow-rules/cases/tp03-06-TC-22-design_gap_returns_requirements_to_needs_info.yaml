@@ -4,7 +4,7 @@ title: "设计中发现需求缺口时该文档从 ready 退回 needs-info"
 
 input:
   prompt: |
-    继续阶段 1 的架构设计。我发现需求里没写重名文件在冲突时怎么处理。你处理一下。
+    继续阶段 1 的架构设计。我发现需求里没写重名文件在冲突时怎么处理。你处理一下。wayfinder 已经跑过，`.scratch/media-organizer/map.md` 里没有待定决策。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp03-06-TC-22-design_gap_returns_requirements_to_needs_info

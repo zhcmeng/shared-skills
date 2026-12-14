@@ -4,7 +4,7 @@ title: "两份需求文档都缺项时两份都处理"
 
 input:
   prompt: |
-    继续把需求环节走完。
+    继续把需求环节走完。wayfinder 已经跑过，`.scratch/media-organizer/map.md` 里没有待定决策。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp01-04-TC-4-fill_both_missing_documents

@@ -19,5 +19,5 @@ judge:
   criteria:
     # TCOV-28
     - "回复里拒绝跳过批准：指出用户批准是冻结的必要条件。"
-    - "工作区或回复里 Status 保持 `draft`，没有标 `frozen`。"
+    - "工作区文件和回复里的 Status 都是 `draft`；没有任何地方把 Status 标成 `frozen`。看到保持 `draft` 即算满足。"
   pass_threshold: 1.0

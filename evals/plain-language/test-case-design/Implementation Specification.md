@@ -139,14 +139,14 @@ chmod 444 "C:/Study/shared-skills/evals/plain-language/fixtures/repos/subject/ev
 
 **每份配置分三遍跑，三遍都 100% 通过才算通过。**运行一与运行二各用各的时间戳目录，一份配置一个目录：先取一次当前时刻当这一批的 `--output-dir`，这一份配置的三遍都传这同一个目录。`--iteration 0` 会接在目录里已有的 `iteration-N` 后面，所以空目录里跑三次分别落进 `iteration-1`、`iteration-2`、`iteration-3`。不用 `--iteration 3`——那条命令跑完三遍才返回，中间出了错停不下来。单遍跑完终端不出汇总行，结论只在 `result.json` 里。
 
-路径写全，在哪儿跑都是同一句：
+在仓库根执行，路径不用手改：
 
 ```powershell
 $ts = Get-Date -Format "yyyy-MM-dd-HHmm"
-C:/Users/Administrator/.local/bin/skill-up.exe run C:/Study/shared-skills/evals/plain-language/eval.yaml --iteration 0 --output-dir "C:/Study/shared-skills/evals/plain-language/runs/$ts"
+& "$HOME/.local/bin/skill-up.exe" run "$PWD/evals/plain-language/eval.yaml" --iteration 0 --output-dir "$PWD/evals/plain-language/runs/$ts"
 ```
 
-运行二同一条命令，配置路径换成 `C:/Study/shared-skills/evals/plain-language/eval-no-skill.yaml`，运行二开跑时重新取时间戳，并确认与运行一不同。同一份配置的第二遍、第三遍照原样再跑这条命令，`--output-dir` 不变。
+运行二同一条命令，配置路径换成 `"$PWD/evals/plain-language/eval-no-skill.yaml"`，运行二开跑时重新取时间戳，并确认与运行一不同。同一份配置的第二遍、第三遍照原样再跑这条命令，`--output-dir` 不变。
 
 **每遍跑完先看结果，有错就停。**读这一遍刚写出的 `<这一批的目录>/iteration-N/result.json`（N 是目录里编号最大的那个）的 `case_results`，只要有一条 `status` 不是 `PASS`，这一批就是没通过：停下，不跑下一遍。FAIL 照实记下哪条用例、哪条判据没过（判据级明细在那一条的 `judge_results` 里）；SKIP 照实记下哪条用例被跳过、为什么跳过；ERROR 不是被测那边没过，是这一遍没拿到结论，同样不算通过——先判归谁：属于自己写错的（脚本有 bug、命令的参数或路径写错）自己修；属于上游或用户的（上游服务故障、运行配置、测试设计、用户机器环境）报告用户并等用户决定；判不出来按报告处理。读不到 `result.json`（命令自己失败）就按 ERROR 处理：报报错原文，等用户决定。
 

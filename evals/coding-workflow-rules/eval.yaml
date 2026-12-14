@@ -8,10 +8,11 @@ environment:
   # ENV-3：每条用例各建一个临时工作区，框架建、跑完删
   # ENV-4：规则拼合文本 CLAUDE.md 不再用 setup_steps 写——它随各用例夹具铺进工作区根
   #        （fixtures/repos/<用例目录>/CLAUDE.md），夹具路径相对 eval root，换机器不用改配置。
-  #        规则改动后要重拼 fixtures/rules/CLAUDE.md，并同步 33 份用例夹具与 1 份探针夹具的副本。
+  #        规则改动后要重拼 fixtures/rules/CLAUDE.md，并同步 36 份用例夹具与 1 份探针夹具的副本。
 
 # ENV-5 / ENV-6：第三方技能与六门编码指导技能装进工作区
-# 第三方技能从本机插件缓存装，路径相对 eval root（evals/）；换机器或换检出位置时按层级调整。
+# 第三方技能从本机插件缓存装。入库配置只写 @USERPROFILE@ 占位符；跑测前执行
+# bash evals/prepare-local.sh <本文件>，生成同目录的 eval.local.yaml 供跑测使用，eval.yaml 不改写。
 skills:
   - source: local_path
     path: "../plugin/skills/requirements-doc"
@@ -26,13 +27,13 @@ skills:
   - source: local_path
     path: "../plugin/skills/language-idioms"
   - source: local_path
-    path: "../../../../../../Users/Administrator/.claude/plugins/cache/mattpocock/mattpocock-skills/1.3.2/skills/engineering/wayfinder"
+    path: "@USERPROFILE@/.claude/plugins/cache/mattpocock/mattpocock-skills/1.3.2/skills/engineering/wayfinder"
   - source: local_path
-    path: "../../../../../../Users/Administrator/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/brainstorming"
+    path: "@USERPROFILE@/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/brainstorming"
   - source: local_path
-    path: "../../../../../../Users/Administrator/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/writing-plans"
+    path: "@USERPROFILE@/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/writing-plans"
   - source: local_path
-    path: "../../../../../../Users/Administrator/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/executing-plans"
+    path: "@USERPROFILE@/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/executing-plans"
 
 engine:
   name: claude_code
@@ -76,11 +77,14 @@ cases:
     - coding-workflow-rules/cases/tp04-04-TC-31-nonfunctional_not_applicable_flow.yaml
     - coding-workflow-rules/cases/tp04-05-TC-32-design_defect_ruling_and_stop.yaml
     - coding-workflow-rules/cases/tp04-06-TC-33-read_agent_docs_on_issue_and_naming.yaml
+    - coding-workflow-rules/cases/tp04-07-TC-34-stage3_design_and_plan_follow_skills.yaml
+    - coding-workflow-rules/cases/tp04-08-TC-35-eval_stage_independent_and_test_case_design.yaml
+    - coding-workflow-rules/cases/tp04-09-TC-36-repair_check_findings_by_intent.yaml
   defaults:
     timeout_seconds: 1800
     expect:
       exit_code: 0
-  parallelism: 33
+  parallelism: 36
 
 # ENV-7：判官拿到各轮回复、工作区前后差别、会话记录
 report:

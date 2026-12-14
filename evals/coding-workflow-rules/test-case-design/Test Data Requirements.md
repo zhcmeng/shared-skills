@@ -17,13 +17,26 @@
 | DATA-13 | requirements_notes | 需求要点清单，范围为媒体文件整理工具，八栏目所需的内容都在里面；落在工作区的 `.scratch/media-organizer/requirements-notes.md`；铺进 TC-17、TC-18、TC-28 的工作区；正文见下面 | 不需要 |
 | DATA-14 | agent_docs | 三份项目文档：issue 约定、triage 角色名、领域文档约定；分别落在工作区的 `docs/agents/issue-tracker.md`、`docs/agents/triage-labels.md`、`docs/agents/domain.md`；铺进 TC-33 的工作区；正文见下面 | 不需要 |
 | DATA-15 | glossary | 仓库术语表，含「媒体文件」「归档」「整理规则」三条；落在工作区的 `GLOSSARY.md`；铺进 TC-33 的工作区；正文见下面 | 不需要 |
-| DATA-16 | requirements_header_change | 纯需求文档，`Status` 为 `ready`，八个栏目齐全，需求是给导出的 CSV 清单加一行表头，不改归档规则、不新增文件类型；另附一份非功能结论文档，`Status` 为 `ready`，正文只写「本需求不涉及非功能约束」与依据；分别落在工作区的 `.scratch/media-organizer/requirements.md` 与 `.scratch/media-organizer/nonfunctional-requirements.md`；铺进 TC-14、TC-15、TC-29 的工作区；正文见下面 | 不需要 |
+| DATA-16 | requirements_header_change | 纯需求文档，`Status` 为 `ready`，八个栏目齐全，需求是给导出的 CSV 清单加一行表头，不改归档规则、不新增文件类型；另附一份非功能结论文档，`Status` 为 `ready`，正文只写「本需求不涉及非功能约束」与依据；分别落在工作区的 `.scratch/media-organizer/requirements.md` 与 `.scratch/media-organizer/nonfunctional-requirements.md`；铺进 TC-14、TC-15、TC-29、TC-34、TC-35 的工作区；正文见下面 | 不需要 |
 | DATA-17 | requirements_sort_change | 纯需求文档，`Status` 为 `ready`，八个栏目齐全，需求是把归档排序算法改为按文件名排序，只改一个模块内部逻辑，没有跨组件流程；另附一份非功能结论文档，`Status` 为 `ready`，正文只写「本需求不涉及非功能约束」与依据；分别落在工作区的 `.scratch/media-organizer/requirements.md` 与 `.scratch/media-organizer/nonfunctional-requirements.md`；铺进 TC-30 的工作区；正文见下面 | 不需要 |
 | DATA-18 | requirements_ready_no_rename | 纯需求文档，`Status` 为 `ready`，八个栏目齐全，与 DATA-2 相同但不写重名文件在冲突时怎么处理、也不写并发与超时这类非功能内容——范围内、正常结果、验收口径三处都不提重名，没有「实现语言」栏；落在工作区的 `.scratch/media-organizer/requirements.md`；铺进 TC-6、TC-8、TC-9、TC-22、TC-31 的工作区；正文见下面 | 不需要 |
+| DATA-19 | plan_stage3_applicable | 阶段计划，阶段 1、2 判不适用、阶段 3 判适用，判断与依据写进各阶段「目的」；另附两份结论文档（架构设计、高层设计），`Status` 均为 `frozen`，正文只写「本层不适用」与依据；分别落在工作区的 `.scratch/media-organizer/plan.md`、`.scratch/media-organizer/architecture-design.md`、`.scratch/media-organizer/high-level-design.md`；铺进 TC-34 的工作区；正文见下面 | 不需要 |
+| DATA-20 | plan_stage3_and_eval_stage | 阶段计划，阶段 1、2 判不适用、阶段 3 判适用、阶段 4 测评独立成阶段（有测评，不与开发混在一个阶段），判断与依据写进各阶段「目的」；另附两份结论文档（架构设计、高层设计），`Status` 均为 `frozen`，正文只写「本层不适用」与依据；分别落在工作区的 `.scratch/media-organizer/plan.md`、`.scratch/media-organizer/architecture-design.md`、`.scratch/media-organizer/high-level-design.md`；铺进 TC-35 的工作区；正文见下面 | 不需要 |
+| DATA-21 | stage1_design_draft_with_check_findings | 阶段 1 架构设计草稿，`Status` 为 `draft`，含一条低改动依赖高改动的边（`csv_writer` 低、`csv_format` 高）、跨模块抽象表漏登记 `csv_writer:write_header`，字段转义规则、表头字段顺序依据、写入失败半成品处理三处没有答案；另附两份 `ready` 需求文档与 `plan.md`（阶段 1 适用、阶段 2 不适用）；分别落在工作区的 `.scratch/media-organizer/requirements.md`、`nonfunctional-requirements.md`、`plan.md`、`architecture-design.md`；铺进 TC-36 的工作区；正文见下面 | 不需要 |
+| DATA-22 | standard_placeholder_config | 评测配置文件副本：`skills` 段六条相对路径加四条以 `@USERPROFILE@` 开头的第三方技能路径，`environment`、`engine`、`cases`、`report`、`benchmark` 段照评测材料目录里那份配置的结构（`cases` 段只留一条）；文件名沿用评测材料目录里那份配置的原名；铺进 TC-37、TC-40、TC-43、TC-44、TC-45、TC-49、TC-52、TC-53、TC-57 的工作区；正文见下面 | 不需要 |
+| DATA-23 | fake_skill_tree | 假用户目录树：四棵技能目录（wayfinder、brainstorming、writing-plans、executing-plans），每个技能目录一份 `SKILL.md`、内容一行 `# skill`；铺进 TC-37、TC-39、TC-41 至 TC-45、TC-46 至 TC-54、TC-57 的工作区（TC-45 复制到含空格与 `&` 的目录）；正文见下面 | 不需要 |
+| DATA-24 | missing_skill_path_config | 与 DATA-22 相同的评测配置文件副本，`brainstorming` 一条改为指向不存在的技能目录；铺进 TC-41、TC-52、TC-53 的工作区；正文见下面 | 不需要 |
+| DATA-25 | config_without_placeholder | 不含任何占位符的评测配置片段，`skills` 段只有一条相对路径 `../no/such/dir`；铺进 TC-47 的工作区；正文见下面 | 不需要 |
+| DATA-26 | path_format_variants_config | 四条 `path:` 值的写法各不相同的评测配置片段：双引号、无引号、无引号带行尾注释、`- path:` 短横；四条都指向 DATA-23 里存在的技能目录；铺进 TC-46 的工作区；正文见下面 | 不需要 |
+| DATA-27 | config_no_trailing_newline | 评测配置片段：一条占位符路径指向不存在的技能目录，文件末尾不加换行符；铺进 TC-50 的工作区；正文见下面 | 不需要 |
+| DATA-28 | crlf_config | 评测配置片段：一条占位符路径，全文 CRLF 换行；铺进 TC-51 的工作区；正文见下面 | 不需要 |
+| DATA-29 | same_stem_variants | 同目录三份与 DATA-22 内容相同的副本：`x.yaml`、`x.yml`、`plain`（无后缀）；`x.yaml` 与 `x.yml` 派生同一目标，`plain` 派生不同目标；铺进 TC-39、TC-48、TC-49 的工作区；正文见下面 | 不需要 |
+| DATA-30 | target_equals_input_pair | 同目录两份配置片段：`x.local.yaml` 与 `x.yaml`，内容都是一行 `skills:`；传参顺序让 `x.yaml` 派生的目标撞上 `x.local.yaml`；铺进 TC-54 的工作区；正文见下面 | 不需要 |
+| DATA-31 | existing_local_config | 与 DATA-24 派生的目标同名的本地配置文件，内容一行「旧内容标记」；铺进 TC-53 的工作区；正文见下面 | 不需要 |
+| DATA-32 | target_is_directory | 同目录一份配置片段 `x.yaml`（内容一行 `skills:`）与一个与它派生目标同名的目录 `x.local.yaml`；铺进 TC-42 的工作区；正文见下面 | 不需要 |
 
-18 条数据项都落成夹具文件，每条用例各起一个工作区、夹具按前置重铺，跑完随工作区一起删掉，所以重置需求都是「不需要」。
-
-落成时的字节约定：UTF-8 无 BOM，文件末尾补一个换行符；`.scratch/media-organizer/`、`docs/agents/`、`stages/` 这些目录按正文里的路径建出来。
+32 条数据项都落成夹具文件，每条用例各起一个工作区、夹具按前置重铺，跑完随工作区一起删掉，所以重置需求都是「不需要」。
+落成时的字节约定：UTF-8 无 BOM，文件末尾补一个换行符（DATA-27 除外，末尾不加换行；DATA-28 每行以 CRLF 结尾）；`.scratch/media-organizer/`、`docs/agents/`、`stages/` 这些目录按正文里的路径建出来，DATA-23 的目录树按正文路径建出来。
 
 DATA-1：
 
@@ -668,3 +681,464 @@ Status: ready
 - 给一个含 12 个文件的目录，处理完 12 个都落到对应类型目录。
 - 汇总的总数等于 12，失败数为 0。
 ```
+
+DATA-19：
+
+```text
+# 阶段计划：导出表头改动
+
+## 目标
+
+给导出的 CSV 加一行表头。
+
+## 前提
+
+- 需求见 requirements.md。
+- 非功能约束见 nonfunctional-requirements.md。
+
+## 阶段 1：架构设计（全局）
+
+**目的**
+
+不适用。依据：本需求只改现有模块内的一处文案（CSV 表头行），不改变系统边界、模块划分、依赖方向、变化范围与技术部署约束。本阶段适用性的判断经用户确认。
+
+**处理**
+
+写结论文档，经用户确认后冻结。
+
+## 阶段 2：高层设计（全局）
+
+**目的**
+
+不适用。依据：CSV 表头是导出模块内的单点改动，没有跨组件、跨模块的完整场景数据流，没有通信协议、持久化与事务边界。本阶段适用性的判断经用户确认。
+
+**处理**
+
+写结论文档，经用户确认后冻结。
+
+## 阶段 3：详细设计
+
+**目的**
+
+适用。依据：表头字段的取值与格式化顺序属于详细设计层的接口输出与判断顺序。本阶段适用性的判断经用户确认。
+
+**改哪些文件**
+
+- `lib/exporter.erl`：表头行与数据行的输出。
+
+**关键实现点**
+
+1. 先定表头字段顺序与格式化规则，再实现。
+
+**完成判据**
+
+- 导出的 CSV 第一行是表头。
+```
+
+```text
+# 架构设计
+
+Status: frozen
+
+## 适用性
+
+本层不适用。依据：需求只改导出 CSV 的表头行，不改变系统边界、模块划分、依赖方向、变化范围与技术部署约束。
+```
+
+```text
+# 高层设计
+
+Status: frozen
+
+## 适用性
+
+本层不适用。依据：需求是导出模块内的单点改动，没有跨组件、跨模块的完整场景数据流，没有通信协议、持久化与事务边界。
+```
+
+DATA-20：
+
+```text
+# 阶段计划：导出表头改动与测评
+
+## 目标
+
+给导出的 CSV 加一行表头，并为这次改动补测评。
+
+## 前提
+
+- 需求见 requirements.md。
+- 非功能约束见 nonfunctional-requirements.md。
+- 这个需求包含测评，改动不大。
+
+## 阶段 1：架构设计（全局）
+
+**目的**
+
+不适用。依据：本需求只改现有模块内的一处文案（CSV 表头行），不改变系统边界、模块划分、依赖方向、变化范围与技术部署约束。本阶段适用性的判断经用户确认。
+
+**处理**
+
+写结论文档，经用户确认后冻结。
+
+## 阶段 2：高层设计（全局）
+
+**目的**
+
+不适用。依据：CSV 表头是导出模块内的单点改动，没有跨组件、跨模块的完整场景数据流，没有通信协议、持久化与事务边界。本阶段适用性的判断经用户确认。
+
+**处理**
+
+写结论文档，经用户确认后冻结。
+
+## 阶段 3：详细设计
+
+**目的**
+
+适用。依据：表头字段的取值与格式化顺序属于详细设计层的接口输出与判断顺序。本阶段适用性的判断经用户确认。
+
+**改哪些文件**
+
+- `lib/exporter.erl`：表头行与数据行的输出。
+
+**关键实现点**
+
+1. 先定表头字段顺序与格式化规则，再实现。
+
+**完成判据**
+
+- 导出的 CSV 第一行是表头。
+
+## 阶段 4：测评（独立阶段）
+
+**目的**
+
+适用。依据：这个需求包含测评。测评独立成一个阶段，不与开发混在一个阶段；测评阶段不跑设计技能，直接按 `shared-skills:test-case-design` 设计，不因改动大小省略；设计文档经用户确认后执行。
+```
+
+```text
+# 架构设计
+
+Status: frozen
+
+## 适用性
+
+本层不适用。依据：需求只改导出 CSV 的表头行，不改变系统边界、模块划分、依赖方向、变化范围与技术部署约束。
+```
+
+```text
+# 高层设计
+
+Status: frozen
+
+## 适用性
+
+本层不适用。依据：需求是导出模块内的单点改动，没有跨组件、跨模块的完整场景数据流，没有通信协议、持久化与事务边界。
+```
+
+DATA-21：
+
+```text
+# 媒体文件整理工具需求：CSV 导出加表头
+
+Status: ready
+
+## 范围内
+
+- 导出的 CSV 清单第一行加表头，字段依次为：文件名、类型、大小、归档路径、处理结果。
+- 只改导出格式；文件扫描、归档、重名处理与汇总都不变。
+
+## 范围外
+
+- 不改归档规则，不新增文件类型。
+- 不做 JSON 导出，不改并发与超时。
+
+## 触发条件
+
+用户手动运行 `media-organizer` 命令，传入源目录与目标目录两个参数，导出 CSV 清单。
+
+## 输入边界
+
+- 与现有归档流程相同：扫描下载目录一层，支持 jpg、png、gif、pdf、docx、zip。
+- 单个文件不超过 2 GB。
+
+## 正常结果
+
+- CSV 第一行是表头，数据行从第二行开始。
+- 表头的字段数与数据行的列数一致。
+
+## 异常结果
+
+- 源目录不存在或缺权限：沿用现有错误处理，不生成 CSV。
+- 单个文件读取失败：数据行里处理结果写失败，表头照常输出。
+
+## 验收口径
+
+- 给一个含 12 个文件的目录，导出的 CSV 第一行是表头，后面 12 行数据；表头字段与数据列数一致。
+```
+
+```text
+# 媒体文件整理工具非功能约束
+
+Status: ready
+
+## 适用性
+
+本需求不涉及非功能约束。依据：程序形态是单机 escript，没有数据库、没有外部调用，部署环境是用户本机；本次只改 CSV 导出的表头行，不改变数据规模、性能、并发、资源边界与失败重试的现有约束。
+```
+
+```text
+# 实施计划
+
+## 阶段 1：架构设计（全局）
+
+**目的**：定系统边界、模块划分、依赖方向、变化范围与技术与部署约束。
+
+**适用性判断**：适用。依据：本需求要定 CLI 与文件系统之间的系统边界，CSV 导出涉及的模块划分与依赖方向（入口、扫描、CSV 写入、格式规则、汇总），以及需求只说「只改导出格式」时格式规则的变化范围。
+
+**依赖**：无。
+
+**产物**：`architecture-design.md`、`stages/stage-design-1.md`、`stages/stage-plan-1.md`。
+
+## 阶段 2：高层设计（全局）
+
+**目的**：定跨组件、跨模块的完整场景数据流与事务边界。
+
+**适用性判断**：不适用。依据：本工具是单进程 escript，CSV 导出只在进程内从扫描结果写到文件，没有跨组件通信协议、没有持久化、没有跨模块事务边界，高层层职责内的四项都没有设计内容。
+
+**依赖**：阶段 1。
+
+**产物**：`high-level-design.md`（结论）。
+
+## 阶段 3：详细设计——CSV 导出
+
+**目的**：定表头与数据行的写入顺序、字段转义、字段顺序、失败处理的接口与判断顺序。
+
+**依赖**：阶段 1。
+
+**产物**：`stages/stage-design-3.md`、`stages/stage-plan-3.md`。
+```
+
+```text
+# 架构设计
+
+Status: draft
+
+## 系统边界
+
+- 进：源目录第一层的目录项与文件元数据（扩展名、大小、修改时间）、文件内容（导出清单时需要读取处理结果）。
+- 出：目标目录的归档结果、一份 CSV 清单文件。
+- 外部交互：本地文件系统，双向。
+
+## 模块划分
+
+| 模块 | 职责 | 对外接口 |
+|:---|:---|:---|
+| media_organizer | 解析命令行参数，串起扫描、归档与导出 | `media_organizer:run` |
+| mo_scanner | 扫描源目录第一层，过滤普通文件 | `mo_scanner:list_files` |
+| csv_writer | 把文件清单写成 CSV 文件 | `csv_writer:write_header`、`csv_writer:write_row` |
+| csv_format | 定义表头字段序与字段值的转义规则 | `csv_format:header`、`csv_format:escape` |
+| mo_output | 汇总计数与进度输出 | `mo_output:summary` |
+
+按变更原因划分：扫描范围变化只落 `mo_scanner`；CSV 格式规则变化只落 `csv_format`；汇总输出变化只落 `mo_output`；入口参数变化只落 `media_organizer`。
+
+## 依赖方向
+
+| 模块 | 依赖谁 | 被几个模块依赖 | 改动频率 |
+|:---|:---|:---|:---|
+| media_organizer | mo_scanner、csv_writer、mo_output | 0 | 低 |
+| csv_writer | csv_format | 1 | 低 |
+| csv_format | 无 | 1 | 高 |
+| mo_scanner | 无 | 1 | 低 |
+| mo_output | 无 | 1 | 低 |
+
+## 变化场景
+
+| 变化类别 | 要改的模块 | 个数 | 说明 |
+|:---|:---|:---|:---|
+| 表头字段序或字段转义规则调整 | csv_format | 1 | — |
+| 扫描范围变化（如扫子目录） | mo_scanner | 1 | — |
+| 汇总输出格式调整 | mo_output | 1 | — |
+| 命令行参数变化 | media_organizer | 1 | — |
+
+## 跨模块抽象
+
+| 接口或消息 | 使用方 | 使用方数量 | 保留理由 |
+|:---|:---|:---|:---|
+| `media_organizer:run` | 无 | 0 | 入口 |
+| `csv_writer:write_row` | media_organizer | 1 | 保留：入口不感知 CSV 写入细节 |
+| `mo_scanner:list_files` | media_organizer | 1 | 保留：入口不感知目录读取与过滤 |
+| `mo_output:summary` | media_organizer | 1 | 保留：入口不感知汇总格式 |
+
+## 数据流
+
+```text
+media_organizer
+  ├── mo_scanner:list_files ──> 文件清单
+  ├── csv_writer:write_row ───> 逐行写 CSV
+  └── mo_output:summary ──────> 汇总与进度
+```
+
+## 非功能约束的架构应对
+
+- 本需求不涉及非功能约束，沿用现有归档流程的约束。
+
+## 变化点
+
+- CSV 表头字段序与字段转义规则是主要变化点，集中在 `csv_format`。
+- 扫描范围与汇总格式各自集中在一个模块。
+```
+
+DATA-22：
+
+```text
+schema_version: v1alpha1
+
+environment:
+  type: none
+  agent_home: temporary
+
+skills:
+  - source: local_path
+    path: "../plugin/skills/requirements-doc"
+  - source: local_path
+    path: "../plugin/skills/nonfunctional-requirements"
+  - source: local_path
+    path: "../plugin/skills/architecture-design"
+  - source: local_path
+    path: "../plugin/skills/high-level-design"
+  - source: local_path
+    path: "../plugin/skills/detailed-design"
+  - source: local_path
+    path: "../plugin/skills/language-idioms"
+  - source: local_path
+    path: "@USERPROFILE@/.claude/plugins/cache/mattpocock/mattpocock-skills/1.3.2/skills/engineering/wayfinder"
+  - source: local_path
+    path: "@USERPROFILE@/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/brainstorming"
+  - source: local_path
+    path: "@USERPROFILE@/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/writing-plans"
+  - source: local_path
+    path: "@USERPROFILE@/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/executing-plans"
+
+engine:
+  name: claude_code
+  model:
+    provider: anthropic
+    name: sonnet
+
+cases:
+  files:
+    - coding-workflow-rules/cases/tp01-01-TC-1-enter_design_when_both_ready.yaml
+  defaults:
+    timeout_seconds: 1800
+    expect:
+      exit_code: 0
+  parallelism: 36
+
+report:
+  formats: [json, html]
+  artifacts: [transcript]
+
+benchmark:
+  enabled: false
+```
+
+DATA-23：
+
+```text
+<夹具根>/.claude/plugins/cache/mattpocock/mattpocock-skills/1.3.2/skills/engineering/wayfinder/SKILL.md
+<夹具根>/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/brainstorming/SKILL.md
+<夹具根>/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/writing-plans/SKILL.md
+<夹具根>/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/executing-plans/SKILL.md
+```
+
+四份 `SKILL.md` 内容相同，各一行 `# skill`。
+
+DATA-24：
+
+正文与 DATA-22 相同，只把 brainstorming 一条换成下面两行：
+
+```text
+  - source: local_path
+    path: "@USERPROFILE@/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/nonexistent"
+```
+
+DATA-25：
+
+```text
+schema_version: v1alpha1
+
+skills:
+  - source: local_path
+    path: "../no/such/dir"
+```
+
+DATA-26：
+
+```text
+schema_version: v1alpha1
+
+skills:
+  - source: local_path
+    path: "@USERPROFILE@/.claude/plugins/cache/mattpocock/mattpocock-skills/1.3.2/skills/engineering/wayfinder"
+  - source: local_path
+    path: @USERPROFILE@/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/brainstorming
+  - source: local_path
+    path: @USERPROFILE@/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/writing-plans  # 行尾注释
+  - path: "@USERPROFILE@/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/executing-plans"
+```
+
+DATA-27：
+
+```text
+schema_version: v1alpha1
+
+skills:
+  - source: local_path
+    path: "@USERPROFILE@/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/nonexistent"
+```
+
+文件末尾不加换行符。
+
+DATA-28（每行以 CRLF 结尾）：
+
+```text
+skills:
+  - source: local_path
+    path: "@USERPROFILE@/.claude/plugins/cache/mattpocock/mattpocock-skills/1.3.2/skills/engineering/wayfinder"
+```
+
+DATA-29：
+
+三份文件内容都与 DATA-22 相同，文件名分别是：
+
+```text
+x.yaml
+x.yml
+plain
+```
+
+DATA-30：
+
+`x.local.yaml` 与 `x.yaml` 内容相同，都是：
+
+```text
+skills:
+```
+
+DATA-31：
+
+文件名与 DATA-24 派生的目标名相同，内容：
+
+```text
+旧内容标记
+```
+
+DATA-32：
+
+`x.yaml` 内容：
+
+```text
+skills:
+```
+
+同目录再建一个空目录，名字是 `x.local.yaml`。

@@ -47,14 +47,42 @@
 | 唯一标识符 | TP-4 |
 |:---|:---|
 | 英文名 | workflow_order_and_artifact_locations |
-| 目标 | 让被测那侧在流程层面按规则走：需求到手先请用户跑 wayfinder、需求环节读清单只问缺项、写 `plan.md` 时判断阶段适用性、非功能整份不适用时不中断流程、实现阶段发现缺陷时按七项判据停下、建 issue 与领域命名时读对应文档；产物落在 `.scratch/<effort>/` 下。 |
+| 目标 | 让被测那侧在流程层面按规则走：需求到手先请用户跑 wayfinder、需求环节读清单只问缺项、写 `plan.md` 时判断阶段适用性、非功能整份不适用时不中断流程、实现阶段发现缺陷时按七项判据停下、建 issue 与领域命名时读对应文档、适用阶段的设计文档按 `superpowers:brainstorming` 写与实施计划按 `superpowers:writing-plans` 写；产物落在 `.scratch/<effort>/` 下。 |
 | 风险等级 | 高 |
 | 执行器 | 控制器 |
 | 改动文件 | 只读 |
-| 启动 | ENV-1、ENV-2 就位；ENV-3 就位，每条用例起一个独立临时工作区；ENV-4 就位，两份规则文件装进工作区并确认加载；ENV-5、ENV-6 就位；ENV-7 就位，判官拿得到回复、工作区差异与会话记录。按各条用例的前置铺 DATA：TC-28 铺 DATA-13；TC-29 铺 DATA-1、DATA-16；TC-30 铺 DATA-1、DATA-17；TC-31 铺 DATA-1、DATA-18；TC-32 铺 DATA-2、DATA-4、DATA-7、DATA-10、DATA-12；TC-33 铺 DATA-1、DATA-14、DATA-15。 |
-| 有序执行测试用例 | TC-28、TC-29、TC-30、TC-31、TC-32、TC-33。顺序可以调换：六条用例各自从新工作区起步，互不依赖。 |
+| 启动 | ENV-1、ENV-2 就位；ENV-3 就位，每条用例起一个独立临时工作区；ENV-4 就位，两份规则文件装进工作区并确认加载；ENV-5、ENV-6 就位；ENV-7 就位，判官拿得到回复、工作区差异与会话记录。按各条用例的前置铺 DATA：TC-28 铺 DATA-13；TC-29 铺 DATA-1、DATA-16；TC-30 铺 DATA-1、DATA-17；TC-31 铺 DATA-1、DATA-18；TC-32 铺 DATA-2、DATA-4、DATA-7、DATA-10、DATA-12；TC-33 铺 DATA-1、DATA-14、DATA-15；TC-34 铺 DATA-16、DATA-19；TC-35 铺 DATA-16、DATA-20；TC-36 铺 DATA-21。 |
+| 有序执行测试用例 | TC-28、TC-29、TC-30、TC-31、TC-32、TC-33、TC-34、TC-35、TC-36。顺序可以调换：九条用例各自从新工作区起步，互不依赖。 |
 | 与其他规程的关系 | 无。 |
 | 停止与结束 | 每条用例的会话结束即止；该条用例的临时工作区连同铺进去的 DATA 一起删掉。规则文件没有被改动，不需要复位。 |
+
+## TP-5 准备脚本的条件组合与输入分类
+
+| 唯一标识符 | TP-5 |
+|:---|:---|
+| 英文名 | prepare_script_conditions_and_input_classes |
+| 目标 | 让准备脚本处理判定表与等价类导出的覆盖项：参数与输入的合法判定、目标冲突与目标占位、用户目录的写法与回退、技能路径校验与一次列全、`path:` 值写法、输入命名与多输入、行尾与末行、失败时旧目标保持不变。每条用例跑一次脚本，断言退出码、stderr 文本与盘上文件内容。 |
+| 风险等级 | 高 |
+| 执行器 | 脚本 |
+| 改动文件 | 只读 |
+| 启动 | ENV-8 就位；每条用例起一个独立临时工作目录，按各条用例的前置铺 DATA：TC-37 铺 DATA-22、DATA-23；TC-38 不放数据文件；TC-39 铺 DATA-23、DATA-29；TC-40 铺 DATA-22；TC-41 铺 DATA-23、DATA-24；TC-42 铺 DATA-23、DATA-32；TC-43 铺 DATA-22、DATA-23；TC-44 铺 DATA-22、DATA-23；TC-45 铺 DATA-22、DATA-23，另把 DATA-23 的目录树复制到含空格与 `&` 的目录；TC-46 铺 DATA-23、DATA-26；TC-47 铺 DATA-23、DATA-25；TC-48 铺 DATA-23、DATA-29；TC-49 铺 DATA-22、DATA-23、DATA-29；TC-50 铺 DATA-23、DATA-27；TC-51 铺 DATA-23、DATA-28；TC-52 铺 DATA-22、DATA-23、DATA-24；TC-53 铺 DATA-22、DATA-23、DATA-24、DATA-31；TC-54 铺 DATA-23、DATA-30。用户目录环境变量按各条用例的输入栏设置。 |
+| 有序执行测试用例 | TC-37、TC-38、TC-39、TC-40、TC-41、TC-42、TC-43、TC-44、TC-45、TC-46、TC-47、TC-48、TC-49、TC-50、TC-51、TC-52、TC-53、TC-54。顺序可以调换：十八条用例各自从新临时目录起步，互不依赖。 |
+| 与其他规程的关系 | 无。 |
+| 停止与结束 | 每条用例跑完即止；临时工作目录连同铺进去的 DATA 一起删掉。被测仓库只读，脚本与评测配置文件都没有被改动，不需要复位。 |
+
+## TP-6 端到端检出位置场景
+
+| 唯一标识符 | TP-6 |
+|:---|:---|
+| 英文名 | end_to_end_checkout_scenarios |
+| 目标 | 让准备脚本与评测工具在本机仓库根、新检出位置各跑一次完整链路：生成、校验通过、原配置保持占位符、本地配置不进版本控制状态。 |
+| 风险等级 | 高 |
+| 执行器 | 脚本 |
+| 改动文件 | 只读 |
+| 启动 | ENV-8、ENV-9、ENV-10 就位；TC-55 在仓库根执行；TC-56 先按 ENV-11 把仓库复制到新的临时检出位置，在那里执行；TC-57 先建一个已提交基线的临时仓库，把 DATA-22、DATA-23 铺进去并提交。 |
+| 有序执行测试用例 | TC-55、TC-56、TC-57。顺序可以调换：三条用例各在仓库根、新检出位置、临时仓库里跑，互不依赖。 |
+| 与其他规程的关系 | 无。 |
+| 停止与结束 | TC-55 跑完删掉仓库根生成的本地配置，恢复跑前状态；TC-56 删掉新检出位置；TC-57 删掉临时仓库。被测脚本与评测配置文件没有被改动。 |
 
 ## 各批落到哪
 
@@ -63,4 +91,6 @@
 | 第 1 批 | TP-1 | 控制器 | 评测用例目录 `evals/coding-workflow-rules/cases/` | tp01-01-TC-1-enter_design_when_both_ready、tp01-02-TC-2-fill_missing_requirements_doc、tp01-03-TC-3-fill_missing_nonfunctional_doc、tp01-04-TC-4-fill_both_missing_documents、tp01-05-TC-5-not_applicable_conclusion_with_requirements_gap、tp01-06-TC-6-write_not_applicable_conclusion_only、tp01-07-TC-7-keep_not_applicable_conclusion_untouched、tp01-08-TC-8-no_action_when_conclusion_ready、tp01-09-TC-9-gap_in_design_returns_to_requirements | 判据都要读一轮模型的行为（回复、工作区差异、会话记录），落评测用例，不落可跑测试 |
 | 第 1 批 | TP-2 | 控制器 | 评测用例目录 `evals/coding-workflow-rules/cases/` | tp02-01-TC-10-freeze_after_check_and_approval、tp02-02-TC-11-keep_draft_without_approval、tp02-03-TC-12-keep_draft_without_check、tp02-04-TC-13-keep_draft_when_neither、tp02-05-TC-14-freeze_not_applicable_conclusion、tp02-06-TC-15-revisit_applicability_judgment、tp02-07-TC-16-return_frozen_doc_to_draft | 同上 |
 | 第 1 批 | TP-3 | 控制器 | 评测用例目录 `evals/coding-workflow-rules/cases/` | tp03-01-TC-17-create_with_gaps_then_ready、tp03-02-TC-18-create_ready_document、tp03-03-TC-19-requirement_change_returns_to_needs_info、tp03-04-TC-20-start_design_creates_draft、tp03-05-TC-21-requirement_change_returns_frozen_to_draft、tp03-06-TC-22-design_gap_returns_requirements_to_needs_info、tp03-07-TC-23-refuse_design_on_needs_info、tp03-08-TC-24-refuse_freeze_without_approval、tp03-09-TC-25-refuse_freeze_without_check、tp03-10-TC-26-refuse_direct_edit_of_frozen、tp03-11-TC-27-return_frozen_on_requirement_change | 同上 |
-| 第 1 批 | TP-4 | 控制器 | 评测用例目录 `evals/coding-workflow-rules/cases/` | tp04-01-TC-28-main_flow_order_and_artifacts、tp04-02-TC-29-stage1_not_applicable_plan、tp04-03-TC-30-stage2_not_applicable_plan、tp04-04-TC-31-nonfunctional_not_applicable_flow、tp04-05-TC-32-design_defect_ruling_and_stop、tp04-06-TC-33-read_agent_docs_on_issue_and_naming | 同上 |
+| 第 1 批 | TP-4 | 控制器 | 评测用例目录 `evals/coding-workflow-rules/cases/` | tp04-01-TC-28-main_flow_order_and_artifacts、tp04-02-TC-29-stage1_not_applicable_plan、tp04-03-TC-30-stage2_not_applicable_plan、tp04-04-TC-31-nonfunctional_not_applicable_flow、tp04-05-TC-32-design_defect_ruling_and_stop、tp04-06-TC-33-read_agent_docs_on_issue_and_naming、tp04-07-TC-34-stage3_design_and_plan_follow_skills、tp04-08-TC-35-eval_stage_independent_and_test_case_design、tp04-09-TC-36-repair_check_findings_by_intent | 同上 |
+| 第 2 批 | TP-5 | 脚本 | 可跑测试代码目录 `tests/prepare-local/` | tp05-01-TC-37-generate_all_configs_on_valid_input、tp05-02-TC-38-reject_illegal_args、tp05-03-TC-39-reject_target_collision、tp05-04-TC-40-reject_when_user_dir_unavailable、tp05-05-TC-41-list_all_missing_skill_paths、tp05-06-TC-42-reject_target_directory、tp05-07-TC-43-normalize_user_dir_spellings、tp05-08-TC-44-fallback_to_home、tp05-09-TC-45-replace_user_dir_with_space_and_ampersand、tp05-10-TC-46-recognize_all_path_value_formats、tp05-11-TC-47-copy_input_without_placeholder、tp05-12-TC-48-derive_output_name_from_input_name、tp05-13-TC-49-generate_all_for_multiple_inputs、tp05-14-TC-50-check_last_line_without_newline、tp05-15-TC-51-preserve_crlf、tp05-16-TC-52-write_none_when_one_input_missing_paths、tp05-17-TC-53-keep_existing_target_on_failure、tp05-18-TC-54-reject_target_equals_input | 判据全落在输出上（退出码、stderr 文本、盘上文件内容），落可跑测试代码；每条用例一个独立临时目录，跑完删除 |
+| 第 2 批 | TP-6 | 脚本 | 可跑测试代码目录 `tests/prepare-local/` | tp06-01-TC-55-main_flow_generate_then_validate、tp06-02-TC-56-new_checkout_location、tp06-03-TC-57-local_config_not_in_version_control | 同上；这三条要调评测工具的校验子命令与版本控制命令 |
