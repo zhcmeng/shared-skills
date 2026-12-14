@@ -77,11 +77,17 @@
 
 **类型**：开发
 
-**目的**：待定。等 [8cb00c 报回无关工作量的出处](issues/06-session-report.md) 回来、「跟测评目标无关的工作量」怎么界定与规矩落在哪一层定下来之后补。
+**目的**：把已批准的方案写成可执行的实施设计：这条通用规矩在 `SKILL.md` 第 6 步自检、`references/文档模板.md` 第四节与第六节、`references/评测方案/skill-up/方案说明.md` 三处各怎么写；按每条用例的预期结果判必需性的检查怎么落到文字上；怎么拿 `evals/coding-workflow-rules/test-case-design/` 当样本核一遍。
+
+**改哪些文件**：`stages/stage-design-6.md`（设计文档）；随后 `stages/stage-plan-6.md`（实施计划）。执行时改 `plugin/skills/test-case-design/SKILL.md`、`references/文档模板.md`、`references/评测方案/skill-up/方案说明.md`。
+
+**关键实现点**：界定与落层照 [无关工作量的界定与通用规矩落在哪一层](issues/08-scope-and-layer.md)：按每条用例的预期结果判必需性，不一律禁止夹具带源码；不针对 `evals/coding-workflow-rules/` 那批用例、不改那批用例；技能只出设计文档，落成与跑测仍归 `/skill-upper`。
+
+**完成判据**：设计文档经 builder check 与用户批准；`superpowers:writing-plans` 写出 `stages/stage-plan-6.md`；执行后 `requirements.md` 验收口径第 12–14 条通过。
 
 ## 依赖关系
 
-阶段 3 与阶段 4 互不依赖，先后可换；两边都排在阶段 5 之前。阶段 5 的设计以阶段 3 的实测结果为输入；阶段 5 的验收要求 `check_docs.py` 零错，所以阶段 4 也在阶段 5 之前。阶段 3、4、5 都依赖阶段 1、2 的结论（不适用也照常冻结）。阶段 6 的内容与次序待定。版本号在整批的最后一步抬一次，三处共用 `1.45.1`。
+阶段 3 与阶段 4 互不依赖，先后可换；两边都排在阶段 5 之前。阶段 5 的设计以阶段 3 的实测结果为输入；阶段 5 的验收要求 `check_docs.py` 零错，所以阶段 4 也在阶段 5 之前。阶段 3、4、5 都依赖阶段 1、2 的结论（不适用也照常冻结）。阶段 6 的界定与落层已由 08 号票定下，排在阶段 5 之后（改的是同几份技能文档）。版本号在整批的最后一步抬一次，三处共用 `1.45.1`。
 
 ## 范围外
 
