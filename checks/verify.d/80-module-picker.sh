@@ -24,6 +24,13 @@ pick() {
   VERIFY_CHANGED_FROM="$list" bash "$entry" --changed --list 2>/dev/null
 }
 
+# 同上，但不带 --changed：无参数与 --changed 等价，--list 单独使用等价于 --list --changed
+pick_plain() {
+  local list; list="$(scratch_file)"
+  printf '%s\n' "$1" > "$list"
+  VERIFY_CHANGED_FROM="$list" bash "$entry" --list 2>/dev/null
+}
+
 expect_pick() {   # expect_pick <说明> <改动清单> <该挑中的模块名...>
   local desc="$1" files="$2"; shift 2
   local out; out="$(pick "$files")"
@@ -73,9 +80,36 @@ fi
 expect_not_pick "被删掉的 notify" "plugin/hooks/notify" "40-notify.sh"
 expect_pick "被删掉的 skill-up-check" "plugin/hooks/skill-up-check" "65-skill-up-check.sh"
 
-# 夹具自己被动过：跑全套，不是只跑某一个。夹具的问题会波及所有模块
-expect_pick "改入口自己" "checks/verify.sh" "10-session-start.sh" "60-wiring.sh" "80-module-picker.sh"
-expect_not_pick "改入口自己" "checks/verify.sh" "40-notify.sh"
+# 改入口自己：只挑中 80。入口的改动不再触发全套，挑中谁只看各模块的 watch
+expect_pick "改入口自己" "checks/verify.sh" "80-module-picker.sh"
+expect_not_pick "改入口自己" "checks/verify.sh" "10-session-start.sh" "60-wiring.sh" "40-notify.sh"
+
+# checks/ 下的改动不再触发全套：与任何模块的 watch 都不沾边的文件，一个都不挑
+expect_not_pick "改 checks 下无关文件" "checks/notes.txt" "10-session-start.sh" "60-wiring.sh"
+
+# 无参数与 --changed 是同一件事：同一份改动清单，两边挑出来的必须逐字一样
+for _lst in "plugin/hooks/session-start" "README.md" "checks/verify.sh" ""; do
+  _a="$(pick "$_lst")"
+  _b="$(pick_plain "$_lst")"
+  [ "$_a" = "$_b" ] || fail "无参数与 --changed 挑的模块不一致（清单：${_lst:-空}）：「${_a}」对「${_b}」"
+done
+unset _lst _a _b
+
+# 空结果的退出码按路径分：按改动无匹配放行退出 0，子串单独无匹配报错退出 1
+_empty_src="$(scratch_file)"
+out="$(VERIFY_CHANGED_FROM="$_empty_src" bash "$entry" 没有这个词 2>/dev/null)"; _rc=$?
+[ "$_rc" -eq 1 ] || fail "子串单独无匹配应退出 1，实际退出 ${_rc}（输出：${out:-无}）"
+out="$(VERIFY_CHANGED_FROM="$_empty_src" bash "$entry" --changed 没有这个词 2>/dev/null)"; _rc=$?
+[ "$_rc" -eq 0 ] || fail "--changed 与子串同用无匹配应退出 0，实际退出 ${_rc}（输出：${out:-无}）"
+out="$(VERIFY_CHANGED_FROM="$_empty_src" bash "$entry" --list 没有这个词 2>/dev/null)"; _rc=$?
+[ "$_rc" -eq 1 ] || fail "--list 与子串同用无匹配应退出 1，实际退出 ${_rc}"
+[ -z "$out" ] || fail "--list 与子串同用无匹配时不该打印，实际打印了：${out}"
+
+# VERIFY_CHANGED_FROM 指向的文件读不到：按空清单处理，不报错
+out="$(VERIFY_CHANGED_FROM="${_empty_src}.没有这个文件" bash "$entry" --changed --list 2>/dev/null)"; _rc=$?
+[ "$_rc" -eq 0 ] || fail "VERIFY_CHANGED_FROM 指向不存在的文件时应退出 0，实际退出 ${_rc}"
+[ -z "$out" ] || fail "VERIFY_CHANGED_FROM 指向不存在的文件时应按空清单、不挑模块，实际挑了：${out}"
+unset _empty_src _rc
 
 # ── 真 git 那条路径 ────────────────────────────────────────────────
 # 上面那些走的是 VERIFY_CHANGED_FROM，绕开了 git。真实那条路要单独验一次，因为它有

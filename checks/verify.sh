@@ -2,10 +2,10 @@
 # 校验脚本的入口：查依赖、挑模块、按任务组并行调度 verify.d/ 下的模块、汇总结果。
 # 每个模块只校验一件事，入口不掺业务逻辑。
 #
-#   bash checks/verify.sh                    跑全部
+#   bash checks/verify.sh                    只跑本次改动影响到的模块（按工作区与暂存区一起挑，改完自己跑用；无参数与 --changed 等价）
 #   bash checks/verify.sh session-start      只跑文件名里带该词的模块
-#   bash checks/verify.sh --changed          只跑被本次改动影响到的模块（按工作区与暂存区一起挑，改完自己跑用）
-#   bash checks/verify.sh --changed --list   只列出会跑哪些模块，不真跑
+#   bash checks/verify.sh --list             只列出本次改动会跑哪些模块，不真跑（单独使用等价于 --list --changed）
+#   bash checks/verify.sh --changed --list   同上
 #
 # 模块现在是独立进程：入口按任务组启动它们，收集 VERIFY_RESULT_DIR 下的
 # .fails / .exit 与输出缓存后汇总。公共设施在 checks/module-env.sh。
@@ -107,6 +107,10 @@ for arg in "$@"; do
   esac
 done
 
+# 无参数与 --changed 是同一条按改动挑选的路；只给子串时在全部保留模块里筛。
+use_changed=0
+if [ "$by_changed" -eq 1 ] || [ -z "$filter" ]; then use_changed=1; fi
+
 mods_all=("$VERIFY_D"/*.sh)
 if [ ! -e "${mods_all[0]}" ]; then
   echo "FAIL: ${VERIFY_D} 下没有校验模块" >&2
@@ -160,7 +164,7 @@ watch_hits() {
 }
 
 mods=("${mods_all[@]}")
-if [ "$by_changed" -eq 1 ]; then
+if [ "$use_changed" -eq 1 ]; then
   if [ -n "${VERIFY_CHANGED_FROM:-}" ]; then
     changed="$(cat "$VERIFY_CHANGED_FROM" 2>/dev/null)"
   else
@@ -188,32 +192,21 @@ if [ "$by_changed" -eq 1 ]; then
     )"
   fi
 
-  # 夹具自己被动过（入口、模块，任何 checks/ 下的东西）：跑全套，不是只跑某一个。
-  # 夹具的问题会波及所有模块，挑着跑会有漏网的。
-  run_all=0
-  while IFS= read -r _f; do
-    case "$_f" in checks/*) run_all=1 ;; esac
-  done <<EOF
-$changed
-EOF
-  unset _f
-
+  # 挑中谁只看各模块的 watch 声明，没有全局兜底：checks/ 下的改动也不例外。
   picked=()
   for mod in "${mods_all[@]}"; do
-    if [ "$run_all" -ne 1 ]; then
-      _w="$(watch_of "$mod")"
-      _hit=0
-      while IFS= read -r _f; do
-        [ -n "$_f" ] || continue
-        for _p in $_w; do
-          watch_hits "$_p" "$_f" && _hit=1
-        done
-      done <<EOF
+    _w="$(watch_of "$mod")"
+    _hit=0
+    while IFS= read -r _f; do
+      [ -n "$_f" ] || continue
+      for _p in $_w; do
+        watch_hits "$_p" "$_f" && _hit=1
+      done
+    done <<EOF
 $changed
 EOF
-      unset _f
-      [ "$_hit" -eq 1 ] || continue
-    fi
+    unset _f
+    [ "$_hit" -eq 1 ] || continue
     picked+=("$mod")
   done
   unset _w _p _hit
@@ -235,9 +228,9 @@ fi
 
 # ── 空结果与 --list ────────────────────────────────────────────────
 if [ "${#mods[@]}" -eq 0 ]; then
-  # --changed 挑不出模块是常态（改 README 就属于这种），放行不报错。
+  # 按改动挑不出模块是常态（改 README 就属于这种），放行不报错。
   # 带子串筛选却一个都没匹配上则是用错了，按原来的规矩报错。
-  if [ "$by_changed" -eq 1 ]; then
+  if [ "$use_changed" -eq 1 ]; then
     [ "$list_only" -eq 1 ] || echo "本次改动没有匹配到任何检查模块"
     exit 0
   fi
