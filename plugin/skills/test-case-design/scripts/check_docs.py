@@ -13,7 +13,7 @@
 （内容按下面说的同一份来源现取，与检查时用的是一份）。**要确认它会拒绝什么，跑这条
 命令就行，不必读这份脚本的源码**——读了也只是把这些常量与两张表再认一遍。
 
-管的都是机械项：编号连不连续、栏目齐不齐、引用指不指得到、对应表有没有留空、
+管的都是机械项：决策编号连不连续、其余六类有没有定义处、有没有重复定义、栏目齐不齐、引用指不指得到、对应表有没有留空、
 枚举出的英文名合不合形制、禁用词有没有漏进来。判断性的东西（模型建得对不对、
 覆盖项取全没有、用例导得够不够、引的编号对不对得上内容、英文名取得准不准）
 不在这里管——那是人看的，脚本报不了。
@@ -454,9 +454,48 @@ def check_refs(text, rep, name, known):
             rep.err(name, "引用了没有定义处的 %s%d" % (prefix, n))
 
 
-def check_contiguous(nums, prefix):
+def check_numbered(nums, prefix):
+    """只查有没有编号：六类允许中间缺号，一个编号都没有仍要报。"""
     if not nums:
         return "一个 %s 编号都没有" % prefix
+    return None
+
+
+def duplicate_defs(parsed, text, cols, prefix):
+    """数每个编号有几个定义处，只返回处数大于 1 的。
+
+    口径按类分两路：表格类（cols 非空）只数各表 body 的首格；TM、TP（cols 为空）
+    只数标题。加粗标签不数——它可能只是正文里的强调，拿它数重复会误报；真实产出里
+    TM、TP 的定义处都是标题，同一条目的标题与「唯一标识符」字段同时出现不算两处。
+    """
+    seen = {}
+    if cols:
+        for head, body in pick_all(parsed, cols):
+            for row in body:
+                if not row:
+                    continue
+                m = re.fullmatch(prefix + r"(\d+)", row[0])
+                if m:
+                    n = int(m.group(1))
+                    seen[n] = seen.get(n, 0) + 1
+    else:
+        for m in re.finditer(r"^#{1,6}\s*(.+)$", text, re.M):
+            n = re.search(prefix + r"(\d+)", m.group(1))
+            if n:
+                k = int(n.group(1))
+                seen[k] = seen.get(k, 0) + 1
+    return {n: c for n, c in seen.items() if c > 1}
+
+
+def dup_brief(dup, prefix):
+    """把 {编号: 处数} 拼成报错用的文字，按编号升序。"""
+    return "、".join("%s%d（%d 处）" % (prefix, n, dup[n]) for n in sorted(dup))
+
+
+def check_contiguous(nums, prefix):
+    bad = check_numbered(nums, prefix)
+    if bad:
+        return bad
     want = list(range(1, len(nums) + 1))
     if nums != want:
         missing = [n for n in want if n not in nums]
@@ -493,14 +532,17 @@ class Report:
 
 
 def check_model(text, rep):
-    """测试模型规格说明：模型定义处编号连续；栏齐；末尾「依据 → 模型」表指得到每个模型。"""
+    """测试模型规格说明：模型定义处编号查有没有、允许缺号；栏齐；末尾「依据 → 模型」表指得到每个模型。"""
     parsed = tables(text)
     tms = defined(parsed, text, [], "TM-")
-    bad = check_contiguous(sorted(tms), "TM-")
+    dup = duplicate_defs(parsed, text, [], "TM-")
+    if dup:
+        rep.err(MODEL_DOC, "编号重复定义：%s——同一编号只能有一个定义处" % dup_brief(dup, "TM-"))
+    bad = check_numbered(sorted(tms), "TM-")
     if bad:
         rep.err(MODEL_DOC, bad)
     else:
-        rep.ok("模型 TM-1 至 TM-%d 都有定义处，编号连续" % len(tms))
+        rep.ok("模型共 %d 个，都有定义处：%s" % (len(tms), brief(sorted(tms), "TM-")))
 
     fields = ["唯一标识符", "英文名", "目标", "风险等级", "测试策略摘要", "测试模型"]
     missing = [f for f in fields if ("**%s**" % f) not in text and ("| %s |" % f) not in text]
@@ -575,14 +617,25 @@ def check_case(text, rep, tms, datas, envs):
     # 用例的「输入」「前置条件」栏该写编号指代，所以要指得到定义处
     check_refs(text, rep, CASE_DOC, {"DATA-": datas, "ENV-": envs})
 
+    # 没找到覆盖项清单表时先提示，再报「一个编号都没有」：两类信息都要出现。
+    # 与下面用例表那处同一写法——提示排在编号检查之前，不会被错误分支挡掉。
+    cov_tables = pick_all(parsed, COV_COLS)
+    if not cov_tables:
+        rep.warn(CASE_DOC, "没找到覆盖项清单表（表头应含 %s），逐条检查跳过" % "、".join(COV_COLS))
     tcovs = defined(parsed, text, COV_COLS, "TCOV-")
-    bad = check_contiguous(sorted(tcovs), "TCOV-")
+    dup = duplicate_defs(parsed, text, COV_COLS, "TCOV-")
+    if dup:
+        rep.err(CASE_DOC, "编号重复定义：%s——同一编号只能有一个定义处"
+                % dup_brief(dup, "TCOV-"))
+    bad = check_numbered(sorted(tcovs), "TCOV-")
     if bad:
         rep.err(CASE_DOC, bad)
     elif tcovs:
-        rep.ok("覆盖项 TCOV-1 至 TCOV-%d 都有定义处，编号连续" % len(tcovs))
-    else:
-        rep.warn(CASE_DOC, "没找到覆盖项清单表（表头应含 %s），逐条检查跳过" % "、".join(COV_COLS))
+        rep.ok("覆盖项共 %d 个，都有定义处：%s"
+               % (len(tcovs), brief(sorted(tcovs), "TCOV-")))
+    rows = sum(len(body) for _, body in cov_tables)
+    if cov_tables and rows != len(tcovs):
+        rep.err(CASE_DOC, "覆盖项表里共 %d 行，编号有 %d 个，对不上" % (rows, len(tcovs)))
 
     # 覆盖项清单逐行：可追溯性不能空，指到的模型要存在
     for head, body in pick_all(parsed, COV_COLS):
@@ -629,11 +682,17 @@ def check_case(text, rep, tms, datas, envs):
         rep.err(CASE_DOC, "用例 %s 的「%s」栏是空的——模板第四节里这三栏逐条都要写"
                 % (name, col))
     tcs = defined(parsed, text, CASE_COLS, "TC-")
-    bad = check_contiguous(sorted(tcs), "TC-")
+    dup = duplicate_defs(parsed, text, CASE_COLS, "TC-")
+    if dup:
+        rep.err(CASE_DOC, "编号重复定义：%s——同一编号只能有一个定义处" % dup_brief(dup, "TC-"))
+    bad = check_numbered(sorted(tcs), "TC-")
     if bad:
         rep.err(CASE_DOC, bad)
     elif tcs:
-        rep.ok("用例 TC-1 至 TC-%d 都有定义处，编号连续" % len(tcs))
+        rep.ok("用例共 %d 个，都有定义处：%s" % (len(tcs), brief(sorted(tcs), "TC-")))
+    rows = sum(len(body) for _, body in case_tables)
+    if case_tables and rows != len(tcs):
+        rep.err(CASE_DOC, "用例表里共 %d 行，编号有 %d 个，对不上" % (rows, len(tcs)))
 
     # 「判据落在哪一层」那一栏：栏在不在、取值对不对。取值写错是静默的——落成那一步
     # 才发现判据落错了地方，那时候通用稿已经定了稿。栏整个不在时只提示：更早的版本上
@@ -1051,8 +1110,11 @@ def check_coverage(text, rep):
         listed.update(nums)
         unknown = [n for n in nums if n not in defined_cov]
         if unknown:
-            rep.err(CASE_DOC, "%s引的编号在覆盖项清单里没有定义处：%s"
-                    % (where, brief(unknown, "TCOV-")))
+            # 写的是范围时，展开会把已删的空号也带进来：这是写法问题，不是编号写错。
+            hint = ("——跨过已删的空号时不许写范围，改写成逐个列（如 TCOV-1、TCOV-3），"
+                    "T 按实际条数写" if re.search(r"[～~]", cells[1]) else "")
+            rep.err(CASE_DOC, "%s引的编号在覆盖项清单里没有定义处：%s%s"
+                    % (where, brief(unknown, "TCOV-"), hint))
             bad_rows += 1
             continue
         m = COVER_CELL.fullmatch(cells[4].replace(" ", ""))
@@ -1142,7 +1204,7 @@ def proc_cases(text):
 
 
 def check_proc(text, rep, tcs, datas, envs, names, layers=None):
-    """测试规程规格说明：规程编号连续；栏齐；用例排得进去也排得全。
+    """测试规程规格说明：规程编号查有没有、允许缺号；栏齐；用例排得进去也排得全。
 
     names：从测试用例规格说明里取的 {用例号: 英文名}，转给 check_batches 对
     「用例目录名」那一栏的最后一段。
@@ -1154,11 +1216,14 @@ def check_proc(text, rep, tcs, datas, envs, names, layers=None):
     # 规程的「启动」栏该写编号指代，所以要指得到定义处
     check_refs(text, rep, PROC_DOC, {"DATA-": datas, "ENV-": envs})
     tps = defined(parsed, text, [], "TP-")
-    bad = check_contiguous(sorted(tps), "TP-")
+    dup = duplicate_defs(parsed, text, [], "TP-")
+    if dup:
+        rep.err(PROC_DOC, "编号重复定义：%s——同一编号只能有一个定义处" % dup_brief(dup, "TP-"))
+    bad = check_numbered(sorted(tps), "TP-")
     if bad:
         rep.err(PROC_DOC, bad)
     else:
-        rep.ok("规程 TP-1 至 TP-%d 都有定义处，编号连续" % len(tps))
+        rep.ok("规程共 %d 个，都有定义处：%s" % (len(tps), brief(sorted(tps), "TP-")))
 
     fields = ["唯一标识符", "英文名", "目标", "启动", "有序执行测试用例",
               "与其他规程的关系", "停止与结束"]
@@ -1239,18 +1304,22 @@ def check_proc(text, rep, tcs, datas, envs, names, layers=None):
 
 
 def check_flat(text, rep, name, cols, prefix, used=None):
-    """测试数据需求 / 测试环境需求：栏写死，编号连续且与行数对得上。
+    """测试数据需求 / 测试环境需求：栏写死，编号与行数对得上。
 
     used：用例与规程里出现过的编号集合。给了就顺带报孤儿；给 None 表示不判
     ——两份引用文档缺一份时，缺的那份已经有硬错误，这里再刷一屏提示没有用。
     """
     parsed = tables(text)
     nums = defined(parsed, text, cols, prefix)
-    bad = check_contiguous(sorted(nums), prefix)
+    dup = duplicate_defs(parsed, text, cols, prefix)
+    if dup:
+        rep.err(name, "编号重复定义：%s——同一编号只能有一个定义处" % dup_brief(dup, prefix))
+    bad = check_numbered(sorted(nums), prefix)
     if bad:
         rep.err(name, bad)
     else:
-        rep.ok("%s1 至 %s%d 都有定义处，编号连续" % (prefix, prefix, len(nums)))
+        label = "数据项" if prefix == "DATA-" else "环境项"
+        rep.ok("%s共 %d 个，都有定义处：%s" % (label, len(nums), brief(sorted(nums), prefix)))
 
     if used is not None:
         idle = sorted(set(nums) - used)
@@ -1341,6 +1410,10 @@ def check_decision(text, rep):
     """
     parsed = tables(text)
     nums = defined(parsed, text, DEC_COLS, "DEC-")
+    dup = duplicate_defs(parsed, text, DEC_COLS, "DEC-")
+    if dup:
+        rep.err(DECISION_DOC, "编号重复定义：%s——同一编号只能有一个定义处"
+                % dup_brief(dup, "DEC-"))
     bad = check_contiguous(sorted(nums), "DEC-")
     if bad:
         rep.err(DECISION_DOC, bad + "——这份只增不改，旧条目不该被删或被改写")
