@@ -16,7 +16,7 @@
 
 ### 阶段 1：架构设计（全局）（已完成）
 
-> 完成记录：结论文档 [architecture-design.md](architecture-design.md) 正文写「本层不适用」与依据，`Status: frozen`；用户已确认。提交号由用户提交后补记。
+> 完成记录：结论文档 [architecture-design.md](architecture-design.md) 正文写「本层不适用」与依据，`Status: frozen`；用户已确认。提交号 7ac8169（2026-12-15，与阶段 3、4 同一提交首次入库）。
 
 **类型**：架构设计
 
@@ -39,7 +39,7 @@
 
 ### 阶段 2：高层设计（全局）（已完成）
 
-> 完成记录：结论文档 [high-level-design.md](high-level-design.md) 正文写「本层不适用」与依据，`Status: frozen`；用户已确认。提交号由用户提交后补记。
+> 完成记录：结论文档 [high-level-design.md](high-level-design.md) 正文写「本层不适用」与依据，`Status: frozen`；用户已确认。提交号 7ac8169（2026-12-15，与阶段 3、4 同一提交首次入库）。
 
 **类型**：高层设计
 
@@ -60,7 +60,9 @@
 
 - 结论文档经用户确认，`Status: frozen`。
 
-### 阶段 3：开发（模板与技能说明改为表格化、调整栏目标题）
+### 阶段 3：开发（模板与技能说明改为表格化、调整栏目标题）（已完成）
+
+> 完成记录：提交 7ac8169（2026-12-15）；两份模板、两个技能的 `SKILL.md`、`README.md` 与 `coding-workflow/SKILL.md` 改为表格化写法与新栏目标题，插件版本号两处一致抬起；`bash checks/verify.sh` 全量通过。
 
 **类型**：开发
 
@@ -94,7 +96,9 @@
 - 两份模板、两个技能的 `SKILL.md`、`coding-workflow/SKILL.md` 的栏目名与表格形态一致；栏目标题与顺序符合 `requirements.md`。
 - `checks/verify.sh` 全量通过；插件版本号两处一致抬起；`evals/requirements-doc/` 与 `evals/nonfunctional-requirements/` 未改。
 
-### 阶段 4：测评（同步新模板与新标题的测试设计与用例）
+### 阶段 4：测评（同步新模板与新标题的测试设计与用例）（已完成）
+
+> 完成记录：提交 7ac8169（2026-12-15）；两套测试设计文档、覆盖项与用例按新模板同步（requirements-doc 16 条、nonfunctional-requirements 9 条，覆盖率 100%）；验收三遍：requirements-doc 三遍各 16/16 PASS（`evals/requirements-doc/runs/2026-12-15-165535`），nonfunctional-requirements 三遍各 9/9 PASS（`.tmp/nonfunctional-requirements/2026-12-15-163724`）；`bash checks/verify.sh` 通过。
 
 **类型**：测评
 
