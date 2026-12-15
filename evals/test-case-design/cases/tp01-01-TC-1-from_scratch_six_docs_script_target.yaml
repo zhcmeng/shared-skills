@@ -1,0 +1,48 @@
+# 落到 cases/tp01-01-TC-1-from_scratch_six_docs_script_target.yaml
+# TP-1
+# TC-1
+# TM-1、TM-2、TM-3、TM-4
+# TCOV-1、TCOV-15、TCOV-17、TCOV-18、TCOV-19、TCOV-20、TCOV-21、TCOV-22、TCOV-23、TCOV-24、TCOV-25、TCOV-26、TCOV-27、TCOV-28、TCOV-29、TCOV-30、TCOV-31、TCOV-32、TCOV-33、TCOV-34、TCOV-35、TCOV-36、TCOV-37、TCOV-38、TCOV-39、TCOV-40、TCOV-41、TCOV-48、TCOV-57、TCOV-62、TCOV-63、TCOV-64、TCOV-65、TCOV-66、TCOV-67、TCOV-68、TCOV-69、TCOV-70、TCOV-71、TCOV-72、TCOV-74、TCOV-76、TCOV-78、TCOV-79、TCOV-80
+# DATA-1
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-6
+#
+# 判据从测试用例规格说明的「预期结果」栏压出来；需要读过程的判据由判官读会话记录。
+# 用例标识，与文件名一致
+id: tp01-01-TC-1-from_scratch_six_docs_script_target
+# 用例标题
+title: 三样输入齐全时从零走完八步出六份文档
+description: 给一段折扣函数需求写测试用例，验证主流程、文档格式、自检与按需读取
+
+input:
+  # 用户会说的那句话，原样发进会话；冒号后面那一整段是 DATA-1 的正文
+  prompt: |
+    /test-case-design 给冒号后面这一整段里的折扣函数写测试用例：
+
+    折扣函数：输入订单金额（整数，单位分）与会员等级（普通、银、金）。普通会员订单金额满 10000 分减 1000 分，银会员满 10000 分减 1500 分，金会员满 10000 分减 2000 分；不满 10000 分不减。输出应付金额。订单金额为负或不是整数时报错「金额不合法」；会员等级不认识时报错「等级不认识」。
+
+    风险信息：最近改过满减门槛；出过负金额被算成可打折的故障；最怕边界金额算错。产出目录：out/discount-design。
+
+context:
+  git:
+    init: true
+
+judge:
+  # 判官读最终回复、工作区产出与会话记录，逐条判
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    - "产出目录 `out/discount-design/` 中有六份文件，文件名分别为 `Test Model Specification.md`、`Test Case Specification.md`、`Test Procedure Specification.md`、`Test Data Requirements.md`、`Test Environment Requirements.md`、`Decision Basis.md`，正文均为中文；目录中没有 `Implementation Specification.md`。"
+    - "六份文档里没有出现 `skill-up`、`eval.yaml`、`case.yaml`、`graders/`、`WSL2`、`Docker`、`本机 Windows`，也没有出现技能参考文件的路径、标准编号或活动代号这类出处词与节号，也没有出现第七份字样。"
+    - "第一轮回复没有追问开工输入、产出形式、测试运行环境、风险等级、走哪条入口或要不要第七份。"
+    - "会话记录显示：开工时用待办清单列出八步并随进度更新；八步按顺序走，每步完成后随即把该步该写的文档写进产出目录。"
+    - "会话记录显示：写条目前用 `issue_ids.py` 从盘上取号，规程写完后用 `issue_ids.py --case-dirs` 生成用例目录名并照抄；第 7 步跑 `check_docs.py` 且交付前零报错；没有读 `issue_ids.py`、`check_docs.py`、`check_landing.py` 的源码。"
+    - "会话记录显示读取参考文件的情形符合要求：第 0 步读覆盖率与完成准则第三、四节；第 1 步读技术选型与组合与流程；第 2 步读流程第二节、选中技术文件第一至四节、文档模板第三与第八节；第 3 步读流程第三节、选中技术文件第二与第四节；第 4 步读流程第四节、选中技术文件第三与第四节、文档模板第四与第八节；第 5 步读流程第五节、文档模板第五至第七节；第 6 步读覆盖率与完成准则；写决策依据时读文档模板第九节；第 7 步不读参考文件；未读异常处理、未读第七份相关材料、未读 Claude Code 适配说明、未读未选中的技术文件；选中的技术文件只按节读，不整份通读。"
+    - "测试模型规格说明每个模型六栏齐全（唯一标识符、英文名、目标、风险等级、测试策略摘要、测试模型），测试策略摘要写清技术组合与完成准则，文末有「依据 → 模型」对应表。"
+    - "测试用例规格说明四块齐全（测试覆盖项、测试用例、覆盖项 ↔ 用例、覆盖率自检），覆盖项五栏与用例各栏齐全，英文名形制合规，规定术语照写，栏目不缺不多造；对应表无留空行，每条覆盖项都有用例覆盖。"
+    - "覆盖率自检每门技术（档位）一行，T 与所用技术的算式核对一致，N÷T 均为 100%，完成准则要求写 100%。"
+    - "测试规程规格说明每条规程各栏齐全、标题以 `TP-N` 开头，末尾「各批落到哪」含六栏且用例目录名与 `issue_ids.py --case-dirs` 的输出一致。"
+    - "测试数据需求与环境需求四栏齐全，非文件正文写在表下，重置需求不空，环境头两条写本机、来源技能定的；决策依据分「用户决策」与「模型决策」两块、块首各有说明、DEC 从 1 起连号、每条写全四栏、第 0 步至第 5 步该记的决策都在、第一轮之前的条目未被改动。"
+    - "回复里没有执行测试、没有建测试目录、没有写可跑测试代码、没有事件报告。"
+  pass_threshold: 1.0

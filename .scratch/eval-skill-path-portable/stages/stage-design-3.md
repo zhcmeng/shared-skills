@@ -15,7 +15,7 @@
 
 改动由四部分组成：
 
-1. 新增仓库开发工具 `evals/prepare-local.sh`。
+1. 新增 `references/评测方案/skill-up/prepare-local.sh`（当时是仓库开发工具，阶段 5.1 已迁入技能目录随插件分发）。
 2. 改 `evals/coding-workflow-rules/eval.yaml` 的路径写法和注释。
 3. 改两份实施方案文档的跑法与命令示例。
 4. 改 test-case-design 技能里 skill-up 方案说明的规则：第三方技能从本机插件缓存取，不再推荐随材料带副本。
@@ -48,7 +48,7 @@
 
 | 方案 | 做法 | 取舍 |
 |:---|:---|:---|
-| A（选用） | bash 脚本 `evals/prepare-local.sh` | Git Bash、Linux、macOS 都自带 bash 与 sed，零额外依赖；与仓库 `checks/` 脚本同一套工具。按行处理固定格式的 `eval.yaml`，不引 YAML 解析器。 |
+| A（选用） | bash 脚本 `references/评测方案/skill-up/prepare-local.sh` | Git Bash、Linux、macOS 都自带 bash 与 sed，零额外依赖；与仓库 `checks/` 脚本同一套工具。按行处理固定格式的 `eval.yaml`，不引 YAML 解析器。 |
 | B | Python 脚本 `evals/prepare_local.py` | 文本与路径处理更稳，可复用 `tests/` 的 Python 测试；目标机器要多装 Python 3，缺 Python 时脚本跑不了。 |
 
 选 A 的理由：脚本的输入是仓库内固定格式的 `eval.yaml`，按行识别 `path:` 已够用；「拿到仓库的任意副本、任意机器直接跑」这个目标下，少一个运行时依赖比多一层解析能力更重要。
@@ -59,7 +59,7 @@
 
 本设计覆盖四个对象：
 
-- 准备脚本 `evals/prepare-local.sh`：在跑测前把 `eval.yaml` 里的用户目录占位符替换成当前用户路径，产出同目录的本地配置。
+- 准备脚本 `references/评测方案/skill-up/prepare-local.sh`：在跑测前把 `eval.yaml` 里的用户目录占位符替换成当前用户路径，产出同目录的本地配置。
 - `evals/coding-workflow-rules/eval.yaml`：四条第三方技能路径的写法与相关注释。
 - 两份实施方案文档：`evals/coding-workflow-rules/test-case-design/Implementation Specification.md` 与 `evals/plain-language/test-case-design/Implementation Specification.md` 的跑测命令与说明。
 - `plugin/skills/test-case-design/references/评测方案/skill-up/方案说明.md`：第三方技能路径的取法与核对句。
@@ -68,17 +68,17 @@
 
 ### 2. 上层约束的承接
 
-- 架构层：`architecture-design.md` 冻结为不适用，没有模块边界、依赖方向、技术选型与部署形态约束需要承接。新增的 `evals/prepare-local.sh` 在 `evals/` 下，属于仓库开发工具，不进 `plugin/`，不改变插件形态。
+- 架构层：`architecture-design.md` 冻结为不适用，没有模块边界、依赖方向、技术选型与部署形态约束需要承接。阶段 3 新增的 `references/评测方案/skill-up/prepare-local.sh` 当时在 `evals/` 下，属于仓库开发工具，不进 `plugin/`，不改变插件形态；阶段 5.1 已将它迁入 `plugin/skills/test-case-design/references/评测方案/skill-up/`，随插件分发。
 - 高层层：`high-level-design.md` 冻结为不适用，没有跨组件数据流、通信协议、持久化与事务边界约束需要承接。
 - 本设计不修改任何全局设计内容，无需回上层。
 
 ### 3. 公开接口清单
 
-脚本对外只有一个接口，是命令行入口。
+脚本对外只有一个接口，是命令行入口。调用命令在 test-case-design 技能根目录执行。
 
 | 接口 | 调用方式 | 参数 | 返回值 |
 |:---|:---|:---|:---|
-| `evals/prepare-local.sh` | `bash evals/prepare-local.sh <eval-yaml> [<eval-yaml> ...]` | `<eval-yaml>`：字符串，必填，1 个或多个；指向要处理的 `eval.yaml`，可写相对调用目录的路径或绝对路径 | 进程退出码；生成每个输入同目录的 `<配置名>.local.yaml`；stdout 与 stderr 文本 |
+| `references/评测方案/skill-up/prepare-local.sh` | `bash references/评测方案/skill-up/prepare-local.sh <eval-yaml> [<eval-yaml> ...]` | `<eval-yaml>`：字符串，必填，1 个或多个；指向要处理的 `eval.yaml`，可写相对调用目录的路径或绝对路径 | 进程退出码；生成每个输入同目录的 `<配置名>.local.yaml`；stdout 与 stderr 文本 |
 
 - 输出文件名：输入文件名去掉末尾的 `.yaml` 或 `.yml`，再接 `.local.yaml`。`eval.yaml` 生成 `eval.local.yaml`，`eval-no-skill.yaml` 生成 `eval-no-skill.local.yaml`。同一次调用里若两个输入算出同一个目标路径，视为参数错误；不同目录的输入不算重名。
 
@@ -231,7 +231,7 @@
 
 ### `evals/coding-workflow-rules/test-case-design/Implementation Specification.md`
 
-- 1.3 节「命令行」改为两步：先执行 `bash evals/prepare-local.sh evals/coding-workflow-rules/eval.yaml`，再用 `$PWD/evals/coding-workflow-rules/eval.local.yaml` 跑测。
+- 1.3 节「命令行」改为两步：先执行 `bash references/评测方案/skill-up/prepare-local.sh ../../../evals/coding-workflow-rules/eval.yaml`，再用 `$PWD/evals/coding-workflow-rules/eval.local.yaml` 跑测。
 - 说明：`eval.yaml` 保持占位符，不手改；每次跑测前重新执行准备脚本；三遍样本与报告落点不变。
 - 第 47 行「路径按哪一层算」段落补充例外：第三方技能路径是占位符替换后的绝对路径，不按 eval root 算；其余相对路径仍按原文。
 - ENV-5 对账行补充占位符与准备脚本的说明。
@@ -258,7 +258,7 @@
 
 阶段 3 完成后做以下自检，实际跑测与换位置验收由阶段 4 的测评覆盖：
 
-1. `bash evals/prepare-local.sh evals/coding-workflow-rules/eval.yaml` 退出 `0`，生成同目录的 `eval.local.yaml`。
+1. `bash references/评测方案/skill-up/prepare-local.sh ../../../evals/coding-workflow-rules/eval.yaml` 退出 `0`，生成同目录的 `eval.local.yaml`。
 2. `skill-up validate evals/coding-workflow-rules/eval.local.yaml` 通过。
 3. 生成文件里四条路径以当前用户目录开头，且对应目录都有 `SKILL.md`。
 4. `git status --short` 里不出现 `eval.local.yaml`。

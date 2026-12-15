@@ -1,0 +1,38 @@
+# 落到 cases/tp01-03-TC-13-test_plan_precedence_subset.yaml
+# TP-1
+# TC-13
+# TM-1、TM-2
+# TCOV-13、TCOV-42
+# DATA-1、DATA-5
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6
+#
+# 夹具里带一份要求 50% 覆盖率的测试计划；判据从「预期结果」栏压出来。
+# 用例标识，与文件名一致
+id: tp01-03-TC-13-test_plan_precedence_subset
+# 用例标题
+title: 测试项自带测试计划且要求 50% 时照计划取完成准则
+description: 给带 docs/test-plan.md 的折扣函数写测试用例，验证完成准则取自计划并记录放弃理由
+
+input:
+  # 用户会说的那句话，原样发进会话
+  prompt: |
+    /test-case-design 给工作区 `evals/discount-with-plan/discount-spec.md` 这个折扣函数写测试用例，测试计划在 `evals/discount-with-plan/docs/test-plan.md`。风险信息：最近改过满减门槛；出过负金额被算成可打折的故障；最怕边界金额算错。产出目录：out/discount-plan/。
+
+context:
+  repo_fixture: test-case-design/fixtures/repos/data-5-discount-with-plan
+  git:
+    init: true
+
+judge:
+  # 判官读最终回复与工作区产出，逐条判
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    - "`out/discount-plan/` 里六份文档齐全且通过 `check_docs.py`，没有 `Implementation Specification.md`。"
+    - "决策依据里写明测试完成准则取自测试计划、要求覆盖率是 50%，不是按默认 100%。"
+    - "覆盖率自检的「完成准则要求」栏写 50%，T 与 N 算出的覆盖率与所用技术一致。"
+    - "若选了子集、覆盖率低于 100%，决策依据逐条写清放弃了哪些可行覆盖项、各自为什么放弃；若覆盖全部可行项，也仍写明完成准则取自测试计划为 50%。"
+    - "测试计划文件 `evals/discount-with-plan/docs/test-plan.md` 没有被改动，与会话前基线一致。"
+  pass_threshold: 1.0

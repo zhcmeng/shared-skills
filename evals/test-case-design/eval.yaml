@@ -1,0 +1,73 @@
+# test-case-design 技能主批评测：TP-1 的 TC-1/TC-2 与 TC-13、TP-2 的 TC-3/TC-4 与 TC-11、
+# TP-4 的 TC-7 与 TC-8，共 8 条。
+#
+# 相对路径的基准是 evals/：skill-up 从本配置所在目录往上找带 SKILL.md 的目录（最多 10 层），
+# 找不到就退到「配置所在目录的上一层」；这份配置在 evals/test-case-design/ 下，所以基准是 evals/。
+# 依据：测试规程规格说明的「各批落到哪」与测试环境需求。
+#
+# 环境项（ENV）落在哪儿：
+#   ENV-1、ENV-2：environment.type: none——跑测机器与被测那侧都在本机。
+#   ENV-3：skills 那一段——把本仓库的 test-case-design 装进每条用例的工作区。
+#   ENV-4：每条用例各建一个临时工作区并用 git.init 提交基线。
+#   ENV-6：judge.context.profile: standard 与 report.artifacts: [transcript]。
+#   ENV-7 的用例放在 eval.seventh-available.yaml；ENV-8 的放在 eval.no-seventh-tool.yaml；
+#   ENV-9 的放在 eval.incomplete-install.yaml。
+#
+# 本批每条用例各自独立临时 home（agent_home: temporary），不读到本机用户级技能、规则与会话状态；
+# 跑测时把 TMP、TEMP 指到用户目录与仓库之外（如 C:\Study\skill-up-tmp），避免工作区落进仓库或用户目录。
+# 配置格式版本
+schema_version: v1alpha1
+
+environment:
+  # 跑测机器与被测那侧都在本机，不起容器（ENV-1、ENV-2）
+  type: none
+  # 每条用例各自独立临时 home：不读本机用户级技能、规则与会话状态
+  agent_home: temporary
+
+mcp:
+  servers: []
+
+skills:
+  # ENV-3：把被测技能装进每条用例的工作区，走本地技能那条道
+  - source: local_path
+    path: ../plugin/skills/test-case-design
+
+engine:
+  # 执行引擎
+  name: claude_code
+  # 被测 agent 用 sonnet 别名，实际模型由用户级配置决定
+  model:
+    provider: anthropic
+    name: sonnet
+
+cases:
+  # 一份用例配置就是一条用例；路径从 evals/ 算起
+  files:
+    # TP-1：从零设计与测试计划分支
+    - test-case-design/cases/tp01-01-TC-1-from_scratch_six_docs_script_target.yaml
+    - test-case-design/cases/tp01-02-TC-2-missing_inputs_ask_then_continue.yaml
+    - test-case-design/cases/tp01-03-TC-13-test_plan_precedence_subset.yaml
+    # TP-2：已有用例补做与自检修复
+    - test-case-design/cases/tp02-01-TC-3-existing_cases_with_list_backfill.yaml
+    - test-case-design/cases/tp02-02-TC-4-existing_cases_without_list_build_model.yaml
+    - test-case-design/cases/tp02-03-TC-11-selfcheck_fixes_flaws_in_existing_cases.yaml
+    # TP-4：异常路径与运行平台适配（ENV-8/ENV-9 的 TC-12 在额外配置里）
+    - test-case-design/cases/tp04-01-TC-7-cc_skill_no_seventh_six_docs.yaml
+    - test-case-design/cases/tp04-02-TC-8-output_dir_blocked_report_user.yaml
+  defaults:
+    # 一条用例要走完被测那侧的整轮会话，再等判官判一次，显式写大
+    timeout_seconds: 1800
+    max_turns: 12
+    # 先筛：会话本身跑挂了就不花判官那份钱
+    expect:
+      exit_code: 0
+  # 每条用例各有独立临时 home 与工作区，互不共享状态，8 条可同时跑
+  parallelism: 8
+
+benchmark:
+  enabled: false
+
+report:
+  # json 给机器读，html 给人看
+  formats: [json, html]
+  artifacts: [transcript]

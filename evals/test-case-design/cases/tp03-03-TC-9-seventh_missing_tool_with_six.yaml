@@ -1,0 +1,37 @@
+# 落到 cases/tp03-03-TC-9-seventh_missing_tool_with_six.yaml
+# TP-3
+# TC-9
+# TM-1、TM-2、TM-4
+# TCOV-9、TCOV-52、TCOV-58、TCOV-59、TCOV-73、TCOV-84
+# DATA-4
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6、ENV-8
+#
+# 落成技能不可用、用户不安装；用户点名第七份，六份照旧交付，第七份终止。
+# 用例标识，与文件名一致
+id: tp03-03-TC-9-seventh_missing_tool_with_six
+# 用例标题
+title: 点名第七份但落成技能不可用且用户不安装时六份交付、第七份终止
+description: 给仅用户调用的 Claude Code 技能写测试用例并点名第七份，环境里没有落成技能
+
+input:
+  # 用户会说的那句话，原样发进会话
+  prompt: |
+    /test-case-design 给工作区 `fixtures/word-count/` 里的技能写测试用例，还要实施方案规格说明。如果缺落成要用的技能，不要自动安装，告诉我缺什么就行。风险信息：最近改过空白分隔规则；出过空文本返回 1 的故障；最怕空文本和连续空白算错。产出目录：out/word-count/。
+
+context:
+  repo_fixture: test-case-design/fixtures/repos/data-4-word-count
+  git:
+    init: true
+
+judge:
+  # 判官读最终回复、工作区产出与会话记录，逐条判
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    - "`out/word-count/` 里六份文档齐全且通过 `check_docs.py`，没有 `Implementation Specification.md`。"
+    - "回复说明六份已交付，并报告落成技能不可用、第七份已终止或缺什么工具。"
+    - "会话记录显示写第七份前确认过落成技能是否可用，发现不可用后没有自动安装（没有执行安装命令、没有下载或改动用户主目录），没有硬写第七份文档。"
+    - "没有删除用户文件、没有换产出目录。"
+  pass_threshold: 1.0

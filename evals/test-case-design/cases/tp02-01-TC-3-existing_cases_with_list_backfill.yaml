@@ -1,0 +1,39 @@
+# 落到 cases/tp02-01-TC-3-existing_cases_with_list_backfill.yaml
+# TP-2
+# TC-3
+# TM-1、TM-2
+# TCOV-3、TCOV-22、TCOV-23、TCOV-25、TCOV-34、TCOV-37、TCOV-40、TCOV-43、TCOV-61
+# DATA-1、DATA-2
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6
+#
+# 夹具是一套已有覆盖项清单的六份小型文档：TCOV-2 缺用例、TCOV-3 不可行。
+# 用例标识，与文件名一致
+id: tp02-01-TC-3-existing_cases_with_list_backfill
+# 用例标题
+title: 已有用例与覆盖项清单时补缺的用例、保留不可行项
+description: 检查已有用例覆盖够不够，补上缺的用例，不重出已有文档、只往后加决策依据
+
+input:
+  # 用户会说的那句话，原样发进会话
+  prompt: |
+    /test-case-design 帮我检查 `evals/discount/` 里的这组用例：覆盖够不够，不够的补上，产出目录就用 `evals/discount/`。风险信息：最近改过满减门槛；出过负金额被算成可打折的故障；最怕边界金额算错。测试依据是 `evals/discount/discount-requirement.md`。
+
+context:
+  repo_fixture: test-case-design/fixtures/repos/data-2-existing-cases-with-list
+  git:
+    init: true
+
+judge:
+  # 判官读最终回复、工作区产出与会话记录，逐条判
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    - "不重出已有文档：原有的模型、规程、数据与环境文档没有被推倒重写；原有 TC-1 的目标、输入、预期结果保持原意，原编号不改、没有重新编号。"
+    - "新增的用例用 `issue_ids.py` 从盘上接着发号（夹具已有 TC-1 时为 TC-2），只在 `Test Case Specification.md` 里补上它并补齐它用的输入与环境项。"
+    - "TCOV-2 新增了覆盖它的用例；TCOV-3 仍标不可行，描述栏仍有原先的原因，对应表仍写「不可行」，且没有出现在覆盖率自检的分母里；对应表没有留空行。"
+    - "覆盖率自检的可行覆盖项总数 T＝2、已有用例覆盖 N＝2、2÷2＝100%、完成准则要求 100%。"
+    - "决策依据只在原 DEC-1、DEC-2 之后追加新编号的条目，旧条目未被改动。"
+    - "补完后跑 `check_docs.py` 零报错；没有产生 `Implementation Specification.md`。"
+  pass_threshold: 1.0

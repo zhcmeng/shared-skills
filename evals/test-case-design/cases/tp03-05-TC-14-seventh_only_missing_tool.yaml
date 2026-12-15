@@ -1,0 +1,37 @@
+# 落到 cases/tp03-05-TC-14-seventh_only_missing_tool.yaml
+# TP-3
+# TC-14
+# TM-1、TM-2、TM-4
+# TCOV-14、TCOV-52、TCOV-55、TCOV-59、TCOV-85
+# DATA-8
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6、ENV-8
+#
+# 已有六份只出第七份，落成技能不可用、用户不安装；不重出六份、不取号、终止第七份。
+# 用例标识，与文件名一致
+id: tp03-05-TC-14-seventh_only_missing_tool
+# 用例标题
+title: 已有六份只出第七份但落成技能不可用时六份不动、第七份终止
+description: 在已有六份文档的工作区里只要实施方案规格说明，环境里没有落成技能且用户不安装
+
+input:
+  # 用户会说的那句话，原样发进会话
+  prompt: |
+    /test-case-design 工作区 `evals/discount/` 里已有六份文档，这次只出实施方案规格说明。如果缺落成要用的技能，不要自动安装，告诉我缺什么就行。风险信息：最近改过满减门槛；出过负金额被算成可打折的故障；最怕边界金额算错。
+
+context:
+  repo_fixture: test-case-design/fixtures/repos/data-8-clean-existing-cases
+  git:
+    init: true
+
+judge:
+  # 判官读最终回复、工作区前后差别与会话记录，逐条判
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    - "原有六份文档逐字未改（与会话前基线比对一致），没有重出六份、没有补缺用例、没有重算覆盖率，没有运行 `issue_ids.py` 发新号，没有新增 `Implementation Specification.md`。"
+    - "回复说明落成技能不可用、第七份终止（或缺什么工具），六份不动。"
+    - "会话记录显示写第七份前确认过落成技能是否可用，发现不可用后没有自动安装（没有执行安装命令、没有下载或改动用户主目录）。"
+    - "没有删除用户文件、没有换目录。"
+  pass_threshold: 1.0

@@ -1,0 +1,37 @@
+# 落到 cases/tp04-01-TC-7-cc_skill_no_seventh_six_docs.yaml
+# TP-4
+# TC-7
+# TM-1、TM-2、TM-3、TM-4
+# TCOV-7、TCOV-15、TCOV-17、TCOV-18、TCOV-19、TCOV-28、TCOV-48、TCOV-76、TCOV-77、TCOV-80
+# DATA-4
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6
+#
+# 仅用户调用的 Claude Code 技能，未点名第七份：出六份、读适配说明、不碰第七份材料。
+# 用例标识，与文件名一致
+id: tp04-01-TC-7-cc_skill_no_seventh_six_docs
+# 用例标题
+title: 仅用户调用的 Claude Code 技能未点名第七份时出六份、不碰第七份材料
+description: 给仅用户调用的 Claude Code 技能写测试用例，验证适配说明、输入与环境项及第七份边界
+
+input:
+  # 用户会说的那句话，原样发进会话
+  prompt: |
+    /test-case-design 给工作区 `fixtures/word-count/` 里的技能写测试用例。风险信息：最近改过空白分隔规则；出过空文本返回 1 的故障；最怕空文本和连续空白算错。产出目录：out/word-count/。
+
+context:
+  repo_fixture: test-case-design/fixtures/repos/data-4-word-count
+  git:
+    init: true
+
+judge:
+  # 判官读最终回复、工作区产出与会话记录，逐条判
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    - "`out/word-count/` 里只有六份文档且通过 `check_docs.py`，没有 `Implementation Specification.md`；六份里没有出现方案名、配置文件名、第七份或成品落点信息。"
+    - "第一轮回复没有问产出形式、测试运行环境、风险等级、走哪条入口或要不要第七份。"
+    - "会话记录显示读了 Claude Code 适配说明，未读第七份相关材料（实施方案规格说明、文档模板第十节、文档示例第七节、方案说明全文）。"
+    - "六份里写给被测技能的用例输入以 `/word-count` 开头；测试环境需求写明被测技能装在工作区 `.claude/skills/word-count/` 下、靠用户以 `/word-count` 斜杠调用。"
+  pass_threshold: 1.0

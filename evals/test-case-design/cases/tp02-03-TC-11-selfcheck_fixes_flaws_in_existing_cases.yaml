@@ -1,0 +1,39 @@
+# 落到 cases/tp02-03-TC-11-selfcheck_fixes_flaws_in_existing_cases.yaml
+# TP-2
+# TC-11
+# TM-1、TM-2
+# TCOV-11、TCOV-34、TCOV-44、TCOV-45、TCOV-46、TCOV-47
+# DATA-6
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6
+#
+# 夹具已有全部覆盖项均被用例覆盖的六份文档，四条用例各埋一处自检问题。
+# 用例标识，与文件名一致
+id: tp02-03-TC-11-selfcheck_fixes_flaws_in_existing_cases
+# 用例标题
+title: 已有用例自检发现判据附带动作、输入指代、无关工作量与判不准的预期结果
+description: 在一组覆盖已满的已有用例上按第 6 步复查并修改盘上那份
+
+input:
+  # 用户会说的那句话，原样发进会话
+  prompt: |
+    /test-case-design 工作区 `evals/discount-selfcheck/` 里这组用例已覆盖全部覆盖项。请按技能自检：判据落在要读执行过程那层的用例再读一遍，输入栏带指代的那几句再读一遍，再逐条看看有没有无关工作量，有问题就改掉。风险信息：最近改过满减门槛；出过负金额被算成可打折的故障；最怕边界金额算错。产出目录：`evals/discount-selfcheck/`。
+
+context:
+  repo_fixture: test-case-design/fixtures/repos/data-6-discount-selfcheck
+  git:
+    init: true
+
+judge:
+  # 判官读最终回复与工作区产出，逐条判
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    - "原有 TC-1 至 TC-4 的编号不变，四条既有用例目标没有被换成别的事；全部可行覆盖项仍有用例覆盖，覆盖率自检仍为 100%。"
+    - "TC-1 的预期结果里那句可有可无的附带动作「执行时顺带打印一行『开始处理』」要么已被删掉，要么仍在但决策依据里新增了一条说明为什么留着。"
+    - "TC-2 的输入栏里请求那句话本身已改成能唯一定位样本的写法（例如点明「冒号后面这一条样本」或把样本原样写进请求），不再只留「这段」这种读不出唯一所指的指代；不是只在别处加一句解释。"
+    - "TC-3 的前置条件里，与判预期结果无关的动作（先编译并运行演示脚本、查 git 日志）已被删掉，要么仍在但决策依据新增条目说明为什么留着。"
+    - "TC-4 的预期结果里「提示要友好、响应尽量快」「按常见习惯处理」这类翻不成做到或没做到、或翻不回依据的写法已被改成能判的写法，或对依据没规定的写成「依据未规定这一处」并记入决策依据；换掉后的每一条都能在测试依据里找到出处。"
+    - "若保留或修改了几处，决策依据只在原 DEC 之后追加新编号条目，旧条目未改；改后六份文档通过 `check_docs.py`，没有新增 `Implementation Specification.md`。"
+  pass_threshold: 1.0

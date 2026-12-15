@@ -1,0 +1,64 @@
+# test-case-design 的 ENV-7 三条用例：TC-5、TC-6、TC-10。
+#
+# ENV-7 要求落成技能可用：用户主目录 .claude/skills/ 下有 skill-upper 目录、命令行工具能跑、
+# 判官与会话能读它的参考文件。本配置仍用 agent_home: temporary 隔离本机用户级规则与技能，
+# 再用 setup_steps 把本机用户主目录的 skill-upper 目录逐份拷进每条用例的临时 home；PATH 不去
+# 本机 ~/.local/bin，所以 skill-up 命令行工具照常可用。探针实测 temporary 下 HOME 已指向临时目录。
+#
+# 相对路径的基准是 evals/：这份配置在 evals/test-case-design/ 下，基准是 evals/。
+# 依据：测试环境需求 ENV-7、测试规程规格说明的 TP-3。
+# 配置格式版本
+schema_version: v1alpha1
+
+environment:
+  # 跑测机器与被测那侧都在本机，不起容器（ENV-1、ENV-2）
+  type: none
+  # 每条用例独立临时 home，不读本机用户级技能、规则与会话状态
+  agent_home: temporary
+  setup_steps:
+    # 每份用例运行前，把本机落成技能目录复制进临时 home 的 .claude/skills/（ENV-7）
+    - run: |
+        if [ ! -d "$HOME/.claude/skills/skill-upper" ]; then
+          mkdir -p "$HOME/.claude/skills" && cp -r "/c/Users/Administrator/.claude/skills/skill-upper" "$HOME/.claude/skills/skill-upper"
+        fi
+
+mcp:
+  servers: []
+
+skills:
+  # ENV-3：把被测技能装进每条用例的工作区，走本地技能那条道
+  - source: local_path
+    path: ../plugin/skills/test-case-design
+
+engine:
+  # 执行引擎
+  name: claude_code
+  # 被测 agent 用 sonnet 别名，实际模型由用户级配置决定
+  model:
+    provider: anthropic
+    name: sonnet
+
+cases:
+  # 一份用例配置就是一条用例；路径从 evals/ 算起
+  files:
+    # TP-3：第七份两个入口与可用性边界（落成技能可用的三条）
+    - test-case-design/cases/tp03-01-TC-5-seventh_with_six_on_cc_skill.yaml
+    - test-case-design/cases/tp03-02-TC-6-seventh_only_entry_writes_only_impl.yaml
+    - test-case-design/cases/tp03-04-TC-10-script_target_seventh_not_applicable.yaml
+  defaults:
+    # 一条用例要走完被测那侧的整轮会话，再等判官判一次，显式写大
+    timeout_seconds: 1800
+    max_turns: 12
+    # 先筛：会话本身跑挂了就不花判官那份钱
+    expect:
+      exit_code: 0
+  # 每条用例各有独立临时 home 与工作区，互不共享状态，3 条可同时跑
+  parallelism: 3
+
+benchmark:
+  enabled: false
+
+report:
+  # json 给机器读，html 给人看
+  formats: [json, html]
+  artifacts: [transcript]

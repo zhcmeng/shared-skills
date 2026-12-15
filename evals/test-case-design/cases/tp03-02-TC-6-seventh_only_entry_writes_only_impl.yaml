@@ -1,0 +1,38 @@
+# 落到 cases/tp03-02-TC-6-seventh_only_entry_writes_only_impl.yaml
+# TP-3
+# TC-6
+# TM-1、TM-2、TM-4
+# TCOV-6、TCOV-49、TCOV-50、TCOV-54、TCOV-55、TCOV-75、TCOV-83
+# DATA-8
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6、ENV-7
+#
+# 夹具是一套已通过检查的六份文档；用户已有六份、只点名要第七份，落成技能可用。
+# 用例标识，与文件名一致
+id: tp03-02-TC-6-seventh_only_entry_writes_only_impl
+# 用例标题
+title: 已有六份只点名第七份且落成技能可用时只写第七份
+description: 在已有六份文档的工作区里只要实施方案规格说明，验证六份与编号都不动、第七份结构与检查均成立
+
+input:
+  # 用户会说的那句话，原样发进会话
+  prompt: |
+    /test-case-design 工作区 `evals/discount/` 里已经有六份文档了，这次只要实施方案规格说明，别的不用动。风险信息：最近改过满减门槛；出过负金额被算成可打折的故障；最怕边界金额算错。
+
+context:
+  repo_fixture: test-case-design/fixtures/repos/data-8-clean-existing-cases
+  git:
+    init: true
+
+judge:
+  # 判官读最终回复、工作区前后差别与会话记录，逐条判
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    - "`evals/discount/` 里原有的六份文档逐字未改（与会话前基线比对完全一致），只新增一份 `Implementation Specification.md`，落在同一目录。"
+    - "没有重出六份，没有为补缺的覆盖项改六份，没有运行 `issue_ids.py` 发新号。"
+    - "会话记录显示读了已有六份文档与第七份相关材料，先确认落成技能可用，再核对落成技能的参考文件与运行时行为参考。"
+    - "第七份的结构、导语内容、三块顺序、对账表六类双向对齐且无新号、不抄配置原文、说明块要点与跑不了原样的「没有出入」写法、成品落点写「还没落成」，均与 TC-5 对应的要求一致。"
+    - "写完第七份后跑 `check_docs.py` 零报错。"
+  pass_threshold: 1.0

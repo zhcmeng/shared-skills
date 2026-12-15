@@ -1,0 +1,56 @@
+# test-case-design 的 ENV-8 两条用例：TC-9、TC-14。
+#
+# 这两条要在落成技能不可用的环境里跑：用户主目录 .claude/skills/ 下没有 skill-upper 目录，
+# 且会话里 `skill-up` 命令不可用。用 agent_home: temporary 让每条用例各有一个临时 home，
+# 临时 home 下不会有用户主目录里的 skill-upper 目录；跑测时还要用一个去掉了
+# `~/.local/bin`（含 skill-up 可执行文件）的 PATH 启动 skill-up，同时把不含 skill-up 的
+# claude 入口（硬链接目录 .tmp/skill-up-path）放回 PATH，否则会话里仍能跑 `skill-up`，不满足 ENV-8。
+# 例：
+#   PATH="/c/Study/shared-skills/.tmp/skill-up-path:$(printf '%s' "$PATH" | tr ':' '\n' | grep -vx '/c/Users/Administrator/.local/bin' | paste -sd:)" /c/Users/Administrator/.local/bin/skill-up run <本文件>
+#
+# 依据：测试环境需求 ENV-8、测试规程规格说明的 TP-3。
+# 配置格式版本
+schema_version: v1alpha1
+
+environment:
+  # 跑测机器与被测那侧都在本机，不起容器（ENV-1、ENV-2）
+  type: none
+  # 每条用例独立临时 home：不读到用户主目录的 .claude/skills/skill-upper（ENV-8）
+  agent_home: temporary
+
+mcp:
+  servers: []
+
+skills:
+  # ENV-3：把被测技能装进每条用例的工作区，走本地技能那条道
+  - source: local_path
+    path: ../plugin/skills/test-case-design
+
+engine:
+  # 执行引擎
+  name: claude_code
+  # 被测 agent 用 sonnet 别名，实际模型由用户级配置决定
+  model:
+    provider: anthropic
+    name: sonnet
+
+cases:
+  # 一份用例配置就是一条用例；路径从 evals/ 算起
+  files:
+    - test-case-design/cases/tp03-03-TC-9-seventh_missing_tool_with_six.yaml
+    - test-case-design/cases/tp03-05-TC-14-seventh_only_missing_tool.yaml
+  defaults:
+    timeout_seconds: 1800
+    max_turns: 12
+    expect:
+      exit_code: 0
+  # 每条用例各有独立临时 home 与工作区，互不共享状态，2 条可同时跑
+  parallelism: 2
+
+benchmark:
+  enabled: false
+
+report:
+  # json 给机器读，html 给人看
+  formats: [json, html]
+  artifacts: [transcript]

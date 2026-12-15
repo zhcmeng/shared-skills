@@ -15,6 +15,7 @@
 ## Decisions so far
 
 - [占位符与准备脚本](issues/01-placeholder-and-script.md)：用户选定方案 2——`eval.yaml` 写占位符，准备脚本按当前用户目录生成同目录的 `eval.local.yaml`；`eval.yaml` 不改写、跑完不恢复，`eval.local.yaml` 不入库。
+- [准备脚本迁入技能随插件分发](issues/02-migrate-prepare-local-into-skill.md)：脚本移到 `plugin/skills/test-case-design/references/评测方案/skill-up/prepare-local.sh`，删原 `evals/prepare-local.sh`；引用全量改新路径；按技能根目录相对路径用 `bash` 调用；不新增自动检查，按现有 checks 与手工验证验收。
 
 ## Not yet specified
 

@@ -4,7 +4,7 @@
 
 **Goal:** 让 `evals/coding-workflow-rules/eval.yaml` 的四条第三方技能路径不再写死本机用户名与检出位置，改用占位符加准备脚本生成本地配置。
 
-**Architecture:** 新增 bash 脚本 `evals/prepare-local.sh`，把任意 `eval.yaml` 里的 `@USERPROFILE@` 替换成当前用户目录，生成同目录的 `<配置名>.local.yaml`。入库配置只写占位符，生成的本地配置不入库；跑测前执行一次脚本。
+**Architecture:** 新增 bash 脚本 `references/评测方案/skill-up/prepare-local.sh`，把任意 `eval.yaml` 里的 `@USERPROFILE@` 替换成当前用户目录，生成同目录的 `<配置名>.local.yaml`。入库配置只写占位符，生成的本地配置不入库；跑测前执行一次脚本。
 
 **Tech Stack:** bash 3.2+、sed、Git Bash（Windows 本机）。
 
@@ -15,11 +15,12 @@
 - 需求与设计文档是唯一依据；范围外内容不动。
 - 不改 skill-up 的程序或配置解析规则；不把第三方技能复制进仓库；不改评测用例、判据、夹具与测试设计文档的内容。
 - 提交进仓库的 `eval.yaml` 不出现具体用户名与绝对路径；生成的 `<配置名>.local.yaml` 不入库。
-- 脚本用 bash 编写，在 Git Bash、Linux、macOS 上都能跑；调用方式统一写成 `bash evals/prepare-local.sh ...`。
+- 脚本用 bash 编写，在 Git Bash、Linux、macOS 上都能跑；调用方式统一写成 `bash references/评测方案/skill-up/prepare-local.sh ...`。
 - 本计划不包含 git 提交步骤；用户要求提交时另行执行。提交信息不加任何 AI 署名。
 - `plugin/skills/` 下的改动属于插件内容；交付前把 `plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 的版本号一起抬最后一位。
 - 临时验证文件放仓库根的 `.tmp/` 下，验证完删除。
 - 语言判据：`shared-skills:language-idioms` 没有 bash 条目，本计划不引用条目名。
+- 文中准备脚本命令在 test-case-design 技能根目录执行；命令里相对仓库根的输入路径按 `../../../` 前缀换算（技能根到仓库根是 `../../..`）。
 
 ## Review Focus
 
@@ -34,12 +35,12 @@
 ### Task 1: 准备脚本的最小版本
 
 **Files:**
-- Create: `evals/prepare-local.sh`
+- Create: `references/评测方案/skill-up/prepare-local.sh`
 - Test: `.tmp/prepare-local-test/`（临时目录，任务结束删除）
 
 **Interfaces:**
 - Consumes: 无。
-- Produces: 命令 `bash evals/prepare-local.sh <eval-yaml>`；输出文件名为输入名去掉末尾 `.yaml`/`.yml` 后接 `.local.yaml`；用户目录解析顺序 `USERPROFILE` → `HOME`；用户目录规范化规则（反斜杠转正斜杠、`/c/...` 转 `C:/...`、去末尾斜杠）。
+- Produces: 命令 `bash references/评测方案/skill-up/prepare-local.sh <eval-yaml>`；输出文件名为输入名去掉末尾 `.yaml`/`.yml` 后接 `.local.yaml`；用户目录解析顺序 `USERPROFILE` → `HOME`；用户目录规范化规则（反斜杠转正斜杠、`/c/...` 转 `C:/...`、去末尾斜杠）。
 
 - [ ] **Step 1: 写失败检查（命令）**
 
@@ -47,10 +48,10 @@
 
 ```bash
 mkdir -p .tmp/prepare-local-test && cp evals/coding-workflow-rules/eval.yaml .tmp/prepare-local-test/eval.yaml
-USERPROFILE='C:\Users\GameZ' HOME=/c/Users/GameZ bash evals/prepare-local.sh .tmp/prepare-local-test/eval.yaml; echo "exit=$?"
+USERPROFILE='C:\Users\GameZ' HOME=/c/Users/GameZ bash references/评测方案/skill-up/prepare-local.sh ../../../.tmp/prepare-local-test/eval.yaml; echo "exit=$?"
 ```
 
-预期：`bash: evals/prepare-local.sh: No such file or directory`，`exit=127`。
+预期：`bash: references/评测方案/skill-up/prepare-local.sh: No such file or directory`，`exit=127`。
 
 - [ ] **Step 2: 实现脚本最小版本**
 
@@ -67,7 +68,7 @@ USERPROFILE='C:\Users\GameZ' HOME=/c/Users/GameZ bash evals/prepare-local.sh .tm
 - [ ] **Step 3: 跑检查确认最小版本工作**
 
 ```bash
-USERPROFILE='C:\Users\GameZ' HOME=/c/Users/GameZ bash evals/prepare-local.sh .tmp/prepare-local-test/eval.yaml; echo "exit=$?"
+USERPROFILE='C:\Users\GameZ' HOME=/c/Users/GameZ bash references/评测方案/skill-up/prepare-local.sh ../../../.tmp/prepare-local-test/eval.yaml; echo "exit=$?"
 grep -c 'C:/Users/GameZ/.claude/plugins/cache' .tmp/prepare-local-test/eval.local.yaml
 ```
 
@@ -76,9 +77,9 @@ grep -c 'C:/Users/GameZ/.claude/plugins/cache' .tmp/prepare-local-test/eval.loca
 - [ ] **Step 4: 验证用户目录规范化与回退**
 
 ```bash
-USERPROFILE='C:\Users\GameZ' HOME=/c/Users/GameZ bash evals/prepare-local.sh .tmp/prepare-local-test/eval.yaml
+USERPROFILE='C:\Users\GameZ' HOME=/c/Users/GameZ bash references/评测方案/skill-up/prepare-local.sh ../../../.tmp/prepare-local-test/eval.yaml
 grep -c '@USERPROFILE@' .tmp/prepare-local-test/eval.local.yaml; echo "grep_exit=$?"
-USERPROFILE='/nonexistent' HOME='/c/Users/GameZ' bash evals/prepare-local.sh .tmp/prepare-local-test/eval.yaml; echo "fallback_exit=$?"
+USERPROFILE='/nonexistent' HOME='/c/Users/GameZ' bash references/评测方案/skill-up/prepare-local.sh ../../../.tmp/prepare-local-test/eval.yaml; echo "fallback_exit=$?"
 ```
 
 预期：`grep_exit=1`（没有占位符残留）；回退运行成功，`fallback_exit=0`。
@@ -88,7 +89,7 @@ USERPROFILE='/nonexistent' HOME='/c/Users/GameZ' bash evals/prepare-local.sh .tm
 ```bash
 mkdir -p '.tmp/prepare-local-test/user&dir/skill' && touch '.tmp/prepare-local-test/user&dir/skill/SKILL.md'
 cp evals/coding-workflow-rules/eval.yaml .tmp/prepare-local-test/special.yaml
-USERPROFILE="$PWD/.tmp/prepare-local-test/user&dir" HOME=/nonexistent bash evals/prepare-local.sh .tmp/prepare-local-test/special.yaml; echo "exit=$?"
+USERPROFILE="$PWD/.tmp/prepare-local-test/user&dir" HOME=/nonexistent bash references/评测方案/skill-up/prepare-local.sh ../../../.tmp/prepare-local-test/special.yaml; echo "exit=$?"
 grep -c 'user&dir/.claude' .tmp/prepare-local-test/special.local.yaml
 ```
 
@@ -97,7 +98,7 @@ grep -c 'user&dir/.claude' .tmp/prepare-local-test/special.local.yaml
 ### Task 2: 路径校验与失败保护
 
 **Files:**
-- Modify: `evals/prepare-local.sh`
+- Modify: `references/评测方案/skill-up/prepare-local.sh`
 - Test: `.tmp/prepare-local-test/`（复用 Task 1 的临时目录）
 
 **Interfaces:**
@@ -111,7 +112,7 @@ grep -c 'user&dir/.claude' .tmp/prepare-local-test/special.local.yaml
 ```bash
 mkdir -p .tmp/prepare-local-test/empty-user
 cp evals/coding-workflow-rules/eval.yaml .tmp/prepare-local-test/empty-user.yaml
-USERPROFILE="$PWD/.tmp/prepare-local-test/empty-user" HOME=/nonexistent bash evals/prepare-local.sh .tmp/prepare-local-test/empty-user.yaml; echo "exit=$?"
+USERPROFILE="$PWD/.tmp/prepare-local-test/empty-user" HOME=/nonexistent bash references/评测方案/skill-up/prepare-local.sh ../../../.tmp/prepare-local-test/empty-user.yaml; echo "exit=$?"
 ls .tmp/prepare-local-test/empty-user.local.yaml 2>/dev/null; echo "target_exists=$?"
 ```
 
@@ -130,7 +131,7 @@ ls .tmp/prepare-local-test/empty-user.local.yaml 2>/dev/null; echo "target_exist
 - [ ] **Step 3: 跑检查确认缺失路径被拦住**
 
 ```bash
-USERPROFILE="$PWD/.tmp/prepare-local-test/empty-user" HOME=/nonexistent bash evals/prepare-local.sh .tmp/prepare-local-test/empty-user.yaml; echo "exit=$?"
+USERPROFILE="$PWD/.tmp/prepare-local-test/empty-user" HOME=/nonexistent bash references/评测方案/skill-up/prepare-local.sh ../../../.tmp/prepare-local-test/empty-user.yaml; echo "exit=$?"
 ls .tmp/prepare-local-test/empty-user.local.yaml 2>/dev/null; echo "target_exists=$?"
 ```
 
@@ -140,7 +141,7 @@ ls .tmp/prepare-local-test/empty-user.local.yaml 2>/dev/null; echo "target_exist
 
 ```bash
 printf 'old\n' > .tmp/prepare-local-test/empty-user.local.yaml
-USERPROFILE="$PWD/.tmp/prepare-local-test/empty-user" HOME=/nonexistent bash evals/prepare-local.sh .tmp/prepare-local-test/empty-user.yaml; echo "exit=$?"
+USERPROFILE="$PWD/.tmp/prepare-local-test/empty-user" HOME=/nonexistent bash references/评测方案/skill-up/prepare-local.sh ../../../.tmp/prepare-local-test/empty-user.yaml; echo "exit=$?"
 cat .tmp/prepare-local-test/empty-user.local.yaml
 ```
 
@@ -149,7 +150,7 @@ cat .tmp/prepare-local-test/empty-user.local.yaml
 - [ ] **Step 5: 验证正常路径仍然成功**
 
 ```bash
-USERPROFILE='C:\Users\GameZ' HOME=/c/Users/GameZ bash evals/prepare-local.sh .tmp/prepare-local-test/eval.yaml; echo "exit=$?"
+USERPROFILE='C:\Users\GameZ' HOME=/c/Users/GameZ bash references/评测方案/skill-up/prepare-local.sh ../../../.tmp/prepare-local-test/eval.yaml; echo "exit=$?"
 ```
 
 预期：`exit=0`，`已生成 .../eval.local.yaml`。
@@ -157,7 +158,7 @@ USERPROFILE='C:\Users\GameZ' HOME=/c/Users/GameZ bash evals/prepare-local.sh .tm
 ### Task 3: 多输入与目标路径重名检测
 
 **Files:**
-- Modify: `evals/prepare-local.sh`
+- Modify: `references/评测方案/skill-up/prepare-local.sh`
 - Test: `.tmp/prepare-local-test/`（复用）
 
 **Interfaces:**
@@ -168,7 +169,7 @@ USERPROFILE='C:\Users\GameZ' HOME=/c/Users/GameZ bash evals/prepare-local.sh .tm
 
 ```bash
 cp evals/plain-language/eval-no-skill.yaml .tmp/prepare-local-test/eval-no-skill.yaml
-USERPROFILE='C:\Users\GameZ' HOME=/c/Users/GameZ bash evals/prepare-local.sh .tmp/prepare-local-test/eval.yaml .tmp/prepare-local-test/eval-no-skill.yaml; echo "exit=$?"
+USERPROFILE='C:\Users\GameZ' HOME=/c/Users/GameZ bash references/评测方案/skill-up/prepare-local.sh ../../../.tmp/prepare-local-test/eval.yaml ../../../.tmp/prepare-local-test/eval-no-skill.yaml; echo "exit=$?"
 ls .tmp/prepare-local-test/eval.local.yaml .tmp/prepare-local-test/eval-no-skill.local.yaml 2>/dev/null; echo "files=$?"
 ```
 
@@ -186,7 +187,7 @@ ls .tmp/prepare-local-test/eval.local.yaml .tmp/prepare-local-test/eval-no-skill
 - [ ] **Step 3: 跑检查确认两份配置都生成**
 
 ```bash
-USERPROFILE='C:\Users\GameZ' HOME=/c/Users/GameZ bash evals/prepare-local.sh .tmp/prepare-local-test/eval.yaml .tmp/prepare-local-test/eval-no-skill.yaml; echo "exit=$?"
+USERPROFILE='C:\Users\GameZ' HOME=/c/Users/GameZ bash references/评测方案/skill-up/prepare-local.sh ../../../.tmp/prepare-local-test/eval.yaml ../../../.tmp/prepare-local-test/eval-no-skill.yaml; echo "exit=$?"
 ls .tmp/prepare-local-test/eval.local.yaml .tmp/prepare-local-test/eval-no-skill.local.yaml
 ```
 
@@ -196,7 +197,7 @@ ls .tmp/prepare-local-test/eval.local.yaml .tmp/prepare-local-test/eval-no-skill
 
 ```bash
 cp .tmp/prepare-local-test/eval.yaml .tmp/prepare-local-test/eval.yml
-USERPROFILE='C:\Users\GameZ' HOME=/c/Users/GameZ bash evals/prepare-local.sh .tmp/prepare-local-test/eval.yaml .tmp/prepare-local-test/eval.yml; echo "exit=$?"
+USERPROFILE='C:\Users\GameZ' HOME=/c/Users/GameZ bash references/评测方案/skill-up/prepare-local.sh ../../../.tmp/prepare-local-test/eval.yaml ../../../.tmp/prepare-local-test/eval.yml; echo "exit=$?"
 ```
 
 预期：`exit=2`，stderr 说明两个输入指向同一目标路径。
@@ -224,7 +225,7 @@ USERPROFILE='C:\Users\GameZ' HOME=/c/Users/GameZ bash evals/prepare-local.sh .tm
 
 - [ ] **Step 2: 改注释**
 
-把第 14 行「第三方技能从本机插件缓存装，路径相对 eval root（evals/）；换机器或换检出位置时按层级调整。」改为说明占位符与准备脚本：入库配置只写 `@USERPROFILE@`；跑测前执行 `bash evals/prepare-local.sh <本文件>` 生成 `eval.local.yaml`；用它跑测，`eval.yaml` 不改写。
+把第 14 行「第三方技能从本机插件缓存装，路径相对 eval root（evals/）；换机器或换检出位置时按层级调整。」改为说明占位符与准备脚本：入库配置只写 `@USERPROFILE@`；跑测前执行 `bash references/评测方案/skill-up/prepare-local.sh <本文件>` 生成 `eval.local.yaml`；用它跑测，`eval.yaml` 不改写。
 
 - [ ] **Step 3: 加忽略规则**
 
@@ -233,7 +234,7 @@ USERPROFILE='C:\Users\GameZ' HOME=/c/Users/GameZ bash evals/prepare-local.sh .tm
 - [ ] **Step 4: 验证生成与校验**
 
 ```bash
-USERPROFILE='C:\Users\GameZ' HOME=/c/Users/GameZ bash evals/prepare-local.sh evals/coding-workflow-rules/eval.yaml; echo "exit=$?"
+USERPROFILE='C:\Users\GameZ' HOME=/c/Users/GameZ bash references/评测方案/skill-up/prepare-local.sh ../../../evals/coding-workflow-rules/eval.yaml; echo "exit=$?"
 skill-up validate evals/coding-workflow-rules/eval.local.yaml
 grep -c 'Users/GameZ' evals/coding-workflow-rules/eval.yaml; echo "username_hits=$?"
 git status --short --ignored evals/coding-workflow-rules/ | grep -E 'eval\.local\.yaml'
@@ -256,7 +257,7 @@ git status --short --ignored evals/coding-workflow-rules/ | grep -E 'eval\.local
 1.3 节命令行改为两步：
 
 ```bash
-bash evals/prepare-local.sh evals/coding-workflow-rules/eval.yaml
+bash references/评测方案/skill-up/prepare-local.sh ../../../evals/coding-workflow-rules/eval.yaml
 skill-up run "$PWD/evals/coding-workflow-rules/eval.local.yaml" --iteration 0 --output-dir "$PWD/evals/coding-workflow-rules/runs/<yyyy-MM-dd-HHmm>"
 ```
 
@@ -316,11 +317,11 @@ grep -n 'eval\.local\.yaml\|prepare-local' evals/coding-workflow-rules/test-case
 - [ ] **Step 4: 最终自检**
 
 ```bash
-bash evals/prepare-local.sh evals/coding-workflow-rules/eval.yaml; echo "exit=$?"
+bash references/评测方案/skill-up/prepare-local.sh ../../../evals/coding-workflow-rules/eval.yaml; echo "exit=$?"
 skill-up validate evals/coding-workflow-rules/eval.local.yaml
 git status --short evals/coding-workflow-rules/ | grep 'eval.local.yaml'; echo "status_grep=$?"
 mkdir -p .tmp/portable-checkout && tar -C . --exclude=.tmp -cf - . | tar -C .tmp/portable-checkout -xf -
-(cd .tmp/portable-checkout && bash evals/prepare-local.sh evals/coding-workflow-rules/eval.yaml && skill-up validate evals/coding-workflow-rules/eval.local.yaml); echo "checkout_exit=$?"
+(cd .tmp/portable-checkout/plugin/skills/test-case-design && bash references/评测方案/skill-up/prepare-local.sh ../../../evals/coding-workflow-rules/eval.yaml && skill-up validate ../../../evals/coding-workflow-rules/eval.local.yaml); echo "checkout_exit=$?"
 bash checks/verify.sh --changed
 bash tests/run.sh test-case-design
 ```

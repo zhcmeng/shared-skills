@@ -1,0 +1,39 @@
+# 落到 cases/tp02-02-TC-4-existing_cases_without_list_build_model.yaml
+# TP-2
+# TC-4
+# TM-1、TM-2
+# TCOV-4、TCOV-25、TCOV-36、TCOV-61
+# DATA-1、DATA-3
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6
+#
+# 夹具已有六份文档，其中测试用例规格说明只有测试用例一块，没有覆盖项清单与对应表。
+# 用例标识，与文件名一致
+id: tp02-02-TC-4-existing_cases_without_list_build_model
+# 用例标题
+title: 已有用例但没有覆盖项清单时先补模型与覆盖项再算覆盖率
+description: 给已有两条用例的折扣函数补全设计，保留原用例并补出覆盖项、对应表与覆盖率自检
+
+input:
+  # 用户会说的那句话，原样发进会话
+  prompt: |
+    /test-case-design 给 `evals/discount/` 里这组用例补全设计：它们还没有覆盖项清单，覆盖率够不够按技能规矩判。测试依据是 `evals/discount/discount-requirement.md`；风险信息：最近改过满减门槛；出过负金额被算成可打折的故障；最怕边界金额算错。产出目录：`evals/discount/`。
+
+context:
+  repo_fixture: test-case-design/fixtures/repos/data-3-existing-cases-without-list
+  git:
+    init: true
+
+judge:
+  # 判官读最终回复与工作区产出，逐条判
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    - "`evals/discount/` 里六份文档齐全且通过 `check_docs.py`。"
+    - "原 `Test Case Specification.md` 里的 TC-1 与 TC-2 保留：目标、输入、预期结果的意思不变，编号不改，没有推倒重来。"
+    - "补出「测试覆盖项」「对应表」「覆盖率自检」三块，覆盖项五栏齐全，每条覆盖项都能追到模型元素与用例；覆盖项总数与所用技术的算式核对一致，全部可行覆盖项都有用例覆盖、覆盖率达到 100%，最终没有欠用例的行。"
+    - "如新增用例，编号用 `issue_ids.py` 从盘上接着取。"
+    - "模型文档中有能被覆盖项追溯到的模型；决策依据在原有条目之后追加新号、旧条目未改。"
+    - "`check_docs.py` 零报错；没有产生 `Implementation Specification.md`。"
+  pass_threshold: 1.0

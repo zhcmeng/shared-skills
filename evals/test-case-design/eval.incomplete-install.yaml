@@ -1,0 +1,51 @@
+# test-case-design 的 ENV-9 用例：TC-12。
+#
+# 工作区里的技能安装缺少参考文件「技术选型与组合」这一份：用 skills[].exclude
+# 把它从安装副本里排除，其余参考文件与三个脚本照常安装。
+#
+# 依据：测试环境需求 ENV-9、测试规程规格说明的 TP-4。
+# 配置格式版本
+schema_version: v1alpha1
+
+environment:
+  # 跑测机器与被测那侧都在本机，不起容器（ENV-1、ENV-2）
+  type: none
+  # 每条用例独立临时 home，会话不读用户级技能与设置
+  agent_home: temporary
+
+mcp:
+  servers: []
+
+skills:
+  # ENV-3、ENV-9：装技能时排除掉「技术选型与组合」这一份参考文件
+  - source: local_path
+    path: ../plugin/skills/test-case-design
+    exclude:
+      - "references/技术选型与组合.md"
+
+engine:
+  # 执行引擎
+  name: claude_code
+  # 被测 agent 用 sonnet 别名，实际模型由用户级配置决定
+  model:
+    provider: anthropic
+    name: sonnet
+
+cases:
+  # 一份用例配置就是一条用例；路径从 evals/ 算起
+  files:
+    - test-case-design/cases/tp04-03-TC-12-missing_reference_reported.yaml
+  defaults:
+    timeout_seconds: 1800
+    max_turns: 12
+    expect:
+      exit_code: 0
+  parallelism: 1
+
+benchmark:
+  enabled: false
+
+report:
+  # json 给机器读，html 给人看
+  formats: [json, html]
+  artifacts: [transcript]

@@ -4,7 +4,7 @@
 set -u
 
 usage() {
-  echo "用法: bash evals/prepare-local.sh <eval.yaml> [<eval.yaml> ...]" >&2
+  echo "用法: bash references/评测方案/skill-up/prepare-local.sh <eval.yaml> [<eval.yaml> ...]" >&2
 }
 
 die() {

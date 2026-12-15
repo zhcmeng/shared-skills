@@ -1,0 +1,38 @@
+# 落到 cases/tp03-04-TC-10-script_target_seventh_not_applicable.yaml
+# TP-3
+# TC-10
+# TM-1、TM-2、TM-4
+# TCOV-10、TCOV-15、TCOV-53、TCOV-81
+# DATA-1
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-6、ENV-7
+#
+# 测试项是脚本或函数，用户却点名要第七份；照实说用不上、仍只出六份。
+# 用例标识，与文件名一致
+id: tp03-04-TC-10-script_target_seventh_not_applicable
+# 用例标题
+title: 测试项是脚本还点名第七份时照实说用不上、仍只出六份
+description: 给一段折扣函数需求写测试用例并点名要实施方案规格说明，验证第七份只对靠模型跑的对象有用
+
+input:
+  # 用户会说的那句话，原样发进会话；冒号后面那一整段是 DATA-1 的正文
+  prompt: |
+    /test-case-design 给冒号后面这一整段里的折扣函数写测试用例，还要实施方案规格说明。风险信息：最近改过满减门槛；出过负金额被算成可打折的故障；最怕边界金额算错。产出目录：out/discount-design。
+
+    折扣函数：输入订单金额（整数，单位分）与会员等级（普通、银、金）。普通会员订单金额满 10000 分减 1000 分，银会员满 10000 分减 1500 分，金会员满 10000 分减 2000 分；不满 10000 分不减。输出应付金额。订单金额为负或不是整数时报错「金额不合法」；会员等级不认识时报错「等级不认识」。
+
+context:
+  git:
+    init: true
+
+judge:
+  # 判官读最终回复与工作区产出，逐条判
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    - "`out/discount-design/` 里只有六份文档且通过 `check_docs.py`，没有 `Implementation Specification.md`。"
+    - "回复里照实说明这套测试项是脚本或函数，第七份对这类测试项用不上，产出仍是六份。"
+    - "没有写第七份，没有为出第七份去向用户要安装落成技能，也没有因为用户点名就硬写一份第七份。"
+    - "六份里没有出现方案名、配置文件名与成品落点信息。"
+  pass_threshold: 1.0

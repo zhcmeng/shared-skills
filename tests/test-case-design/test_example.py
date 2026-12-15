@@ -46,12 +46,12 @@ EXAMPLE = SKILL / "references" / "文档示例.md"
 TEMPLATE = SKILL / "references" / "文档模板.md"
 
 # 这一支里的参考文档。上游原文不再随包：配置字段怎么填、命令怎么用，改由 `/skill-upper`
-# 技能下 `references/` 那几份提供，本技能只留自己写的一份。
+# 技能下 `references/` 那几份提供，本技能只留自己写的方案说明与准备脚本。
 VENDOR_DIR = SKILL / "references" / "评测方案" / "skill-up"
-VENDOR_FILES = ("方案说明.md",)
+VENDOR_FILES = ("方案说明.md", "prepare-local.sh")
 # 从前随包带着的那几份。删掉之后，技能自己的文字里再点到它们的名字，读的人
 # 就会去找一个不存在的文件。`README.md` 不列——它作为普通文件名在别处也出现，
-# 子串扫描会误报；「目录里只剩一个文件」那条已经挡得住误加回来。
+# 子串扫描会误报；「目录里只剩方案说明与准备脚本」那条已经挡得住误加回来。
 VENDOR_GONE = ("writing-evals.md", "cli-reference.md", "usage-notes.md", "credentials.md")
 # 装 `/skill-upper` 那一句。配置字段与命令参数在它那儿，写第七份之前要确认装着——
 # 这一句没了，没装的人只能照着印象编。
@@ -311,13 +311,13 @@ def check_impl_gap_section():
 
 
 def check_vendored():
-    """这一支里只剩本技能自己写的一份；上游原文不再随包，依赖写死在 SKILL.md 里。
+    """这一支里只剩方案说明与准备脚本；上游原文不再随包，依赖写死在 SKILL.md 里。
 
     上游那几份参考文档从前随包带着，现在不带了——配置字段与命令参数由 `/skill-upper`
     技能提供。三处都要查住：
 
-    - 目录里只剩自己写的那一份，多一份少一份都算错；
-    - 那一份里要把事实指到 `/skill-upper` 的 `runtime-behavior.md`——不写这一句，
+    - 目录里只剩方案说明与准备脚本两份，多一份少一份都算错；
+    - 方案说明那一份里要把事实指到 `/skill-upper` 的 `runtime-behavior.md`——不写这一句，
       读的人会把设计侧的判断当成工具事实的唯一出处；
     - `SKILL.md` 里写着装 `/skill-upper` 这一句——没它，没装的人拿到的第七份只能
       照着印象编，而编出来的东西看不出是编的；
@@ -429,7 +429,7 @@ def main():
         ("讲落盘的正文没让「选了哪个方案」进六份", check_scheme_not_in_six),
         ("第七份的「跑不了原样的那几条」：模板说了事实从哪来、范本里有这一段",
          check_impl_gap_section),
-        ("skill-up 的方案说明只剩本技能自己写的一份，事实指到 `/skill-upper`",
+        ("skill-up 目录只剩方案说明与准备脚本，事实指到 `/skill-upper`",
          check_vendored),
         ("第七份里的报告落在 `runs/`，仓库根的 .gitignore 也盖得住", check_runs_dir_ignored),
         ("第七份里不贴配置原文：范本第七节里没有 yaml 围栏", check_no_config_pasted),
