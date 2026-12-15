@@ -180,7 +180,9 @@
 
 - 测评设计文档经用户确认，落成并执行通过。
 
-### 阶段 6：旧版本与残留处理（待开始）
+### 阶段 6：旧版本与残留处理（已完成）
+
+> 完成记录：删除过期产物 `tests/prepare-local/__pycache__/`、`.tmp/stage-9.2/`、`.tmp/stage4-verify/`；两处插件清单保持 `1.45.8`（提交 `2f6e966` 已包含迁入脚本并抬版本），`README.md` 同步为 `1.45.8`；用新位置脚本重新生成并校验 `evals/coding-workflow-rules/eval.local.yaml`（`skill-up validate` 通过）；全仓与 marketplace 克隆旧路径命中只剩 `.scratch/eval-skill-path-portable/` 下迁移记录，`evals/prepare-local.sh` 不存在；`bash checks/verify.sh` 通过；此前改动提交 `bfd10a4` 已推送。本机 marketplace 克隆更新到 `bfd10a4`，`claude plugin update shared-skills@shared-skills` 将已安装插件从 `1.45.7` 更新到 `1.45.8`，安装目录中 `prepare-local.sh` 与仓库文件 sha256 一致；旧版本缓存删除 18 个未占用目录，保留运行中进程占用的 `1.44.2`、`1.45.4`、`1.45.7` 与当前 `1.45.8`。本条完成记录提交号由用户提交后补记。
 
 **类型**：其它
 
