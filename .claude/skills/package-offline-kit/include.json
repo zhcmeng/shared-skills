@@ -26,11 +26,8 @@
     "plugin/skills/architecture-design",
     "plugin/skills/authoritative-sources",
     "plugin/skills/coding-workflow",
-    "plugin/skills/commit",
     "plugin/skills/detailed-design",
-    "plugin/skills/download-md-images",
     "plugin/skills/high-level-design",
-    "plugin/skills/install-agent-reach",
     "plugin/skills/language-idioms",
     "plugin/skills/md-export",
     "plugin/skills/nonfunctional-requirements",
@@ -38,13 +35,9 @@
     "plugin/skills/plain-language",
     "plugin/skills/requirements-doc",
     "plugin/skills/skill-judge",
-    "plugin/skills/skill-ledger",
     "plugin/skills/test-case-design",
     "plugin/skills/token-counter",
     "plugin/skills/translate-docs",
-    "plugin/skills/vscode-handoff",
-    "plugin/skills/wechat-article-archive",
-    "plugin/skills/weread-book-export",
     "plugin/skills/whatis"
   ]
 }
