@@ -85,7 +85,9 @@ expect_pick "改入口自己" "checks/verify.sh" "80-module-picker.sh"
 expect_not_pick "改入口自己" "checks/verify.sh" "10-session-start.sh" "60-wiring.sh" "40-notify.sh"
 
 # checks/ 下的改动不再触发全套：与任何模块的 watch 都不沾边的文件，一个都不挑
-expect_not_pick "改 checks 下无关文件" "checks/notes.txt" "80-module-picker.sh" "10-session-start.sh" "60-wiring.sh"
+_out_notes="$(pick "checks/notes.txt")"
+[ -z "$_out_notes" ] || fail "改 checks 下无关文件：不该挑中任何模块，实际挑了：${_out_notes}"
+unset _out_notes
 
 # 改 module-env.sh：每个保留模块都 watch 它，全部挑中；停用模块不在其中
 _out_env="$(pick "checks/module-env.sh")"
@@ -128,6 +130,14 @@ out="$(VERIFY_CHANGED_FROM="$_empty_src" bash "$entry" --list 没有这个词 2>
 [ "$_rc" -eq 1 ] || fail "--list 与子串同用无匹配应退出 1，实际退出 ${_rc}"
 [ -z "$out" ] || fail "--list 与子串同用无匹配时不该打印，实际打印了：${out}"
 
+# 无参数 + 空改动：打印「本次改动没有匹配到任何检查模块」并退出 0（--list 会把这句吞掉）
+out="$(VERIFY_CHANGED_FROM="$_empty_src" bash "$entry" 2>/dev/null)"; _rc=$?
+[ "$_rc" -eq 0 ] || fail "无参数且改动清单为空时应退出 0，实际退出 ${_rc}"
+case "$out" in
+  *"本次改动没有匹配到任何检查模块"*) ;;
+  *) fail "无参数且改动清单为空时应打印「本次改动没有匹配到任何检查模块」，实际输出：${out:-无}" ;;
+esac
+
 # VERIFY_CHANGED_FROM 指向的文件读不到：按空清单处理，不报错
 out="$(VERIFY_CHANGED_FROM="${_empty_src}.没有这个文件" bash "$entry" --changed --list 2>/dev/null)"; _rc=$?
 [ "$_rc" -eq 0 ] || fail "VERIFY_CHANGED_FROM 指向不存在的文件时应退出 0，实际退出 ${_rc}"
@@ -153,6 +163,9 @@ unset _empty_src _rc
 if ! command -v git >/dev/null 2>&1; then
   echo "提示：没找到 git，跳过真 git 挑模块的验证"
 else
+  # 真 git 路径要真的去问 git：外部环境若设了 VERIFY_CHANGED_FROM（例如调用者拿它喂入口跑全量），
+  # 不摘掉的话入口会读那份清单而不是小仓库的改动，下面四条全落空。
+  unset VERIFY_CHANGED_FROM
   gits="$(scratch_dir)"
   mkdir -p "${gits}/checks/verify.d" "${gits}/plugin/hooks" "${gits}/src" "${gits}/docs"
   cp "$entry" "${gits}/checks/verify.sh"
