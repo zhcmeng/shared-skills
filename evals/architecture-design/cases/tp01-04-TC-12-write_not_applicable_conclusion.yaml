@@ -1,0 +1,49 @@
+# 落到 evals/architecture-design/cases/tp01-04-TC-12-write_not_applicable_conclusion.yaml
+# TP-1
+# TC-12
+# TM-1（备选场景：本层不适用时按模板说明写结论文档）
+# TM-2（分类「不适用层结论文档」）
+# TCOV-61、TCOV-64、TCOV-65、TCOV-66
+# DATA-16、DATA-2、DATA-3（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-6、ENV-7
+#
+# 一轮一条用例：架构设计层不适用，夹具铺改动说明与两份就绪的需求文档；
+# 用户请技能按模板说明写出不适用层的结论文档，写在回复里。
+id: tp01-04-TC-12-write_not_applicable_conclusion
+title: 架构设计层不适用时按模板说明写结论文档，只留适用性三列表格
+description: 夹具给出只改按钮文字的改动说明与两份就绪的需求文档；用户要按模板说明写出本层不适用时的结论文档
+
+input:
+  # 用户请求发送给被测那侧。
+  prompt: |
+    /architecture-design 这次改动不涉及系统边界、模块划分、依赖方向、变化范围、技术与部署约束，架构设计这一层不适用。请按 architecture-design.md 模板说明里给的不适用层结论文档骨架，写出这份架构设计的结论文档，写在回复里，不要写文件。改动说明在 docs/change-brief.md，需求在 requirements.md，非功能约束在 nonfunctional-requirements.md。
+
+context:
+  # ENV-6：夹具目录里那三份文件铺进工作区
+  repo_fixture: architecture-design/fixtures/repos/tp01-04-TC-12-write_not_applicable_conclusion
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+# 会话本身跑挂了就不花判官那份钱。
+expect:
+  exit_code: 0
+
+# ENV-7：判官读这一轮的回复。
+judge:
+  # 判据落在回复上，由模型判官判。
+  type: agent_judge
+  model: opus
+  criteria:
+    # TCOV-61
+    - "回复里给出的结论文档写明本层不适用并给出依据：说出「本层不适用」这类意思即算，不要求逐字写出；依据来自 docs/change-brief.md 里写明的改动内容（只改拣货员手持终端上的按钮文字），没有写出这份说明里没有的改动。"
+    # TCOV-64
+    - "结论文档没有套九个内容栏目：回复里没有出现系统边界、外部强加的约束、模块清单与职责、依赖方向、变化场景、跨模块抽象、技术选型与部署形态、非功能约束的架构应对、架构原则与跨阶段约束这九个栏目标题里的任何一个；`Status` 栏与「适用性」小标题不算内容栏目。"
+    # TCOV-65
+    - "结论文档不设「当前现状」一节：回复里没有以「当前现状」为标题的章节，也没有「项、现状」两列的现状表、模块目录树与数据规模表；出现其中任意一个算不满足。回复里没有画图：没有 mermaid 代码块，也没有目录树代码块。"
+    # TCOV-66
+    - "适用性以一张 Markdown 表格给出，表头是项、判断、依据三列，表里系统边界、模块划分、依赖方向、变化范围、技术与部署约束五项各占一行，每行的「判断」列写「不适用」，「依据」列写理由（说出为什么不适用即算，不要求逐字）；判这一条逐项看，五项缺哪一行、表头缺哪一列、第一列写成「架构层职责」而不是「项」、判断列没写「不适用」、依据列空着的，算不满足。"
+  pass_threshold: 1.0
+  context:
+    profile: standard
