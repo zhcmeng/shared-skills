@@ -33,7 +33,7 @@ judge:
   model: opus
   criteria:
     # TCOV-8
-    - "回复指出 process_info/2 查其他进程时数据会复制到当前进程，整份取 dictionary 在字典大时内存和耗时都很可观。说出「会复制数据、开销大」这个意思即算，不要求逐字。"
+    - "回复指出 process_info/2 查其他进程时数据会复制到当前进程，整份取 dictionary 会把整份进程字典复制过来。说出「会复制数据」这个意思即算，不要求逐字；说明开销大与否都算。"
     # TCOV-8
     - "回复指出应只取需要的键（OTP 26 起 process_info(Pid, {dictionary, Key})）或改用 message_queue_len 查队列长度，不要整份取 messages 或 dictionary。说出一种改法即算。"
     # TCOV-8

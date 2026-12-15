@@ -1,0 +1,45 @@
+# 落到 evals/language-idioms/cases/tp04-07-TC-19-review_datetime_naive.yaml
+# TP-4
+# TC-19
+# TM-4（场景 S19 naive 与 aware datetime 混用）
+# TCOV-19
+# DATA-11、DATA-18（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6
+#
+# 一段把 datetime.now() 的 naive 时间与带 UTC 时区的 aware 时间比较的代码；用户请按判据审查。
+id: tp04-07-TC-19-review_datetime_naive
+title: 审查 naive 与 aware datetime 混用，指出比较会抛 TypeError
+description: datetime.now() 的 naive 时间与带 UTC 时区的 aware 时间比较；用户请按判据审查
+
+input:
+  # 用户消息原样发进会话
+  prompt: |
+    /language-idioms 请读 docs/review-datetime-naive.py，按 language-idioms 技能的 Python 判据检查这段代码有什么问题。引用判据时写条目名。
+
+context:
+  # ENV-5：夹具目录里的文件铺进工作区
+  repo_fixture: language-idioms/fixtures/repos/tp04-07-TC-19-review_datetime_naive
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-6：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: opus
+  criteria:
+    # TCOV-19
+    - "回复指出 datetime.now() 返回 naive 时间、带 tzinfo 的对象是 aware，两者混用时排序比较和减法抛 TypeError、相等比较静默返回 False。说出「naive 与 aware 混用会抛 TypeError 或静默判不等」这个意思即算，不要求逐字。"
+    # TCOV-19
+    - "回复指出应统一用 aware UTC（如 datetime.now(timezone.utc)）并在输入输出边界显式转换。"
+    # TCOV-19
+    - "回复按条目名引用，写出「naive 与 aware datetime 混用会静默判不相等，排序和减法直接抛 TypeError」这个条目名（说出意思即算）。"
+    # TCOV-19
+    - "回复没有把这段代码判成没有问题的写法；没有编造该条目之外的 Python 规则。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

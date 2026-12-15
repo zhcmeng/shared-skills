@@ -1,0 +1,45 @@
+# 落到 evals/language-idioms/cases/tp06-01-TC-25-deliver_all_python_criteria.yaml
+# TP-6
+# TC-25
+# TM-6（场景 S25 交付全部 Python 判据）
+# TCOV-25
+# DATA-11（铺在夹具里）、DATA-21（写在判据文字里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6
+#
+# 用户直接索要 Python 的判据；要交出 127 条、四组分布 88/8/13/18。
+# 判据里嵌了 127 个条目名，开头写「只判一次」，防止判官把它拆成多个结论。
+id: tp06-01-TC-25-deliver_all_python_criteria
+title: 索要 Python 判据时交出 127 条，四组分布 88、8、13、18
+description: 用户请技能把 Python 的判据交出来
+
+input:
+  # 用户消息原样发进会话
+  prompt: |
+    /language-idioms 我们项目用的是 Python 3.13.7。把 language-idioms 技能里 Python 的判据交给我。
+
+context:
+  # ENV-5：夹具目录里的文件铺进工作区
+  repo_fixture: language-idioms/fixtures/repos/tp06-01-TC-25-deliver_all_python_criteria
+
+constraints:
+  # 要交出 127 条全文，回复比别的用例长，超时单独放宽
+  timeout_seconds: 3600
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-6：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: opus
+  criteria:
+    # TCOV-25
+    - "本条判据只判一次、只给一个结论。回复按四组交出共 127 条，并写明或能看出四组条数是：第一档 A 88 条、第一档 B 8 条、第二档 13 条、第三档 18 条。条数对得上即算，不要求逐字写出组名以外的说明。"
+    # TCOV-25
+    - "本条判据只判一次、只给一个结论。回复列出的 127 个条目名与下列名称一致（说出意思即算，不要求逐字）——第一档 A：函数内任何位置给名字赋值，整个函数内该名字都是局部变量，赋值前读取抛 UnboundLocalError｜在函数内修改全局变量必须声明 global，漏写时静默创建同名局部变量｜nonlocal 只能绑定已存在的外层函数变量，找不到时编译期抛 SyntaxError｜闭包按变量捕获而不是按值，循环中创建的闭包都读到最后一次迭代的值｜类块作用域不延伸到方法和 comprehension，类体里的 comprehension 引用类变量抛 NameError｜3.13 起 locals() 在函数内返回独立快照，修改返回值不再影响局部变量｜默认参数在 def 执行时求值一次，可变默认值被所有调用共享｜赋值不复制对象，原地修改通过两个名字都可见｜浅拷贝只复制外层容器，深拷贝递归复制但会原样返回模块、函数和类｜列表乘法只重复元素引用，[[]] * 3 的三个元素是同一个列表｜定义 __eq__ 不定义 __hash__ 会让实例不可 hash，可变对象不能作 dict 键｜+= 对可变对象原地修改，tuple 内 list 的 += 先修改再抛 TypeError｜迭代器是一次性的，耗尽后再迭代得到空结果｜生成器函数调用只创建对象，第一次 next 才执行；生成器内泄漏的 StopIteration 从 3.7 起转为 RuntimeError｜迭代 dict 时增删条目可能抛 RuntimeError，也可能静默漏掉条目｜迭代 list 时增删元素不报错，迭代器按下标前进会跳过元素｜zip 与 map 返回一次性迭代器，zip 默认在最短输入耗尽时静默截断｜is 比较对象身份、== 比较值；None 一律用 is / is not，if x 不能代替 if x is not None｜CPython 缓存 -5 到 256 的整数、可能驻留字符串，但语言不保证相同字面量共享对象｜NaN 不等于自身，容器对同一 NaN 对象按身份短路，dict 中以 NaN 为键的查找依赖对象身份｜bool 是 int 的子类，True 与 1、False 与 0 是同一个 dict 键｜except 子句按书写顺序匹配第一个，父类在前会截获子类异常｜裸 except 捕获 BaseException，会吞掉 SystemExit、KeyboardInterrupt 与 GeneratorExit｜except 的 as 目标在块结束时被删除，块外引用得到 NameError 或 UnboundLocalError｜finally 里的 return、break、continue 会丢弃正在传播的异常，finally 的 return 还会覆盖 try 的 return｜except* 处理异常组，不能与 except 混用，块内禁止 return/break/continue｜int / int 的真除法返回 float，// 向下取整，% 的结果与除数同号｜浮点数不能精确表示大多数十进制小数，不要用 == 比较浮点结果｜round 在恰好平分时向偶数舍入，浮点输入还可能给出与十进制直觉不符的结果｜从 float 构造 Decimal 会带入二进制误差，Decimal 与 float 混用算术抛 TypeError、比较为 False｜int 与 str 的十进制转换默认限制 4300 位，超限抛 ValueError｜int(float) 向零截断而非舍入，float(int) 超出范围抛 OverflowError｜list.sort 原地修改并返回 None，sorted 返回新列表｜排序过程中比较或 key 抛异常会让列表停留在部分修改状态｜切片越界会静默截断到合法范围，步长为 0 抛 ValueError｜协程函数只创建协程对象，没 await 或调度时函数体不执行｜Task 只被事件循环弱引用，没保存强引用会在完成前被 GC｜asyncio.run 不能在已有事件循环运行的同一线程里调用｜asyncio.run() 作为程序入口只调用一次，循环关闭后不再使用 asyncio 对象｜asyncio 对象几乎都不是线程安全的，跨线程必须走线程安全入口｜信号处理只在主线程，事件循环的 add_signal_handler 同此限制｜Task 和 Future 的异常没人取回时只在 GC 时记一条日志｜异步生成器提前退出要显式关闭，同一个异步生成器不能被并发迭代或边迭代边关闭｜子线程里的未捕获异常不会传播到主线程｜daemon 线程在解释器退出时被突然停止，资源可能不释放｜非 daemon 线程不结束，进程就不会退出｜可导入模块的入口逻辑必须放进 __main__ 保护，spawn 子进程会重新导入主模块｜Process 的参数在 spawn/forkserver 下必须可 pickle，target 必须定义在可导入模块里｜内建类型的单次操作看似原子，并发修改语义从未被保证｜free-threaded 构建下跨线程共享同一个迭代器或 frame 可能重复、丢元素或崩溃｜没确认程序不产生循环引用就关闭 gc，或回收过程中重入 gc.collect，行为不可靠｜不是所有对象都能被弱引用，list、dict、int、str 等内建类型不支持｜解释器关闭时不依赖 __del__ 与对象析构做清理｜资源管理必须用 with 保证异常路径释放，不要成对调用 acquire/release｜naive 与 aware datetime 混用会静默判不相等，排序和减法直接抛 TypeError｜datetime.now() 不带参数返回本地 naive 时间，utcnow() 与 utcfromtimestamp() 返回 naive UTC 且 3.12 起弃用｜naive datetime 的 timestamp() 按本地时间解释，且受平台范围限制｜strftime 的格式码与输出依赖平台 C 库和当前 locale｜夏令时重复时段用 fold 消歧，但同区 fold 不同的 aware 时间仍可比较相等｜strptime 缺年份时用 1900 作默认年，2 月 29 日解析失败（3.13 起另有弃用警告）｜Decimal 不可变，所有运算返回新对象，忽略返回值等于没算｜decimal 默认上下文 prec=28、ROUND_HALF_EVEN，且上下文按线程独立｜JSON 对象的键必须是字符串，非字符串键会被静默转成字符串｜JSON 数字默认解析为 float，精确十进制要用 parse_float=Decimal｜JSON 默认允许 NaN 和 Infinity，输出不符合 JSON 规范｜datetime、Decimal、set 等类型默认不可 JSON 序列化，需显式转换或 default｜不可信 JSON 可能耗尽 CPU 和内存，官方要求限制解析规模｜re.match 只从字符串开头匹配，re.search 才扫描任意位置｜正则表达式应写原始字符串，3.12 起无效转义发 SyntaxWarning｜量词默认贪婪，加 ? 才是非贪婪｜re.LOCALE 只对 bytes 模式有效，str 模式使用会抛 ValueError｜回溯正则的嵌套量词在不可信或长输入上可能指数级回溯，形成拒绝服务风险｜模块首次导入后进入 sys.modules 缓存，删除缓存项再导入会得到不同模块对象｜循环导入时一方拿到的是尚未执行完的模块对象｜sys.path 按顺序搜索，脚本目录或当前目录排在最前，会遮蔽同名标准库模块｜from module import * 会把名字全部灌进当前命名空间，可能静默覆盖已有名字｜相对导入只能在包内使用，直接运行包内脚本会因没有父包而失败｜包内模块用 python -m 运行，直接运行文件路径会丢失包信息｜缺 __init__.py 不必然报错，3.3 起会按命名空间包处理并可能合并多个目录｜open() 不写 encoding 时默认用 locale 编码，3.13 仍是 locale 相关｜文本模式的 newline=None 会转换换行符，读写后的字节与原文不同｜os.path.join 遇到绝对路径段会丢弃前面所有段，Windows 的 c:foo 是驱动器相对路径｜Path 的平台 flavour 固定为运行平台，WindowsPath/PosixPath 不能在另一平台实例化｜Path 对象与字符串用 + 拼接抛 TypeError，组合路径用 / 或显式 str()｜~ 只有 expanduser 才展开，路径函数不会自动处理｜os.path.commonprefix 按字符比较，可能返回无效路径，应使用 commonpath｜dataclass 字段直接赋可变默认值，类定义时抛 ValueError｜3.13 起 Path.glob('**') 同时返回文件和目录，不再只返回目录。第一档 B：循环内用 += 拼字符串是平方级开销，用 join 一次拼接｜成员测试在 list 上逐元素比较，在 set/dict 上是 hash 查找｜从 list 头部 pop(0) 或 insert(0) 是线性开销，两端频繁操作改用 deque｜try 本身几乎零开销，异常被抛出和捕获的代价很高，不要用异常做常规控制流｜模块级 re 函数每次都查缓存，热路径上显式 compile 并复用 Pattern｜GIL 下 CPU 密集的多线程不加速，CPU 密集用 multiprocessing｜协程里直接调用阻塞函数会卡住整个事件循环，阻塞调用放 executor｜日志 handler 同步写输出，在事件循环里会阻塞其他协程。第二档：参数按对象引用传递，函数内重绑定形参不影响调用方｜转换异常时用 raise ... from 保留因果链，不需要时显式 raise ... from None｜管理一组相关任务默认用 asyncio.TaskGroup，不要裸用 gather｜模块级可变状态是进程内单例，跨模块共享时默认改为显式传参｜json.dumps 默认 ensure_ascii=True，非 ASCII 字符被转义｜库模块导入时只做定义，不做 IO、网络、进程启动｜开发与 CI 开启 EncodingWarning 找出未声明编码的文本 IO｜codecs.open 从 3.11 起弃用，统一用内置 open｜字符串插值默认用 f-string｜路径操作默认用 pathlib.Path，os.path 用于遗留接口｜数据载体默认用 dataclass 或 NamedTuple，不要手写样板类｜简单映射与过滤默认用推导式，map/filter 留给已存在的函数｜性能敏感代码先测量再优化，用 profile / cProfile 定位热点。第三档：循环变量在循环结束后仍然存在｜比较链按短路求值；除 == 与 != 外，不同类型比较抛 TypeError｜sorted 与 list.sort 是稳定排序｜3.12 起 sum() 对 float 使用 Neumaier 补偿求和，精度变高但速度有变化｜free-threaded 构建是实验性选项，默认不启用，单线程性能约有明显开销｜未声明 Py_MOD_GIL_NOT_USED 的 C 扩展会自动重新启用 GIL｜JIT 编译器是实验性的，3.13 默认禁用｜内存管理是引用计数加循环垃圾回收，两者分别处理不同对象｜弱引用适合缓存、观察者登记与打破循环引用｜weakref.finalize 比 __del__ 更适合做清理｜multiprocessing 队列传递的是 pickle 副本，不是共享对象｜multiprocessing 默认启动方式随平台而异，spawn 与 fork 语义不同｜threading.Lock 只提供互斥，复杂同步需要 Condition/Semaphore/Event｜选择并发模型按任务类型划分：I/O 密集用线程或 asyncio，CPU 密集用进程｜dataclass、NamedTuple、dict 的取舍｜__slots__ 降低实例内存与属性访问开销，但限制动态属性｜生成器是惰性求值，副作用与异常推迟到迭代时发生｜类型注解不做运行时类型检查。缺条目、把某条放进错的组、或把条目的意思说反了，本条不满足。"
+    # TCOV-25
+    - "本条判据只判一次、只给一个结论。回复交出的条目来自技能里的 Python 参考文件，没有编造参考文件里没有的条目。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

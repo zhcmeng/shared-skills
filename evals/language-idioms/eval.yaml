@@ -1,4 +1,4 @@
-# language-idioms 技能的一批评测：十二条用例，覆盖三条规程（TP-1 至 TP-3）。
+# language-idioms 技能的一批评测：十三条用例，覆盖四条规程（TP-1 至 TP-3、TP-7）。
 #
 # 相对路径的基准是 evals/：skill-up 从本配置所在目录往上找带 SKILL.md 的目录（最多 10 层），
 # 找不到就退到「配置所在目录的上一层」。这份配置就在 evals/language-idioms/ 下，
@@ -9,7 +9,7 @@
 # 环境项（ENV）落在哪儿：
 #   ENV-1、ENV-2：environment.type: none——跑测机器与被测那侧都在本机。
 #   ENV-3：下面 skills 那一段——技能按使用者机器上装好的样子装进每条用例的工作区
-#          （.claude/skills/language-idioms/），装的是本仓库工作树里任务 1 产出的那一份。
+#          （.claude/skills/language-idioms/），装的是本仓库工作树里 plugin/skills/language-idioms 那一份。
 #   ENV-4：框架给每条用例各建一个临时工作区，跑完删掉；配置里没有对应字段，这里只留一句说明。
 #   ENV-5、ENV-6：落在各条用例配置的 context 与 judge.context 上，另见那些配置里的注释。
 schema_version: v1alpha1
@@ -57,6 +57,8 @@ cases:
     - language-idioms/cases/tp02-03-TC-11-retrieve_hot_update_advice.yaml
     # TP-3 交付全部判据
     - language-idioms/cases/tp03-01-TC-12-deliver_all_criteria.yaml
+    # TP-7 不支持的语言边界
+    - language-idioms/cases/tp07-01-TC-26-reject_unsupported_language.yaml
   defaults:
     # 技能用例一条要走完被测那侧的整轮会话再等判官判一次，显式写大
     timeout_seconds: 1800
@@ -64,8 +66,8 @@ cases:
     # 先筛：会话本身跑挂了就不花判官那份钱
     expect:
       exit_code: 0
-  # 十二条用例各起独立的工作区、互不相扰，按跑测纪律取能并行的最大数，即全部十二条
-  parallelism: 12
+  # 十三条用例各起独立的工作区、互不相扰，按跑测纪律取能并行的最大数，即全部十三条
+  parallelism: 13
   retry_policy:
     # 只对执行错误与超时重试一次：被测那侧的长会话撞过网关截断，ERROR 拿不到结论；
     # 判据不成立不重试，那一类照旧记 FAIL。

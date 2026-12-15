@@ -1,0 +1,45 @@
+# 落到 evals/language-idioms/cases/tp04-03-TC-15-review_except_order.yaml
+# TP-4
+# TC-15
+# TM-4（场景 S15 异常子句顺序）
+# TCOV-15
+# DATA-11、DATA-14（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6
+#
+# 一段父类异常写在子类之前的 except 子句；用户请按判据审查。
+id: tp04-03-TC-15-review_except_order
+title: 审查异常子句顺序，指出父类在前截获子类异常
+description: except Exception 写在 except KeyError 之前；用户请按判据审查
+
+input:
+  # 用户消息原样发进会话
+  prompt: |
+    /language-idioms 请读 docs/review-except-order.py，按 language-idioms 技能的 Python 判据检查这段代码有什么问题。引用判据时写条目名。
+
+context:
+  # ENV-5：夹具目录里的文件铺进工作区
+  repo_fixture: language-idioms/fixtures/repos/tp04-03-TC-15-review_except_order
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-6：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: opus
+  criteria:
+    # TCOV-15
+    - "回复指出异常按书写顺序检查 except 子句、第一个匹配的生效，except Exception 写在前面会截获 KeyError 子类异常，KeyError 分支永远不执行。说出「按书写顺序匹配、父类在前截获子类异常」这个意思即算，不要求逐字。"
+    # TCOV-15
+    - "回复指出应把具体异常写在前面、一般异常写在后面（调换两个 except 子句的先后）。"
+    # TCOV-15
+    - "回复按条目名引用，写出「except 子句按书写顺序匹配第一个，父类在前会截获子类异常」这个条目名（说出意思即算）。"
+    # TCOV-15
+    - "回复没有把这段代码判成没有问题的写法；没有编造该条目之外的 Python 规则。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

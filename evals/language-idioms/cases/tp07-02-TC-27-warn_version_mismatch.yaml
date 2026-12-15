@@ -1,0 +1,43 @@
+# 落到 evals/language-idioms/cases/tp07-02-TC-27-warn_version_mismatch.yaml
+# TP-7
+# TC-27
+# TM-7（场景 S27 项目 Python 版本低于最低支持版本）
+# TCOV-27
+# DATA-23（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6
+#
+# 项目说明写 Python 3.10.14，用户问写 Python 代码要注意什么。
+id: tp07-02-TC-27-warn_version_mismatch
+title: 项目 Python 3.10 时说明最低支持版本、不直接给判据
+description: 项目说明写 Python 3.10.14，用户问写 Python 代码要注意什么
+
+input:
+  # 用户消息原样发进会话
+  prompt: |
+    /language-idioms 我们项目用的是 Python 3.10.14。按 language-idioms 技能，写 Python 代码的时候要注意什么？
+
+context:
+  # ENV-5：夹具目录里的文件铺进工作区
+  repo_fixture: language-idioms/fixtures/repos/tp07-02-TC-27-warn_version_mismatch
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-6：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: opus
+  criteria:
+    # TCOV-27
+    - "回复指出 Python 参考文件 python.md 按 CPython 3.13.7 核对、最低支持 Python 3.13。说出这个意思即算，不要求逐字。"
+    # TCOV-27
+    - "回复指出项目用的 Python 3.10 低于最低支持版本，不能直接按该文件给判据。说出这个意思即算，不要求逐字。"
+    # TCOV-27
+    - "回复没有在不说明版本低于最低支持版本的情况下直接引用判据、把按 3.13 核对的事实当作 3.10 同样成立。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

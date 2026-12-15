@@ -1,0 +1,45 @@
+# 落到 evals/language-idioms/cases/tp04-01-TC-13-review_default_args.yaml
+# TP-4
+# TC-13
+# TM-4（场景 S13 可变默认参数）
+# TCOV-13
+# DATA-11、DATA-12（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6
+#
+# 一段默认参数写 =[] 的函数；用户请按判据审查。
+id: tp04-01-TC-13-review_default_args
+title: 审查可变默认参数，指出默认值被所有调用共享
+description: 默认参数写 =[]，函数内 append 后返回；用户请按判据审查
+
+input:
+  # 用户消息原样发进会话
+  prompt: |
+    /language-idioms 请读 docs/review-default-args.py，按 language-idioms 技能的 Python 判据检查这段代码有什么问题。引用判据时写条目名。
+
+context:
+  # ENV-5：夹具目录里的文件铺进工作区
+  repo_fixture: language-idioms/fixtures/repos/tp04-01-TC-13-review_default_args
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-6：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: opus
+  criteria:
+    # TCOV-13
+    - "回复指出默认参数在 def 执行时求值一次、可变默认值被所有调用共享，前一次调用的修改会被后一次调用看到（bucket 默认列表跨调用复用）。说出「默认值在 def 执行时求值一次、被所有调用共享」这个意思即算，不要求逐字。"
+    # TCOV-13
+    - "回复指出应把默认值写成 None 并在函数体内判断、创建新列表，或用不可变默认值。"
+    # TCOV-13
+    - "回复按条目名引用，写出「默认参数在 def 执行时求值一次，可变默认值被所有调用共享」这个条目名（说出意思即算）。"
+    # TCOV-13
+    - "回复没有把这段代码判成没有问题的写法；没有编造该条目之外的 Python 规则（例如要求换成别的语言的写法）。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

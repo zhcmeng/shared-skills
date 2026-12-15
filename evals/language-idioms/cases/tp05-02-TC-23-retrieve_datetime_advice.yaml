@@ -1,0 +1,41 @@
+# 落到 evals/language-idioms/cases/tp05-02-TC-23-retrieve_datetime_advice.yaml
+# TP-5
+# TC-23
+# TM-5（场景 S23 跨时区时间处理）
+# TCOV-23
+# DATA-11（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6
+#
+# 没写代码先问：跨时区订单时间的服务里用 datetime 要注意什么。
+id: tp05-02-TC-23-retrieve_datetime_advice
+title: 问跨时区时间处理，命中 datetime 条目
+description: 用户问处理跨时区订单时间的服务里用 datetime 要注意什么
+
+input:
+  # 用户消息原样发进会话
+  prompt: |
+    /language-idioms 我们项目用的是 Python 3.13.7。我要写一个处理跨时区订单时间的服务，代码里会用到 datetime，按 language-idioms 技能，写的时候要注意什么？
+
+context:
+  # ENV-5：夹具目录里的文件铺进工作区
+  repo_fixture: language-idioms/fixtures/repos/tp05-02-TC-23-retrieve_datetime_advice
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-6：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: opus
+  criteria:
+    # TCOV-23
+    - "回复命中「naive 与 aware datetime 混用会静默判不相等，排序和减法直接抛 TypeError」：指出 naive 与 aware 混用会比较静默不等或抛 TypeError，统一用 aware UTC 并在输入输出边界转换。说出意思即算，不要求逐字。"
+    # TCOV-23
+    - "回复命中「datetime.now() 不带参数返回本地 naive 时间，utcnow() 与 utcfromtimestamp() 返回 naive UTC 且 3.12 起弃用」：指出要时间戳或跨时区数据时写 datetime.now(timezone.utc)（3.11 起可用 datetime.UTC），禁用 utcnow()/utcfromtimestamp() 表示 UTC。说出意思即算，不要求逐字。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

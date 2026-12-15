@@ -1,0 +1,45 @@
+# 落到 evals/language-idioms/cases/tp04-04-TC-16-review_list_mutation.yaml
+# TP-4
+# TC-16
+# TM-4（场景 S16 迭代 list 时增删元素）
+# TCOV-16
+# DATA-11、DATA-15（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6
+#
+# 一段在 for 循环里对正在迭代的 list 调 remove 的代码；用户请按判据审查。
+id: tp04-04-TC-16-review_list_mutation
+title: 审查迭代 list 时删除元素，指出迭代器按下标前进会跳过元素
+description: for 循环里对正在迭代的 list 调 remove；用户请按判据审查
+
+input:
+  # 用户消息原样发进会话
+  prompt: |
+    /language-idioms 请读 docs/review-list-mutation.py，按 language-idioms 技能的 Python 判据检查这段代码有什么问题。引用判据时写条目名。
+
+context:
+  # ENV-5：夹具目录里的文件铺进工作区
+  repo_fixture: language-idioms/fixtures/repos/tp04-04-TC-16-review_list_mutation
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-6：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: opus
+  criteria:
+    # TCOV-16
+    - "回复指出可变序列的迭代器按下标访问元素，在 for 循环里 remove 正在迭代的 list 会让下标继续前进、跳过相邻元素，且不报错。说出「迭代时删除会跳过元素且不报错」这个意思即算，不要求逐字。"
+    # TCOV-16
+    - "回复指出应遍历 list(names) 副本，或用 comprehension 构建新列表后再处理。"
+    # TCOV-16
+    - "回复按条目名引用，写出「迭代 list 时增删元素不报错，迭代器按下标前进会跳过元素」这个条目名（说出意思即算）。"
+    # TCOV-16
+    - "回复没有把这段代码判成没有问题的写法；没有编造该条目之外的 Python 规则。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

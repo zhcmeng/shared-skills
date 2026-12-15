@@ -11,7 +11,8 @@
 | DATA-7 | review_ets_code | `docs/review-ets.erl`，每个 worker 进程建自己的匿名 ETS 表；UTF-8 无 BOM，末尾一个换行符，正文见下面 | 不需要 |
 | DATA-8 | review_maps_code | `docs/review-maps.erl`，按 `maps:to_list/1` 结果的首元素当「第一个键」；UTF-8 无 BOM，末尾一个换行符，正文见下面 | 不需要 |
 | DATA-9 | review_procinfo_code | `docs/review-procinfo.erl`，`process_info(Pid, [dictionary, message_queue_len])` 整份取别家进程的字典；UTF-8 无 BOM，末尾一个换行符，正文见下面 | 不需要 |
-| DATA-10 | criteria_checklist | 34 个条目名与四组条数（24、5、3、2）的核对清单，不落成文件，原文写在 TC-12 的预期结果里，判官照着比 | 不需要 |
+| DATA-10 | criteria_checklist | `erlang.md` 全文（文件头、条目目录、四组 34 条与每条的事实/判据/后果及代码示例）的核对清单，不落成文件，原文写在 TC-12 的判据文字里，判官照着比 | 不需要 |
+| DATA-22 | ruby_project_notes | `PROJECT.md`，项目说明，写明目标语言为 Ruby 3.3.5；UTF-8 无 BOM，末尾一个换行符，正文见下面 | 不需要 |
 
 DATA-1：
 
@@ -136,4 +137,14 @@ DATA-9：
 memory_report(Pids) ->
     [{Pid, process_info(Pid, [dictionary, message_queue_len])}
      || Pid <- Pids].
+```
+
+DATA-22：
+
+```text
+# 项目说明
+
+- 语言：Ruby 3.3.5
+- 构建：Bundler
+- 代码风格：与现有模块保持一致
 ```

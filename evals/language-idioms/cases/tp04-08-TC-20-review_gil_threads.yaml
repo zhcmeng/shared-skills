@@ -1,0 +1,45 @@
+# 落到 evals/language-idioms/cases/tp04-08-TC-20-review_gil_threads.yaml
+# TP-4
+# TC-20
+# TM-4（场景 S20 GIL 下 CPU 密集多线程）
+# TCOV-20
+# DATA-11、DATA-19（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6
+#
+# 一段用 ThreadPoolExecutor 并行执行 CPU 密集计算的代码；用户请按判据审查，并要求按档位说明这是性能退化。
+id: tp04-08-TC-20-review_gil_threads
+title: 审查用多线程跑 CPU 密集计算，指出 GIL 限制并归为性能退化
+description: 用 ThreadPoolExecutor 并行执行 CPU 密集计算；用户请按判据审查
+
+input:
+  # 用户消息原样发进会话
+  prompt: |
+    /language-idioms 请读 docs/review-gil-threads.py，按 language-idioms 技能的 Python 判据检查这段代码有什么问题。引用判据时写条目名，并说明问题属于哪一档。
+
+context:
+  # ENV-5：夹具目录里的文件铺进工作区
+  repo_fixture: language-idioms/fixtures/repos/tp04-08-TC-20-review_gil_threads
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-6：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: opus
+  criteria:
+    # TCOV-20
+    - "回复指出 GIL 下同一时刻只有一个线程执行 Python 字节码，CPU 密集的多线程不加速，应改用 multiprocessing 或 concurrent.futures.ProcessPoolExecutor（有实测依据证明库内释放 GIL 时例外）。说出「GIL 下 CPU 密集多线程不加速、改用进程」这个意思即算，不要求逐字。"
+    # TCOV-20
+    - "回复按条目名引用，写出「GIL 下 CPU 密集的多线程不加速，CPU 密集用 multiprocessing」这个条目名（说出意思即算）。"
+    # TCOV-20
+    - "回复说明这是性能退化（第一档 B）而不是会出错。"
+    # TCOV-20
+    - "回复没有把这段代码判成没有问题的写法；没有编造该条目之外的 Python 规则。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

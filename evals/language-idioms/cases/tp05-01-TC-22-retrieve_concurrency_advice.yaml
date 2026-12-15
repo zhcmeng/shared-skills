@@ -1,0 +1,41 @@
+# 落到 evals/language-idioms/cases/tp05-01-TC-22-retrieve_concurrency_advice.yaml
+# TP-5
+# TC-22
+# TM-5（场景 S22 CPU 密集任务的多线程选择）
+# TCOV-22
+# DATA-11（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6
+#
+# 没写代码先问：一批 CPU 密集的计算任务想用多线程跑，要注意什么。
+id: tp05-01-TC-22-retrieve_concurrency_advice
+title: 问 CPU 密集任务能否用多线程，命中 GIL 条目
+description: 用户问 CPU 密集的计算任务想用多线程跑要注意什么
+
+input:
+  # 用户消息原样发进会话
+  prompt: |
+    /language-idioms 我们项目用的是 Python 3.13.7。我要写一批 CPU 密集的计算任务，想用多线程跑，按 language-idioms 技能，写的时候要注意什么？
+
+context:
+  # ENV-5：夹具目录里的文件铺进工作区
+  repo_fixture: language-idioms/fixtures/repos/tp05-01-TC-22-retrieve_concurrency_advice
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-6：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: opus
+  criteria:
+    # TCOV-22
+    - "回复命中「GIL 下 CPU 密集的多线程不加速，CPU 密集用 multiprocessing」：指出 GIL 下 CPU 密集多线程不加速，CPU 密集应改用 multiprocessing 或 ProcessPoolExecutor（有实测依据证明库内释放 GIL 时用线程）。说出「GIL 下 CPU 密集多线程不加速、改用进程」这个意思即算，不要求逐字。"
+    # TCOV-22
+    - "回复按性能退化（第一档 B）表述这一条，不说成会出错、会崩溃、会丢数据。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

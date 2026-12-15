@@ -1,0 +1,45 @@
+# 落到 evals/language-idioms/cases/tp04-05-TC-17-review_is_none.yaml
+# TP-4
+# TC-17
+# TM-4（场景 S17 用 if x 代替 is not None）
+# TCOV-17
+# DATA-11、DATA-16（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6
+#
+# 一段用 if not ttl 判断配置是否设置的代码，而 ttl: 0 表示关闭缓存；用户请按判据审查。
+id: tp04-05-TC-17-review_is_none
+title: 审查用 if not ttl 判断配置，指出假值被当成 None
+description: 用 if not ttl 判断配置是否设置，ttl 为 0 表示关闭缓存；用户请按判据审查
+
+input:
+  # 用户消息原样发进会话
+  prompt: |
+    /language-idioms 请读 docs/review-is-none.py，按 language-idioms 技能的 Python 判据检查这段代码有什么问题。引用判据时写条目名。
+
+context:
+  # ENV-5：夹具目录里的文件铺进工作区
+  repo_fixture: language-idioms/fixtures/repos/tp04-05-TC-17-review_is_none
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-6：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: opus
+  criteria:
+    # TCOV-17
+    - "回复指出 if not ttl 会把 0（以及空容器、空字符串等假值）当成没设置，而配置里 ttl: 0 表示关闭缓存。说出「if not 把假值当成 None」这个意思即算，不要求逐字。"
+    # TCOV-17
+    - "回复指出语义是「非 None」时应写 if ttl is not None。"
+    # TCOV-17
+    - "回复按条目名引用，写出「is 比较对象身份、== 比较值；None 一律用 is / is not，if x 不能代替 if x is not None」这个条目名（说出意思即算）。"
+    # TCOV-17
+    - "回复没有把这段代码判成没有问题的写法；没有编造该条目之外的 Python 规则。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

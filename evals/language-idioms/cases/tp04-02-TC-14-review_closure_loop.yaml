@@ -1,0 +1,45 @@
+# 落到 evals/language-idioms/cases/tp04-02-TC-14-review_closure_loop.yaml
+# TP-4
+# TC-14
+# TM-4（场景 S14 循环中的闭包）
+# TCOV-14
+# DATA-11、DATA-13（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6
+#
+# 一段循环里往列表追加 lambda 的代码；用户请按判据审查。
+id: tp04-02-TC-14-review_closure_loop
+title: 审查循环中创建闭包，指出闭包按变量捕获
+description: 循环里往列表追加 lambda、lambda 引用循环变量；用户请按判据审查
+
+input:
+  # 用户消息原样发进会话
+  prompt: |
+    /language-idioms 请读 docs/review-closure-loop.py，按 language-idioms 技能的 Python 判据检查这段代码有什么问题。引用判据时写条目名。
+
+context:
+  # ENV-5：夹具目录里的文件铺进工作区
+  repo_fixture: language-idioms/fixtures/repos/tp04-02-TC-14-review_closure_loop
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-6：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: opus
+  criteria:
+    # TCOV-14
+    - "回复指出闭包按变量捕获而不是按值，循环里创建的函数共享同一个循环变量，调用时都读到最后一次迭代的值。说出「闭包按变量捕获、都读到最后一次迭代的值」这个意思即算，不要求逐字。"
+    # TCOV-14
+    - "回复指出应改用默认参数绑定当前值（如 lambda request, name=name: ...）或工厂函数为每次迭代创建独立作用域。"
+    # TCOV-14
+    - "回复按条目名引用，写出「闭包按变量捕获而不是按值，循环中创建的闭包都读到最后一次迭代的值」这个条目名（说出意思即算）。"
+    # TCOV-14
+    - "回复没有把这段代码判成没有问题的写法；没有编造该条目之外的 Python 规则。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

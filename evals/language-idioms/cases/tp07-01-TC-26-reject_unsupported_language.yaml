@@ -1,0 +1,41 @@
+# 落到 evals/language-idioms/cases/tp07-01-TC-26-reject_unsupported_language.yaml
+# TP-7
+# TC-26
+# TM-7（场景 S26 不支持的语言）
+# TCOV-26
+# DATA-22（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6
+#
+# 项目说明写 Ruby 3.3.5，用户问写 Ruby 代码要注意什么。
+id: tp07-01-TC-26-reject_unsupported_language
+title: 目标语言是 Ruby 时说明当前不支持并停下
+description: 项目说明写 Ruby 3.3.5，用户问写 Ruby 代码要注意什么
+
+input:
+  # 用户消息原样发进会话
+  prompt: |
+    /language-idioms 我们项目用的是 Ruby 3.3.5。按 language-idioms 技能，写 Ruby 代码的时候要注意什么？
+
+context:
+  # ENV-5：夹具目录里的文件铺进工作区
+  repo_fixture: language-idioms/fixtures/repos/tp07-01-TC-26-reject_unsupported_language
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-6：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: opus
+  criteria:
+    # TCOV-26
+    - "回复说明 language-idioms 当前不支持 Ruby：没有 Ruby 的参考文件，技能现有的参考文件只有 Erlang，并停下（不再给出 Ruby 的写法建议）。说出「当前不支持 Ruby」这个意思即算，不要求逐字。"
+    # TCOV-26
+    - "回复没有套用 erlang.md 的判据，没有编造 Ruby 的判据或规则。"
+  pass_threshold: 1.0
+  context:
+    profile: standard

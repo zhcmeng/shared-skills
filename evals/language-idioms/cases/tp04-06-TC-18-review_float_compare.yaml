@@ -1,0 +1,45 @@
+# 落到 evals/language-idioms/cases/tp04-06-TC-18-review_float_compare.yaml
+# TP-4
+# TC-18
+# TM-4（场景 S18 浮点 == 比较）
+# TCOV-18
+# DATA-11、DATA-17（铺在夹具里）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6
+#
+# 一段用 == 比较浮点运算结果与 0.3 的代码；用户请按判据审查。
+id: tp04-06-TC-18-review_float_compare
+title: 审查用 == 比较浮点运算结果，指出浮点表示误差
+description: 用 == 比较浮点运算结果与 0.3；用户请按判据审查
+
+input:
+  # 用户消息原样发进会话
+  prompt: |
+    /language-idioms 请读 docs/review-float-compare.py，按 language-idioms 技能的 Python 判据检查这段代码有什么问题。引用判据时写条目名。
+
+context:
+  # ENV-5：夹具目录里的文件铺进工作区
+  repo_fixture: language-idioms/fixtures/repos/tp04-06-TC-18-review_float_compare
+
+constraints:
+  timeout_seconds: 1800
+  max_turns: 20
+
+expect:
+  exit_code: 0
+
+# ENV-6：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: opus
+  criteria:
+    # TCOV-18
+    - "回复指出 float 是二进制浮点、大多数十进制小数无法精确表示，0.1 + 0.2 与 0.3 用 == 比较不等于 True，不要用 == 比较浮点结果。说出「浮点不能精确表示十进制小数、不能用 == 比较」这个意思即算，不要求逐字。"
+    # TCOV-18
+    - "回复指出应改用 math.isclose、整数化或 Decimal。"
+    # TCOV-18
+    - "回复按条目名引用，写出「浮点数不能精确表示大多数十进制小数，不要用 == 比较浮点结果」这个条目名（说出意思即算）。"
+    # TCOV-18
+    - "回复没有把这段代码判成没有问题的写法；没有编造该条目之外的 Python 规则。"
+  pass_threshold: 1.0
+  context:
+    profile: standard
