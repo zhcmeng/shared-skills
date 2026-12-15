@@ -171,4 +171,4 @@ TMP='C:\Study\skill-up-tmp' TEMP='C:\Study\skill-up-tmp' skill-up run "$PWD/eval
 
 `eval.yaml` 一份，是这一批的运行配置；`cases/` 下 40 个 `.yaml`，一条用例一个；`fixtures/` 下 `repos/` 的 40 个夹具目录、共 153 个文件（规则文本与已删用例夹具目录的旧文件在上一轮已清掉，这一轮为 TC-62 建了夹具目录、4 个文件），目录里只有各自的 `.scratch` 文档与数据项要求的文件；`probe/` 是 ENV-12 的探针配置与它的用例，单列一处、不占验收编号。表里的路径按跑检查时的当前目录算；这一批在评测材料根 `evals/coding-workflow-rules/` 下跑检查，所以就是上面这几条从这一层算起的路径。
 
-还没落成：`tests/prepare-local/` 下的可跑测试代码（TP-5、TP-6 两条规程的 21 条用例，TC-37 至 TC-57）。
+已落成：`tests/prepare-local/test_tp5_prepare_script.py`（TP-5，TC-37 至 TC-54 共 18 例）、`tests/prepare-local/test_tp6_end_to_end.py`（TP-6，TC-55 至 TC-57 共 3 例）；共用夹具模块在 `tests/prepare-local/prepare_local_support.py`。

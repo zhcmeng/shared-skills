@@ -328,48 +328,6 @@ def script_location_usage_hint():
     )
 
 
-def old_path_gone_references_migrated():
-    rel = usage_relpath()
-    old = "evals/prepare-local.sh"
-    assert not (REPO / "evals" / "prepare-local.sh").exists(), "旧路径脚本还在"
-
-    rc, out, err = run_cmd([git(), "-C", str(REPO), "grep", "-nF", old])
-    assert rc == 0, (out, err)
-    hits = [l for l in out.splitlines() if l.strip()]
-    assert hits, "git grep 没有命中迁移记录"
-    for line in hits:
-        path_part = line.split(":", 1)[0]
-        assert path_part.startswith(".scratch/eval-skill-path-portable/"), (
-            "旧路径引用出现在迁移记录之外：%s" % line
-        )
-
-    six = [
-        "evals/coding-workflow-rules/eval.yaml",
-        "evals/coding-workflow-rules/test-case-design/Implementation Specification.md",
-        "evals/coding-workflow-rules/test-case-design/Test Case Specification.md",
-        "evals/coding-workflow-rules/test-case-design/Test Model Specification.md",
-        ".scratch/eval-skill-path-portable/stages/stage-design-3.md",
-        ".scratch/eval-skill-path-portable/stages/stage-plan-3.md",
-    ]
-    for relfile in six:
-        text = (REPO / relfile).read_text(encoding="utf-8")
-        assert rel in text, "%s 里没有出现新相对路径 %s" % (relfile, rel)
-        assert old not in text, "%s 里仍出现旧路径 %s" % (relfile, old)
-        if relfile.endswith("eval.yaml"):
-            comment_lines = [
-                l for l in text.splitlines()
-                if l.lstrip().startswith("#") and "prepare-local" in l
-            ]
-            assert comment_lines, "评测配置的注释没有提到准备脚本路径"
-            assert any(rel in l for l in comment_lines), comment_lines
-
-    tp = REPO / "evals/coding-workflow-rules/test-case-design/Test Procedure Specification.md"
-    tp_text = tp.read_text(encoding="utf-8")
-    assert old not in tp_text, "Test Procedure Specification.md 里仍出现旧路径"
-    assert "test-case-design 技能根目录" in tp_text
-    assert any("准备脚本" in l and "技能根目录" in l for l in tp_text.splitlines())
-
-
 def explanation_doc_new_usage():
     rel = usage_relpath()
     assert (SKILL_ROOT / rel).is_file(), "方案说明写的相对路径在技能根下找不到脚本"
@@ -515,22 +473,6 @@ def repo_root_verbatim_command_not_found():
             k in err.lower()
             for k in ("no such file", "not found", "cannot open", "找不到", "没有那个文件", "不存在")
         ), "stderr 没有表明找不到脚本：%r" % err
-        assert not local_yaml_files(copy), "副本里出现了 .local.yaml 文件"
-
-
-def old_path_command_not_found():
-    with scratch() as tmp:
-        copy = tmp / "copy"
-        copy_worktree(copy)
-        cfg = norm_path(copy / "evals" / "coding-workflow-rules" / "eval.yaml")
-        for cwd in (copy, copy / "plugin" / "skills" / "test-case-design"):
-            rc, out, err = run_cmd([bash(), "evals/prepare-local.sh", cfg], cwd=cwd)
-            assert rc != 0, "旧路径命令不应成功：cwd=%s" % cwd
-            assert "evals/prepare-local.sh" in err, "stderr 没提到旧路径：%r" % err
-            assert any(
-                k in err.lower()
-                for k in ("no such file", "not found", "cannot open", "找不到", "没有那个文件", "不存在")
-            ), "stderr 没有表明文件不存在：%r" % err
         assert not local_yaml_files(copy), "副本里出现了 .local.yaml 文件"
 
 
@@ -979,7 +921,6 @@ def last_line_without_newline_checked():
 
 TESTS = [
     ("TC-15", "script_location_usage_hint", script_location_usage_hint),
-    ("TC-16", "old_path_gone_references_migrated", old_path_gone_references_migrated),
     ("TC-17", "explanation_doc_new_usage", explanation_doc_new_usage),
     ("TC-18", "version_numbers_consistent", version_numbers_consistent),
     ("TC-19", "placeholder_config_validates", placeholder_config_validates),
@@ -987,7 +928,6 @@ TESTS = [
     ("TC-21", "root_invocation_generate_validate", root_invocation_generate_validate),
     ("TC-22", "root_invocation_unconverted_param", root_invocation_unconverted_param),
     ("TC-23", "repo_root_verbatim_command_not_found", repo_root_verbatim_command_not_found),
-    ("TC-24", "old_path_command_not_found", old_path_command_not_found),
     ("TC-25", "new_checkout_location_generate_validate", new_checkout_location_generate_validate),
     ("TC-26", "local_config_ignored_source_unchanged", local_config_ignored_source_unchanged),
     ("TC-27", "single_input_generate_and_write", single_input_generate_and_write),

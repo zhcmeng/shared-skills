@@ -98,7 +98,9 @@
 
 - 阶段 3 自检通过：脚本生成、`skill-up validate`、路径存在性与 `.gitignore` 生效；实际跑测与换位置验收由阶段 4 覆盖。
 
-### 阶段 4：测评（独立）
+### 阶段 4：测评（独立）（已完成）
+
+> 完成记录：设计文档 `evals/coding-workflow-rules/test-case-design/` 七份（经用户确认）；控制器批 40 条用例落成于 `evals/coding-workflow-rules/eval.yaml` 与 `cases/`，`runs/2026-12-15-1151/iteration-1` 至 `iteration-3` 三轮均 40/40 PASS；脚本批 21 条用例落成于 `tests/prepare-local/test_tp5_prepare_script.py`（TP-5，TC-37 至 TC-54，18 例）与 `tests/prepare-local/test_tp6_end_to_end.py`（TP-6，TC-55 至 TC-57，3 例），共用夹具模块为 `tests/prepare-local/prepare_local_support.py`；两个测试脚本 21 例全部通过。提交号由用户提交后补记。
 
 **类型**：测评
 
@@ -109,7 +111,7 @@
 **改哪些文件**
 
 - 改 `evals/coding-workflow-rules/test-case-design/` 的六份设计文档（提交 `4f5d3f6` 已补测试设计：模型 TM-5～7、覆盖项 TCOV-42～62、用例 TC-37～57、规程 TP-5～6、数据 DATA-22～32、环境 ENV-8～11、决策 DEC-35～50）
-- 落成 `tests/prepare-local/`（脚本批 21 条用例，未落成）与控制器批评测用例
+- 落成 `tests/prepare-local/test_tp5_prepare_script.py`、`tests/prepare-local/test_tp6_end_to_end.py`（脚本批 21 条用例）与控制器批评测用例
 
 **关键实现点**
 
@@ -157,13 +159,13 @@
 
 ### 阶段 5.2：测评补充（已完成）
 
-> 完成记录：设计文档 `evals/test-case-design/test-case-design/` 六份（经用户确认）；落成 `tests/prepare-local/test_prepare_local.py`（TP-5、TP-6、TP-7，TC-15 至 TC-45 共 31 例）；`python -X utf8 tests/prepare-local/test_prepare_local.py` 与 `bash tests/run.sh prepare-local` 全部通过，`bash tests/run.sh` 全部通过。提交号由用户提交后补记。
+> 完成记录：设计文档 `evals/test-case-design/test-case-design/` 六份（经用户确认）；落成 `tests/prepare-local/test_prepare_local.py`（TP-5、TP-6、TP-7，TC-15、TC-17 至 TC-23、TC-25 至 TC-45 共 29 例）；`python -X utf8 tests/prepare-local/test_prepare_local.py` 通过。2026-12-15 按用户决定去掉旧版本与残留测试：移除 TC-16、TC-24 及其覆盖项，用例由 31 例变为 29 例，相应更新设计文档与测试代码，旧版本与残留处理转阶段 6。提交号由用户提交后补记。
 
 **类型**：测评
 
 **目的**
 
-为准备脚本迁入技能补充测评，覆盖：新位置脚本按技能根目录相对路径调用、行为与原位置一致（占位符替换、校验与失败行为）、旧路径已删除且引用已改全、`方案说明.md` 按新写法可照着用。
+为准备脚本迁入技能补充测评，覆盖：新位置脚本按技能根目录相对路径调用、行为与原位置一致（占位符替换、校验与失败行为）、`方案说明.md` 按新写法可照着用。
 
 **改哪些文件**
 
@@ -178,17 +180,45 @@
 
 - 测评设计文档经用户确认，落成并执行通过。
 
+### 阶段 6：旧版本与残留处理（待开始）
+
+**类型**：开发
+
+**目的**
+
+处理迁移留下的旧版本与残留，不由测评用例覆盖：按 `requirements.md` 验收口径清理仓库内除 `.scratch/eval-skill-path-portable/` 迁移记录外的旧准备脚本路径引用，清理旧版本遗留物与本地生成物，替代原来由阶段 5.2 用例 TC-16、TC-24 覆盖的核对工作。
+
+**改哪些文件**
+
+- 新增 `.scratch/eval-skill-path-portable/stages/stage-design-6.md`、`stages/stage-plan-6.md`
+- 按设计盘点的结果清理或更新仓库内除迁移记录外的旧路径引用、旧版本遗留物与本地生成物
+- 涉及已冻结文档时按 `coding-workflow` 规则退回 `draft` 并重走检查与批准
+
+**关键实现点**
+
+1. 按 `coding-workflow` 走详细设计与实施：`superpowers:brainstorming` + `shared-skills:detailed-design` + `shared-skills:language-idioms` → builder check → 用户批准 → `superpowers:writing-plans` 写实施计划 → 执行。
+2. 盘点全仓旧准备脚本路径引用、旧版本遗留物与本地生成物；`.scratch/eval-skill-path-portable/` 下的迁移记录保留，其余按设计要求清理或改到新路径。
+3. 不把旧版本或残留检查写回测评用例；清理完成由本阶段的核对步骤确认。
+
+**完成判据**
+
+- 阶段 6 的设计经 builder check 与用户批准，实施计划执行完成；全仓除 `.scratch/eval-skill-path-portable/` 迁移记录外不再有指向旧脚本路径的引用与旧版本残留，`bash checks/verify.sh` 通过；完成记录写入本表。
+
 ## 依赖关系
 
 ```text
 阶段 1 ─→ 阶段 2 ─→ 阶段 3 ─→ 阶段 4
                           └─→ 阶段 5.1 ─→ 阶段 5.2
+                                             │
+                                             ▼
+                                          阶段 6
 ```
 
 - 阶段 1、2 不适用，结论文档冻结后进入阶段 3；阶段 3 承接两层的结论。
 - 阶段 4 依赖阶段 3 的脚本与配置现状。
 - 阶段 5.1 依赖阶段 3：迁入的是阶段 3 建出的脚本；阶段 5.1 同时更新阶段 4 设计文档中指向旧路径的引用。
-- 阶段 5.2 依赖阶段 5.1：测的是迁移后的脚本位置、调用写法与改后的引用。
+- 阶段 5.2 依赖阶段 5.1：测的是迁移后的脚本位置、调用写法与说明文档；按用户决定不含旧版本或残留的测试。
+- 阶段 6 依赖阶段 5.1、5.2：处理准备脚本迁移留下的旧版本与残留。
 - 阶段 4 与阶段 5.1 在 `evals/coding-workflow-rules/test-case-design/` 的引用路径上有交叉；阶段 5.1 先改路径，阶段 4 后续落成与执行以新路径为准。
 
 ## 范围外

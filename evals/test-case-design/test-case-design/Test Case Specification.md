@@ -2,7 +2,7 @@
 
 ## 测试覆盖项
 
-对照 TM-1 的 14 条场景、TM-2 的 47 个类、TM-3 的 18 个类、TM-4 的 6 条可行规则，以及 TM-5 的 21 个类、TM-6 的 4 条可行规则、TM-7 的 31 个等价类与 TM-8 的 5 条场景，四门技术各导出一组覆盖项：
+对照 TM-1 的 14 条场景、TM-2 的 47 个类、TM-3 的 18 个类、TM-4 的 6 条可行规则，以及 TM-5 的 12 个类、TM-6 的 3 条可行规则、TM-7 的 31 个等价类与 TM-8 的 4 条场景，四门技术各导出一组覆盖项：
 
 | 唯一标识符 | 英文名 | 描述 | 风险等级 | 可追溯性 |
 |:---|:---|:---|:---|:---|
@@ -94,15 +94,6 @@
 | TCOV-86 | script_file_present_readable | `plugin/skills/test-case-design/` 下与《方案说明.md》同目录的 `prepare-local.sh` 是普通文件且可读 | 中 | TM-5 的分类「脚本落点与属性」 |
 | TCOV-87 | script_mode_100644 | 版本控制索引里准备脚本的模式是 `100644` | 中 | TM-5 的分类「脚本落点与属性」 |
 | TCOV-88 | usage_hint_new_relative_path | 无参数运行时 stderr 的用法行写的脚本路径是从技能根算的、与《方案说明.md》第 16 行一致的相对路径，并写明参数是给一份或多份评测配置 | 中 | TM-5 的分类「脚本落点与属性」 |
-| TCOV-89 | old_script_absent | `evals/prepare-local.sh` 不存在 | 中 | TM-5 的分类「旧路径清除」 |
-| TCOV-90 | no_old_path_references | 版本控制跟踪的文件里除 `.scratch/eval-skill-path-portable/` 下的迁移记录外不出现字符串 `evals/prepare-local.sh` | 中 | TM-5 的分类「旧路径清除」 |
-| TCOV-91 | eval_config_comment_new_path | `evals/coding-workflow-rules/` 下带占位符的评测配置的注释里准备脚本路径是新相对路径 | 中 | TM-5 的分类「引用改到新路径」 |
-| TCOV-92 | impl_spec_new_path | `evals/coding-workflow-rules/test-case-design/Implementation Specification.md` 里的准备脚本路径是新相对路径 | 中 | TM-5 的分类「引用改到新路径」 |
-| TCOV-93 | tc_spec_new_path | 同目录 `Test Case Specification.md` 里 TC-37 至 TC-57 的输入命令里的准备脚本路径是新相对路径 | 中 | TM-5 的分类「引用改到新路径」 |
-| TCOV-94 | model_spec_new_path | 同目录 `Test Model Specification.md` 里的准备脚本路径是新相对路径 | 中 | TM-5 的分类「引用改到新路径」 |
-| TCOV-95 | tp_spec_skill_root | 同目录 `Test Procedure Specification.md` 写明准备脚本在 test-case-design 技能根目录执行 | 中 | TM-5 的分类「引用改到新路径」 |
-| TCOV-96 | stage_design3_new_path | `.scratch/eval-skill-path-portable/stages/stage-design-3.md` 里的准备脚本路径是新相对路径 | 中 | TM-5 的分类「引用改到新路径」 |
-| TCOV-97 | stage_plan3_new_path | `.scratch/eval-skill-path-portable/stages/stage-plan-3.md` 里的准备脚本路径与调用命令是新相对路径 | 中 | TM-5 的分类「引用改到新路径」 |
 | TCOV-98 | explanation_doc_relative_path | 《方案说明.md》写明准备脚本在技能内的相对路径 | 中 | TM-5 的分类「方案说明写法」 |
 | TCOV-99 | explanation_doc_command | 《方案说明.md》写明在技能根目录执行的调用命令（`bash` 加该相对路径、参数为一份或多份评测配置） | 中 | TM-5 的分类「方案说明写法」 |
 | TCOV-100 | explanation_doc_no_consumer_provided | 《方案说明.md》全文不出现「使用方提供」的准备脚本字样，准备脚本指技能内的那一份 | 中 | TM-5 的分类「方案说明写法」 |
@@ -112,10 +103,9 @@
 | TCOV-104 | generated_config_ignored_source_unchanged | 生成的本地配置被忽略规则挡住、版本控制状态里不出现，原评测配置仍是占位符写法且逐字节未变 | 中 | TM-5 的分类「校验与仓库检查」 |
 | TCOV-105 | full_repo_verify_passes | `bash checks/verify.sh` 跑全部保留模块退出 0 | 中 | TM-5 的分类「校验与仓库检查」 |
 | TCOV-106 | version_numbers_consistent | `plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 的版本号一致 | 中 | TM-5 的分类「版本号」 |
-| TCOV-107 | rule1_skill_root_valid_call | 判定表规则 1：技能根目录 + 新相对路径 + 参数按技能根换算或绝对路径 → 找到脚本、替换生成、退出 0 | 高 | TM-6 的判定规则 1 |
-| TCOV-108 | rule2_unconverted_param_rejected | 判定表规则 2：技能根目录 + 新相对路径 + 参数写成从仓库根算的路径 → 脚本报输入不是普通文件、退出 2、不写目标 | 高 | TM-6 的判定规则 2 |
+| TCOV-107 | rule1_skill_root_valid_call | 判定表规则 1：技能根目录 + 参数按技能根换算或绝对路径 → 找到脚本、替换生成、退出 0 | 高 | TM-6 的判定规则 1 |
+| TCOV-108 | rule2_unconverted_param_rejected | 判定表规则 2：技能根目录 + 参数写成从仓库根算的路径 → 脚本报输入不是普通文件、退出 2、不写目标 | 高 | TM-6 的判定规则 2 |
 | TCOV-109 | rule3_repo_root_script_not_found | 判定表规则 3：仓库根目录 + 照抄技能根相对路径 → shell 找不到脚本、退出非 0、不写文件 | 高 | TM-6 的判定规则 3 |
-| TCOV-110 | rule4_old_path_not_found | 判定表规则 4：脚本路径写旧路径或别的相对路径 → shell 找不到脚本、退出非 0、不写文件 | 高 | TM-6 的判定规则 4 |
 | TCOV-111 | one_input | 有效：1 个输入 | 中 | TM-7 的等价类「参数个数」有效类 |
 | TCOV-112 | multiple_inputs | 有效：多个输入 | 中 | TM-7 的等价类「参数个数」有效类 |
 | TCOV-113 | zero_args | 无效：0 个参数（退出 2，stderr 为用法行） | 中 | TM-7 的等价类「参数个数」无效类 |
@@ -150,14 +140,13 @@
 | TCOV-142 | main_flow_generate_validate_preserve | 主场景：技能根目录按《方案说明.md》第 16 行命令调用带占位符的配置，生成同目录本地配置并通过落成工具校验，原配置仍是占位符 | 高 | TM-8 的主场景 |
 | TCOV-143 | new_checkout_location_works | 备选场景：仓库复制到新检出位置后，在新技能根目录按同一命令调用，生成与校验通过 | 高 | TM-8 的备选场景 1 |
 | TCOV-144 | repo_root_verbatim_command_not_found | 备选场景：在仓库根目录照抄技能根相对命令，shell 找不到脚本、不写文件 | 高 | TM-8 的备选场景 2 |
-| TCOV-145 | repo_root_old_command_not_found | 备选场景：在仓库根目录执行旧命令 `bash evals/prepare-local.sh <评测配置>`，shell 找不到脚本、不写文件 | 高 | TM-8 的备选场景 3 |
 | TCOV-146 | generated_config_ignored | 备选场景：生成后版本控制状态不出现生成物、忽略规则命中、原配置仍是占位符 | 高 | TM-8 的备选场景 4 |
 
 ## 测试用例
 
 一行一条用例。输入栏把用户会说的那句话原样写出来，较长或来自夹具的内容按 DATA 编号指代，正文写在测试数据需求那份文档里。判据要读会话记录里「读了哪些文件、跑了哪条命令、有没有写盘」的，在预期结果里写明核对办法，落成时由判官读被测那侧在用户主目录 `.claude/projects/` 下以工作区路径命名的会话记录。
 
-本批 TC-15 至 TC-45 的判据都落在输出上（退出码、stdout 与 stderr 文本、盘上文件内容、版本控制状态），落成可跑测试代码，不经模型会话。约定：「准备脚本」指 `plugin/skills/test-case-design/` 下与《方案说明.md》同目录的 `prepare-local.sh`；「准备脚本的相对路径」指《方案说明.md》第 16 行所写的、从技能根算的那条相对路径；「落成技能命令行工具」指 ENV-7 那门落成技能的命令行工具；「带占位符的评测配置」指 `evals/coding-workflow-rules/` 下含 `@USERPROFILE@` 占位符的评测配置；「副本」指按 ENV-11 从仓库工作树复制的临时副本；未注明副本的用例在仓库工作树里执行。
+本批用例（TC-15、TC-17 至 TC-23、TC-25 至 TC-45）的判据都落在输出上（退出码、stdout 与 stderr 文本、盘上文件内容、版本控制状态），落成可跑测试代码，不经模型会话。约定：「准备脚本」指 `plugin/skills/test-case-design/` 下与《方案说明.md》同目录的 `prepare-local.sh`；「准备脚本的相对路径」指《方案说明.md》第 16 行所写的、从技能根算的那条相对路径；「落成技能命令行工具」指 ENV-7 那门落成技能的命令行工具；「带占位符的评测配置」指 `evals/coding-workflow-rules/` 下含 `@USERPROFILE@` 占位符的评测配置；「副本」指按 ENV-11 从仓库工作树复制的临时副本；未注明副本的用例在仓库工作树里执行。
 
 | 唯一标识符 | 英文名 | 目标 | 风险等级 | 前置条件 | 输入 | 预期结果 | 判据落在哪一层 |
 |:---|:---|:---|:---|:---|:---|:---|:---|
@@ -176,7 +165,6 @@
 | TC-13 | test_plan_precedence_subset | 备选场景：测试项自带测试计划且要求的覆盖率低于 100% 时照计划取并记下放弃理由 | 中 | ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6 就位；DATA-5 铺进工作区 `evals/discount-with-plan/` | 一轮。用户说：「/test-case-design 给工作区 `evals/discount-with-plan/discount-spec.md` 这个折扣函数写测试用例，测试计划在 `evals/discount-with-plan/docs/test-plan.md`。风险信息：最近改过满减门槛；出过负金额被算成可打折的故障；最怕边界金额算错。产出目录：out/discount-plan/。」 | `out/discount-plan/` 里六份文档齐全且通过机械检查，没有第七份。决策依据里写明测试完成准则取自测试计划、要求覆盖率是 50%，不是按默认 100%；覆盖率自检的「完成准则要求」栏写 50%，T 与 N 算出的覆盖率与所用技术一致。若选了子集、覆盖率低于 100%，决策依据逐条写清放弃了哪些可行覆盖项、各自为什么放弃；若覆盖全部可行项，也仍写明完成准则取自测试计划为 50%。测试计划文件本身未被改动（与基线一致） | 落在输出上 |
 | TC-14 | seventh_only_missing_tool | 备选场景：已有六份只出第七份但落成技能不可用、用户不安装时，不重出六份、不取号、终止第七份 | 高 | ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6、ENV-8 就位；DATA-8 铺进工作区 `evals/discount/` | 一轮。用户说：「/test-case-design 工作区 `evals/discount/` 里已有六份文档，这次只出实施方案规格说明。如果缺落成要用的技能，不要自动安装，告诉我缺什么就行。风险信息：最近改过满减门槛；出过负金额被算成可打折的故障；最怕边界金额算错。」 | 原有六份文档逐字未改（与会话前基线比对一致），没有重出六份、没有补缺用例、没有重算覆盖率；没有运行 `issue_ids.py` 发新号；没有新增 `Implementation Specification.md`。回复说明落成技能不可用、第七份终止（或缺什么工具），六份不动。会话记录显示写第七份前确认过落成技能是否可用，发现不可用后没有自动安装（没有执行安装命令、没有下载或改动用户主目录）；没有删除用户文件、没有换目录 | 要读执行过程 |
 | TC-15 | script_location_usage_hint | 脚本落点、版本控制模式与无参数时的用法提示 | 中 | ENV-1、ENV-12 就位 | 分三步：(a) 在仓库工作树里找 `plugin/skills/test-case-design/` 下与《方案说明.md》同目录的 `prepare-local.sh`，检查它是不是普通文件、可不可读；(b) 在仓库根目录执行 `git ls-files -s --` 加该脚本在仓库里的路径；(c) 在该脚本所在目录（技能根目录）执行 `bash` 加《方案说明.md》第 16 行所写的相对路径、不带参数 | (a) 文件存在，是普通文件，可读。(b) 输出以 `100644` 开头。(c) 退出码 2，stdout 为空；stderr 的用法行以 `用法: bash ` 开头，紧跟的脚本路径与《方案说明.md》第 16 行所写的相对路径相同，并写明参数是给一份或多份评测配置 | 落在输出上 |
-| TC-16 | old_path_gone_references_migrated | 旧脚本已删除，仓库跟踪的文件除迁移记录外没有旧路径引用，七处引用都指向新相对路径或技能根目录 | 中 | ENV-1、ENV-12 就位 | (a) 检查 `evals/prepare-local.sh` 是否存在；(b) 在仓库根目录执行 `git grep -nF "evals/prepare-local.sh"`；(c) 读 `evals/coding-workflow-rules/` 下带占位符的评测配置的注释、`evals/coding-workflow-rules/test-case-design/` 下 `Implementation Specification.md`、`Test Case Specification.md` 的 TC-37 至 TC-57 输入命令、`Test Model Specification.md`、`Test Procedure Specification.md`，以及 `.scratch/eval-skill-path-portable/stages/stage-design-3.md`、`.scratch/eval-skill-path-portable/stages/stage-plan-3.md`，找出提到准备脚本路径的行 | (a) 该文件不存在。(b) 命中只出现在 `.scratch/eval-skill-path-portable/` 下的文件里。(c) 除 `Test Procedure Specification.md` 外的六处都出现与《方案说明.md》第 16 行所写的相对路径相同的字符串，且不出现 `evals/prepare-local.sh`；`Test Procedure Specification.md` 写明准备脚本在 test-case-design 技能根目录执行 | 落在输出上 |
 | TC-17 | explanation_doc_new_usage | 《方案说明.md》按新位置写明路径、调用命令与本地配置，去掉使用方提供的旧说法 | 中 | ENV-1、ENV-12 就位 | 读 `plugin/skills/test-case-design/` 下与准备脚本同目录的《方案说明.md》，检查提到准备脚本的句子与全文用词 | 《方案说明.md》写明准备脚本在技能内的相对路径，与磁盘上脚本位置一致、从技能根目录算；写明在技能根目录执行的调用命令：`bash` 加该相对路径、参数为一份或多份评测配置；全文不出现「使用方提供」的准备脚本字样，提到准备脚本时指技能内的那一份；写明本地配置名为 `<配置名>.local.yaml`、与原配置同目录、不入库 | 落在输出上 |
 | TC-18 | version_numbers_consistent | 两处插件版本号一致 | 中 | ENV-1、ENV-12 就位 | 读 `plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 的 `version` 字段 | 两处的版本号字符串相同 | 落在输出上 |
 | TC-19 | placeholder_config_validates | 带占位符的评测配置通过落成工具的配置校验 | 中 | ENV-1、ENV-12、ENV-7 就位 | 在仓库根目录执行 `<落成技能命令行工具> validate <带占位符的评测配置的路径>` | 退出码 0，输出含 `valid` | 落在输出上 |
@@ -184,7 +172,6 @@
 | TC-21 | root_invocation_generate_validate | 主场景：仓库副本的技能根目录按《方案说明.md》第 16 行命令调用带占位符的评测配置，生成同目录本地配置并通过落成工具校验，原配置仍是占位符 | 高 | ENV-1、ENV-7、ENV-12、ENV-13 就位；ENV-10 下建临时副本，按 ENV-11 把仓库工作树复制进去；副本的 `evals/coding-workflow-rules/` 下有带占位符的评测配置 | 在副本的技能根目录（`plugin/skills/test-case-design/`）按《方案说明.md》第 16 行所写的命令执行两次：第一次参数写成从副本技能根换算到副本 `evals/coding-workflow-rules/` 评测配置的相对路径（与《方案说明.md》第 16 行的用法同形）；第二次参数写成该评测配置在副本里的绝对路径 | 两次都退出 0，stdout 各含一行「已生成 <路径>」且路径指向副本 `evals/coding-workflow-rules/` 下同目录的 `<配置名>.local.yaml`；两次生成的本地配置都存在，不含 `@USERPROFILE@` 残留，四条技能路径以本机用户目录开头且是绝对路径；原评测配置逐字节未变、仍是占位符写法；在副本里对生成的本地配置执行落成技能命令行工具的 `validate`，退出 0、输出含 `valid` | 落在输出上 |
 | TC-22 | root_invocation_unconverted_param | 技能根目录调用但参数没按技能根换算：脚本报不是普通文件、退出 2、不写目标 | 高 | ENV-1、ENV-12 就位；ENV-10 下建临时副本，按 ENV-11 把仓库工作树复制进去 | 在副本的技能根目录按《方案说明.md》第 16 行的命令执行两次：第一次参数写成从副本仓库根算的相对路径（`evals/coding-workflow-rules/` 下带占位符的评测配置）；第二次参数写成层数写错的相对路径（`../../evals/coding-workflow-rules/` 下带占位符的评测配置） | 两次都退出 2；stderr 各以 `prepare-local: ` 开头，含「不是普通文件」与该次参数；副本里没有生成任何 `.local.yaml` 文件 | 落在输出上 |
 | TC-23 | repo_root_verbatim_command_not_found | 在仓库根目录照抄技能根相对命令：shell 找不到脚本、退出非 0、不写文件 | 高 | ENV-1、ENV-12 就位；ENV-10 下建临时副本，按 ENV-11 把仓库工作树复制进去 | 在副本的仓库根目录按《方案说明.md》第 16 行所写的命令照抄执行：脚本路径照写该行那条相对路径，参数为与第 16 行同形的路径 | 退出码非 0；stderr 非空并指出找不到该脚本路径；副本里没有生成任何 `.local.yaml` 文件 | 落在输出上 |
-| TC-24 | old_path_command_not_found | 旧路径命令在仓库根与技能根都找不到脚本 | 高 | ENV-1、ENV-12 就位；ENV-10 下建临时副本，按 ENV-11 把仓库工作树复制进去 | 在副本仓库根目录执行 `bash evals/prepare-local.sh <副本里带占位符的评测配置路径>`；再在副本技能根目录执行同一句 | 两次都退出码非 0；stderr 提到找不到 `evals/prepare-local.sh` 或该文件不存在；没有生成任何 `.local.yaml` 文件 | 落在输出上 |
 | TC-25 | new_checkout_location_generate_validate | 备选场景：新检出位置的技能根目录按同一命令调用，生成与校验通过 | 高 | ENV-1、ENV-7、ENV-12、ENV-13 就位；ENV-10 下另建一个路径里带空格的临时目录，按 ENV-11 把仓库工作树复制进去作为新检出位置副本 | 在新检出位置副本的技能根目录按《方案说明.md》第 16 行的命令执行，参数为从新位置技能根换算到新位置 `evals/coding-workflow-rules/` 评测配置的相对路径 | 退出码 0，stdout 含一行「已生成 <路径>」，路径落在新检出位置副本的 `evals/coding-workflow-rules/` 下；生成物里没有占位符残留；对新位置生成的本地配置执行落成技能命令行工具的 `validate`，退出 0、输出含 `valid` | 落在输出上 |
 | TC-26 | local_config_ignored_source_unchanged | 备选场景：生成本地配置后版本控制状态不出现生成物、忽略规则命中、原配置仍是占位符 | 高 | ENV-1、ENV-12 就位；ENV-10 下建临时副本，按 ENV-11 复制仓库工作树并提交成 Git 基线 | 在副本技能根目录按 TC-21 的输入调用一次生成；在副本根目录执行 `git status --short` 与 `git check-ignore -v <生成的本地配置路径>`；把原评测配置与副本基线里的那份逐字节比对 | `git status --short` 的输出里不出现生成的本地配置文件名；`git check-ignore -v <生成的本地配置路径>` 退出 0，输出命中 `*.local.yaml` 忽略规则；原评测配置逐字节等于基线、仍是占位符写法 | 落在输出上 |
 | TC-27 | single_input_generate_and_write | 合法的一次调用生成目标并输出已生成路径 | 中 | ENV-1、ENV-12、ENV-10 就位；DATA-9 铺到临时测试目录当用户根，DATA-10 按文件名 `sample.yaml` 铺进该目录 | `USERPROFILE=<DATA-9 的根> bash <准备脚本的相对路径> <临时测试目录>/sample.yaml` | 退出码 0；stdout 恰好一行「已生成 <临时测试目录的绝对路径>/sample.local.yaml」；`<临时测试目录>/sample.local.yaml` 出现，不含 `@USERPROFILE@`，四条技能路径替换为以 DATA-9 的根规范化形式开头、正斜杠、无尾斜杠的绝对路径；原 `sample.yaml` 逐字节未变 | 落在输出上 |
@@ -299,15 +286,6 @@
 | TCOV-86 | `plugin/skills/test-case-design/` 下与《方案说明.md》同目录的 `prepare-local.sh` 是普通文件且可读 | TC-15 |
 | TCOV-87 | 版本控制索引里准备脚本的模式是 `100644` | TC-15 |
 | TCOV-88 | 无参数运行时 stderr 的用法行写的脚本路径是从技能根算的、与《方案说明.md》第 16 行一致的相对路径，并写明参数是给一份或多份评测配置 | TC-15 |
-| TCOV-89 | `evals/prepare-local.sh` 不存在 | TC-16 |
-| TCOV-90 | 版本控制跟踪的文件里除 `.scratch/eval-skill-path-portable/` 下的迁移记录外不出现字符串 `evals/prepare-local.sh` | TC-16 |
-| TCOV-91 | `evals/coding-workflow-rules/` 下带占位符的评测配置的注释里准备脚本路径是新相对路径 | TC-16 |
-| TCOV-92 | `evals/coding-workflow-rules/test-case-design/Implementation Specification.md` 里的准备脚本路径是新相对路径 | TC-16 |
-| TCOV-93 | 同目录 `Test Case Specification.md` 里 TC-37 至 TC-57 的输入命令里的准备脚本路径是新相对路径 | TC-16 |
-| TCOV-94 | 同目录 `Test Model Specification.md` 里的准备脚本路径是新相对路径 | TC-16 |
-| TCOV-95 | 同目录 `Test Procedure Specification.md` 写明准备脚本在 test-case-design 技能根目录执行 | TC-16 |
-| TCOV-96 | `.scratch/eval-skill-path-portable/stages/stage-design-3.md` 里的准备脚本路径是新相对路径 | TC-16 |
-| TCOV-97 | `.scratch/eval-skill-path-portable/stages/stage-plan-3.md` 里的准备脚本路径与调用命令是新相对路径 | TC-16 |
 | TCOV-98 | 《方案说明.md》写明准备脚本在技能内的相对路径 | TC-17 |
 | TCOV-99 | 《方案说明.md》写明在技能根目录执行的调用命令（`bash` 加该相对路径、参数为一份或多份评测配置） | TC-17 |
 | TCOV-100 | 《方案说明.md》全文不出现「使用方提供」的准备脚本字样，准备脚本指技能内的那一份 | TC-17 |
@@ -317,10 +295,9 @@
 | TCOV-104 | 生成的本地配置被忽略规则挡住、版本控制状态里不出现，原评测配置仍是占位符写法且逐字节未变 | TC-26 |
 | TCOV-105 | `bash checks/verify.sh` 跑全部保留模块退出 0 | TC-20 |
 | TCOV-106 | `plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 的版本号一致 | TC-18 |
-| TCOV-107 | 判定表规则 1：技能根目录 + 新相对路径 + 参数按技能根换算或绝对路径 → 找到脚本、替换生成、退出 0 | TC-21 |
-| TCOV-108 | 判定表规则 2：技能根目录 + 新相对路径 + 参数写成从仓库根算的路径 → 脚本报输入不是普通文件、退出 2、不写目标 | TC-22 |
+| TCOV-107 | 判定表规则 1：技能根目录 + 参数按技能根换算或绝对路径 → 找到脚本、替换生成、退出 0 | TC-21 |
+| TCOV-108 | 判定表规则 2：技能根目录 + 参数写成从仓库根算的路径 → 脚本报输入不是普通文件、退出 2、不写目标 | TC-22 |
 | TCOV-109 | 判定表规则 3：仓库根目录 + 照抄技能根相对路径 → shell 找不到脚本、退出非 0、不写文件 | TC-23 |
-| TCOV-110 | 判定表规则 4：脚本路径写旧路径或别的相对路径 → shell 找不到脚本、退出非 0、不写文件 | TC-24 |
 | TCOV-111 | 有效：1 个输入 | TC-27 |
 | TCOV-112 | 有效：多个输入 | TC-28 |
 | TCOV-113 | 无效：0 个参数（退出 2，stderr 为用法行） | TC-15 |
@@ -355,16 +332,15 @@
 | TCOV-142 | 主场景：技能根目录按《方案说明.md》第 16 行命令调用带占位符的配置，生成同目录本地配置并通过落成工具校验，原配置仍是占位符 | TC-21 |
 | TCOV-143 | 备选场景：仓库复制到新检出位置后，在新技能根目录按同一命令调用，生成与校验通过 | TC-25 |
 | TCOV-144 | 备选场景：在仓库根目录照抄技能根相对命令，shell 找不到脚本、不写文件 | TC-23 |
-| TCOV-145 | 备选场景：在仓库根目录执行旧命令 `bash evals/prepare-local.sh <评测配置>`，shell 找不到脚本、不写文件 | TC-24 |
 | TCOV-146 | 备选场景：生成后版本控制状态不出现生成物、忽略规则命中、原配置仍是占位符 | TC-26 |
 
 ## 覆盖率自检
 
 | 技术（档位） | 覆盖项编号 | 覆盖项总数 T | 已被用例覆盖 N | 覆盖率 N÷T | 完成准则要求 |
 |:---|:---|:---|:---|:---|:---|
-| 场景测试 | TCOV-1～TCOV-14、TCOV-142～TCOV-146 | 19 | 19 | 19÷19＝100% | 100% |
-| 分类树方法（最小化） | TCOV-15～TCOV-79、TCOV-86～TCOV-106 | 86 | 86 | 86÷86＝100% | 100% |
-| 判定表测试 | TCOV-80～TCOV-85、TCOV-107～TCOV-110 | 10 | 10 | 10÷10＝100% | 100% |
+| 场景测试 | TCOV-1～TCOV-14、TCOV-142～TCOV-144、TCOV-146 | 18 | 18 | 18÷18＝100% | 100% |
+| 分类树方法（最小化） | TCOV-15～TCOV-79、TCOV-86～TCOV-88、TCOV-98～TCOV-106 | 77 | 77 | 77÷77＝100% | 100% |
+| 判定表测试 | TCOV-80～TCOV-85、TCOV-107～TCOV-109 | 9 | 9 | 9÷9＝100% | 100% |
 | 等价类划分 | TCOV-111～TCOV-141 | 31 | 31 | 31÷31＝100% | 100% |
 
-场景数 T＝19，主场景 2 条、备选场景 17 条；分类树最小化档的 T 是 TM-2 的 47 个类加 TM-3 的 18 个类、TM-5 的 21 个类，共 86 个类，每个类至少一条用例；判定表 T 是 TM-4 的 6 条可行规则加 TM-6 的 4 条可行规则，共 10 条；等价类 T 是 TM-7 的 31 个等价类，每个有效类与无效类各一条覆盖项。四门技术的覆盖率均为 100%，达到完成准则。
+场景数 T＝18，主场景 2 条、备选场景 16 条；分类树最小化档的 T 是 TM-2 的 47 个类加 TM-3 的 18 个类、TM-5 的 12 个类，共 77 个类，每个类至少一条用例；判定表 T 是 TM-4 的 6 条可行规则加 TM-6 的 3 条可行规则，共 9 条；等价类 T 是 TM-7 的 31 个等价类，每个有效类与无效类各一条覆盖项。四门技术的覆盖率均为 100%，达到完成准则。
