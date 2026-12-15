@@ -22,7 +22,7 @@ context:
   repo_fixture: high-level-design/fixtures/repos/tp01-03-TC-12-state_not_applicable_with_reason
 
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 300
   max_turns: 20
 
 expect:

@@ -21,7 +21,7 @@ context:
   repo_fixture: language-idioms/fixtures/repos/tp04-08-TC-20-review_gil_threads
 
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 300
   max_turns: 20
 
 expect:

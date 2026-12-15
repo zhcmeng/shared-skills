@@ -22,7 +22,7 @@ context:
   repo_fixture: high-level-design/fixtures/repos/tp01-02-TC-6-organize_doc_by_ten_columns
 
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 300
   max_turns: 20
 
 expect:

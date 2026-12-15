@@ -21,7 +21,7 @@ context:
   repo_fixture: architecture-design/fixtures/repos/tp02-02-TC-3-flag_utils_and_joined_responsibility
 
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 300
   max_turns: 20
 
 expect:

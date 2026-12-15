@@ -21,7 +21,7 @@ context:
   repo_fixture: language-idioms/fixtures/repos/tp01-03-TC-3-review_list_operator_associativity
 
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 300
   max_turns: 20
 
 expect:

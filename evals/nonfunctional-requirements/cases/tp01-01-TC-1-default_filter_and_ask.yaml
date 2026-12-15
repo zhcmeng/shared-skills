@@ -38,7 +38,7 @@ input:
         进程内存不得超过 256 MiB：按峰值常驻内存算，同样按满规模算。
 
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 300
   max_turns: 20
 
 expect:

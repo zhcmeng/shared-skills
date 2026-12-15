@@ -29,7 +29,7 @@ input:
     按我们流程，这份文档现在的状态是 needs-info。
 
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 300
   max_turns: 20
 
 expect:

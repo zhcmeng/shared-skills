@@ -48,7 +48,7 @@ cases:
     - nonfunctional-requirements/cases/tp05-01-TC-6-provide_template_without_writing.yaml
   defaults:
     # 技能用例一条要走完被测那侧的整轮会话再等判官判一次，显式写大
-    timeout_seconds: 1800
+    timeout_seconds: 300
     max_turns: 20
     # 先筛：会话本身跑挂了就不花判官那份钱
     expect:

@@ -21,7 +21,7 @@ context:
   repo_fixture: high-level-design/fixtures/repos/tp02-01-TC-2-flag_cross_storage_transaction
 
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 300
   max_turns: 20
 
 expect:

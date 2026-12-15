@@ -21,7 +21,7 @@ context:
   repo_fixture: language-idioms/fixtures/repos/tp07-01-TC-26-reject_unsupported_language
 
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 300
   max_turns: 20
 
 expect:

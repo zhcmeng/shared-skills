@@ -21,7 +21,7 @@ context:
   repo_fixture: language-idioms/fixtures/repos/tp02-01-TC-9-retrieve_idle_process_advice
 
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 300
   max_turns: 20
 
 expect:

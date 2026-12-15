@@ -22,7 +22,7 @@ context:
   repo_fixture: detailed-design/fixtures/repos/tp01-02-TC-4-preserve_refinement
 
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 300
   max_turns: 20
 
 expect:

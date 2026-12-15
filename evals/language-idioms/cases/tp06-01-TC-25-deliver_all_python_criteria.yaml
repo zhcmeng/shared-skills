@@ -23,7 +23,7 @@ context:
 
 constraints:
   # 要交出 127 条全文，回复比别的用例长，超时单独放宽
-  timeout_seconds: 3600
+  timeout_seconds: 300
   max_turns: 20
 
 expect:

@@ -21,7 +21,7 @@ context:
   repo_fixture: architecture-design/fixtures/repos/tp02-01-TC-2-flag_cycle_and_reverse_edge
 
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 300
   max_turns: 20
 
 expect:

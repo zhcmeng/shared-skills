@@ -21,7 +21,7 @@ context:
   repo_fixture: language-idioms/fixtures/repos/tp01-05-TC-5-review_receive_after_zero
 
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 300
   max_turns: 20
 
 expect:

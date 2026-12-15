@@ -22,7 +22,7 @@ context:
   repo_fixture: detailed-design/fixtures/repos/tp01-03-TC-5-preserve_protocol_ownership
 
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 300
   max_turns: 20
 
 expect:

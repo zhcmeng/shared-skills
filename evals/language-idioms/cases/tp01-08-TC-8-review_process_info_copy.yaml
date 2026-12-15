@@ -21,7 +21,7 @@ context:
   repo_fixture: language-idioms/fixtures/repos/tp01-08-TC-8-review_process_info_copy
 
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 300
   max_turns: 20
 
 expect:

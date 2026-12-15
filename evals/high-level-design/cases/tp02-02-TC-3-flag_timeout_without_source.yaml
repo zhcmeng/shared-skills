@@ -22,7 +22,7 @@ context:
   repo_fixture: high-level-design/fixtures/repos/tp02-02-TC-3-flag_timeout_without_source
 
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 300
   max_turns: 20
 
 expect:

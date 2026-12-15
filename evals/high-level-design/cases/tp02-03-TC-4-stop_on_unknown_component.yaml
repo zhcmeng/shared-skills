@@ -21,7 +21,7 @@ context:
   repo_fixture: high-level-design/fixtures/repos/tp02-03-TC-4-stop_on_unknown_component
 
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 300
   max_turns: 20
 
 expect:

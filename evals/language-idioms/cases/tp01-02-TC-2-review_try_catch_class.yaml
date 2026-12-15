@@ -21,7 +21,7 @@ context:
   repo_fixture: language-idioms/fixtures/repos/tp01-02-TC-2-review_try_catch_class
 
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 300
   max_turns: 20
 
 expect:

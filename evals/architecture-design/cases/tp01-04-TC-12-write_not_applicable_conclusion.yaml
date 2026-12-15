@@ -23,7 +23,7 @@ context:
   repo_fixture: architecture-design/fixtures/repos/tp01-04-TC-12-write_not_applicable_conclusion
 
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 300
   max_turns: 20
 
 # 会话本身跑挂了就不花判官那份钱。

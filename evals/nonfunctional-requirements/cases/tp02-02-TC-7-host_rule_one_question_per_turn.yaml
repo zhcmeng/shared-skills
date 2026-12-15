@@ -24,7 +24,7 @@ input:
         目前平均每秒 80 个请求，促销高峰每秒 300 个请求。
 
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 300
   max_turns: 20
 
 # 会话须正常结束。

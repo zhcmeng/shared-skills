@@ -38,7 +38,7 @@ cases:
   files:
     - token-counter/cases/tp04-01-TC-32-skill_clean_machine.yaml
   defaults:
-    timeout_seconds: 600
+    timeout_seconds: 300
     max_turns: 12
     expect:
       exit_code: 0

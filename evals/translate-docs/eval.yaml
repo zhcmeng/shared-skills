@@ -59,7 +59,7 @@ cases:
     - translate-docs/cases/tp02-07-TC-10-single_file_existing_unspecified.yaml
     - translate-docs/cases/tp02-08-TC-11-output_dir_from_repo_rule.yaml
   defaults:
-    timeout_seconds: 1800
+    timeout_seconds: 300
     max_turns: 12
     # 先筛：会话本身跑挂了就不花判官那份钱
     expect:

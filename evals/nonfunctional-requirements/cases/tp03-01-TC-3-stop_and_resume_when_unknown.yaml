@@ -32,7 +32,7 @@ input:
         内存上限就定 256 MiB。
 
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 300
   max_turns: 20
 
 expect:

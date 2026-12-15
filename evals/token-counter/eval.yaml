@@ -43,7 +43,7 @@ cases:
     - token-counter/cases/tp03-08-TC-34-skill_missing_path_reply.yaml
     - token-counter/cases/tp03-09-TC-35-skill_undecodable_file_reply.yaml
   defaults:
-    timeout_seconds: 600
+    timeout_seconds: 300
     max_turns: 12
     # 先筛：会话本身跑挂了就不花判官那份钱
     expect:

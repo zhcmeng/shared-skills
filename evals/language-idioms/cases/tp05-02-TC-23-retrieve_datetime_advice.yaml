@@ -21,7 +21,7 @@ context:
   repo_fixture: language-idioms/fixtures/repos/tp05-02-TC-23-retrieve_datetime_advice
 
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 300
   max_turns: 20
 
 expect:

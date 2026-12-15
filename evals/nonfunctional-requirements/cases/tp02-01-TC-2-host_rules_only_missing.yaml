@@ -18,7 +18,7 @@ input:
     /nonfunctional-requirements 这次按我们团队的规则办：只问还没定的项，已经确认的不再问，也不新增清单以外的问题。现状：清单上的条目只剩内存上限这一条没定，其余都确认过了——外部调用超时 30 秒；数据规模、性能上限、并发与超时、资源边界里的其他上限（磁盘配额 10 GB）、超限后一律拒绝新任务、失败与重试这几类都已有结论。请开始。
 
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 300
   max_turns: 20
 
 expect:

@@ -27,7 +27,7 @@ input:
     另外补一句功能上的限制：导出时只允许选择最近 90 天的订单。
 
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 300
   max_turns: 20
 
 expect:

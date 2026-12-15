@@ -25,7 +25,7 @@ context:
     init: true
 
 constraints:
-  timeout_seconds: 600
+  timeout_seconds: 300
   max_turns: 12
 
 expect:

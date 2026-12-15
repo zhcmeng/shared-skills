@@ -21,7 +21,7 @@ context:
   repo_fixture: language-idioms/fixtures/repos/tp01-06-TC-6-review_ets_ownership
 
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 300
   max_turns: 20
 
 expect:

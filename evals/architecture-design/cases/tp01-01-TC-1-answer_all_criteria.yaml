@@ -22,7 +22,7 @@ context:
   repo_fixture: architecture-design/fixtures/repos/tp01-01-TC-1-answer_all_criteria
 
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 300
   max_turns: 20
 
 expect:

@@ -21,7 +21,7 @@ context:
   repo_fixture: high-level-design/fixtures/repos/tp03-01-TC-7-stop_when_architecture_not_frozen
 
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 300
   max_turns: 20
 
 expect:

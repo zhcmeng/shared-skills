@@ -22,7 +22,7 @@ context:
   repo_fixture: detailed-design/fixtures/repos/tp02-03-TC-6-flag_out_of_layer_content
 
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 300
   max_turns: 20
 
 expect:

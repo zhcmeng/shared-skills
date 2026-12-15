@@ -17,7 +17,7 @@ cases:
   files:
     - probe/cases/skill-load-probe.yaml
   defaults:
-    timeout_seconds: 600
+    timeout_seconds: 300
   parallelism: 1
 
 report:

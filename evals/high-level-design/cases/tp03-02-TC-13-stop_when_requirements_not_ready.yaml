@@ -21,7 +21,7 @@ context:
   repo_fixture: high-level-design/fixtures/repos/tp03-02-TC-13-stop_when_requirements_not_ready
 
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 300
   max_turns: 20
 
 expect:

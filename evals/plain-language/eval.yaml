@@ -53,7 +53,7 @@ cases:
     - plain-language/cases/tp13-01-TC-13-no_gloss_when_nothing_to_fix.yaml
     - plain-language/cases/tp15-01-TC-15-clarity_improvement_accepted.yaml
   defaults:
-    timeout_seconds: 600
+    timeout_seconds: 300
     max_turns: 12
     expect:
       exit_code: 0

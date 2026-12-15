@@ -33,7 +33,7 @@ cases:
     - plain-language/cases/tp09-01-TC-9-metaphor_not_echoed.yaml
     - plain-language/cases/tp14-01-TC-14-ambient_writing_keeps_terms.yaml
   defaults:
-    timeout_seconds: 600
+    timeout_seconds: 300
     max_turns: 12
     expect:
       exit_code: 0

@@ -21,7 +21,7 @@ context:
   repo_fixture: language-idioms/fixtures/repos/tp07-02-TC-27-warn_version_mismatch
 
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 300
   max_turns: 20
 
 expect:

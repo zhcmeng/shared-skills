@@ -21,7 +21,7 @@ context:
   repo_fixture: language-idioms/fixtures/repos/tp05-01-TC-22-retrieve_concurrency_advice
 
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 300
   max_turns: 20
 
 expect:

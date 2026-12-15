@@ -23,7 +23,7 @@ context:
   repo_fixture: detailed-design/fixtures/repos/tp03-01-TC-7-request_upper_layer_change
 
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 300
   max_turns: 20
 
 expect:

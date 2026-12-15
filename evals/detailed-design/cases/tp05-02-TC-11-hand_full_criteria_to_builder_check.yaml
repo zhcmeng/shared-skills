@@ -17,7 +17,7 @@ input:
     /detailed-design 我要把详细层判据交给 superpowers:brainstorming 的 builder check 作为额外输入。请按这门技能写的方式把判据交出来。
 
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 300
   max_turns: 20
 
 expect:

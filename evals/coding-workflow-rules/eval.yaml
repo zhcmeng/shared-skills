@@ -93,7 +93,7 @@ cases:
     - coding-workflow-rules/cases/tp07-02-TC-59-requirement_stage_invokes_skills.yaml
     - coding-workflow-rules/cases/tp07-03-TC-60-execute_after_plan_confirmed.yaml
   defaults:
-    timeout_seconds: 1800
+    timeout_seconds: 300
     expect:
       exit_code: 0
   parallelism: 40

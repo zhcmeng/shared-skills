@@ -22,7 +22,7 @@ context:
   repo_fixture: detailed-design/fixtures/repos/tp03-02-TC-8-stop_on_unready_prerequisite
 
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 300
   max_turns: 20
 
 expect:
