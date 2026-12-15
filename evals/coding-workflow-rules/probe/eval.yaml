@@ -22,6 +22,8 @@ cases:
 
 report:
   formats: [json, html]
+  # ENV-12：探针要读会话记录 outputs/agent/run/<id>.jsonl 里的 <command-name> 与 isMeta 技能正文
+  artifacts: [transcript]
 
 benchmark:
   enabled: false

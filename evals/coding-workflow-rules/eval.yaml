@@ -11,8 +11,9 @@ environment:
   #         会话的第一轮输入以 /coding-workflow 开头，技能随这条输入载入；夹具里不再放规则文本。
 
 # ENV-12 / ENV-5 / ENV-6：被测技能、第三方技能、六门编码指导技能与测评阶段的 test-case-design 装进工作区
-# 第三方技能从本机插件缓存装。入库配置只写 @USERPROFILE@ 占位符；跑测前执行
-# bash evals/prepare-local.sh <本文件>，生成同目录的 eval.local.yaml 供跑测使用，eval.yaml 不改写。
+# 第三方技能从本机插件缓存装。入库配置只写 @USERPROFILE@ 占位符；跑测前在
+# test-case-design 技能根目录执行 bash references/评测方案/skill-up/prepare-local.sh <本文件>，
+# 生成同目录的 eval.local.yaml 供跑测使用，eval.yaml 不改写。
 skills:
   # ENV-12：被测技能，从本仓库工作树装
   - source: local_path
@@ -86,6 +87,7 @@ cases:
     - coding-workflow-rules/cases/tp04-07-TC-35-eval_stage_independent_and_test_case_design.yaml
     - coding-workflow-rules/cases/tp04-08-TC-36-repair_check_findings_by_intent.yaml
     - coding-workflow-rules/cases/tp04-09-TC-61-gap_in_implementation_returns_to_requirements.yaml
+    - coding-workflow-rules/cases/tp04-10-TC-62-stage2_global_design_keeps_template.yaml
     # TP-7：技能调用的穿透——需求环节、阶段 3 补走、计划确认后执行三处
     - coding-workflow-rules/cases/tp07-01-TC-58-resume_stage3_still_uses_brainstorming.yaml
     - coding-workflow-rules/cases/tp07-02-TC-59-requirement_stage_invokes_skills.yaml
@@ -94,7 +96,7 @@ cases:
     timeout_seconds: 1800
     expect:
       exit_code: 0
-  parallelism: 39
+  parallelism: 40
 
 # ENV-7：判官拿到各轮回复、工作区前后差别、会话记录
 report:

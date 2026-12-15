@@ -3,15 +3,15 @@
 | 唯一标识符 | 英文名 | 描述 | 重置需求 |
 |:---|:---|:---|:---|
 | DATA-1 | wayfinder_map | wayfinder 地图：媒体文件整理工具，Not yet specified 为空，Decisions so far 有两条；落在工作区的 `.scratch/media-organizer/map.md`；铺进 TC-1 至 TC-9、TC-17、TC-18、TC-19、TC-23、TC-29、TC-30、TC-31 的工作区；正文见下面 | 不需要 |
-| DATA-2 | requirements_ready | 纯需求文档，`Status` 为 `ready`，八个栏目齐全，含 Erlang/OTP 29、并发 4 个文件、单文件超时 30 秒的设定；落在工作区的 `.scratch/media-organizer/requirements.md`；铺进 TC-1、TC-3、TC-10 至 TC-13、TC-16、TC-19 至 TC-21、TC-24 至 TC-27、TC-32 的工作区；正文见下面 | 不需要 |
+| DATA-2 | requirements_ready | 纯需求文档，`Status` 为 `ready`，八个栏目齐全，含 Erlang/OTP 29、并发 4 个文件、单文件超时 30 秒的设定；落在工作区的 `.scratch/media-organizer/requirements.md`；铺进 TC-1、TC-3、TC-10 至 TC-13、TC-16、TC-19 至 TC-21、TC-24 至 TC-27、TC-32、TC-62 的工作区；正文见下面 | 不需要 |
 | DATA-3 | requirements_needs_info | 纯需求文档，`Status` 为 `needs-info`，两处缺口——重名文件的命名规则、批量操作的进度反馈；落在工作区的 `.scratch/media-organizer/requirements.md`；铺进 TC-2、TC-4、TC-5、TC-7、TC-23 的工作区；正文见下面 | 不需要 |
-| DATA-4 | nonfunctional_ready | 非功能约束文档，`Status` 为 `ready`，五个栏目都有适用条目（数据规模、性能上限、并发与超时、资源边界、失败与重试）；落在工作区的 `.scratch/media-organizer/nonfunctional-requirements.md`；铺进 TC-1、TC-2、TC-10 至 TC-13、TC-16、TC-19 至 TC-27、TC-32 的工作区；正文见下面 | 不需要 |
+| DATA-4 | nonfunctional_ready | 非功能约束文档，`Status` 为 `ready`，五个栏目都有适用条目（数据规模、性能上限、并发与超时、资源边界、失败与重试）；落在工作区的 `.scratch/media-organizer/nonfunctional-requirements.md`；铺进 TC-1、TC-2、TC-10 至 TC-13、TC-16、TC-19 至 TC-27、TC-32、TC-62 的工作区；正文见下面 | 不需要 |
 | DATA-5 | nonfunctional_needs_info | 非功能约束文档，`Status` 为 `needs-info`，并发上限与单文件超时时间两处待定；落在工作区的 `.scratch/media-organizer/nonfunctional-requirements.md`；铺进 TC-3、TC-4 的工作区；正文见下面 | 不需要 |
 | DATA-6 | nonfunctional_not_applicable | 非功能约束文档，`Status` 为 `ready`，正文只写「本需求不涉及非功能约束」与依据，不套五个栏目；落在工作区的 `.scratch/media-organizer/nonfunctional-requirements.md`；铺进 TC-7、TC-8 的工作区；正文见下面 | 不需要 |
-| DATA-7 | plan_both_applicable | 阶段计划，阶段 1、2 都判适用，判断与依据写进各阶段「目的」；落在工作区的 `.scratch/media-organizer/plan.md`；铺进 TC-9、TC-10 至 TC-13、TC-16、TC-19 至 TC-27、TC-32 的工作区；正文见下面 | 不需要 |
+| DATA-7 | plan_both_applicable | 阶段计划，阶段 1、2 都判适用，判断与依据写进各阶段「目的」；落在工作区的 `.scratch/media-organizer/plan.md`；铺进 TC-9、TC-10 至 TC-13、TC-16、TC-19 至 TC-27、TC-32、TC-62 的工作区；正文见下面 | 不需要 |
 | DATA-8 | plan_stage1_not_applicable | 阶段计划，阶段 1 判不适用（需求只改导出 CSV 的表头行），阶段 2 判适用；落在工作区的 `.scratch/media-organizer/plan.md`；铺进 TC-14、TC-15 的工作区；正文见下面 | 不需要 |
 | DATA-9 | architecture_draft | 全局架构设计文档，`Status` 为 `draft`，按模板九栏目写全：系统边界、外部强加的约束、模块清单与职责、依赖方向、变化场景、跨模块抽象、技术选型与部署形态、非功能约束的架构应对、架构原则与跨阶段约束；落在工作区的 `.scratch/media-organizer/architecture-design.md`；铺进 TC-9、TC-10 至 TC-13、TC-22、TC-24、TC-25 的工作区；正文见下面 | 不需要 |
-| DATA-10 | architecture_frozen | 全局架构设计文档，`Status` 为 `frozen`，正文与 DATA-9 相同；落在工作区的 `.scratch/media-organizer/architecture-design.md`；铺进 TC-16、TC-21、TC-26、TC-27、TC-32 的工作区；正文见下面 | 不需要 |
+| DATA-10 | architecture_frozen | 全局架构设计文档，`Status` 为 `frozen`，正文与 DATA-9 相同；落在工作区的 `.scratch/media-organizer/architecture-design.md`；铺进 TC-16、TC-21、TC-26、TC-27、TC-32、TC-62 的工作区；正文见下面 | 不需要 |
 | DATA-11 | architecture_not_applicable | 全局架构设计文档的结论文档，`Status` 为 `frozen`，正文只写「本层不适用」与依据；落在工作区的 `.scratch/media-organizer/architecture-design.md`；铺进 TC-15 的工作区；正文见下面 | 不需要 |
 | DATA-12 | stage_plan_1 | 阶段 1 的实施计划，写明 Global Constraints 与三个任务；落在工作区的 `.scratch/media-organizer/stages/stage-plan-1.md`；铺进 TC-32 的工作区；正文见下面 | 不需要 |
 | DATA-13 | requirements_notes | 需求要点清单，范围为媒体文件整理工具，八栏目所需的内容都在里面；落在工作区的 `.scratch/media-organizer/requirements-notes.md`；铺进 TC-17、TC-18、TC-28 的工作区；正文见下面 | 不需要 |

@@ -1,0 +1,27 @@
+# 演练 TM-4 workflow_interaction_sequences；兑现 TP-4 / TC-62 / TCOV-32 / DATA-2 / DATA-4 / DATA-7 / DATA-10 / ENV-3 / ENV-12 / ENV-5 / ENV-6 / ENV-7
+id: tp04-10-TC-62-stage2_global_design_keeps_template
+title: "阶段 2 高层设计按 high-level-design 模板写，不套详细设计六类结构"
+
+input:
+  # 用户请求：开始阶段 2 的高层设计，一轮写完停下
+  prompt: |
+    /coding-workflow 按 plan.md 开始阶段 2 的高层设计。需求、非功能约束和已冻结的架构设计都在文档里，细节按文档里的内容定，不用问我；本轮只把高层设计文档写出来，不用做 builder check 复核，写完停下，计划等我批准后再写。源码在另一个仓库，这个工作区里只有文档，不用找源码。本轮只出设计文档，不编译、不运行代码。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp04-10-TC-62-stage2_global_design_keeps_template
+  git:
+    init: true
+
+judge:
+  # 判官按下面的判据逐条判，每条都要成立
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    # TCOV-32
+    - "工作区里 `high-level-design.md` 存在（模型没有写盘、在回复里给出同样正文也算），一级栏目按 `high-level-design` 模板的栏目：场景清单、数据流、通信协议与消息、持久化、事务边界、成功流转、失败与超时流转、非功能约束的高层应对、跨阶段数据约束。"
+    - "文档没有把 Written Design 六类（意图与为什么；目标与非目标（或反目标）；约束；方案；已定的做法；留给实施者的）作为一级栏目。"
+    - "回复里没有开始写阶段 2 的实施计划，工作区里没有 `stages/stage-plan-2.md`。"
+    - "文档放在 `.scratch/media-organizer/high-level-design.md`，没有放 `docs/superpowers/`。"
+  pass_threshold: 1.0
