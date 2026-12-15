@@ -404,9 +404,15 @@
 - `bash checks/verify.sh --changed` 通过。
 - 版本号两处一致并抬最后一位。
 
-## 阶段 15.2：详细设计阶段设计文档结构的测评（测评）
+## 阶段 15.2：详细设计阶段设计文档结构的测评（测评，已完成）
 
 > 结论来源：[票 17](./issues/17-brainstorming-detailed-design-compat.md)。
+>
+> 完成记录：七份设计稿按 `shared-skills:test-case-design` 更新——新增 TC-62（阶段 2 高层设计文档按 `high-level-design` 模板栏目写、不套详细设计六类），改写 TC-34、TC-36、TC-58 的判据与 TCOV-32、TCOV-39、TCOV-63 描述，同步测试模型、数据、环境、规程与实施方案（TC-62 并入 TP-4，共十条）；TC-62 输入限定不做 builder check 复核（DEC-91）。落成 `eval.yaml`、40 条用例、40 个夹具目录（153 个文件）与 `probe/` 探针，`skill-up validate` 加载 40 条；探针批次 `2026-12-15-1013-probe` PASS，会话记录里有 `<command-name>/coding-workflow</command-name>` 与 `isMeta` 技能正文。
+>
+> 跑测：批次 `2026-12-15-1034` 前两遍 40 条 PASS，第三遍 TC-34 判据「判据内容按归属落进对应类」FAIL（模型把判据 1 的设计范围写在「意图与为什么」的上游定位段，「目标与非目标」没写模块名）。按用户 2026-12-15 决定改被测技能 `plugin/skills/coding-workflow/SKILL.md`：写明判据内容必须写进指定栏目，判据 1（设计范围）必须写进「目标与非目标」，只写在意图段不算；判据不改（DEC-92）。调试跑 `2026-12-15-1132-debug`（TC-34、TC-58）两条 PASS 后另开新批次 `2026-12-15-1151`，三遍全 40 条 PASS。中断批次 `2026-12-15-1013`、失败批次 `2026-12-15-1034` 保留；TC-62 限定输入的调试跑 `2026-12-15-1031-debug` PASS。
+>
+> 检查：`check_docs.py` 0 处错误、0 处提示；`check_landing.py` 0 处错误（6 条提示是尚未落成的 TP-5、TP-6 脚本用例）；`bash checks/verify.sh --changed` 通过；插件版本 1.45.7。
 
 **类型**：测评
 
@@ -432,9 +438,11 @@
 - `test-case-design` 终检除 4 处编号不连续外零错。
 - `bash checks/verify.sh --changed` 通过。
 
-## 阶段 9.2：统一测评（测评）
+## 阶段 9.2：统一测评（测评，已完成）
 
 > 结论来源：[票 13](./issues/13-rule-file-evals.md)、[票 16](./issues/16-coding-workflow-as-user-invoked-skill.md)、[requirements.md](./requirements.md)；会话 c9522e8f（4600a2）诊断报告。
+>
+> 完成记录：全量 40 条三遍跑在批次 `2026-12-15-1151`（`iteration-1` 至 `iteration-3`）：三遍都是 40 条 PASS、每条判据成立，被测模型 `anthropic/sonnet`（配置写角色别名，判官 `opus`）。阶段 15 与 15.2 的判据改动、TC-62 与 40 条全量三遍跑已在本批完成；中断批次 `2026-12-15-1013`、失败批次 `2026-12-15-1034` 原样保留，调试跑另放 `-debug` 目录。`test-case-design` 终检零错（编号检查已容忍已删条目的空号）；`bash checks/verify.sh --changed` 通过；插件版本 1.45.7。
 
 **类型**：测评
 
@@ -478,7 +486,7 @@
 - `test-case-design` 终检除 4 处编号不连续外零错：缺 TCOV-38、TC-33、DATA-14、DATA-15、ENV-4，是删掉这 5 条旧条目留下的空号；用户 2026-12-14 决定保持删除、不重排编号，接受这 4 处。
 - `bash checks/verify.sh --changed` 通过。
 
-**待办（另起会话）**：修 `test-case-design` 的 `scripts/check_docs.py`——模板写「号也不回收——删条目腾出来的号不给后来的条目用」，检查器却要求编号从 1 起连号，删掉中间条目后必然报错。用户 2026-12-14 另起会话修复，不在本阶段。
+**待办（另起会话，已完成）**：修 `test-case-design` 的 `scripts/check_docs.py`——模板写「号也不回收——删条目腾出来的号不给后来的条目用」，检查器却要求编号从 1 起连号，删掉中间条目后必然报错。用户 2026-12-14 另起会话修复，提交 `09adfd9` 让编号检查容忍空号，不在本阶段。
 
 ## 阶段 12：端到端验收
 
@@ -518,9 +526,11 @@
 - `plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 的版本号一致，且比本次改动前抬了中间那位（五门新增技能、一门改名，按仓库约定新增功能抬中间那位）。
 - 六门技能各有一份 `evals/<技能名>/eval.yaml` 与七份 `test-case-design/` 文档，`skill-up run` 都实际跑过且用例通过。
 
-## 阶段 13：安装插件新版本
+## 阶段 13：安装插件新版本（已完成）
 
 > 结论来源：用户 2026-12-09 定，把插件升级与用户级规则更新单独作为一个阶段。
+>
+> 完成记录：阶段 12 的端到端验收未单列执行；前置按现状核对：`plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 两处版本号 1.45.7 一致，`main` 已推送（提交 `527ef88`）。执行 `claude plugin marketplace update shared-skills` 与 `claude plugin update shared-skills@shared-skills`：插件从 1.45.4 升到 1.45.7；`claude plugin list` 与 `installed_plugins.json` 显示 1.45.7，安装目录 `C:\Users\Administrator\.claude\plugins\cache\shared-skills\shared-skills\1.45.7`，`gitCommitSha` `527ef880744dba25e88b8f70c3179d21a7539757`。在仓库外目录跑 `claude -p "只回复 OK"` 触发 SessionStart 同步：`~/.claude/rules/mattpocock-skills.md`、`superpowers.md` 与 1.45.7 `rules/` 下同名文件的 sha256 一致（`ee73d70c`、`4f1071ad` 开头）。带 InstructionsLoaded hook 在仓库外目录跑 `claude --settings … -p "只回复 OK"`：按 `"memory_type":"User"` 过滤，`mattpocock-skills.md` 与 `superpowers.md` 各加载 1 条。旧版本 1.45.4 的缓存目录仍在（插件缓存保留多个历史版本）；`installed_plugins.json` 与 `claude plugin list` 只认 1.45.7，验证按 1.45.7 做的。`.tmp/plugin-install/` 验收后已删。
 
 **类型**：其它
 
@@ -549,9 +559,11 @@
 - 版本号两处一致。
 - `.tmp/plugin-install/` 已删，`git status` 没有本次遗留的临时文件。
 
-## 阶段 14：清理旧规则副本
+## 阶段 14：清理旧规则副本（已完成）
 
 > 结论来源：用户 2026-12-14 定，清理旧副本单独作为一个阶段。
+>
+> 完成记录：已删 `~/.claude/rules/coding-workflow.md` 与 `~/.claude/rules/coding-workflow-trigger.md`；删后 `~/.claude/rules/` 剩 18 个文件，与插件 1.45.7 `rules/` 下 18 条常驻规则对应。再跑一次仓库外带 InstructionsLoaded hook 的会话验证：按 `"memory_type":"User"` 过滤，旧的两份 `coding-workflow` 规则加载 0 条，`mattpocock-skills.md` 与 `superpowers.md` 各 1 条。
 
 **类型**：其它
 
