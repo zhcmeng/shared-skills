@@ -127,7 +127,7 @@
 
 > 结论来源：[票 02 准备脚本迁入技能随插件分发](issues/02-migrate-prepare-local-into-skill.md)。
 >
-> 完成记录：设计 [stage-design-5.1.md](stages/stage-design-5.1.md)、实施计划 [stage-plan-5.1.md](stages/stage-plan-5.1.md)；交付 `plugin/skills/test-case-design/references/评测方案/skill-up/prepare-local.sh`、删除 `evals/prepare-local.sh`、改技能内与仓库内引用、`test_example.py` 随动、版本号抬至 `1.45.6`；`checks/verify.sh` 通过。提交号由用户提交后补记。
+> 完成记录：设计 [stage-design-5.1.md](stages/stage-design-5.1.md)、实施计划 [stage-plan-5.1.md](stages/stage-plan-5.1.md)；交付 `plugin/skills/test-case-design/references/评测方案/skill-up/prepare-local.sh`、删除 `evals/prepare-local.sh`、改技能内与仓库内引用、`test_example.py` 随动；该阶段改了 `plugin/` 但未实际抬版本号，迁移脚本随后续提交 `2f6e966` 将插件版本抬到 `1.45.8`；`checks/verify.sh` 通过。提交号由用户提交后补记。
 
 **类型**：开发
 
@@ -182,27 +182,29 @@
 
 ### 阶段 6：旧版本与残留处理（待开始）
 
-**类型**：开发
+**类型**：其它
 
 **目的**
 
-处理迁移留下的旧版本与残留，不由测评用例覆盖：按 `requirements.md` 验收口径清理仓库内除 `.scratch/eval-skill-path-portable/` 迁移记录外的旧准备脚本路径引用，清理旧版本遗留物与本地生成物，替代原来由阶段 5.2 用例 TC-16、TC-24 覆盖的核对工作。
+处理迁移留下的旧版本与残留，不由测评用例覆盖。用户 2026-12-15 选定范围 B：按 `requirements.md` 验收口径清理仓库内除迁移记录、历史 `runs/` 之外的旧准备脚本路径残留产物，用新脚本重新生成本地配置，把 `README.md` 的版本号同步到当前插件清单版本（`1.45.8`，该版本已包含迁入脚本）；包含迁入脚本的版本提交推送后，更新本机 marketplace 克隆与已安装插件，清理本机 shared-skills 插件缓存中不再被运行中进程占用的旧版本目录，仍被占用的保留并记录。替代原来由阶段 5.2 用例 TC-16、TC-24 覆盖的核对工作。
 
 **改哪些文件**
 
-- 新增 `.scratch/eval-skill-path-portable/stages/stage-design-6.md`、`stages/stage-plan-6.md`
-- 按设计盘点的结果清理或更新仓库内除迁移记录外的旧路径引用、旧版本遗留物与本地生成物
-- 涉及已冻结文档时按 `coding-workflow` 规则退回 `draft` 并重走检查与批准
+- 删除过期产物：`tests/prepare-local/__pycache__/`、`.tmp/stage-9.2/`、`.tmp/stage4-verify/`
+- 改 `README.md`（版本号同步）、`.scratch/eval-skill-path-portable/plan.md`（订正阶段 5.1 版本记录并登记阶段 6 完成）
+- 重新生成不入库的 `evals/coding-workflow-rules/eval.local.yaml`
+- 本机：用 `claude plugin marketplace update shared-skills`、`claude plugin update shared-skills@shared-skills` 更新 `~/.claude/plugins/marketplaces/shared-skills` 与已安装插件；删除 `~/.claude/plugins/cache/shared-skills/shared-skills/` 中未被运行中进程占用的旧版本目录
 
 **关键实现点**
 
-1. 按 `coding-workflow` 走详细设计与实施：`superpowers:brainstorming` + `shared-skills:detailed-design` + `shared-skills:language-idioms` → builder check → 用户批准 → `superpowers:writing-plans` 写实施计划 → 执行。
-2. 盘点全仓旧准备脚本路径引用、旧版本遗留物与本地生成物；`.scratch/eval-skill-path-portable/` 下的迁移记录保留，其余按设计要求清理或改到新路径。
-3. 不把旧版本或残留检查写回测评用例；清理完成由本阶段的核对步骤确认。
+1. 本阶段为「其它」类型的一次性维护，按 `plan.md` 直接执行，不产出阶段设计文档与实施计划。
+2. 仓库段：清理旧路径残留产物；保留 `.scratch/eval-skill-path-portable/` 迁移记录、历史 `runs/`、其他任务临时目录与其他插件缓存；用新位置脚本重新生成并校验 `eval.local.yaml`；核对两处版本号一致并同步 `README.md`。
+3. 本机安装段：以包含迁入脚本的当前版本已提交并推送到 `origin/main` 为前提；只用 `claude plugin` 标准命令更新 marketplace 克隆与已安装插件，核对新版本、提交号与安装目录里的 `prepare-local.sh`；清旧缓存时按版本目录的 `.in_use/` 标记判断运行中 PID，在用的保留并记录，不手改 `installed_plugins.json` 或安装目录。
+4. 不把旧版本或残留检查写回测评用例；清理与安装结果由本阶段的核对步骤确认。
 
 **完成判据**
 
-- 阶段 6 的设计经 builder check 与用户批准，实施计划执行完成；全仓除 `.scratch/eval-skill-path-portable/` 迁移记录外不再有指向旧脚本路径的引用与旧版本残留，`bash checks/verify.sh` 通过；完成记录写入本表。
+- 本阶段直接执行完成：仓库工作树（排除 `.git/`、迁移记录与历史 `runs/`）没有旧脚本路径引用，`evals/prepare-local.sh` 不存在，`evals/coding-workflow-rules/eval.local.yaml` 由新脚本生成并通过 `skill-up validate`；两处插件版本号一致，`README.md` 版本同步；本机 marketplace 克隆跟到最新提交且不再含旧脚本，已安装插件为该版本、安装目录的 `prepare-local.sh` 与仓库文件逐字节一致；不再被占用的旧版本缓存目录已删除，仍在用的保留并记录；`bash checks/verify.sh` 通过；完成记录写入本表。
 
 ## 依赖关系
 
@@ -218,7 +220,7 @@
 - 阶段 4 依赖阶段 3 的脚本与配置现状。
 - 阶段 5.1 依赖阶段 3：迁入的是阶段 3 建出的脚本；阶段 5.1 同时更新阶段 4 设计文档中指向旧路径的引用。
 - 阶段 5.2 依赖阶段 5.1：测的是迁移后的脚本位置、调用写法与说明文档；按用户决定不含旧版本或残留的测试。
-- 阶段 6 依赖阶段 5.1、5.2：处理准备脚本迁移留下的旧版本与残留。
+- 阶段 6 依赖阶段 5.1、5.2：处理准备脚本迁移留下的旧版本与残留；仓库段之后、更新本机插件与清理旧缓存之前，需要先把包含迁入脚本的当前版本提交并推送。
 - 阶段 4 与阶段 5.1 在 `evals/coding-workflow-rules/test-case-design/` 的引用路径上有交叉；阶段 5.1 先改路径，阶段 4 后续落成与执行以新路径为准。
 
 ## 范围外
