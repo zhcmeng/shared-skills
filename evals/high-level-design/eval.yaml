@@ -6,6 +6,9 @@
 # high-level-design/ 这个前缀；skills 那一条的 ../plugin/… 也是从 evals/ 算起的。
 # 依据：实施方案规格说明的「1.1 通用稿的编号落到哪」与「1.2 说明」第 9 条。
 #
+# 模型（实施方案规格说明 1.2 第 10 条）：被测用 sonnet 别名、判官用 opus 别名；
+# 实际解析到哪个模型由用户级 ANTHROPIC_DEFAULT_OPUS_MODEL／ANTHROPIC_DEFAULT_SONNET_MODEL 决定。
+#
 # 环境项（ENV）落在哪儿：
 #   ENV-1、ENV-2：environment.type: none——跑测机器与被测那侧都在本机。
 #   ENV-3：下面 skills 那一段——技能按使用者机器上装好的样子装进每条用例的工作区
@@ -31,9 +34,15 @@ skills:
 
 engine:
   name: claude_code
+  # 被测 agent 用 sonnet 别名；判官在每个用例里写 opus 别名（实际模型由用户级 ANTHROPIC_DEFAULT_*_MODEL 决定）
+  model:
+    provider: anthropic
+    name: sonnet
 
 cases:
-  # ENV-4：下面每条用例各起一个临时工作区，框架建、跑完删
+  # ENV-4：下面每条用例各起一个临时工作区，框架建、跑完删；
+  #         跑测时把 TMP、TEMP 指到用户主目录与仓库之外的干净目录，工作区建在那里，
+  #         避免主目录下的 .claude/rules 被当成项目规则带进被测会话和判官会话
   files:
     # TP-1 完整高层设计：逐条回答与整理成文档
     - high-level-design/cases/tp01-01-TC-1-answer_all_criteria.yaml
