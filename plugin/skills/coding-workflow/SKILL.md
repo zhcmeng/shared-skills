@@ -78,6 +78,8 @@ plan.md（按设计依赖拆成阶段；同时判断阶段 1、阶段 2 是否�
 
 每个适用的设计阶段，设计文档按 `superpowers:brainstorming` 写，按技能文档要求的栏目与头部写全；实施计划按 `superpowers:writing-plans` 写。
 
+详细设计阶段（`stages/stage-design-N.md`）的设计文档以 `superpowers:brainstorming` 的 Written Design 六类为一级栏目：意图与为什么；目标与非目标（或反目标）；约束；方案；已定的做法；留给实施者的。`shared-skills:detailed-design` 判据的内容按归属落进对应类：判据 1（设计范围）进「目标与非目标」；判据 2（上层约束的承接）、判据 13（非功能约束的详细层应对）进「约束」；判据 3–12 的内容按接口、数据结构与状态、处理逻辑与错误、抽象四组进「已定的做法」；判据 14（只写意图，模式写代价）、判据 15（层级分界）不设栏目，是全文要求。阶段 1、2 的全局设计文档（`architecture-design.md`、`high-level-design.md`，各有模板）不套这个结构。
+
 **技术检查**
 
 - 每个适用的设计阶段（阶段 1、2 与各功能切片的开发阶段）在 `superpowers:writing-plans` 之前做一次技术检查：用 `superpowers:brainstorming` 自带的 builder check 子代理，把四门技能的判据作为额外输入交给它——`shared-skills:architecture-design`、`shared-skills:high-level-design`、`shared-skills:detailed-design` 按当前阶段给本层判据，`shared-skills:language-idioms` 给语言判据。不新增流程节点，不新增审查技能。

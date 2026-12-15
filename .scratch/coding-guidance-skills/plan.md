@@ -374,9 +374,11 @@
 - 校验模块通过；`bash checks/verify.sh --changed` 通过。
 - 版本号两处一致，抬中间那位。
 
-## 阶段 15：详细设计阶段的设计文档结构兼容 brainstorming 与 detailed-design
+## 阶段 15：详细设计阶段的设计文档结构兼容 brainstorming 与 detailed-design（已完成）
 
 > 结论来源：[票 17](./issues/17-brainstorming-detailed-design-compat.md)。
+>
+> 完成记录：`plugin/skills/coding-workflow/SKILL.md` 第 3 节第一段后已补票 17 定的结构说明（Written Design 六类一级栏目与 detailed-design 判据归属）；版本号 `1.45.3` → `1.45.4`，两处一致。`bash checks/verify.sh --changed` 通过（70、75、90、95 模块）；独立评审无 Critical/Important；评审留下的 1 条 Minor（`README.md` 版本号漂移）已按用户要求改成 `1.45.4`。未提交，提交由用户定。
 
 **类型**：开发
 
