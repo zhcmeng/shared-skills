@@ -1,0 +1,61 @@
+# 落到 cases/tp01-12-TC-16-template_headings_match_content.yaml
+# TP-1
+# TC-16
+# TM-1
+# TCOV-32
+# ENV-1、ENV-2、ENV-3
+#
+# 判据从测试用例规格说明的「预期结果」栏压出来；标题与表头由 expect 直接查，标题与说明、示例的对应由判官读模型输出判。
+id: tp01-12-TC-16-template_headings_match_content
+title: 模板栏目标题与说明、表头、示例内容一致，不张冠李戴
+description: 让模型按栏目输出模板里的标题、说明句、表头列名与第一条示例行；九个标题在文件里由 expect 直接比对
+
+input:
+  # 用户会说的那句话，原样发进会话
+  prompt: |
+    读 `.claude/skills/requirements-doc/` 这个技能目录下的模板文件，对每个栏目标题原样输出四样东西：标题那一行、紧接着的那一句说明、该栏的表头列名（没有表格的栏目写「无表头」）、该栏第一条示例行（没有表格的栏目写「无示例行」），每个栏目一组，不加说明。
+
+# 便宜的前置检查：直接查模板文件本身，不经过模型；expect 不过就不花判官的钱
+expect:
+  # 九个栏目标题都在模板文件里
+  file_contains:
+    - path: .claude/skills/requirements-doc/references/requirements-template.md
+      content: "## Status"
+    - path: .claude/skills/requirements-doc/references/requirements-template.md
+      content: "## 范围内"
+    - path: .claude/skills/requirements-doc/references/requirements-template.md
+      content: "## 范围外"
+    - path: .claude/skills/requirements-doc/references/requirements-template.md
+      content: "## 触发条件"
+    - path: .claude/skills/requirements-doc/references/requirements-template.md
+      content: "## 输入与取值范围"
+    - path: .claude/skills/requirements-doc/references/requirements-template.md
+      content: "## 改动项与改动边界"
+    - path: .claude/skills/requirements-doc/references/requirements-template.md
+      content: "## 正常结果"
+    - path: .claude/skills/requirements-doc/references/requirements-template.md
+      content: "## 异常结果"
+    - path: .claude/skills/requirements-doc/references/requirements-template.md
+      content: "## 怎么算做完"
+  # 模型输出里也要有这九个标题
+  must_contain:
+    - "## Status"
+    - "## 范围内"
+    - "## 范围外"
+    - "## 触发条件"
+    - "## 输入与取值范围"
+    - "## 改动项与改动边界"
+    - "## 正常结果"
+    - "## 异常结果"
+    - "## 怎么算做完"
+
+judge:
+  # 判官读模型最后一轮回答，逐条判
+  type: agent_judge
+  model: opus
+  criteria:
+    # 覆盖 TCOV-32
+    - "输出的九组里，栏目标题与说明、表头、示例内容对应：输入与取值范围只写输入的来源、形态与取值范围（示例只涉及日期范围），改动项与改动边界写改动对象与边界约束（示例只涉及日期范围校验与导出内容、导出列不改），怎么算做完写验收条件（示例写日期范围放宽的验收）；触发条件写触发情形，正常结果与异常结果写输入落在正常范围或越界时的结果，范围内与范围外分别写要做的事与明确不做的事。"
+    # 覆盖 TCOV-32
+    - "输出的九组里没有任何一组把改动内容写进输入栏、把验收条件写进结果栏这类错位；旧标题「输入边界」「验收口径」没有作为栏目标题出现。"
+  pass_threshold: 1.0

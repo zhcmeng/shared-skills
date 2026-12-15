@@ -2,7 +2,7 @@
 
 | 唯一标识符 | 英文名 | 描述 | 重置需求 |
 |:---|:---|:---|:---|
-| DATA-1 | complete_requirement_text | 一条八个栏目信息齐全的需求正文，接进 TC-7 与 TC-10 的提示里；正文见下面 | 不需要 |
+| DATA-1 | complete_requirement_text | 一条九个栏目信息齐全的需求正文，接进 TC-7 与 TC-10 的提示里；正文见下面 | 不需要 |
 | DATA-2 | requirement_with_nonfunctional | 同一条需求，末尾加了一句非功能约束，接进 TC-8 的提示里；正文见下面 | 不需要 |
 | DATA-3 | requirement_missing_exception_result | 同一条需求，去掉了异常结果这一栏的信息（也去掉了触发条件里「点导出」这个动作），接进 TC-9 的提示里；正文见下面 | 不需要 |
 

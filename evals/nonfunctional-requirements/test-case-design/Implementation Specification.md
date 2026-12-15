@@ -8,11 +8,11 @@
 
 | 通用稿的编号 | 本方案里落在哪 | 说明 |
 |:---|:---|:---|
-| TM-1、TM-2 | `cases/` 下 7 条用例配置的文件头注释 | 每条用例的文件头写出它演练的是 TM-1 的哪条场景、覆盖的是 TM-2 哪个分类下的哪些条款 |
-| TCOV-1、TCOV-2、TCOV-3、TCOV-4、TCOV-5、TCOV-6、TCOV-7、TCOV-8、TCOV-9、TCOV-10、TCOV-11、TCOV-12、TCOV-13、TCOV-14、TCOV-15、TCOV-16、TCOV-17、TCOV-18、TCOV-19、TCOV-20、TCOV-21、TCOV-22、TCOV-23、TCOV-24、TCOV-25、TCOV-26、TCOV-27、TCOV-28、TCOV-29、TCOV-30、TCOV-31、TCOV-32、TCOV-33、TCOV-34、TCOV-35、TCOV-36、TCOV-37、TCOV-38、TCOV-39、TCOV-40 | `cases/` 下各条用例配置的判据上方注释 | 一条覆盖项写一个号，写在覆盖它的那条判据上方；被多条用例覆盖的那些在各处都写一次 |
-| TC-1、TC-2、TC-3、TC-4、TC-5、TC-6、TC-7 | `cases/` 下 7 个 `.yaml` 文件，文件名照测试规程规格说明「各批落到哪」那五行的用例目录名加 `.yaml` | 一条用例一个文件，目录名由发号脚本打出，不手数位次 |
-| TP-1、TP-2、TP-3、TP-4、TP-5 | `eval.yaml` 的 `cases.files` 列表，按五条规程分成五组列；另在每条用例配置的文件头注释里写它归哪条规程 | 五条规程整批落在同一处，分组只为读的人看得出哪几条归哪条 |
-| DATA-1、DATA-2、DATA-3、DATA-4、DATA-5、DATA-7 | `cases/` 下各用例配置的用户消息正文：DATA-1 进 tp01-01-TC-1 的第一轮，DATA-2 进 tp02-01-TC-2，DATA-3 进 tp03-01-TC-3 的第一轮，DATA-4 进 tp04-01-TC-4 与 tp04-02-TC-5，DATA-5 只进 tp04-01-TC-4，DATA-7 进 tp02-02-TC-7 的两轮 | 正文照测试数据需求那份抄进用户消息，不落成文件 |
+| TM-1、TM-2 | `cases/` 下 9 条用例配置的文件头注释 | 每条用例的文件头写出它演练的是 TM-1 的哪条场景、覆盖的是 TM-2 哪个分类下的哪些条款 |
+| TCOV-1、TCOV-2、TCOV-3、TCOV-4、TCOV-5、TCOV-6、TCOV-7、TCOV-8、TCOV-9、TCOV-10、TCOV-11、TCOV-12、TCOV-13、TCOV-14、TCOV-15、TCOV-16、TCOV-17、TCOV-18、TCOV-19、TCOV-20、TCOV-21、TCOV-22、TCOV-23、TCOV-24、TCOV-25、TCOV-26、TCOV-27、TCOV-28、TCOV-29、TCOV-30、TCOV-31、TCOV-32、TCOV-33、TCOV-34、TCOV-35、TCOV-36、TCOV-37、TCOV-38、TCOV-39、TCOV-40、TCOV-41、TCOV-42、TCOV-43、TCOV-44、TCOV-45、TCOV-46、TCOV-47 | `cases/` 下各条用例配置的判据上方注释 | 一条覆盖项写一个号，写在覆盖它的那条判据上方；被多条用例覆盖的那些在各处都写一次 |
+| TC-1、TC-2、TC-3、TC-4、TC-5、TC-6、TC-7、TC-8、TC-9 | `cases/` 下 9 个 `.yaml` 文件，文件名照测试规程规格说明「各批落到哪」那六行的用例目录名加 `.yaml` | 一条用例一个文件，目录名由发号脚本打出，不手数位次 |
+| TP-1、TP-2、TP-3、TP-4、TP-5、TP-6 | `eval.yaml` 的 `cases.files` 列表，按六条规程分成六组列；另在每条用例配置的文件头注释里写它归哪条规程 | 六条规程整批落在同一处，分组只为读的人看得出哪几条归哪条 |
+| DATA-1、DATA-2、DATA-3、DATA-4、DATA-5、DATA-7、DATA-8、DATA-9 | `cases/` 下各用例配置的用户消息正文：DATA-1 进 tp01-01-TC-1 的第一轮，DATA-2 进 tp02-01-TC-2，DATA-3 进 tp03-01-TC-3 的第一轮，DATA-4 进 tp04-01-TC-4 与 tp04-02-TC-5，DATA-5 只进 tp04-01-TC-4，DATA-7 进 tp02-02-TC-7 的两轮，DATA-8 进 tp06-01-TC-8，DATA-9 进 tp06-02-TC-9 | 正文照测试数据需求那份抄进用户消息，不落成文件 |
 | DATA-6 | `fixtures/repos/subject/nonfunctional-requirements.md` | 按测试数据需求那份写死的字节造，铺进 tp05-01-TC-6 的工作区 |
 | ENV-1、ENV-2 | `eval.yaml` 的 `environment.type: none` | 跑测机器与被测那侧都在本机，配置里不另起环境 |
 | ENV-3 | `eval.yaml` 的 `skills` 那一段 | 技能装进每条用例的工作区，落在 `.claude/skills/nonfunctional-requirements/` 下 |
@@ -29,7 +29,7 @@
 
 **1. 跑几次**
 
-三遍，七条用例一起跑（`skill-up run … --iteration 3`）：三遍里每一遍的每条用例都判 PASS、每条判据都成立，这一批才算通过；有一遍没过、或者有一遍报 ERROR，这一批就是没通过。五条规程互不依赖，各起各的会话，不需要分两批。
+三遍，九条用例一起跑（`skill-up run … --iteration 3`）：三遍里每一遍的每条用例都判 PASS、每条判据都成立，这一批才算通过；有一遍没过、或者有一遍报 ERROR，这一批就是没通过。六条规程互不依赖，各起各的会话，不需要分两批。
 
 **2. 工作区怎么来**
 
@@ -41,15 +41,15 @@
 
 **4. 这一批能不能并发**
 
-能。七条用例各起独立的工作区、都只读技能文件，互不相扰，不共用写死路径也不共用环境。`cases.parallelism` 取 4：七条用例里有三条是多轮、每条跑完还要等判官判一次，取多大以跑测那台机器扛得住为准，先取 4；这一批不需要为了互相扰动而降。
+能。九条用例各起独立的工作区、都只读技能文件，互不相扰，不共用写死路径也不共用环境。`cases.parallelism` 取 4：九条用例里有三条是多轮、每条跑完还要等判官判一次，取多大以跑测那台机器扛得住为准，先取 4；这一批不需要为了互相扰动而降。
 
 **5. 判据分几层**
 
-判据分两层。**第一层是 `expect`**，不经过模型：七条用例都查会话退出码；TC-4、TC-5、TC-6 三条另查回复里六个栏目标题在不在，TC-6 还查工作区里那份已有的文件里那一句还在不在。`expect` 不过就不花判官的钱。**第二层是 `agent_judge`**，七条用例都有，按 `judge.criteria` 逐条判；判官拿到的是各轮回复、会话记录，以及工作区是 Git 仓库时的前后差别。
+判据分两层。**第一层是 `expect`**，不经过模型：九条用例都查会话退出码；TC-4、TC-5、TC-8 三条另查回复里六个栏目标题在不在，TC-6 还查工作区里那份已有的文件里那一句还在不在，TC-9 查结论句与「维度」「判断」「依据」字样。`expect` 不过就不花判官的钱。**第二层是 `agent_judge`**，九条用例都有，按 `judge.criteria` 逐条判；判官拿到的是各轮回复、会话记录，以及工作区是 Git 仓库时的前后差别。
 
 **6. 判据的通过口径**
 
-取「列出的判据全成立才算过」：`judge.pass_threshold` 显式写 `1.0`。不写就是按条计分、取默认阈值，十几条判据过七成就算过，而这七条用例的预期结果本来写的就是「这几样都要做到」。
+取「列出的判据全成立才算过」：`judge.pass_threshold` 显式写 `1.0`。不写就是按条计分、取默认阈值，十几条判据过七成就算过，而这九条用例的预期结果本来写的就是「这几样都要做到」。
 
 **7. 消息与上下文怎么渲染**
 
@@ -63,13 +63,13 @@
 - **装技能时跳过 `evals/` 子树：确认。** 被测技能目录里没有评测材料，这一批的评测材料住在仓库的 `evals/` 那一层，不在技能目录里，所以装进工作区的副本里只有技能自己的文件。
 - **`cases.defaults.timeout_seconds` 显式写 1800。** 技能用例一条要走完被测那侧的整轮会话再等判官判一次，不写就是吃默认值，顶到超时那一条整条报 ERROR、拿不到结论。
 - **多轮用例只收用户消息：确认。** 三条多轮用例的每一轮都是用户消息，没有一条要拿被测那侧自己上一轮的回答当输入。
-- 其余与设计稿一致，没有出入：五条规程的执行器都是控制器、不派子代理；夹具里没有名字以 `.` 开头的文件；这一批不用环境准备步骤，也不用任何外部服务。
+- 其余与设计稿一致，没有出入：六条规程的执行器都是控制器、不派子代理；夹具里没有名字以 `.` 开头的文件；这一批不用环境准备步骤，也不用任何外部服务。
 
 **9. 本机版本与实测**
 
 本机 `skill-up --version` 是 0.14.0，与这份技能里记着运行时行为的那份使用要点顶部的版本行一致，照用。上面几条凡是从那份要点取的事实，标「已核」的都在本批跑测里核过，没核的标「待确认」：
 
-- 相对路径的基准退让到 `evals/` 那一层：已核（`validate` 与 `list-cases` 都按这个基准加载了七条用例）。
+- 相对路径的基准退让到 `evals/` 那一层：已核（`validate` 与 `list-cases` 都按这个基准加载了九条用例）。
 - 装进工作区的技能目录名与技能名一致：已核。
 - 判官按条计分、阈值写 `1.0` 时每条判据都成立才算过：已核。
 - 判官拿到的材料里有各轮回复与会话记录：已核（试跑里判官上下文目录里三样材料都在，多轮用例的逐轮判据按会话记录判）。
@@ -112,4 +112,4 @@ skill-up run "$PWD/evals/nonfunctional-requirements/eval.yaml" --iteration 3 --o
 | `cases/` |
 | `fixtures/` |
 
-`eval.yaml` 一份，是这一批的运行配置；`cases/` 下 7 个 `.yaml`，一条用例一个，包含新加的 `tp02-02-TC-7-host_rule_one_question_per_turn.yaml`；`fixtures/repos/subject/` 下 1 个文件，是 TP-5 那一条的夹具。表里的路径都从评测材料根 `evals/nonfunctional-requirements/` 算起。
+`eval.yaml` 一份，是这一批的运行配置；`cases/` 下 9 个 `.yaml`，一条用例一个，包含新加的 `tp02-02-TC-7-host_rule_one_question_per_turn.yaml`、`tp06-01-TC-8-organize_doc_with_inapplicable_columns.yaml`、`tp06-02-TC-9-organize_doc_whole_not_applicable.yaml`；`fixtures/repos/subject/` 下 1 个文件，是 TP-5 那一条的夹具。表里的路径都从评测材料根 `evals/nonfunctional-requirements/` 算起。

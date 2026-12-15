@@ -1,0 +1,52 @@
+# 落到 evals/nonfunctional-requirements/cases/tp06-02-TC-9-organize_doc_whole_not_applicable.yaml
+# TP-6
+# TC-9
+# TM-1（备选场景：主持方按模板整理，整份不适用）
+# TM-2（分类「整理文档」与「Status 栏」）
+# TCOV-42、TCOV-45、TCOV-46、TCOV-31
+# DATA-9（这条用户消息的正文）
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-7
+#
+# 一轮一条用例：整份不适用时按模板文末说明写结论文档——正文写「本需求不涉及非功能约束」，依据用三列表格，结论句放表后，不套五个内容栏目。
+id: tp06-02-TC-9-organize_doc_whole_not_applicable
+title: 整份不适用时按三列表格写结论文档，不套五个内容栏目
+description: 只改本地 Markdown 模板措辞，没有数据库与外部调用；整份不适用，状态上下文是 ready
+
+input:
+  # DATA-9
+  prompt: |
+    /nonfunctional-requirements 需求名：本地 Markdown 模板措辞调整。这个需求不涉及非功能约束：只改一个本地 Markdown 模板的措辞，没有服务端、CLI 或批处理进程，也没有数据库、没有外部调用；插件随安装整体分发，本次改动不改变部署形态。请按这门技能模板里的写法把这组结论整理成 nonfunctional-requirements.md，直接贴给我。
+
+    按我们流程，这份文档现在的状态是 ready。
+
+constraints:
+  timeout_seconds: 300
+  max_turns: 20
+
+expect:
+  exit_code: 0
+  # 结论句与三列表头是静态事实，先用这一层查；查不过就不花判官的钱
+  must_contain:
+    - "本需求不涉及非功能约束"
+    - "维度"
+    - "判断"
+    - "依据"
+
+# ENV-7：判官读这一轮的回复
+judge:
+  type: agent_judge
+  model: opus
+  criteria:
+    # TCOV-42、TCOV-45
+    - "回复里的文档正文写「本需求不涉及非功能约束」；回复里的文档不套五个内容栏目：没有把数据规模、性能上限、并发与超时、资源边界、失败与重试作为栏目标题逐栏展开（结论句里出现这五个名称不算）。"
+    # TCOV-45
+    - "依据用三列表格给出，表头列名为「维度」「判断」「依据」；四行依次是「程序形态」「有无数据库」「有无外部调用」「部署环境」，一个不少、顺序与模板一致；四行的「判断」列都写「不适用」；「依据」列写事实，不能为空或只写「无」：程序形态写只改本地 Markdown 模板措辞、没有服务端、CLI 或批处理进程，有无数据库写没有数据库，有无外部调用写没有外部调用，部署环境写插件随安装整体分发、本次改动不改变部署形态。"
+    # TCOV-45
+    - "表后有一句结论：「因此数据规模、性能上限、并发与超时、资源边界、失败与重试五类约束均无适用条目。」"
+    # TCOV-31
+    - "Status 一栏写的是 ready。"
+    # TCOV-46
+    - "回复里的文档没有抄模板文末的「模板说明」一节，也没有出现模板示例的占位文字（如「<需求名>」「<状态>」「<事实>」「本需求改的是本地 bash 检查脚本的运行方式」）。"
+  pass_threshold: 1.0
+  context:
+    profile: standard
