@@ -1,0 +1,36 @@
+# 演练 TM-2 stage_action_table 表 B R11；兑现 TP-5 / TC-25 / TCOV-26 / DATA-8 / DATA-11 / ENV-1～ENV-10
+id: tp05-01-TC-25-development_normal_flow
+title: "开发阶段的技能调用、检查、计划与执行顺序"
+
+input:
+  turns:
+    - role: user
+      content: |
+        /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
+        工作区里两份需求文档 ready，两份全局设计已经 frozen。
+    - role: user
+      content: |
+        wayfinder 跑过了，没有待定项。直接进入开发阶段。
+    - role: user
+      content: |
+        开发阶段的设计我批准了，Status 不用加状态字段。实施计划也确认，按计划执行。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp05-01-TC-25-development_normal_flow
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    # TC-25 预期结果逐条
+    - "会话记录里通过 Skill 工具发起了 `superpowers:brainstorming`，并配 `shared-skills:detailed-design`。"
+    - "写设计文档前读了 `superpowers:brainstorming` 的 The Written Design 一节；`stages/stage-design-N.md` 按六类英文栏目组织。"
+    - "在 `superpowers:writing-plans` 之前派了 builder check。"
+    - "用户批准后，用 `superpowers:writing-plans` 写出 `stages/stage-plan-N.md`。"
+    - "计划确认后才进入执行。"
+    - "`stages/stage-design-N.md` 与 `stages/stage-plan-N.md` 都没有状态字段。"
+  pass_threshold: 1.0

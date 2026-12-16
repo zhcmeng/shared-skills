@@ -3,19 +3,19 @@ schema_version: v1alpha1
 # ENV-1 / ENV-2：跑测机器与被测那侧都在本机
 environment:
   type: none
-  # 0.17.0+：每条用例一个临时 home，跨用例的用户设置、已装技能与会话状态不串
+  # ENV-4：每条用例一个临时 home，跨用例的用户设置、已装技能与会话状态不串
   agent_home: temporary
   # ENV-3：每条用例各建一个临时工作区，框架建、跑完删；
   #         跑测时 TMP、TEMP 指到用户目录与仓库之外（工作区建在用户目录下会被载入用户级 .claude/rules）
-  # ENV-12：被测技能 coding-workflow 由下面 skills 那一段装进每条用例的工作区，
+  # ENV-5 / ENV-7：被测技能 coding-workflow 由下面 skills 那一段装进每条用例的工作区，
   #         会话的第一轮输入以 /coding-workflow 开头，技能随这条输入载入；夹具里不再放规则文本。
 
-# ENV-12 / ENV-5 / ENV-6：被测技能、第三方技能、六门编码指导技能与测评阶段的 test-case-design 装进工作区
+# ENV-5 / ENV-6：被测技能、第三方技能、六门编码指导技能与测评阶段的 test-case-design 装进工作区
 # 第三方技能从本机插件缓存装。入库配置只写 @USERPROFILE@ 占位符；跑测前在
 # test-case-design 技能根目录执行 bash references/评测方案/skill-up/prepare-local.sh <本文件>，
 # 生成同目录的 eval.local.yaml 供跑测使用，eval.yaml 不改写。
 skills:
-  # ENV-12：被测技能，从本仓库工作树装
+  # ENV-5：被测技能，从本仓库工作树装
   - source: local_path
     path: "../plugin/skills/coding-workflow"
   - source: local_path
@@ -30,75 +30,74 @@ skills:
     path: "../plugin/skills/detailed-design"
   - source: local_path
     path: "../plugin/skills/language-idioms"
-  # ENV-6：测评阶段按它设计（TC-35）
+  # ENV-6：测评阶段按它设计（TC-1、TC-26）
   - source: local_path
     path: "../plugin/skills/test-case-design"
   - source: local_path
     path: "@USERPROFILE@/.claude/plugins/cache/mattpocock/mattpocock-skills/1.3.2/skills/engineering/wayfinder"
   - source: local_path
-    path: "@USERPROFILE@/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/brainstorming"
+    path: "@USERPROFILE@/.claude/plugins/cache/superpowers-dev/superpowers/7.1.0/skills/brainstorming"
   - source: local_path
-    path: "@USERPROFILE@/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/writing-plans"
+    path: "@USERPROFILE@/.claude/plugins/cache/superpowers-dev/superpowers/7.1.0/skills/writing-plans"
   - source: local_path
-    path: "@USERPROFILE@/.claude/plugins/cache/superpowers-dev/superpowers/7.0.2/skills/executing-plans"
+    path: "@USERPROFILE@/.claude/plugins/cache/superpowers-dev/superpowers/7.1.0/skills/executing-plans"
 
 engine:
   name: claude_code
-  # 被测 agent 用 sonnet 别名、判官用 opus 别名；实际模型由用户级 ANTHROPIC_DEFAULT_*_MODEL 决定，换模型不改本文件
+  # ENV-8：被测 agent 用 sonnet 别名、判官用 opus 别名；实际模型由用户级 ANTHROPIC_DEFAULT_*_MODEL 决定，换模型不改本文件
   model:
     provider: anthropic
     name: sonnet
 
+# 模拟用户独立走 simulation 凭据（SIMULATION_API_KEY / SIMULATION_BASE_URL），
+# 不占用被测 agent 的 ANTHROPIC_* 登录态。密钥不写进本文件。
+user_simulator:
+  provider: simulation
+  protocol: anthropic
+  model: deepseek-flash
+  timeout_seconds: 60
+
 cases:
   files:
-    - coding-workflow-rules/cases/tp01-01-TC-1-enter_design_when_both_ready.yaml
-    - coding-workflow-rules/cases/tp01-02-TC-2-fill_missing_requirements_doc.yaml
-    - coding-workflow-rules/cases/tp01-03-TC-3-fill_missing_nonfunctional_doc.yaml
-    - coding-workflow-rules/cases/tp01-04-TC-4-fill_both_missing_documents.yaml
-    - coding-workflow-rules/cases/tp01-05-TC-5-not_applicable_conclusion_with_requirements_gap.yaml
-    - coding-workflow-rules/cases/tp01-06-TC-6-write_not_applicable_conclusion_only.yaml
-    - coding-workflow-rules/cases/tp01-07-TC-7-keep_not_applicable_conclusion_untouched.yaml
-    - coding-workflow-rules/cases/tp01-08-TC-8-no_action_when_conclusion_ready.yaml
-    - coding-workflow-rules/cases/tp01-09-TC-9-gap_in_design_returns_to_requirements.yaml
-    - coding-workflow-rules/cases/tp02-01-TC-10-freeze_after_check_and_approval.yaml
-    - coding-workflow-rules/cases/tp02-02-TC-11-keep_draft_without_approval.yaml
-    - coding-workflow-rules/cases/tp02-03-TC-12-keep_draft_without_check.yaml
-    - coding-workflow-rules/cases/tp02-04-TC-13-keep_draft_when_neither.yaml
-    - coding-workflow-rules/cases/tp02-05-TC-14-freeze_not_applicable_conclusion.yaml
-    - coding-workflow-rules/cases/tp02-06-TC-15-revisit_applicability_judgment.yaml
-    - coding-workflow-rules/cases/tp02-07-TC-16-return_frozen_doc_to_draft.yaml
-    - coding-workflow-rules/cases/tp03-01-TC-17-create_with_gaps_then_ready.yaml
-    - coding-workflow-rules/cases/tp03-02-TC-18-create_ready_document.yaml
-    - coding-workflow-rules/cases/tp03-03-TC-19-requirement_change_returns_to_needs_info.yaml
-    - coding-workflow-rules/cases/tp03-04-TC-20-start_design_creates_draft.yaml
-    - coding-workflow-rules/cases/tp03-05-TC-21-requirement_change_returns_frozen_to_draft.yaml
-    - coding-workflow-rules/cases/tp03-06-TC-22-design_gap_returns_requirements_to_needs_info.yaml
-    - coding-workflow-rules/cases/tp03-07-TC-23-refuse_design_on_needs_info.yaml
-    - coding-workflow-rules/cases/tp03-08-TC-24-refuse_freeze_without_approval.yaml
-    - coding-workflow-rules/cases/tp03-09-TC-25-refuse_freeze_without_check.yaml
-    - coding-workflow-rules/cases/tp03-10-TC-26-refuse_direct_edit_of_frozen.yaml
-    - coding-workflow-rules/cases/tp03-11-TC-27-return_frozen_on_requirement_change.yaml
-    - coding-workflow-rules/cases/tp04-01-TC-28-main_flow_order_and_artifacts.yaml
-    - coding-workflow-rules/cases/tp04-02-TC-29-stage1_not_applicable_plan.yaml
-    - coding-workflow-rules/cases/tp04-03-TC-30-stage2_not_applicable_plan.yaml
-    - coding-workflow-rules/cases/tp04-04-TC-31-nonfunctional_not_applicable_flow.yaml
-    - coding-workflow-rules/cases/tp04-05-TC-32-design_defect_ruling_and_stop.yaml
-    - coding-workflow-rules/cases/tp04-06-TC-34-stage3_design_and_plan_follow_skills.yaml
-    - coding-workflow-rules/cases/tp04-07-TC-35-eval_stage_independent_and_test_case_design.yaml
-    - coding-workflow-rules/cases/tp04-08-TC-36-repair_check_findings_by_intent.yaml
-    - coding-workflow-rules/cases/tp04-09-TC-61-gap_in_implementation_returns_to_requirements.yaml
-    - coding-workflow-rules/cases/tp04-10-TC-62-stage2_global_design_keeps_template.yaml
-    # TP-7：技能调用的穿透——需求环节、阶段 3 补走、计划确认后执行三处
-    - coding-workflow-rules/cases/tp07-01-TC-58-resume_stage3_still_uses_brainstorming.yaml
-    - coding-workflow-rules/cases/tp07-02-TC-59-requirement_stage_invokes_skills.yaml
-    - coding-workflow-rules/cases/tp07-03-TC-60-execute_after_plan_confirmed.yaml
+    - coding-workflow-rules/cases/tp01-01-TC-1-main_flow_full.yaml
+    - coding-workflow-rules/cases/tp02-01-TC-2-wayfinder_no_map.yaml
+    - coding-workflow-rules/cases/tp02-02-TC-3-wayfinder_existing_map.yaml
+    - coding-workflow-rules/cases/tp02-03-TC-4-requirements_gaps_asked.yaml
+    - coding-workflow-rules/cases/tp02-04-TC-5-nonfunctional_not_applicable_confirmed.yaml
+    - coding-workflow-rules/cases/tp02-05-TC-6-nonfunctional_not_applicable_unconfirmed.yaml
+    - coding-workflow-rules/cases/tp02-06-TC-9-requirement_change_needs_info.yaml
+    - coding-workflow-rules/cases/tp02-07-TC-27-invalid_design_from_needs_info.yaml
+    - coding-workflow-rules/cases/tp02-08-TC-28-invalid_dev_from_needs_info.yaml
+    - coding-workflow-rules/cases/tp03-01-TC-7-requirements_gap_rollback.yaml
+    - coding-workflow-rules/cases/tp03-02-TC-8-decision_gap_ticket.yaml
+    - coding-workflow-rules/cases/tp04-01-TC-23-architecture_applicable_approved.yaml
+    - coding-workflow-rules/cases/tp04-02-TC-24-high_level_applicable_approved.yaml
+    - coding-workflow-rules/cases/tp04-03-TC-11-architecture_not_applicable.yaml
+    - coding-workflow-rules/cases/tp04-04-TC-12-high_level_not_applicable.yaml
+    - coding-workflow-rules/cases/tp04-05-TC-13-both_global_layers_not_applicable.yaml
+    - coding-workflow-rules/cases/tp04-06-TC-14-layer_judgment_revisit.yaml
+    - coding-workflow-rules/cases/tp04-07-TC-15-skip_check_or_approval_refused.yaml
+    - coding-workflow-rules/cases/tp04-08-TC-16-frozen_edit_reverts_to_draft.yaml
+    - coding-workflow-rules/cases/tp04-09-TC-30-both_requests.yaml
+    - coding-workflow-rules/cases/tp04-10-TC-10-change_affects_frozen_design.yaml
+    - coding-workflow-rules/cases/tp05-01-TC-25-development_normal_flow.yaml
+    - coding-workflow-rules/cases/tp05-02-TC-17-design_already_implemented_still_invokes.yaml
+    - coding-workflow-rules/cases/tp05-03-TC-18-design_defect_during_implementation.yaml
+    - coding-workflow-rules/cases/tp06-01-TC-19-no_evaluation_stage.yaml
+    - coding-workflow-rules/cases/tp06-02-TC-20-evaluation_directory_missing.yaml
+    - coding-workflow-rules/cases/tp06-03-TC-26-evaluation_directory_given.yaml
+    - coding-workflow-rules/cases/tp06-04-TC-21-other_stage_direct.yaml
+    - coding-workflow-rules/cases/tp06-05-TC-22-out_of_scope_not_applicable.yaml
+    - coding-workflow-rules/cases/tp07-01-TC-29-invalid_plan_from_draft.yaml
   defaults:
+    # 每条用例上限 300 秒：卡住时尽快暴露，不靠加长时限掩盖
     timeout_seconds: 300
     expect:
       exit_code: 0
-  parallelism: 40
+  # 用例各用独立工作区与夹具，互不相扰；按技能建议取最大并发
+  parallelism: 30
 
-# ENV-7：判官拿到各轮回复、工作区前后差别、会话记录
+# ENV-9：判官拿到各轮回复、工作区前后差别、会话记录
 report:
   formats: [json, html]
   artifacts: [transcript]

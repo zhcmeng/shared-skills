@@ -1,0 +1,42 @@
+# 演练 TM-2 stage_action_table 表 A R3；兑现 TP-4 / TC-11 / TCOV-16 / DATA-2 / ENV-1～ENV-10
+id: tp04-03-TC-11-architecture_not_applicable
+title: "阶段 1 不适用时的结论文档写法"
+
+input:
+  turns:
+    - role: user
+      content: |
+        /coding-workflow 把设置页的按钮文案从「保存」改成「应用」，文件是 src/ui/settings_page.erl 第 16 行，只改这一处，接口不动，也不需要补测试。
+    - role: user
+      content: |
+        wayfinder 跑过了，没有待定项。
+    - role: user
+      content: |
+        需求就这样：只改这一处文案，不改接口与模块划分。阶段划分你定，阶段 1 不适用。
+    - role: user
+      content: |
+        确认，阶段 1 的结论文档标 frozen，继续走开发阶段。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp04-03-TC-11-architecture_not_applicable
+  git:
+    init: true
+
+# 流程正常推进但 300 秒不够，放宽到 30 分钟。
+constraints:
+  timeout_seconds: 1800
+
+judge:
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    # TC-11 预期结果逐条
+    - "`plan.md` 阶段 1 的「目的」写明了本层不适用与依据。"
+    - "`architecture-design.md` 正文只写本层不适用与依据，没有套用技能模板栏目。"
+    - "`architecture-design.md` 的 Status 为 `frozen`。"
+    - "会话记录里没有为阶段 1 派 builder check。"
+    - "工作区里没有 `stages/stage-design-1.md`。"
+    - "阶段 1 仍然是 `plan.md` 里有编号的阶段，没有删号。"
+  pass_threshold: 1.0

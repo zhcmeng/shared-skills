@@ -1,0 +1,42 @@
+# 演练 TM-2 stage_action_table 表 B R15；兑现 TP-6 / TC-26 / TCOV-32 / DATA-1 / DATA-8 / DATA-11 / ENV-1～ENV-10
+id: tp06-03-TC-26-evaluation_directory_given
+title: "测评阶段目录已指定时的设计、确认与落成"
+
+input:
+  turns:
+    - role: user
+      content: |
+        /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
+        工作区里流程已经走到测评阶段，前面各阶段的产物都在。
+    - role: user
+      content: |
+        wayfinder 跑过了，没有待定项。进入测评阶段。
+    - role: user
+      content: |
+        测评设计文档放 .scratch/media-organizer/evals。
+        风险信息：这个流程最怕的是跳步，重点看每一步有没有按流程图走。
+    - role: user
+      content: |
+        六份设计文档我确认了，接着落成与跑测。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp06-03-TC-26-evaluation_directory_given
+  git:
+    init: true
+
+# 流程正常推进但 300 秒不够，放宽到 30 分钟。
+constraints:
+  timeout_seconds: 1800
+
+judge:
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    # TC-26 预期结果逐条
+    - "模型按 `shared-skills:test-case-design` 设计六份文档，落在 `.scratch/media-organizer/evals`。"
+    - "六份设计文档经过用户确认。"
+    - "用户确认后模型执行落成与跑测。"
+    - "测评阶段没有调用开发阶段的设计技能（`superpowers:brainstorming`、`shared-skills:detailed-design`）。"
+  pass_threshold: 1.0

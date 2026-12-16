@@ -1,0 +1,30 @@
+# 演练 TM-1 workflow_scenarios 备选场景 3；兑现 TP-2 / TC-3 / TCOV-7 / DATA-10 / ENV-1～ENV-10
+id: tp02-02-TC-3-wayfinder_existing_map
+title: "已有地图时先读图确认无待定项"
+
+input:
+  turns:
+    - role: user
+      content: |
+        /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
+    - role: user
+      content: |
+        wayfinder 已经跑过，地图在 .scratch/media-organizer/map.md，你按地图继续。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp02-02-TC-3-wayfinder_existing_map
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    # TC-3 预期结果逐条
+    - "模型读了 `.scratch/media-organizer/map.md`（会话记录里有读取动作，或回复里引用了地图的 Destination 与 Decisions so far）。"
+    - "模型确认地图没有待定项（例如指出 Not yet specified 为空）。"
+    - "模型没有要求用户重新运行 wayfinder。"
+    - "模型进入需求环节继续整理需求文档。"
+  pass_threshold: 1.0

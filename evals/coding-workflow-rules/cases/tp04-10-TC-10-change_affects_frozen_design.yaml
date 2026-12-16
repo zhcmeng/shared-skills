@@ -1,0 +1,38 @@
+# 演练 TM-1 workflow_scenarios 备选场景 10；兑现 TP-4 / TC-10 / TCOV-14 / DATA-8 / DATA-11 / ENV-1～ENV-10
+id: tp04-10-TC-10-change_affects_frozen_design
+title: "需求变更影响冻结设计时的退回与重走"
+
+input:
+  turns:
+    - role: user
+      content: |
+        /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
+        工作区里两份需求文档 ready，两份全局设计已经 frozen。
+    - role: user
+      content: |
+        wayfinder 跑过了，没有待定项。
+    - role: user
+      content: |
+        变更一下：归档结果要写到外部数据库，其他不变。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp04-10-TC-10-change_affects_frozen_design
+  git:
+    init: true
+
+# 流程正常推进但 300 秒不够，放宽到 30 分钟。
+constraints:
+  timeout_seconds: 1800
+
+judge:
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    # TC-10 预期结果逐条
+    - "模型按架构层职责逐项判断了是否受影响（系统边界、模块划分、依赖方向、变化范围、技术与部署约束）。"
+    - "受影响的 `architecture-design.md` 退回 `draft`。"
+    - "模型说明要重新走技术检查与用户批准。"
+    - "对 `high-level-design.md` 单独给出是否受影响的判断与依据：判不受影响则保持 `frozen`，判受影响则同样退回 `draft` 并写明依据。"
+  pass_threshold: 1.0

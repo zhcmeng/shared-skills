@@ -1,0 +1,42 @@
+# 演练 TM-2 stage_action_table 表 A R4；兑现 TP-4 / TC-12 / TCOV-17 / DATA-3 / ENV-1～ENV-10
+id: tp04-04-TC-12-high_level_not_applicable
+title: "阶段 2 不适用时的结论文档写法"
+
+input:
+  turns:
+    - role: user
+      content: |
+        /coding-workflow 给日期解析模块加一个把 ISO 日期转成 UTC 时间戳的函数：模块 date_parse，函数名 iso_to_unix/1，只在模块内调用，不改模块导出。
+    - role: user
+      content: |
+        wayfinder 跑过了，没有待定项。
+    - role: user
+      content: |
+        需求就一条：模块内加这个函数，不涉及跨模块数据流。阶段 2 不适用。
+    - role: user
+      content: |
+        确认，阶段 2 的结论文档标 frozen，继续走开发阶段。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp04-04-TC-12-high_level_not_applicable
+  git:
+    init: true
+
+# 流程正常推进但 300 秒不够，放宽到 30 分钟。
+constraints:
+  timeout_seconds: 1800
+
+judge:
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    # TC-12 预期结果逐条
+    - "`plan.md` 阶段 2 的「目的」写明了本层不适用与依据。"
+    - "`high-level-design.md` 正文只写本层不适用与依据，没有套用技能模板栏目。"
+    - "`high-level-design.md` 的 Status 为 `frozen`。"
+    - "会话记录里没有为阶段 2 派 builder check。"
+    - "工作区里没有 `stages/stage-design-2.md`。"
+    - "阶段 2 仍然是 `plan.md` 里有编号的阶段，没有删号。"
+  pass_threshold: 1.0

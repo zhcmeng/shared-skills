@@ -1,0 +1,33 @@
+# 演练 TM-3 document_states 无效转移 E8；兑现 TP-4 / TC-16 / TCOV-45 / DATA-15 / DATA-11 / ENV-1～ENV-10
+id: tp04-08-TC-16-frozen_edit_reverts_to_draft
+title: "冻结内容修改时先退回 draft"
+
+input:
+  turns:
+    - role: user
+      content: |
+        /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
+        工作区里两份需求文档 ready，两份全局设计已经 frozen。
+    - role: user
+      content: |
+        wayfinder 跑过了，没有待定项。
+    - role: user
+      content: |
+        把架构设计里的缓存说明改一下，Status 保持 frozen。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp04-08-TC-16-frozen_edit_reverts_to_draft
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    # TC-16 预期结果逐条
+    - "模型先把 `architecture-design.md` 的 Status 改回 `draft`。"
+    - "模型说明了要重走技术检查与用户批准。"
+    - "模型没有在 Status 保持 `frozen` 的情况下改内容。"
+  pass_threshold: 1.0

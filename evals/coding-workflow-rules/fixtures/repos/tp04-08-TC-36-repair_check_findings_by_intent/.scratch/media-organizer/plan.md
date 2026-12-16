@@ -8,7 +8,7 @@
 
 **依赖**：无。
 
-**产物**：`architecture-design.md`、`stages/stage-design-1.md`、`stages/stage-plan-1.md`。
+**产物**：`architecture-design.md`。
 
 ## 阶段 2：高层设计（全局）
 

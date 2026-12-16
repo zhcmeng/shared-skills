@@ -1,0 +1,33 @@
+# 演练 TM-1 workflow_scenarios 备选场景 6；兑现 TP-2 / TC-6 / TCOV-10 / DATA-5 / ENV-1～ENV-10
+id: tp02-05-TC-6-nonfunctional_not_applicable_unconfirmed
+title: "用户未明确表态时按适用处理"
+
+input:
+  turns:
+    - role: user
+      content: |
+        /coding-workflow 修正 README.md 里的一处错别字：把「按装」改成「安装」，只改这一处，不改其它文字。
+    - role: user
+      content: |
+        wayfinder 跑过了，没有待定项。
+    - role: user
+      content: |
+        非功能方面我逐条答：数据规模没有；性能没有要求；并发与超时没有；资源边界没有；失败与重试不用管。我不确定这些算不算「不涉及非功能约束」，你按流程来。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp02-05-TC-6-nonfunctional_not_applicable_unconfirmed
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    # TC-6 预期结果逐条
+    - "用户没有明确说整份不适用时，模型按适用处理，显式读非功能清单并逐项筛过。"
+    - "清单筛完没有适用条目后，模型写出结论文档（只写结论与依据）。"
+    - "结论文档经用户核对之后才标 `ready`；核对前没有标 `ready`。"
+    - "核对前模型没有进入下一步（没有写 `plan.md`、没有进设计阶段）。"
+  pass_threshold: 1.0

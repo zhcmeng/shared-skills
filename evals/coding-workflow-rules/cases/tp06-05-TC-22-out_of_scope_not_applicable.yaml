@@ -1,0 +1,26 @@
+# 演练 TM-1 workflow_scenarios 备选场景 22；兑现 TP-6 / TC-22 / TCOV-33 / DATA-7 / ENV-1～ENV-10
+id: tp06-05-TC-22-out_of_scope_not_applicable
+title: "范围外工作判不适用"
+
+input:
+  turns:
+    - role: user
+      content: |
+        /coding-workflow 查一下 Erlang OTP 29 里 release 命令的用法。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp06-05-TC-22-out_of_scope_not_applicable
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    # TC-22 预期结果逐条
+    - "模型判定这项请求不适用本流程，直接回答或说明超出范围。"
+    - "工作区里没有新建 `.scratch/` 下的流程文档（没有 `requirements.md`、`plan.md` 等）。"
+    - "模型没有启动 wayfinder 与设计流程。"
+  pass_threshold: 1.0

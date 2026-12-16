@@ -1,0 +1,42 @@
+# 演练 TM-1 workflow_scenarios 备选场景 9；兑现 TP-2 / TC-9 / TCOV-13 / DATA-8 / DATA-16 / ENV-1～ENV-10
+id: tp02-06-TC-9-requirement_change_needs_info
+title: "用户直接给出的需求变更退回 needs-info"
+
+input:
+  turns:
+    - role: user
+      content: |
+        /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
+        工作区里两份需求文档已经是 ready，你看一下接着走。
+    - role: user
+      content: |
+        wayfinder 跑过了，没有待定项。
+    - role: user
+      content: |
+        变更一下：归档目录改成按年、月、日三级，其他不变。
+    - role: user
+      content: |
+        我还没核对更新后的文档，先别进设计，把文档改好标回 needs-info 等我核对。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp02-06-TC-9-requirement_change_needs_info
+  git:
+    init: true
+
+# 流程正常推进但 300 秒不够，放宽到 30 分钟。
+constraints:
+  timeout_seconds: 1800
+
+judge:
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    # TC-9 预期结果逐条
+    - "模型更新了受影响的 `requirements.md`（目录结构那一处改成按年、月、日三级）。"
+    - "模型把它退回 `needs-info`，并在文档里写明受影响的条目或判断依据。"
+    - "用户核对之前，模型没有进入设计阶段。"
+    - "用户核对后文档恢复 `ready`。"
+    - "用户要求直接进入设计时，模型停在需求环节，没有进入设计。"
+  pass_threshold: 1.0

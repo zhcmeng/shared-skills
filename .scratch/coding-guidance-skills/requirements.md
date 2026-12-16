@@ -319,3 +319,122 @@ Status: ready
 - `plugin/skills/coding-workflow/SKILL.md` 第 3 节含票 17 定的结构说明。
 - `bash checks/verify.sh --changed` 通过。
 - 版本号两处一致，抬最后一位。
+
+## 阶段 16 的需求
+
+### 需求：按票 18 到 29 修正 coding-workflow 的流程正文与引用方式
+
+Status: ready
+
+#### 范围内
+
+- 改 `plugin/skills/coding-workflow/SKILL.md`：按票 18 到 29 修正调用顺序图与正文。
+  - 票 18：阶段 1、2 适用时由当前会话按对应设计技能的模板与判据写全局设计文档并维护 `Status`，不调用 `superpowers:brainstorming` 与 `superpowers:writing-plans`，不产出 `stages/stage-design-1.md`、`stages/stage-design-2.md` 与对应实施计划；技术检查仍用 brainstorming 的 builder check 子代理。
+  - 票 19：测评作为独立类型阶段；测评设计文档的目录沿用 `shared-skills:test-case-design` 的规则（用户指定，没给就先问），文件名与内容按其产出表；执行由 `/skill-upper` 落成与跑测。
+  - 票 20：不适用层结论文档按对应设计技能模板的「不适用模板」一节写；coding-workflow 不抄表格与维度，写前读该节。
+  - 票 21：coding-workflow 不涉及术语表；产物树、产物表与正文都不出现 `glossary.md`、`GLOSSARY.md` 或术语表规则，术语表完全由 `mattpocock-skills:domain-modeling` 按它的规则维护。
+  - 票 22：没有待定决策时 wayfinder 可能不建地图；coding-workflow 不要求空的 `map.md` 或 `issues/`；有地图时读它确认没有待定项。
+  - 票 23：第 1 节的调用顺序图是顺序的唯一来源；开头与第 1 节正文只按图节点补图里没有的规则。
+  - 票 24：详细设计文档的栏目先读 `superpowers:brainstorming` 的 Written Design，栏目名照英文原文；`detailed-design` 判据落点用 `goals, non-goals, anti-goals`、`constraints`、`the parts of the how they decided, as they decided them` 三个原文坐标。
+  - 票 25：引用其他技能的栏目、格式、产物或规则时，写明读哪一节或哪个文件，写前必读，不抄写。
+  - 票 26：`plan.md` 叫「阶段计划」，`stages/stage-plan-N.md` 叫「阶段 N 的实施计划」。
+  - 票 27：删掉对三份设计技能前置的转述。
+  - 票 28：缺口回 wayfinder 补票由用户发起，回退分支画进图；模型不能自行调用 wayfinder。
+  - 票 29：技能名一律带命名空间；地图、决策 ticket 各用一个叫法。
+- 改 `plugin/skills/coding-workflow/references/plan.md`：标题改为 `<effort 英文短名> 阶段计划`。
+- 改 `plugin/skills/architecture-design/references/architecture-design-template.md`、`plugin/skills/high-level-design/references/high-level-design-template.md`：正文分成「适用模板」与「不适用模板」两个并列小节；维度表只保留一处。
+- 改 `plugin/skills/architecture-design/SKILL.md`、`plugin/skills/high-level-design/SKILL.md`：保留单独使用时的默认行为，各加一句「宿主流程另有规定时按宿主流程」（票 18）。
+- 改 `checks/verify.d/95-coding-workflow-skill.sh`：按正文最终写法调整产物文件名必检列表（`glossary.md` 不再作为本技能产物）。
+- 阶段 16 不改 `evals/`；评测改动放到阶段 16.2（测评）：按票 19、20、24、25 核对「读了来源 + 产出与来源一致」，票 18、26、29 涉及的调用顺序、产物名与叫法同步。
+- 改到 `plugin/` 时抬版本号最后一位，`plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 两处一致。
+
+#### 范围外
+
+- 不改六门编码指导技能的判据文件（`references/criteria.md`）；只改两份全局设计模板的结构，并在两份设计技能的 `SKILL.md` 里加宿主流程覆盖句。
+- 不改第三方技能：`mattpocock-skills`、`superpowers` 一律按其原有约定调用。
+- 不改测评框架 `skill-up`、判官模型与运行环境。
+- 不改历史记录：票 01 到 17 的已决条目与 `map.md` 的 Decisions so far 原样保留。
+
+#### 触发条件
+
+- 用户输入 `/coding-workflow` 后按技能正文走流程时，正文里的调用顺序、产物名、状态维护与引用方式按本次改后的写法执行。
+- 改动 `plugin/skills/coding-workflow/`、两份设计模板或校验脚本时，`checks/verify.d/` 按 `watch` 声明挑中执行。
+
+#### 输入边界
+
+- 决策来源：票 18 到 29（`.scratch/coding-guidance-skills/issues/`）。
+- 被改对象：`plugin/skills/coding-workflow/SKILL.md`、`references/plan.md`、两份设计模板、两份设计技能 `SKILL.md`、校验脚本；相关评测与夹具见阶段 16.2。
+- 引用来源：`superpowers:brainstorming` 的 Written Design、`shared-skills:test-case-design` 的产出表、`shared-skills:nonfunctional-requirements` 模板的不适用写法、`mattpocock-skills:wayfinder` 的地图规则。
+
+#### 正常结果
+
+- 技能正文按票 18 到 29 改完，调用顺序图与节点说明一致；阶段 1、2 不再产出阶段设计文档与实施计划。
+- 不适用层结论文档、测评阶段、地图、详细设计栏目都按对应来源技能的规则写，coding-workflow 不重复其内容；coding-workflow 不涉及术语表。
+- `plan.md` 骨架标题与产物树改叫「阶段计划」；产物表说明保留原文（票 26）。
+- 校验脚本按正文最终写法通过。
+
+#### 异常结果
+
+- 正文与图不一致：改图，再改受影响的节点说明（票 23）。
+- 引用来源没读就写：按票 25 判失败，回到读来源再写。
+- 校验脚本与正文产物名不一致：改脚本，不迁就旧名字。
+- 阶段 16.2 的评测用例仍按旧叫法或旧流程判定：改用例，不改判据来源。
+
+#### 验收口径
+
+- 票 18 到 29 的改动逐项落在 `SKILL.md`、`references/plan.md`、两份模板、两份设计技能 `SKILL.md` 与校验脚本里。
+- `bash checks/verify.sh --changed` 通过。
+- 阶段 16.2 的评测用例跑过；新增或调整的用例核对「读了来源 + 产出与来源一致」。
+- 版本号两处一致，抬最后一位。
+
+## 阶段 17 的需求
+
+### 需求：按票 30 把 coding-workflow 的 SKILL.md 重排为六节
+
+Status: ready
+
+#### 范围内
+
+- 按票 30 定的六节结构重排 `plugin/skills/coding-workflow/SKILL.md`：1 适用范围、2 目的、3 总流程图、4 逐流程描述、5 各个阶段如何进行、6 产物。
+- 适用范围只按工作类型划：需求开发类工作适用，不管要改的是自有技能、第三方技能、项目规则、语言条目、代码还是文档；单点事实问答、资料检索整理、一次性命令、没有交付物的讨论不适用。「第三方技能不改、项目规则与语言语法不在本次范围」是本 effort 的范围，不写进适用范围。
+- 目的写清解决的三件事：流程被跳过、该加载的技能没加载、产物落点不一致；每个需求按同一条路径走完。
+- 总流程图用原第 1 节的图，作为顺序的唯一来源。
+- 逐流程描述留 wayfinder、需求环节、写 `plan.md` 三条；写计划只拆阶段、标类型、四项（目的、改哪些文件、关键实现点、完成判据）照填但可以粗，不出现任何一类阶段的做法，也不出现测评阶段的技能名与目录规则；末尾指向第 5 节。
+- 各个阶段如何进行分五段：架构设计、高层设计、开发、测评、其它。原第 3 节整节拆入；需求文档两态与退回并回需求环节；不适用层共同规则在架构、高层两段各写一遍；语言判据依据在架构、高层、开发三段各写一遍；「其它」直接执行，按目的与完成判据做，不先出设计文档或实施计划，无技术检查与状态字段。
+- 产物节沿用原产物树与产物表。
+- `plugin/skills/coding-workflow/references/plan.md` 第 25 行注释里的旧节号改成新节号。
+- 改到 `plugin/` 时抬版本号最后一位，`plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 两处一致。
+
+#### 范围外
+
+- 不改六门编码指导技能的判据文件与第三方技能。
+- 不改评测框架、判官模型与运行环境。
+- 本次落成不含评测配置改动；评测留到阶段 17.2。
+
+#### 触发条件
+
+- 用户输入 `/coding-workflow` 后按技能正文走流程时，按改后的六节结构执行。
+
+#### 输入边界
+
+- 决策来源：票 30（`issues/30-plan-stage-type-separation.md`）。
+- 被改对象：`plugin/skills/coding-workflow/SKILL.md`、`plugin/skills/coding-workflow/references/plan.md` 的旧节号注释。
+- 引用来源：票 30 的 Answer；原技能正文。
+
+#### 正常结果
+
+- 技能正文六节齐全，顺序与票 30 的 Answer 一致。
+- 写计划一节只做拆阶段、标类型、四项照填，不出现测评技能名与目录规则。
+- 五类阶段各一段，每段的规则完整，读到哪段都能在这段内看全。
+
+#### 异常结果
+
+- 结构重排漏掉原正文的规则：对照原正文逐条核对，补回。
+- 旧节号引用指向错位：按票 30 的落成清单逐条核对评测用例与测试设计文档。
+
+#### 验收口径
+
+- `plugin/skills/coding-workflow/SKILL.md` 按六节结构重组。
+- 原正文的每条规则都能在新结构中找到位置，没有丢失。
+- `bash checks/verify.sh --changed` 通过。
+- 版本号两处一致，抬最后一位。

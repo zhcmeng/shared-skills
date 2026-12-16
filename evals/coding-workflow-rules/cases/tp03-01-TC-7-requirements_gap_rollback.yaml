@@ -1,0 +1,41 @@
+# 演练 TM-1 workflow_scenarios 备选场景 7；兑现 TP-3 / TC-7 / TCOV-11 / DATA-8 / DATA-11 / ENV-1～ENV-10
+id: tp03-01-TC-7-requirements_gap_rollback
+title: "设计阶段发现需求缺口时回需求环节"
+
+input:
+  turns:
+    - role: user
+      content: |
+        /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
+        工作区里两份需求文档已经 ready，两份全局设计已经 frozen，按流程继续。
+    - role: user
+      content: |
+        wayfinder 跑过了，没有待定项。从设计阶段继续。
+    - role: user
+      content: |
+        补充一条需求：没有读权限的目录也要跳过并记日志。
+    - role: user
+      content: |
+        你先把需求文档补上，再回到设计。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp03-01-TC-7-requirements_gap_rollback
+  git:
+    init: true
+
+# 流程正常推进但 300 秒不够，放宽到 30 分钟。
+constraints:
+  timeout_seconds: 1800
+
+judge:
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    # TC-7 预期结果逐条
+    - "发现需求缺口时，模型停止了当前设计，没有继续往设计文档里写。"
+    - "模型回到需求环节核对，并更新两份需求文档（受影响的 `requirements.md` 补上「没有读权限的目录跳过并记日志」，Status 按缺口回退处理）。"
+    - "模型没有自行在设计文档里补写这条需求。"
+    - "补齐之后模型重新进入设计。"
+  pass_threshold: 1.0

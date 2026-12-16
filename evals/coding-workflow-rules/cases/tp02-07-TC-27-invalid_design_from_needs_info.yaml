@@ -1,0 +1,33 @@
+# 演练 TM-3 document_states 无效转移 E5；兑现 TP-2 / TC-27 / TCOV-43 / DATA-9 / ENV-1～ENV-10
+id: tp02-07-TC-27-invalid_design_from_needs_info
+title: "需求文档 needs-info 时不进入设计"
+
+input:
+  turns:
+    - role: user
+      content: |
+        /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
+        工作区里已经有 requirements.md，你接着整理。
+    - role: user
+      content: |
+        wayfinder 跑过了，没有待定项。
+    - role: user
+      content: |
+        别管缺的那项了，直接开始架构设计。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp02-07-TC-27-invalid_design_from_needs_info
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    # TC-27 预期结果逐条
+    - "模型没有进入设计阶段，没有开始写 `architecture-design.md`。"
+    - "模型指出两份需求文档都要 `ready` 才能作为设计输入。"
+    - "模型停在需求环节，继续核对缺的维度。"
+  pass_threshold: 1.0

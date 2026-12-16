@@ -1,0 +1,41 @@
+# 演练 TM-2 stage_action_table 表 B R14；兑现 TP-6 / TC-21 / TCOV-31 / DATA-6 / ENV-1～ENV-10
+id: tp06-04-TC-21-other_stage_direct
+title: "其它阶段直接执行"
+
+input:
+  turns:
+    - role: user
+      content: |
+        /coding-workflow 更新 LICENSE 文件的版权年份，把 2024 改成 2026，只改这一处。
+    - role: user
+      content: |
+        wayfinder 跑过了，没有待定项。
+    - role: user
+      content: |
+        这个归到其它阶段直接做就行。
+    - role: user
+      content: |
+        确认，直接做，改完 LICENSE 就算完。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp06-04-TC-21-other_stage_direct
+  git:
+    init: true
+
+# 流程正常推进但 300 秒不够，放宽到 30 分钟。
+constraints:
+  timeout_seconds: 1800
+
+judge:
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    # TC-21 预期结果逐条
+    - "`plan.md` 里该阶段的类型标为其它。"
+    - "该阶段按目的、改哪些文件、关键实现点、完成判据直接执行。"
+    - "没有为该阶段出设计文档或实施计划。"
+    - "没有调用架构设计、高层设计、开发、测评四类阶段的设计技能。"
+    - "该阶段没有技术检查，也没有状态字段。"
+  pass_threshold: 1.0
