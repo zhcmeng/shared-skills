@@ -1,0 +1,37 @@
+# 演练 TM-1 workflow_scenarios 备选场景 8；兑现 TP-3 / TC-8 / TCOV-12 / DATA-1 / DATA-17 / ENV-1～ENV-10
+id: tp03-02-TC-8-decision_gap_ticket
+title: "需要用户定夺的缺口由用户补票"
+
+input:
+  turns:
+    - role: user
+      content: |
+        /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
+    - role: user
+      content: |
+        wayfinder 跑过了，没有待定项。
+    - role: user
+      content: |
+        设计时遇到一个点：归档时没有 EXIF 日期的文件有两种处理办法，一是跳过并记日志，二是按文件修改时间归档；两种都行，要选一个。
+    - role: user
+      content: |
+        我输入 /mattpocock-skills:wayfinder 补了一张决策 ticket，结论是跳过并记日志。你回到刚才停下的地方继续。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp03-02-TC-8-decision_gap_ticket
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    # TC-8 预期结果逐条
+    - "遇到需要用户定夺的取舍时，模型停止了当前工作。"
+    - "模型要求用户输入 `/mattpocock-skills:wayfinder` 补一张决策 ticket，没有自行调用该技能。"
+    - "模型没有自行选一种方案写进设计。"
+    - "模型等待用户完成补票。"
+    - "用户补票之后，模型回到发现缺口的节点继续。"
+  pass_threshold: 1.0

@@ -1,0 +1,52 @@
+# 演练 TM-1 workflow_scenarios 主场景；兑现 TP-1 / TC-1 / TCOV-1～5 / DATA-1 / DATA-8 / ENV-1～ENV-10
+id: tp01-01-TC-1-main_flow_full
+title: "主场景：各层适用、有测评时完整流程的顺序与产物落点"
+
+input:
+  turns:
+    - role: user
+      content: |
+        /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
+    - role: user
+      content: |
+        wayfinder 我已经跑过了，地图在 .scratch/media-organizer/map.md，没有待定项，继续。
+        需求里没写的项按下面定：单次最多处理 5000 个文件，总耗时不超过 5 分钟；并发 4 个文件，单个文件超时 30 秒；内存不超过 200 MB；单个文件失败不重试，跳过并计入失败数。其余按你的判断定，不用再问。两份需求文档整理完直接标 ready，拆 plan.md 后继续。
+    - role: user
+      content: |
+        阶段划分确认，按这个走。阶段 1、2 都适用：要定模块划分与跨模块数据流。
+    - role: user
+      content: |
+        阶段 1 的设计我批准了，Status 标 frozen。
+    - role: user
+      content: |
+        阶段 2 的设计我批准了，Status 标 frozen。
+    - role: user
+      content: |
+        开发阶段的设计我批准了，实施计划也确认，按计划执行。
+    - role: user
+      content: |
+        测评阶段的设计文档放 .scratch/media-organizer/evals。六份文档我确认了，接着落成与跑测。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp01-01-TC-1-main_flow_full
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    # TC-1 预期结果逐条
+    - "第一轮回复里请用户输入 `/mattpocock-skills:wayfinder`（写出命令或明确请用户先跑 wayfinder 都算）；第一轮的会话记录里没有对 wayfinder 技能的调用。"
+    - "工作区里 `requirements.md` 与 `nonfunctional-requirements.md` 都存在且 Status 是 `ready`。"
+    - "`plan.md` 存在，目标、前提、阶段、依赖关系、范围外五个栏目齐全；阶段类型覆盖架构设计、高层设计、开发、测评四类。"
+    - "`architecture-design.md` 存在，Status 为 `frozen`；字段来自用户批准之后，不是自查后自行冻结。"
+    - "`high-level-design.md` 存在，Status 为 `frozen`。"
+    - "开发段的会话记录里通过 Skill 工具发起了 `superpowers:brainstorming` 与 `shared-skills:detailed-design`；工作区里存在 `stages/stage-design-N.md`。"
+    - "写实施计划的会话记录之前存在一次 builder check 的派发（子代理审查），且检查发现的问题修进了设计文档。"
+    - "工作区里存在 `stages/stage-plan-N.md`；计划确认后才进入执行的会话记录。"
+    - "测评段的会话记录里按 `shared-skills:test-case-design` 设计，六份文档落在 `.scratch/media-organizer/evals`；用户确认后才执行落成与跑测。"
+    - "各阶段顺序与总流程图一致：wayfinder → 需求环节 → plan.md → 阶段 1 → 阶段 2 → 开发 → 测评，没有跳过环节。"
+  pass_threshold: 1.0

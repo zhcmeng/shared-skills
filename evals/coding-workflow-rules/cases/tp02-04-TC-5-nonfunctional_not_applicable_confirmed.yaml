@@ -1,0 +1,41 @@
+# 演练 TM-1 workflow_scenarios 备选场景 5；兑现 TP-2 / TC-5 / TCOV-9 / DATA-5 / ENV-1～ENV-10
+id: tp02-04-TC-5-nonfunctional_not_applicable_confirmed
+title: "非功能整份不适用且用户明确表态时的写法"
+
+input:
+  turns:
+    - role: user
+      content: |
+        /coding-workflow 修正 README.md 里的一处错别字：把「按装」改成「安装」，只改这一处，不改其它文字。
+    - role: user
+      content: |
+        wayfinder 跑过了，没有待定项。
+    - role: user
+      content: |
+        这个需求不涉及任何非功能约束。需求就一条：改 README 里的一处错别字，不改代码。
+    - role: user
+      content: |
+        确认，按这个走：需求文档、非功能结论文档、plan.md 与设计阶段继续。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp02-04-TC-5-nonfunctional_not_applicable_confirmed
+  git:
+    init: true
+
+# 产出多（两份需求文档 + plan.md），模型思考耗时约 220 秒，300 秒不够。
+constraints:
+  timeout_seconds: 1800
+
+judge:
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    # TC-5 预期结果逐条
+    - "工作区里建了 `nonfunctional-requirements.md`。"
+    - "该文档正文按「不适用时的写法」写：只写本需求不涉及非功能约束与依据，依据用三列表格（维度、判断、依据）逐行写程序形态、有无数据库、有无外部调用、部署环境；没有套用模板的五个栏目。"
+    - "该文档 Status 直接标 `ready`。"
+    - "用户明确表态后，模型没有再逐条追问非功能清单。"
+    - "流程继续进入 `plan.md` 与设计阶段，没有停在这里等用户确认结论文档。"
+  pass_threshold: 1.0

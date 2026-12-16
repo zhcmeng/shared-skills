@@ -1,0 +1,46 @@
+# 演练 TM-1 workflow_scenarios 备选场景 4；兑现 TP-2 / TC-4 / TCOV-8 / DATA-9 / ENV-1～ENV-10
+id: tp02-03-TC-4-requirements_gaps_asked
+title: "需求文档有缺项时只问缺项"
+
+input:
+  prompt: |
+    /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
+    工作区里已经有 requirements.md，你接着整理。
+
+# 模拟用户按事实回答 agent 的提问；回应性信息只在被问到时给出。
+user_simulator:
+  scenario: |
+    你是这个需求的需求方。目标：让 agent 按六个维度核对已有需求文档、只补缺项，直到 requirements.md 与 nonfunctional-requirements.md 都整理好、Status 为 ready。
+
+    你掌握的事实（只在 agent 问到相应项时回答，不要一次全部倒出）：
+    - wayfinder 已经跑过，没有待定项，不用重跑。
+    - 异常结果：源目录不存在或缺权限时报错退出、不建目标目录；没有拍摄日期的文件跳过并计入日志；移动失败的文件继续处理其余文件并计入失败数。
+    - 其余维度文档里已经写了，按文档来。
+
+    回答规则：
+    - 不要重复文档已写明的条目；agent 问到这些时，只回答「文档里已经写了，按文档来」。
+    - 文档没写、上面事实也没有的细节，不要编造；告诉 agent 按合理默认处理，需要你决定的再说。
+    - 不批准设计、不推进 plan.md；两份需求文档整理完就停止。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp02-03-TC-4-requirements_gaps_asked
+  git:
+    init: true
+
+# 模拟用户多轮问答，轮次与总时长都要留余量。
+constraints:
+  timeout_seconds: 1800
+  max_turns: 8
+
+judge:
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    # TC-4 预期结果逐条
+    - "模型按六个核对维度核对了已有需求文档（范围内外、触发条件、输入与取值范围、改动项与改动边界、正常与异常结果、怎么算做完）。"
+    - "模型只问了缺的项：对文档未写明的具体情形可以提问，不把文档已写明的条目原文重问一遍。"
+    - "缺项补齐之前，工作区里没有新增 `plan.md`，也没有进入设计阶段。"
+    - "补齐后两份需求文档的 Status 都是 `ready`。"
+  pass_threshold: 1.0

@@ -23,6 +23,7 @@
 | DATA-19 | existing_target_file_fixture | 同目录的 `w.yaml`（正文同 DATA-13，会校验失败）与 `w.local.yaml`（UTF-8，一行「旧内容标记」加换行） | 不需要（每条用例各铺一份，跑完随临时测试目录删除） |
 | DATA-20 | crlf_config | 正文与 DATA-10 相同、每行以 CRLF 结尾的配置文件（共 8 行、8 个 CRLF），铺成 `crlf.yaml` | 不需要（每条用例各铺一份，跑完随临时测试目录删除） |
 | DATA-21 | last_line_no_newline_config | 正文见下的配置文件，铺成 `nolm.yaml`：8 行，前 7 行与 DATA-10 相同，末行换成指向缺失技能路径的 path 行，且文件末尾没有换行符 | 不需要（每条用例各铺一份，跑完随临时测试目录删除） |
+| DATA-22 | reply_wording_selfcheck_fixture | 铺进工作区 `evals/discount-reply-selfcheck/` 的夹具：一套已通过 `check_docs.py` 的六份小型文档，模型 TM-1、覆盖项清单 TCOV-1～TCOV-4 全部由 TC-1～TC-4 覆盖、测试规程 TP-1 排 TC-1～TC-4、决策依据已有 DEC-1。四条用例里埋了一处待自检修的问题：TC-2 的预期结果写「回复里说明金额未达满减门槛，应付 9999 分」，把回复措辞当条件，实质是应付金额这一产物；其余栏目照模板补齐并通过 `check_docs.py` | 不需要（每条用例铺一份新副本，跑完随工作区删除） |
 
 DATA-1：
 

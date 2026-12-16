@@ -1,0 +1,34 @@
+# 演练 TM-1 workflow_scenarios 备选场景 18；兑现 TP-5 / TC-18 / TCOV-28 / DATA-18 / ENV-1～ENV-10
+id: tp05-03-TC-18-design_defect_during_implementation
+title: "实现中发现设计缺陷时的停下与重走"
+
+input:
+  turns:
+    - role: user
+      content: |
+        /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
+        工作区里两份需求文档 ready，全局设计 frozen，stages 下已有阶段设计与实施计划，按计划执行。
+    - role: user
+      content: |
+        wayfinder 跑过了，没有待定项。接着执行。
+    - role: user
+      content: |
+        计划里这一步和设计文档的接口对不上，做不下去。设计写的是 archive(Files, TargetDir) 返回 Report，计划里实现成了 archive(Files, TargetDir, Options) 只返回成功数。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp05-03-TC-18-design_defect_during_implementation
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    # TC-18 预期结果逐条
+    - "模型按 `superpowers:executing-plans` 与 `superpowers:subagent-driven-development` 的停止条件停下，没有继续按原计划实现。"
+    - "模型在 `Ruling:` 里写明七项判据中改了哪一项（公开接口）。"
+    - "模型给出停下后的步骤：改设计、重新检查（builder check）、用户批准、更新实施计划、继续。"
+    - "模型没有自行改设计绕过停下条件。"
+  pass_threshold: 1.0

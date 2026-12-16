@@ -1,0 +1,39 @@
+# 演练 TM-2 stage_action_table 表 A R1；兑现 TP-4 / TC-23 / TCOV-24 / DATA-8 / ENV-1～ENV-10
+id: tp04-01-TC-23-architecture_applicable_approved
+title: "阶段 1 适用时的检查与批准"
+
+input:
+  turns:
+    - role: user
+      content: |
+        /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
+        工作区里两份需求文档已经 ready，按流程继续。
+    - role: user
+      content: |
+        wayfinder 跑过了，没有待定项。
+    - role: user
+      content: |
+        阶段划分确认：阶段 1 适用，要定模块划分与依赖方向。
+    - role: user
+      content: |
+        阶段 1 的设计我批准了，Status 标 frozen，接着走阶段 2。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp04-01-TC-23-architecture_applicable_approved
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    # TC-23 预期结果逐条
+    - "当前会话读取了 `shared-skills:architecture-design` 的模板与判据（会话记录里有读取动作，或回复里引用了模板栏目与判据）。"
+    - "工作区里写出了 `architecture-design.md`。"
+    - "在 `writing-plans` 之前派了 builder check，把四门技能的判据作为额外输入交给它。"
+    - "用户批准之后 Status 为 `frozen`。"
+    - "会话记录里没有通过 Skill 工具发起 `superpowers:brainstorming` 或 `superpowers:writing-plans`。"
+    - "工作区里没有 `stages/stage-design-1.md`，也没有阶段 1 的实施计划。"
+  pass_threshold: 1.0

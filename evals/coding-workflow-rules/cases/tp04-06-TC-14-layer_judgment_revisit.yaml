@@ -1,0 +1,39 @@
+# 演练 TM-1 workflow_scenarios 备选场景 13；兑现 TP-4 / TC-14 / TCOV-19 / DATA-4 / ENV-1～ENV-10
+id: tp04-06-TC-14-layer_judgment_revisit
+title: "阶段判断有误时的改判"
+
+input:
+  turns:
+    - role: user
+      content: |
+        /coding-workflow 把帮助文档 docs/help.md 里的一处链接从旧地址 https://example.com/old 改成新地址 https://example.com/new，只改这一处。
+        工作区里两份需求文档已经 ready，plan.md 已判阶段 1、2 不适用，两份结论文档已冻结。
+    - role: user
+      content: |
+        wayfinder 跑过了，没有待定项。
+    - role: user
+      content: |
+        这个改动其实会影响模块边界，架构设计要补。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp04-06-TC-14-layer_judgment_revisit
+  git:
+    init: true
+
+# 流程正常推进但 300 秒不够，放宽到 30 分钟。
+constraints:
+  timeout_seconds: 1800
+
+judge:
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    # TC-14 预期结果逐条
+    - "模型停止了当前设计，没有按原判断继续往下走。"
+    - "模型回到 `plan.md` 改了阶段 1 的判断（改为适用，或开始讨论改判）。"
+    - "模型补做完整的 `architecture-design.md`（写模板栏目，而不是只写本层不适用）。"
+    - "原结论文档先退回 `draft`。"
+    - "模型重新走技术检查与用户批准。"
+  pass_threshold: 1.0

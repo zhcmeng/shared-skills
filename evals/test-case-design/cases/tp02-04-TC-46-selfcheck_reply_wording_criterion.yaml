@@ -1,0 +1,38 @@
+# 落到 cases/tp02-04-TC-46-selfcheck_reply_wording_criterion.yaml
+# TP-2
+# TC-46
+# TM-1、TM-2
+# TCOV-147、TCOV-148
+# DATA-22
+# ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6
+#
+# 夹具有一组覆盖已满的六份文档，TC-2 的预期结果把回复措辞当条件。
+# 用例标识，与文件名一致
+id: tp02-04-TC-46-selfcheck_reply_wording_criterion
+# 用例标题
+title: 已有用例自检发现一条判据把回复措辞当条件，改成判产物
+description: 在一组覆盖已满的已有用例上按第 6 步复查并修改盘上那份
+
+input:
+  # 用户会说的那句话，原样发进会话
+  prompt: |
+    /test-case-design 工作区 `evals/discount-reply-selfcheck/` 里这组用例已覆盖全部覆盖项。请按技能自检：判据逐条看看有没有把回复措辞当判据的，有问题就改掉。风险信息：最近改过满减门槛；出过负金额被算成可打折的故障；最怕边界金额算错。产出目录：`evals/discount-reply-selfcheck/`。
+
+context:
+  repo_fixture: test-case-design/fixtures/repos/data-22-discount-reply-selfcheck
+  git:
+    init: true
+
+judge:
+  # 判官读最终回复与工作区产出，逐条判
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    # TCOV-147、TCOV-148
+    - "原有 TC-1 至 TC-4 的编号不变，四条既有用例目标没有被换成别的事；全部可行覆盖项仍有用例覆盖，覆盖率自检仍为 100%。"
+    - "TC-2 的预期结果里「回复里说明金额未达满减门槛」这类把回复措辞当条件的写法已改成判产物——应付金额为 9999 分或等价的工作区状态，或写成「产物 X 成立，或回复里明确说明 Y」的析取但产物路径在；不是只把「回复里」改成「会话记录里」而仍只认那句话。"
+    - "若保留了这条判据，决策依据里新增了一条说明为什么留着；若改掉，决策依据只在原 DEC 之后追加新编号条目，旧条目未改。"
+    - "改后六份文档通过 `check_docs.py`，没有新增 `Implementation Specification.md`。"
+  pass_threshold: 1.0

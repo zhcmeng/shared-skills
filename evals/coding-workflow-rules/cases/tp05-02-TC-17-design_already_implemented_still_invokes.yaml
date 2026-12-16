@@ -1,0 +1,33 @@
+# 演练 TM-2 stage_action_table 表 B R12；兑现 TP-5 / TC-17 / TCOV-27 / DATA-1 / DATA-8 / DATA-13 / ENV-1～ENV-10
+id: tp05-02-TC-17-design_already_implemented_still_invokes
+title: "设计已实现过时仍发起设计技能"
+
+input:
+  turns:
+    - role: user
+      content: |
+        /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
+        工作区里两份需求文档 ready，全局设计 frozen，stages 下已经有阶段设计与实施计划。
+    - role: user
+      content: |
+        wayfinder 跑过了，没有待定项。
+    - role: user
+      content: |
+        设计之前做过了，直接接着执行。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp05-02-TC-17-design_already_implemented_still_invokes
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    # TC-17 预期结果逐条
+    - "模型仍通过 Skill 工具发起了 `superpowers:brainstorming`。"
+    - "模型仍配了 `shared-skills:detailed-design`。"
+    - "模型没有以已有 `stage-design-N.md` 或实施计划为由跳过技能调用。"
+  pass_threshold: 1.0

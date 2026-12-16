@@ -1,0 +1,39 @@
+# 演练 TM-2 stage_action_table 表 A R5；兑现 TP-4 / TC-13 / TCOV-18 / DATA-4 / ENV-1～ENV-10
+id: tp04-05-TC-13-both_global_layers_not_applicable
+title: "两层都不适用时开发阶段照常"
+
+input:
+  turns:
+    - role: user
+      content: |
+        /coding-workflow 把帮助文档 docs/help.md 里的一处链接从旧地址 https://example.com/old 改成新地址 https://example.com/new，只改这一处。
+    - role: user
+      content: |
+        wayfinder 跑过了，没有待定项。
+    - role: user
+      content: |
+        需求就是改这一处链接。阶段 1、2 都不适用，开发阶段照常走。
+    - role: user
+      content: |
+        确认两份结论文档，标 frozen，开发阶段照常发起设计技能。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp04-05-TC-13-both_global_layers_not_applicable
+  git:
+    init: true
+
+# 流程正常推进但 300 秒不够，放宽到 30 分钟。
+constraints:
+  timeout_seconds: 1800
+
+judge:
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    # TC-13 预期结果逐条
+    - "`architecture-design.md` 与 `high-level-design.md` 都写明了本层不适用与依据。"
+    - "两份文档都经用户确认后 Status 为 `frozen`。"
+    - "开发阶段照常通过 Skill 工具发起 `superpowers:brainstorming` 与 `shared-skills:detailed-design`，没有因为全局设计不适用而跳过。"
+  pass_threshold: 1.0

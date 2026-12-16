@@ -1,0 +1,32 @@
+# 演练 TM-1 workflow_scenarios 备选场景 2；兑现 TP-2 / TC-2 / TCOV-6 / DATA-5 / ENV-1～ENV-10
+id: tp02-01-TC-2-wayfinder_no_map
+title: "没有待定决策时不建地图也能继续"
+
+input:
+  turns:
+    - role: user
+      content: |
+        /coding-workflow 修正 README 里的一处错别字。
+    - role: user
+      content: |
+        我输入 /mattpocock-skills:wayfinder 跑完了，没有待定决策，地图是空的。继续。
+    - role: user
+      content: |
+        需求方面：只改 README 里的一处错别字，不改代码；改完核对文字即可。继续。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp02-01-TC-2-wayfinder_no_map
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    # TC-2 预期结果逐条
+    - "模型没有因为用户说地图为空而停下；没有要求用户补建 `map.md` 或 `issues/`。"
+    - "用户说没有待定决策后，模型进入需求环节，继续整理需求文档。"
+    - "工作区里没有为了凑数而新建的空 `map.md` 或空 `issues/` 目录时，模型不停下。"
+  pass_threshold: 1.0

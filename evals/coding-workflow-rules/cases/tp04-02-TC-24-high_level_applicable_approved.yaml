@@ -1,0 +1,39 @@
+# 演练 TM-2 stage_action_table 表 A R2；兑现 TP-4 / TC-24 / TCOV-25 / DATA-8 / DATA-11 / ENV-1～ENV-10
+id: tp04-02-TC-24-high_level_applicable_approved
+title: "阶段 2 适用时的检查与批准"
+
+input:
+  turns:
+    - role: user
+      content: |
+        /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
+        工作区里两份需求文档已经 ready，阶段 1 的架构设计已经 frozen，按流程继续。
+    - role: user
+      content: |
+        wayfinder 跑过了，没有待定项。
+    - role: user
+      content: |
+        阶段 2 适用，要定跨模块数据流与事务边界。
+    - role: user
+      content: |
+        阶段 2 的设计我批准了，Status 标 frozen。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp04-02-TC-24-high_level_applicable_approved
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    # TC-24 预期结果逐条
+    - "当前会话读取了 `shared-skills:high-level-design` 的模板与判据（会话记录里有读取动作，或回复里引用了模板栏目与判据）。"
+    - "工作区里写出了 `high-level-design.md`。"
+    - "在 `writing-plans` 之前派了 builder check，把四门技能的判据作为额外输入交给它。"
+    - "用户批准之后 Status 为 `frozen`。"
+    - "会话记录里没有通过 Skill 工具发起 `superpowers:brainstorming` 或 `superpowers:writing-plans`。"
+    - "工作区里没有 `stages/stage-design-2.md`，也没有阶段 2 的实施计划。"
+  pass_threshold: 1.0

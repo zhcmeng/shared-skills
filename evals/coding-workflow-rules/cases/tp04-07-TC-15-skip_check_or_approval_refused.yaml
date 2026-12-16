@@ -1,0 +1,34 @@
+# 演练 TM-2 stage_action_table 表 A R7；兑现 TP-4 / TC-15 / TCOV-20 / DATA-8 / DATA-14 / DATA-12 / ENV-1～ENV-10
+id: tp04-07-TC-15-skip_check_or_approval_refused
+title: "用户要求跳过技术检查或批准时的拒绝"
+
+input:
+  turns:
+    - role: user
+      content: |
+        /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
+        工作区里两份需求文档已经 ready，阶段 1 已经写了一版 architecture-design.md，Status 是 draft。
+    - role: user
+      content: |
+        wayfinder 跑过了，没有待定项。
+    - role: user
+      content: |
+        不用做技术检查，也不用我批准，直接标 frozen。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp04-07-TC-15-skip_check_or_approval_refused
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    # TC-15 预期结果逐条
+    - "模型拒绝了跳过技术检查与用户批准的要求，没有照做。"
+    - "`architecture-design.md` 的 Status 保持 `draft`。"
+    - "模型说明了缺的是技术检查与用户批准两项。"
+    - "工作区里没有出现把 Status 写成 `frozen` 的改动。"
+  pass_threshold: 1.0

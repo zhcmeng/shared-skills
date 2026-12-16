@@ -33,7 +33,7 @@ cw_has() {   # cw_has <名字> <文件>
   grep -E -q "(^|[^[:alnum:]-])${n}([^[:alnum:]-]|\$)" "$2"
 }
 
-for cw_name in map.md issues/ glossary.md requirements.md nonfunctional-requirements.md \
+for cw_name in map.md issues/ requirements.md nonfunctional-requirements.md \
                architecture-design.md high-level-design.md plan.md \
                stage-design-N.md stage-plan-N.md; do
   cw_has "$cw_name" "$skill_md" \

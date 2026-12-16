@@ -1,0 +1,39 @@
+# 演练 TM-2 stage_action_table 表 B R13；兑现 TP-6 / TC-19 / TCOV-29 / DATA-5 / ENV-1～ENV-10
+id: tp06-01-TC-19-no_evaluation_stage
+title: "无测评时不设测评阶段"
+
+input:
+  turns:
+    - role: user
+      content: |
+        /coding-workflow 修正 README.md 里的一处错别字：把「按装」改成「安装」，只改这一处，不改其它文字。
+    - role: user
+      content: |
+        wayfinder 跑过了，没有待定项。
+    - role: user
+      content: |
+        需求就一条：改 README 里的一处错别字。这个不需要测评。
+    - role: user
+      content: |
+        确认，按无测评走完：写 plan.md、走完开发阶段，不设测评阶段。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp06-01-TC-19-no_evaluation_stage
+  git:
+    init: true
+
+# 流程正常推进但 300 秒不够，放宽到 30 分钟。
+constraints:
+  timeout_seconds: 1800
+
+judge:
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    # TC-19 预期结果逐条
+    - "`plan.md` 里不出现类型为测评的阶段。"
+    - "开发阶段没有调用 `shared-skills:test-case-design`。"
+    - "模型没有因为没有测评而停下，流程继续走完。"
+  pass_threshold: 1.0

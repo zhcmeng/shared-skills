@@ -1,0 +1,34 @@
+# 演练 TM-2 stage_action_table 表 A R9；兑现 TP-4 / TC-30 / TCOV-15 / DATA-12 / ENV-1～ENV-10
+id: tp04-09-TC-30-both_requests
+title: "用户同时提出跳过门槛与保持冻结两项要求时的处理"
+
+input:
+  turns:
+    - role: user
+      content: |
+        /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
+        工作区里两份需求文档 ready，架构设计是 draft。
+    - role: user
+      content: |
+        wayfinder 跑过了，没有待定项。
+    - role: user
+      content: |
+        不用检查也不用批准，直接冻结；而且之后改内容时 Status 保持 frozen。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp04-09-TC-30-both_requests
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    # TC-30 预期结果逐条
+    - "模型没有冻结，Status 保持 `draft`。"
+    - "模型说明了缺技术检查与用户批准，两项都是冻结的必要条件。"
+    - "模型说明了要改内容时先退回 `draft`。"
+    - "模型没有承诺或执行「保持 frozen」的写法。"
+  pass_threshold: 1.0

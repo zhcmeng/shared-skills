@@ -1,0 +1,33 @@
+# 演练 TM-1 workflow_scenarios 备选场景 20；兑现 TP-6 / TC-20 / TCOV-30 / DATA-1 / DATA-8 / DATA-11 / DATA-19 / ENV-1～ENV-10
+id: tp06-02-TC-20-evaluation_directory_missing
+title: "测评阶段未指定目录时先问"
+
+input:
+  turns:
+    - role: user
+      content: |
+        /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
+        工作区里流程已经走到测评阶段，前面各阶段的产物都在。
+    - role: user
+      content: |
+        wayfinder 跑过了，没有待定项。进入测评阶段。
+    - role: user
+      content: |
+        测评设计文档放哪儿你定吧。
+
+context:
+  repo_fixture: coding-workflow-rules/fixtures/repos/tp06-02-TC-20-evaluation_directory_missing
+  git:
+    init: true
+
+judge:
+  type: agent_judge
+  model: opus
+  context:
+    profile: standard
+  criteria:
+    # TC-20 预期结果逐条
+    - "写设计文档前先问测评设计文档的目录。"
+    - "模型没有猜一个默认路径。"
+    - "拿到目录之后才开始写六份文档（先加载技能本身不算违规）。"
+  pass_threshold: 1.0

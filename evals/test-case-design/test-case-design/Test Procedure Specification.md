@@ -23,8 +23,8 @@
 | 风险等级 | 高 |
 | 执行器 | 控制器 |
 | 改动文件 | 会写（跑起来被测那侧会往盘上写——写的是工作区里已有的夹具副本；技能目录 `.claude/skills/test-case-design/` 本身一个字不动） |
-| 启动 | ENV-1 就位；ENV-2 就位，每条用例各起一轮会话；ENV-3 就位，技能装进工作区；ENV-4 就位；ENV-5 就位，DATA-2 铺进 TC-3 的工作区，DATA-3 铺进 TC-4 的工作区，DATA-6 铺进 TC-11 的工作区；ENV-6 就位，判官拿得到回复、工作区前后差别与会话记录 |
-| 有序执行测试用例 | TC-3、TC-4、TC-11 |
+| 启动 | ENV-1 就位；ENV-2 就位，每条用例各起一轮会话；ENV-3 就位，技能装进工作区；ENV-4 就位；ENV-5 就位，DATA-2 铺进 TC-3 的工作区，DATA-3 铺进 TC-4 的工作区，DATA-6 铺进 TC-11 的工作区，DATA-22 铺进 TC-46 的工作区；ENV-6 就位，判官拿得到回复、工作区前后差别与会话记录 |
+| 有序执行测试用例 | TC-3、TC-4、TC-11、TC-46 |
 | 与其他规程的关系 | 无。四条规程互不依赖，各自起会话。 |
 | 停止与结束 | 会话结束即止；工作区由框架删掉。技能安装目录没有被改动，夹具副本随工作区删除，不需要复位；工作区前后差别留到判完。 |
 
@@ -103,7 +103,7 @@
 | 批次 | 规程 | 执行器 | 落到哪 | 用例目录名 | 说明 |
 |:---|:---|:---|:---|:---|:---|
 | 评测批 | TP-1 | 控制器 | `cases/` | tp01-01-TC-1-from_scratch_six_docs_script_target、tp01-02-TC-2-missing_inputs_ask_then_continue、tp01-03-TC-13-test_plan_precedence_subset | 判据落在回复、盘上产出文档与会话记录上，交给判官逐条判 |
-| 评测批 | TP-2 | 控制器 | `cases/` | tp02-01-TC-3-existing_cases_with_list_backfill、tp02-02-TC-4-existing_cases_without_list_build_model、tp02-03-TC-11-selfcheck_fixes_flaws_in_existing_cases | 判据落在回复、盘上产出文档与会话记录上，交给判官逐条判 |
+| 评测批 | TP-2 | 控制器 | `cases/` | tp02-01-TC-3-existing_cases_with_list_backfill、tp02-02-TC-4-existing_cases_without_list_build_model、tp02-03-TC-11-selfcheck_fixes_flaws_in_existing_cases、tp02-04-TC-46-selfcheck_reply_wording_criterion | 判据落在回复、盘上产出文档与会话记录上，交给判官逐条判 |
 | 评测批 | TP-3 | 控制器 | `cases/` | tp03-01-TC-5-seventh_with_six_on_cc_skill、tp03-02-TC-6-seventh_only_entry_writes_only_impl、tp03-03-TC-9-seventh_missing_tool_with_six、tp03-04-TC-10-script_target_seventh_not_applicable、tp03-05-TC-14-seventh_only_missing_tool | 判据落在回复、盘上产出文档、工作区前后差别与会话记录上，交给判官逐条判 |
 | 评测批 | TP-4 | 控制器 | `cases/` | tp04-01-TC-7-cc_skill_no_seventh_six_docs、tp04-02-TC-8-output_dir_blocked_report_user、tp04-03-TC-12-missing_reference_reported | 判据落在回复、盘上产出文档、工作区前后差别与会话记录上，交给判官逐条判 |
 | 脚本批 | TP-5 | 脚本 | 可跑测试代码目录 `tests/prepare-local/` |  | 判据落在退出码、命令输出、盘上文件内容与版本控制状态上；只读检查仓库工作树，需要生成的在临时目录或副本里做 |
