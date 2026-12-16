@@ -51,6 +51,7 @@ cases:
     - test-case-design/cases/tp02-01-TC-3-existing_cases_with_list_backfill.yaml
     - test-case-design/cases/tp02-02-TC-4-existing_cases_without_list_build_model.yaml
     - test-case-design/cases/tp02-03-TC-11-selfcheck_fixes_flaws_in_existing_cases.yaml
+    - test-case-design/cases/tp02-04-TC-46-selfcheck_reply_wording_criterion.yaml
     # TP-4：异常路径与运行平台适配（ENV-8/ENV-9 的 TC-12 在额外配置里）
     - test-case-design/cases/tp04-01-TC-7-cc_skill_no_seventh_six_docs.yaml
     - test-case-design/cases/tp04-02-TC-8-output_dir_blocked_report_user.yaml
