@@ -47,7 +47,7 @@ cases:
     - test-case-design/cases/tp03-04-TC-10-script_target_seventh_not_applicable.yaml
   defaults:
     # 一条用例要走完被测那侧的整轮会话，再等判官判一次，显式写大
-    timeout_seconds: 300
+    timeout_seconds: 600
     max_turns: 12
     # 先筛：会话本身跑挂了就不花判官那份钱
     expect:

@@ -13,9 +13,11 @@
 
 ## 阶段
 
-### 阶段 1：架构设计（不适用）
+### 阶段 1：架构设计（不适用）（已完成）
 
 **类型**：架构设计
+
+> 完成记录：结论文档为 `architecture-design.md`（`Status: frozen`），随提交 c20109c 入库。
 
 **目的**
 
@@ -39,9 +41,11 @@
 
 ---
 
-### 阶段 2：高层设计（不适用）
+### 阶段 2：高层设计（不适用）（已完成）
 
 **类型**：高层设计
+
+> 完成记录：结论文档为 `high-level-design.md`（`Status: frozen`），随提交 c20109c 入库。
 
 **目的**
 
@@ -65,9 +69,11 @@
 
 ---
 
-### 阶段 3.1：改技能规则与方案说明
+### 阶段 3.1：改技能规则与方案说明（已完成）
 
 **类型**：开发
+
+> 完成记录：提交 c20109c；`SKILL.md` 第 6 步、`文档模板.md` 两处与 `方案说明.md` 一条按设计改完；测评同步（TC-1 判据改判、TC-46 新增与覆盖项）一并落成。存量编号缺口当时未发现，留到阶段 4。
 
 **目的**
 
@@ -114,7 +120,7 @@
 - `evals/test-case-design/test-case-design/`：六份设计文档按新原则过一遍，只改冲突条目；补新规则的覆盖项与新增用例、对应数据项与环境项（如需要）。
 - `evals/test-case-design/cases/`：改 TC-1 的「回复里没有执行测试、没有建测试目录、没有写可跑测试代码、没有事件报告」为判会话记录与工作区；新增一条自检类用例的 case 配置。
 - `evals/test-case-design/fixtures/repos/`：新增一条自检类用例的夹具（埋一条「判据要求被测回复里说出某句话」的问题）。
-- `evals/test-case-design/eval*.yaml`：新增用例挂进相应配置。
+- `evals/test-case-design/eval*.yaml`：新增用例挂进相应配置；四份配置的 `cases.defaults.timeout_seconds` 由 300 改为 600（用户 2026-12-17 定）。
 
 **关键实现点**
 
@@ -122,13 +128,15 @@
 - 现有判据窄改：只改 TC-1 那一条；其余「回复报告/说明/询问」类判据保留——技能要求的行为就是说话。
 - 新增用例独立新增，不动 TC-11 的夹具与判据；从零设计类这次不加。
 - 设计文档 43 条全过一遍、只改冲突条目；覆盖项 TCOV-57 不改。
-- 落成对照：`python scripts/check_landing.py evals/test-case-design/test-case-design evals/test-case-design/cases`。
+- 落成对照：`python plugin/skills/test-case-design/scripts/check_landing.py`，产出目录 `evals/test-case-design/test-case-design`，成品为四份 `eval*.yaml`、`cases/`、`fixtures/` 与 `tests/prepare-local/test_prepare_local.py`，要求 0 处错误、退出码 0（存量 61 条缺口由阶段 4 补齐）。
 - 全量跑测按方案说明第四节：四份配置的 14 条加新增，正式验收跑三遍，任一遍非 PASS（含 ERROR）即停；修完新开时间戳目录重跑三遍，原失败批次保留；不跑调试跑，直接进正式验收。
+- 超时取 600 秒，只限本套四份配置；理由：历史跑测里从零设计类用例需 370~500 秒，300 秒会把正常工作的会话截断（2026-12-17-1234 批次 7 条 ERROR）；不改 `方案说明.md` 的 300 秒默认规则。
+- 并发降到 4（执行裁定）：600 秒批次在默认并发 8 下 skill-up 中途退出、没有错误输出（2026-12-17-1241 批次），降到 4 减少同时运行的会话数；原批次保留。
 - 跑测产物放 `evals/test-case-design/runs/<yyyy-MM-dd-HHmm>/`，不入库。
 
 **完成判据**
 
-设计文档与 cases 改完、新增用例落成；`check_landing.py` 通过；四份配置全量三遍全部 PASS；`bash checks/verify.sh --changed` 通过。
+设计文档与 cases 改完、新增用例落成；落成对照 0 处错误、退出码 0；四份配置全量三遍全部 PASS；`bash checks/verify.sh --changed` 通过。
 
 **设计文档**
 
@@ -138,12 +146,48 @@
 
 地图票 02、票 03；需求文档「范围内」与「怎么算做完」。
 
+---
+
+### 阶段 4：补齐落成代码的存量编号缺口（已完成）
+
+**类型**：开发
+
+> 完成记录：2026-12-17 工作区改动（未提交，提交与否由用户决定）；`tests/prepare-local/test_prepare_local.py` 补 61 条编号标注（TM-5~8、TCOV 50 条、DATA-16~20、ENV-12/13），只改注释与 docstring；`python tests/prepare-local/test_prepare_local.py` 29 例全过、落成对照 0 处错误、`bash checks/verify.sh --changed` 通过；独立评审无 Critical 与 Important，1 条 Minor（文件头未列 TCOV/DATA 全量清单）已按用户要求修掉，补了覆盖项与数据项两类总览。
+
+**目的**
+
+修掉落成对照暴露的 61 条存量编号缺口：在 `tests/prepare-local/test_prepare_local.py` 补模型 TM-5~8（4 条）、覆盖项 TCOV 50 条（86、87、88、98~109、111~144、146）、数据项 DATA-16~20（5 条）、环境项 ENV-12/13（2 条）的编号标注，让落成对照全量 0 处错误。只补标注，不改测试逻辑与断言。
+
+**改哪些文件**
+
+- `tests/prepare-local/test_prepare_local.py`：在注释与文档字符串里补编号标注。
+
+**关键实现点**
+
+- TCOV 按设计文档里覆盖项到用例的对应表标到对应测试函数（文件底部对表给出每条 TC 对应的函数）；TM 按四个测试模型的范围标到对应批（TM-5 迁移交付面 → TP-5；TM-6 调用目录与相对路径、TM-8 调用走法 → TP-6；TM-7 准备脚本行为 → TP-7）；DATA-16~20 标到各自夹具构造处；ENV-12/13 标到对应环境依赖处。
+- 标注惯例照 `tests/token-counter/test_count_tokens.py` 与本文件既有写法：文件头 docstring 列模型、覆盖项、数据项、环境项四类总览；测试函数 docstring 写「覆盖 TCOV-…」；数据项注释写在夹具旁；环境依赖写进对应函数的 docstring。
+- 不改 `tests/prepare-local/` 下其它文件；不改函数逻辑、断言与输出格式。
+- `python tests/prepare-local/test_prepare_local.py` 全部通过。
+
+**完成判据**
+
+落成对照全量 0 处错误、退出码 0；`python tests/prepare-local/test_prepare_local.py` 全部通过；`bash checks/verify.sh --changed` 通过。
+
+**设计文档**
+
+`stages/stage-design-4.md`：按 `superpowers:brainstorming` 写，判据来自 `shared-skills:detailed-design` 与 `shared-skills:language-idioms`；builder check 与用户批准后，用 `superpowers:writing-plans` 写 `stages/stage-plan-4.md` 再执行。
+
+**结论来源**
+
+用户 2026-12-17 的指示「将所有存量缺口都修复掉」；需求文档「范围内」的「存量编号缺口修复」。
+
 ## 依赖关系
 
 - 阶段 1、2 判为不适用，不执行，只产出结论文档。
 - 阶段 3.1 必须在阶段 3.2 之前：测评测的是改后的技能。
+- 阶段 4 必须在阶段 3.2 的落成对照之前：落成对照要等缺口补齐才谈得上 0 处错误；阶段 3.2 的全量跑测与阶段 4 互不依赖。
 - 阶段 3.2 内部顺序：补覆盖项 → 改判据与新增用例 → 落成对照 → 全量跑测 → 仓库校验。
-- 三个阶段之外的版本号与仓库校验都在 3.1、3.2 的完成判据里，不另开阶段。
+- 各阶段之外的版本号与仓库校验都在 3.1、3.2、4 的完成判据里，不另开阶段。
 
 ## 范围外
 
@@ -152,3 +196,4 @@
 - 已安装副本：插件缓存与 `~/.claude/skills/skill-upper/` 不改。
 - `tests/test-case-design/` 新增机械断言：不加。
 - 从零设计类的新增用例：这次不加。
+- `tests/prepare-local/` 的其它文件（`test_tp5_prepare_script.py`、`test_tp6_end_to_end.py`、`prepare_local_support.py`）：不改；`test_prepare_local.py` 只补编号标注，不改测试逻辑与断言。

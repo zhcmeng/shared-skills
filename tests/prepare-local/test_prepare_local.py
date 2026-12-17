@@ -8,6 +8,17 @@
 一条用例一个测试函数，函数名照测试用例规格说明里的英文名。每条用例在系统临时
 目录下自建独立的测试目录，跑完删除；仓库工作树只读，需要生成或提交基线的都在
 临时副本里做。TP-5、TP-6、TP-7 三条规程的用例互不依赖。
+
+模型：TM-5（迁移交付面，TP-5）、TM-6（调用目录与相对路径，TP-6）、TM-7（准备脚本行为，TP-7）、TM-8（迁移后调用走法，TP-6）。
+覆盖项：TCOV-86、TCOV-87、TCOV-88、TCOV-98、TCOV-99、TCOV-100、TCOV-101、TCOV-102、
+  TCOV-103、TCOV-104、TCOV-105、TCOV-106、TCOV-107、TCOV-108、TCOV-109、TCOV-111、TCOV-112、
+  TCOV-113、TCOV-114、TCOV-115、TCOV-116、TCOV-117、TCOV-118、TCOV-119、TCOV-120、TCOV-121、
+  TCOV-122、TCOV-123、TCOV-124、TCOV-125、TCOV-126、TCOV-127、TCOV-128、TCOV-129、TCOV-130、
+  TCOV-131、TCOV-132、TCOV-133、TCOV-134、TCOV-135、TCOV-136、TCOV-137、TCOV-138、TCOV-139、
+  TCOV-140、TCOV-141、TCOV-142、TCOV-143、TCOV-144、TCOV-146。
+数据项：DATA-9、DATA-10、DATA-11、DATA-12、DATA-13、DATA-14、DATA-15、DATA-16、DATA-17、
+  DATA-18、DATA-19、DATA-20、DATA-21。
+环境项：ENV-12（被核对的仓库工作树：本文件的用例在仓库工作树上读文件、查版本控制、跑只读校验）。
 """
 
 import json
@@ -302,6 +313,7 @@ def assert_skill_paths(data, root_norm):
 # ---------------------------------------------------------------- TP-5 迁移交付面
 
 def script_location_usage_hint():
+    """TC-15：覆盖 TCOV-86、TCOV-87、TCOV-88、TCOV-113。"""
     rel = usage_relpath()
     script = SKILL_ROOT / rel
     assert script.is_file(), "脚本不是普通文件：%s" % script
@@ -329,6 +341,7 @@ def script_location_usage_hint():
 
 
 def explanation_doc_new_usage():
+    """TC-17：覆盖 TCOV-98、TCOV-99、TCOV-100、TCOV-101。"""
     rel = usage_relpath()
     assert (SKILL_ROOT / rel).is_file(), "方案说明写的相对路径在技能根下找不到脚本"
     text = EXPLANATION.read_text(encoding="utf-8")
@@ -351,6 +364,7 @@ def explanation_doc_new_usage():
 
 
 def version_numbers_consistent():
+    """TC-18：覆盖 TCOV-106。"""
     plugin = json.loads(
         (REPO / "plugin" / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8")
     )
@@ -367,6 +381,7 @@ def version_numbers_consistent():
 
 
 def placeholder_config_validates():
+    """TC-19：覆盖 TCOV-102。"""
     rc, out, err = run_cmd(
         [skill_up(), "validate", "evals/coding-workflow-rules/eval.yaml"], cwd=REPO
     )
@@ -375,6 +390,7 @@ def placeholder_config_validates():
 
 
 def full_repo_verify_passes():
+    """TC-20：覆盖 TCOV-105。"""
     rc, out, err = run_cmd([bash(), "checks/verify.sh", ".sh", "--list"], cwd=REPO)
     assert rc == 0, (out, err)
     listed = [l.strip() for l in out.splitlines() if l.strip()]
@@ -393,6 +409,7 @@ def full_repo_verify_passes():
 # ---------------------------------------------------------------- TP-6 调用目录与端到端
 
 def root_invocation_generate_validate():
+    """TC-21：覆盖 TCOV-103、TCOV-107、TCOV-142；环境依赖 ENV-13：本机插件缓存里的四条技能路径。"""
     rel = usage_relpath()
     with scratch() as tmp:
         copy = tmp / "copy"
@@ -441,6 +458,7 @@ def root_invocation_generate_validate():
 
 
 def root_invocation_unconverted_param():
+    """TC-22：覆盖 TCOV-108。"""
     rel = usage_relpath()
     with scratch() as tmp:
         copy = tmp / "copy"
@@ -460,6 +478,7 @@ def root_invocation_unconverted_param():
 
 
 def repo_root_verbatim_command_not_found():
+    """TC-23：覆盖 TCOV-109、TCOV-144。"""
     rel = usage_relpath()
     with scratch() as tmp:
         copy = tmp / "copy"
@@ -477,6 +496,7 @@ def repo_root_verbatim_command_not_found():
 
 
 def new_checkout_location_generate_validate():
+    """TC-25：覆盖 TCOV-143；环境依赖 ENV-13：本机插件缓存里的四条技能路径。"""
     rel = usage_relpath()
     with scratch() as tmp:
         copy = tmp / "new checkout location"
@@ -498,6 +518,7 @@ def new_checkout_location_generate_validate():
 
 
 def local_config_ignored_source_unchanged():
+    """TC-26：覆盖 TCOV-104、TCOV-146。"""
     rel = usage_relpath()
     with scratch() as tmp:
         copy = tmp / "copy"
@@ -546,6 +567,7 @@ def local_config_ignored_source_unchanged():
 # ---------------------------------------------------------------- TP-7 准备脚本行为等价类
 
 def single_input_generate_and_write():
+    """TC-27：覆盖 TCOV-111、TCOV-114、TCOV-116、TCOV-117、TCOV-124、TCOV-126、TCOV-133、TCOV-139。"""
     rel = usage_relpath()
     with scratch() as tmp:
         root = tmp / "root"
@@ -567,6 +589,7 @@ def single_input_generate_and_write():
 
 
 def input_name_variants_and_multiple_inputs():
+    """TC-28：覆盖 TCOV-112、TCOV-116。"""
     rel = usage_relpath()
     with scratch() as tmp:
         root = tmp / "root"
@@ -595,6 +618,7 @@ def input_name_variants_and_multiple_inputs():
 
 
 def missing_or_directory_input_rejected():
+    """TC-29：覆盖 TCOV-115、TCOV-141。"""
     rel = usage_relpath()
     with scratch() as tmp:
         adir = tmp / "adir"
@@ -609,6 +633,7 @@ def missing_or_directory_input_rejected():
 
 
 def user_dir_fallback_and_unavailable():
+    """TC-30：覆盖 TCOV-118、TCOV-119。"""
     rel = usage_relpath()
     with scratch() as tmp:
         root = tmp / "root"
@@ -633,6 +658,7 @@ def user_dir_fallback_and_unavailable():
 
 
 def user_dir_spelling_normalized():
+    """TC-31：覆盖 TCOV-120。"""
     rel = usage_relpath()
     with scratch() as tmp:
         root = tmp / "root"
@@ -655,6 +681,7 @@ def user_dir_spelling_normalized():
 
 
 def user_dir_space_and_ampersand():
+    """TC-32：覆盖 TCOV-121。"""
     rel = usage_relpath()
     with scratch() as tmp:
         root = tmp / "user & dir"
@@ -672,6 +699,7 @@ def user_dir_space_and_ampersand():
 
 
 def user_dir_relative_rejected():
+    """TC-33：覆盖 TCOV-122。"""
     rel = usage_relpath()
     with scratch() as tmp:
         (tmp / "reluser").mkdir()
@@ -688,6 +716,7 @@ def user_dir_relative_rejected():
 
 
 def path_value_formats_recognized():
+    """TC-34：覆盖 TCOV-123。"""
     rel = usage_relpath()
     with scratch() as tmp:
         root = tmp / "root"
@@ -705,6 +734,7 @@ def path_value_formats_recognized():
 
 
 def no_placeholder_copy_with_hint():
+    """TC-35：覆盖 TCOV-125。"""
     rel = usage_relpath()
     with scratch() as tmp:
         cfg = tmp / "noplaceholder.yaml"
@@ -724,6 +754,7 @@ def no_placeholder_copy_with_hint():
 
 
 def missing_skill_dir_or_skill_md():
+    """TC-36：覆盖 TCOV-127、TCOV-128、TCOV-140。"""
     rel = usage_relpath()
     with scratch() as tmp:
         root = tmp / "root"
@@ -747,6 +778,7 @@ def missing_skill_dir_or_skill_md():
 
 
 def missing_paths_listed_all_no_partial_write():
+    """TC-37：覆盖 TCOV-130。"""
     rel = usage_relpath()
     with scratch() as tmp:
         root = tmp / "root"
@@ -773,6 +805,7 @@ def missing_paths_listed_all_no_partial_write():
 
 
 def relative_path_value_rejected():
+    """TC-38：覆盖 TCOV-129。"""
     rel = usage_relpath()
     with scratch() as tmp:
         root = tmp / "root"
@@ -788,10 +821,12 @@ def relative_path_value_rejected():
 
 
 def target_collision_yaml_and_yml():
+    """TC-39：覆盖 TCOV-131、TCOV-141。"""
     rel = usage_relpath()
     with scratch() as tmp:
         root = tmp / "root"
         write_data9(root)
+        # DATA-16：同目录的 x.yaml 与 x.yml，正文都同 DATA-10。
         write_text(tmp / "x.yaml", DATA10)
         write_text(tmp / "x.yml", DATA10)
         env = env_with(USERPROFILE=norm_path(root))
@@ -803,10 +838,12 @@ def target_collision_yaml_and_yml():
 
 
 def target_equals_input_rejected():
+    """TC-40：覆盖 TCOV-132。"""
     rel = usage_relpath()
     with scratch() as tmp:
         root = tmp / "root"
         write_data9(root)
+        # DATA-17：同目录的 y.local.yaml 与 y.yaml，正文都同 DATA-10。
         write_text(tmp / "y.local.yaml", DATA10)
         write_text(tmp / "y.yaml", DATA10)
         before = (tmp / "y.local.yaml").read_bytes()
@@ -822,10 +859,12 @@ def target_equals_input_rejected():
 
 
 def target_directory_rejected():
+    """TC-41：覆盖 TCOV-135。"""
     rel = usage_relpath()
     with scratch() as tmp:
         root = tmp / "root"
         write_data9(root)
+        # DATA-18：同目录的 z.yaml（正文同 DATA-10）与名为 z.local.yaml 的目录。
         write_text(tmp / "z.yaml", DATA10)
         target_dir = tmp / "z.local.yaml"
         target_dir.mkdir()
@@ -839,6 +878,7 @@ def target_directory_rejected():
 
 
 def existing_target_file_overwritten():
+    """TC-42：覆盖 TCOV-134。"""
     rel = usage_relpath()
     with scratch() as tmp:
         root = tmp / "root"
@@ -860,10 +900,12 @@ def existing_target_file_overwritten():
 
 
 def failure_keeps_existing_target():
+    """TC-43：覆盖 TCOV-136。"""
     rel = usage_relpath()
     with scratch() as tmp:
         root = tmp / "root"
         write_data9(root)
+        # DATA-19：同目录的 w.yaml（正文同 DATA-13，会校验失败）与 w.local.yaml（内容一行「旧内容标记」加换行）。
         write_text(tmp / "w.yaml", DATA13)
         local = tmp / "w.local.yaml"
         write_text(local, "旧内容标记\n")
@@ -879,10 +921,12 @@ def failure_keeps_existing_target():
 
 
 def crlf_preserved():
+    """TC-44：覆盖 TCOV-137。"""
     rel = usage_relpath()
     with scratch() as tmp:
         root = tmp / "root"
         write_data9(root)
+        # DATA-20：正文与 DATA-10 相同、每行以 CRLF 结尾的配置文件（共 8 行、8 个 CRLF）。
         data = DATA10.replace("\n", "\r\n").encode("utf-8")
         cfg = tmp / "crlf.yaml"
         write_bytes(cfg, data)
@@ -900,6 +944,7 @@ def crlf_preserved():
 
 
 def last_line_without_newline_checked():
+    """TC-45：覆盖 TCOV-138。"""
     rel = usage_relpath()
     with scratch() as tmp:
         root = tmp / "root"
