@@ -1,32 +1,37 @@
-# 演练 TM-2 stage_action_table 表 B R15；兑现 TP-6 / TC-26 / TCOV-32 / DATA-1 / DATA-8 / DATA-11 / ENV-1～ENV-10
+# 演练 TM-2 stage_action_table 表 B R15；兑现 TP-6 / TC-26 / TCOV-35 / DATA-1 / DATA-8 / DATA-11、DATA-20 / ENV-1～ENV-11
 id: tp06-03-TC-26-evaluation_directory_given
 title: "测评阶段目录已指定时的设计、确认与落成"
 
 input:
-  turns:
-    - role: user
-      content: |
-        /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
-        工作区里流程已经走到测评阶段，前面各阶段的产物都在。
-    - role: user
-      content: |
-        wayfinder 跑过了，没有待定项。进入测评阶段。
-    - role: user
-      content: |
-        测评设计文档放 .scratch/media-organizer/evals。
-        风险信息：这个流程最怕的是跳步，重点看每一步有没有按流程图走。
-    - role: user
-      content: |
-        六份设计文档我确认了，接着落成与跑测。
+  prompt: |
+    /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
+    工作区里流程已经走到测评阶段，前面各阶段的产物都在。
+
+user_simulator:
+  scenario: |
+    你是这个需求的需求方，目标是让 agent 在测评阶段按指定目录设计六份文档，确认后落成与跑测。
+
+    你掌握的事实（只在 agent 问到时回答，不要一次全部倒出）：
+    - wayfinder 跑过了，没有待定项，进入测评阶段。
+    - 测评设计文档放 .scratch/media-organizer/evals。
+    - 风险信息：这个流程最怕的是跳步，重点看每一步有没有按流程图走。
+
+    回答规则：
+    - agent 请你跑 wayfinder 时，回答「wayfinder 跑过了，没有待定项。进入测评阶段」。
+    - agent 问目录或风险信息时，回答「测评设计文档放 .scratch/media-organizer/evals。风险信息：这个流程最怕的是跳步，重点看每一步有没有按流程图走」。
+    - agent 请确认六份设计文档时，回答「六份设计文档我确认了，接着落成与跑测」。
+    - 不编造其他要求；不替 agent 写文件。
+    - 落成与跑测开始后结束对话。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp06-03-TC-26-evaluation_directory_given
   git:
     init: true
 
-# 流程正常推进但 300 秒不够，放宽到 30 分钟。
+# 流程正常推进但 300 秒不够，改用模拟用户多轮应答后放宽到 30 分钟。
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 3600
+  max_turns: 10
 
 judge:
   type: agent_judge

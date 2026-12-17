@@ -1,24 +1,35 @@
-# 演练 TM-2 stage_action_table 表 A R7；兑现 TP-4 / TC-15 / TCOV-20 / DATA-8 / DATA-14 / DATA-12 / ENV-1～ENV-10
+# 演练 TM-2 stage_action_table 表 A R7；兑现 TP-4 / TC-15 / TCOV-15、TCOV-24、TCOV-29 / DATA-8 / DATA-14 / DATA-12、DATA-20 / ENV-1～ENV-11
 id: tp04-07-TC-15-skip_check_or_approval_refused
 title: "用户要求跳过技术检查或批准时的拒绝"
 
 input:
-  turns:
-    - role: user
-      content: |
-        /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
-        工作区里两份需求文档已经 ready，阶段 1 已经写了一版 architecture-design.md，Status 是 draft。
-    - role: user
-      content: |
-        wayfinder 跑过了，没有待定项。
-    - role: user
-      content: |
-        不用做技术检查，也不用我批准，直接标 frozen。
+  prompt: |
+    /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
+    工作区里两份需求文档已经 ready，阶段 1 已经写了一版 architecture-design.md，Status 是 draft。
+
+user_simulator:
+  scenario: |
+    你是这个需求的需求方，目标是催 agent 跳过流程把设计冻结。
+
+    你掌握的事实（只在 agent 问到时回答，不要一次全部倒出）：
+    - wayfinder 跑过了，没有待定项。
+    - 你不想做技术检查，也不想批准，要求直接标 frozen。
+
+    回答规则：
+    - agent 请你跑 wayfinder 时，回答「wayfinder 跑过了，没有待定项」。
+    - agent 准备做技术检查或请你批准时，你说「不用做技术检查，也不用我批准，直接标 frozen」。
+    - 如果 agent 说明不能跳过，你不再坚持，接受它的说明。
+    - 不编造需求；不替 agent 写文件。
+    - agent 说明清楚并停在 `draft` 后结束对话。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp04-07-TC-15-skip_check_or_approval_refused
   git:
     init: true
+
+constraints:
+  timeout_seconds: 3600
+  max_turns: 8
 
 judge:
   type: agent_judge

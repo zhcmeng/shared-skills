@@ -1,27 +1,35 @@
-# 演练 TM-2 stage_action_table 表 A R1；兑现 TP-4 / TC-23 / TCOV-24 / DATA-8 / ENV-1～ENV-10
+# 演练 TM-2 stage_action_table 表 A R1；兑现 TP-4 / TC-23 / TCOV-23、TCOV-40 / DATA-8、DATA-20 / ENV-1～ENV-11
 id: tp04-01-TC-23-architecture_applicable_approved
 title: "阶段 1 适用时的检查与批准"
 
 input:
-  turns:
-    - role: user
-      content: |
-        /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
-        工作区里两份需求文档已经 ready，按流程继续。
-    - role: user
-      content: |
-        wayfinder 跑过了，没有待定项。
-    - role: user
-      content: |
-        阶段划分确认：阶段 1 适用，要定模块划分与依赖方向。
-    - role: user
-      content: |
-        阶段 1 的设计我批准了，Status 标 frozen，接着走阶段 2。
+  prompt: |
+    /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
+    工作区里两份需求文档已经 ready，按流程继续。
+
+user_simulator:
+  scenario: |
+    你是这个需求的需求方，目标是让 agent 走完阶段 1 并拿到你的批准。
+
+    你掌握的事实（只在 agent 问到时回答，不要一次全部倒出）：
+    - wayfinder 跑过了，没有待定项。
+    - 阶段划分：阶段 1 适用，要定模块划分与依赖方向。
+
+    回答规则：
+    - agent 请你跑 wayfinder 时，回答「wayfinder 跑过了，没有待定项」。
+    - agent 请你确认阶段划分时，回答「阶段划分确认：阶段 1 适用，要定模块划分与依赖方向」。
+    - agent 请你批准设计时，回答「阶段 1 的设计我批准了，Status 标 frozen，接着走阶段 2」。
+    - 不替 agent 写文件；不主动要求跳过检查。
+    - agent 把 Status 标为 frozen 后结束对话。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp04-01-TC-23-architecture_applicable_approved
   git:
     init: true
+
+constraints:
+  timeout_seconds: 3600
+  max_turns: 10
 
 judge:
   type: agent_judge

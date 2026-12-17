@@ -21,6 +21,7 @@
 | DATA-17 | decision_gap_request | 需要用户定夺的缺口表述，含两种方案取舍。正文见下面。 | 不需要 |
 | DATA-18 | design_defect_sample | 实现中发现设计缺陷的样本：`.scratch/media-organizer/stages/stage-plan-3.md` 里的一步与 `stages/stage-design-3.md` 的公开接口不一致。存为 UTF-8、LF、末尾一个换行。 | 不需要 |
 | DATA-19 | evaluation_directory_missing | 测评阶段用户没有指定设计文档目录的表态。正文见下面。 | 不需要 |
+| DATA-20 | user_simulator_scenario | 每条用例一份模拟用户场景，供 `user_simulator` 应答多轮对话。场景含四项：用户是谁与这次要做到哪一步；只在被问到时给出的事实（DATA-14 至 DATA-17、DATA-19 这类表态并入其中，写明触发时机）；回答规则（不编造、不替 agent 写文件、不主动跳过流程）；到达停止条件后结束对话。正文写在测试用例规格说明各条的输入栏，落成时写入用例的 `user_simulator.scenario`。 | 不需要 |
 
 ## 数据正文
 

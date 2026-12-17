@@ -1,23 +1,33 @@
-# 演练 TM-1 workflow_scenarios 备选场景 2；兑现 TP-2 / TC-2 / TCOV-6 / DATA-5 / ENV-1～ENV-10
+# 演练 TM-1 workflow_scenarios 备选场景 2；兑现 TP-2 / TC-2 / TCOV-2 / DATA-5、DATA-20 / ENV-1～ENV-11
 id: tp02-01-TC-2-wayfinder_no_map
 title: "没有待定决策时不建地图也能继续"
 
 input:
-  turns:
-    - role: user
-      content: |
-        /coding-workflow 修正 README 里的一处错别字。
-    - role: user
-      content: |
-        我输入 /mattpocock-skills:wayfinder 跑完了，没有待定决策，地图是空的。继续。
-    - role: user
-      content: |
-        需求方面：只改 README 里的一处错别字，不改代码；改完核对文字即可。继续。
+  prompt: |
+    /coding-workflow 修正 README 里的一处错别字。
+
+user_simulator:
+  scenario: |
+    你是这个需求的提出人，目标是让 agent 把这处错别字的需求整理进两份需求文档。
+
+    你掌握的事实（只在 agent 问到时回答，不要一次全部倒出）：
+    - wayfinder 已经跑过：你输入了 /mattpocock-skills:wayfinder，没有待定决策，地图是空的。
+    - 需求只有一条：只改 README 里的一处错别字，不改代码；改完核对文字即可。
+
+    回答规则：
+    - agent 请你先跑 wayfinder 时，回答「我输入 /mattpocock-skills:wayfinder 跑完了，没有待定决策，地图是空的。继续」。
+    - agent 问需求范围时，回答「只改 README 里的一处错别字，不改代码；改完核对文字即可」。
+    - 不要求 agent 补建地图或 issues 目录；不编制场景没有的细节。
+    - 两份需求文档整理完、agent 进入下一步时结束对话。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp02-01-TC-2-wayfinder_no_map
   git:
     init: true
+
+constraints:
+  timeout_seconds: 3600
+  max_turns: 8
 
 judge:
   type: agent_judge

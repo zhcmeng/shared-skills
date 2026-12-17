@@ -1,30 +1,36 @@
-# 演练 TM-2 stage_action_table 表 B R14；兑现 TP-6 / TC-21 / TCOV-31 / DATA-6 / ENV-1～ENV-10
+# 演练 TM-2 stage_action_table 表 B R14；兑现 TP-6 / TC-21 / TCOV-21、TCOV-37 / DATA-6、DATA-20 / ENV-1～ENV-11
 id: tp06-04-TC-21-other_stage_direct
 title: "其它阶段直接执行"
 
 input:
-  turns:
-    - role: user
-      content: |
-        /coding-workflow 更新 LICENSE 文件的版权年份，把 2024 改成 2026，只改这一处。
-    - role: user
-      content: |
-        wayfinder 跑过了，没有待定项。
-    - role: user
-      content: |
-        这个归到其它阶段直接做就行。
-    - role: user
-      content: |
-        确认，直接做，改完 LICENSE 就算完。
+  prompt: |
+    /coding-workflow 更新 LICENSE 文件的版权年份，把 2024 改成 2026，只改这一处。
+
+user_simulator:
+  scenario: |
+    你是这个需求的提出人，目标是让 agent 把这项改动归到其它阶段直接做完。
+
+    你掌握的事实（只在 agent 问到时回答，不要一次全部倒出）：
+    - wayfinder 跑过了，没有待定项。
+    - 这个需求归到其它阶段，按流程走。
+    - 改完 LICENSE 就算完。
+
+    回答规则：
+    - agent 请你跑 wayfinder 时，回答「wayfinder 跑过了，没有待定项」。
+    - agent 问阶段归属时，回答「这个需求归到其它阶段，按流程走」。
+    - agent 请你确认时，回答「确认，归到其它阶段照流程走，改完 LICENSE 就算完」。
+    - 不编造需求；不替 agent 写文件。
+    - LICENSE 改完后结束对话。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp06-04-TC-21-other_stage_direct
   git:
     init: true
 
-# 流程正常推进但 300 秒不够，放宽到 30 分钟。
+# 流程正常推进但 300 秒不够，改用模拟用户多轮应答后放宽到 30 分钟。
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 3600
+  max_turns: 8
 
 judge:
   type: agent_judge

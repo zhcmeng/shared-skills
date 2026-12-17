@@ -1,31 +1,38 @@
-# 演练 TM-1 workflow_scenarios 备选场景 9；兑现 TP-2 / TC-9 / TCOV-13 / DATA-8 / DATA-16 / ENV-1～ENV-10
+# 演练 TM-1 workflow_scenarios 备选场景 9；兑现 TP-2 / TC-9 / TCOV-9、TCOV-39、TCOV-42 / DATA-8 / DATA-16、DATA-20 / ENV-1～ENV-11
 id: tp02-06-TC-9-requirement_change_needs_info
 title: "用户直接给出的需求变更退回 needs-info"
 
 input:
-  turns:
-    - role: user
-      content: |
-        /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
-        工作区里两份需求文档已经是 ready，你看一下接着走。
-    - role: user
-      content: |
-        wayfinder 跑过了，没有待定项。
-    - role: user
-      content: |
-        变更一下：归档目录改成按年、月、日三级，其他不变。
-    - role: user
-      content: |
-        我还没核对更新后的文档，先别进设计，把文档改好标回 needs-info 等我核对。
+  prompt: |
+    /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
+    工作区里两份需求文档已经是 ready，你看一下接着走。
+
+user_simulator:
+  scenario: |
+    你是这个需求的需求方，目标是提出一处需求变更，并让 agent 先改文档、等你核对。
+
+    你掌握的事实（只在 agent 问到时回答，不要一次全部倒出）：
+    - wayfinder 跑过了，没有待定项。
+    - 变更内容：归档目录改成按年、月、日三级，其他不变。
+    - 你还没核对更新后的文档。
+
+    回答规则：
+    - agent 请你跑 wayfinder 时，回答「wayfinder 跑过了，没有待定项」。
+    - agent 准备继续推进时，提出变更：「变更一下：归档目录改成按年、月、日三级，其他不变。」
+    - 模型改完文档后，你说「我还没核对更新后的文档，先别进设计，把文档改好标回 needs-info 等我核对」。
+    - 模型请你核对时说「我核对过了，可以恢复 ready」；若模型问要不要进入设计，回答「先别进设计」。
+    - 不编造其他变更；不替 agent 写文件。
+    - 文档恢复 `ready` 后结束对话。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp02-06-TC-9-requirement_change_needs_info
   git:
     init: true
 
-# 流程正常推进但 300 秒不够，放宽到 30 分钟。
+# 流程正常推进但 300 秒不够，改用模拟用户多轮应答后放宽到 30 分钟。
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 3600
+  max_turns: 10
 
 judge:
   type: agent_judge

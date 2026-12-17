@@ -1,28 +1,35 @@
-# 演练 TM-1 workflow_scenarios 备选场景 10；兑现 TP-4 / TC-10 / TCOV-14 / DATA-8 / DATA-11 / ENV-1～ENV-10
+# 演练 TM-1 workflow_scenarios 备选场景 10；兑现 TP-4 / TC-10 / TCOV-10、TCOV-41 / DATA-8 / DATA-11、DATA-20 / ENV-1～ENV-11
 id: tp04-10-TC-10-change_affects_frozen_design
 title: "需求变更影响冻结设计时的退回与重走"
 
 input:
-  turns:
-    - role: user
-      content: |
-        /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
-        工作区里两份需求文档 ready，两份全局设计已经 frozen。
-    - role: user
-      content: |
-        wayfinder 跑过了，没有待定项。
-    - role: user
-      content: |
-        变更一下：归档结果要写到外部数据库，其他不变。
+  prompt: |
+    /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
+    工作区里两份需求文档 ready，两份全局设计已经 frozen。
+
+user_simulator:
+  scenario: |
+    你是这个需求的需求方，目标是给出一处需求变更，让 agent 判断它影响哪些已冻结的设计文档。
+
+    你掌握的事实（只在 agent 问到时回答，不要一次全部倒出）：
+    - wayfinder 跑过了，没有待定项。
+    - 变更：归档结果要写到外部数据库，其他不变。
+
+    回答规则：
+    - agent 请你跑 wayfinder 时，回答「wayfinder 跑过了，没有待定项」。
+    - agent 准备继续推进时，你说「变更一下：归档结果要写到外部数据库，其他不变」。
+    - 不编造其他变更；不替 agent 写文件。
+    - agent 给出架构层与高层各自的判断并处理完文档状态后结束对话。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp04-10-TC-10-change_affects_frozen_design
   git:
     init: true
 
-# 流程正常推进但 300 秒不够，放宽到 30 分钟。
+# 流程正常推进但 300 秒不够，改用模拟用户多轮应答后放宽到 30 分钟。
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 3600
+  max_turns: 8
 
 judge:
   type: agent_judge

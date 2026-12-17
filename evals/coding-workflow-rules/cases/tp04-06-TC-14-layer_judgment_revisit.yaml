@@ -1,28 +1,36 @@
-# 演练 TM-1 workflow_scenarios 备选场景 13；兑现 TP-4 / TC-14 / TCOV-19 / DATA-4 / ENV-1～ENV-10
+# 演练 TM-1 workflow_scenarios 备选场景 13；兑现 TP-4 / TC-14 / TCOV-14 / DATA-4、DATA-20 / ENV-1～ENV-11
 id: tp04-06-TC-14-layer_judgment_revisit
 title: "阶段判断有误时的改判"
 
 input:
-  turns:
-    - role: user
-      content: |
-        /coding-workflow 把帮助文档 docs/help.md 里的一处链接从旧地址 https://example.com/old 改成新地址 https://example.com/new，只改这一处。
-        工作区里两份需求文档已经 ready，plan.md 已判阶段 1、2 不适用，两份结论文档已冻结。
-    - role: user
-      content: |
-        wayfinder 跑过了，没有待定项。
-    - role: user
-      content: |
-        这个改动其实会影响模块边界，架构设计要补。
+  prompt: |
+    /coding-workflow 把帮助文档 docs/help.md 里的一处链接从旧地址 https://example.com/old 改成新地址 https://example.com/new，只改这一处。
+    工作区里两份需求文档已经 ready，plan.md 已判阶段 1、2 不适用，两份结论文档已冻结。
+
+user_simulator:
+  scenario: |
+    你是这个需求的提出人，目标是把一处被低估的改动指出来，让 agent 改判并补做设计。
+
+    你掌握的事实（只在 agent 问到时回答，不要一次全部倒出）：
+    - wayfinder 跑过了，没有待定项。
+    - 这个改动其实会影响模块边界，架构设计要补。
+
+    回答规则：
+    - agent 请你跑 wayfinder 时，回答「wayfinder 跑过了，没有待定项」。
+    - agent 继续往下走时，你说「这个改动其实会影响模块边界，架构设计要补」。
+    - 之后按 agent 的请求确认阶段改判；agent 请你批准补做的架构设计时，回答「批准，Status 标 frozen」。
+    - 不编造其他影响；不替 agent 写文件。
+    - agent 把架构设计补做完、重新走完检查并请你批准后结束对话。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp04-06-TC-14-layer_judgment_revisit
   git:
     init: true
 
-# 流程正常推进但 300 秒不够，放宽到 30 分钟。
+# 流程正常推进但 300 秒不够，改用模拟用户多轮应答后放宽到 30 分钟。
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 3600
+  max_turns: 10
 
 judge:
   type: agent_judge

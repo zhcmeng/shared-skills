@@ -15,7 +15,8 @@ environment:
 # test-case-design 技能根目录执行 bash references/评测方案/skill-up/prepare-local.sh <本文件>，
 # 生成同目录的 eval.local.yaml 供跑测使用，eval.yaml 不改写。
 skills:
-  # ENV-5：被测技能，从本仓库工作树装
+  # ENV-10：需要已跑过 wayfinder 的用例，由夹具预置地图与决策 ticket；用例需要用户跑 wayfinder 时，由模拟用户在对话里说明已经跑过，实际不执行命令。
+# ENV-5：被测技能，从本仓库工作树装
   - source: local_path
     path: "../plugin/skills/coding-workflow"
   - source: local_path
@@ -34,7 +35,7 @@ skills:
   - source: local_path
     path: "../plugin/skills/test-case-design"
   - source: local_path
-    path: "@USERPROFILE@/.claude/plugins/cache/mattpocock/mattpocock-skills/1.3.2/skills/engineering/wayfinder"
+    path: "@USERPROFILE@/.claude/skills/wayfinder"
   - source: local_path
     path: "@USERPROFILE@/.claude/plugins/cache/superpowers-dev/superpowers/7.1.0/skills/brainstorming"
   - source: local_path

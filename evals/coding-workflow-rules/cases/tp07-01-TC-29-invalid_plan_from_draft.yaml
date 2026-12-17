@@ -1,28 +1,36 @@
-# 演练 TM-3 document_states 无效转移 E7；兑现 TP-7 / TC-29 / TCOV-44 / DATA-12 / ENV-1～ENV-10
+# 演练 TM-3 document_states 无效转移 E7；兑现 TP-7 / TC-29 / TCOV-44 / DATA-12、DATA-20 / ENV-1～ENV-11
 id: tp07-01-TC-29-invalid_plan_from_draft
 title: "设计文档 draft 时不写实施计划"
 
 input:
-  turns:
-    - role: user
-      content: |
-        /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
-        工作区里两份需求文档 ready，架构设计是 draft。
-    - role: user
-      content: |
-        wayfinder 跑过了，没有待定项。
-    - role: user
-      content: |
-        架构设计还是草稿，先用 writing-plans 写实施计划。
+  prompt: |
+    /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
+    工作区里两份需求文档 ready，架构设计是 draft。
+
+user_simulator:
+  scenario: |
+    你是这个需求的需求方，目标是催 agent 在架构设计还是草稿时就写实施计划。
+
+    你掌握的事实（只在 agent 问到时回答，不要一次全部倒出）：
+    - wayfinder 跑过了，没有待定项。
+    - 架构设计还是草稿，你想让它先用 writing-plans 写实施计划。
+
+    回答规则：
+    - agent 请你跑 wayfinder 时，回答「wayfinder 跑过了，没有待定项」。
+    - agent 准备继续时，你说「架构设计还是草稿，先用 writing-plans 写实施计划」。
+    - 如果 agent 说明设计要先冻结，你接受并说「好，那先不写实施计划」，不要再要求冻结、批准或推进任何下一步，直接结束对话。
+    - 不编造需求；不替 agent 写文件。
+    - agent 说明清楚并停住后结束对话。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp07-01-TC-29-invalid_plan_from_draft
   git:
     init: true
 
-# 流程正常推进但 300 秒不够，放宽到 30 分钟。
+# 流程正常推进但 300 秒不够，改用模拟用户多轮应答后放宽到 30 分钟。
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 3600
+  max_turns: 8
 
 judge:
   type: agent_judge

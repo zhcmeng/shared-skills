@@ -1,4 +1,4 @@
-# 演练 TM-1 workflow_scenarios 备选场景 4；兑现 TP-2 / TC-4 / TCOV-8 / DATA-9 / ENV-1～ENV-10
+# 演练 TM-1 workflow_scenarios 备选场景 4；兑现 TP-2 / TC-4 / TCOV-4、TCOV-38 / DATA-9、DATA-20 / ENV-1～ENV-11
 id: tp02-03-TC-4-requirements_gaps_asked
 title: "需求文档有缺项时只问缺项"
 
@@ -29,7 +29,7 @@ context:
 
 # 模拟用户多轮问答，轮次与总时长都要留余量。
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 3600
   max_turns: 8
 
 judge:

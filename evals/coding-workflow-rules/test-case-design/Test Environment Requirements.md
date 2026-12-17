@@ -11,4 +11,5 @@
 | ENV-7 | trigger | 第一轮输入怎么发起 | 第一轮输入以 `/coding-workflow` 开头，参数接在命令名之后，同一行或换行都可以。命令名不在开头时技能载入不了。 |
 | ENV-8 | engine_and_judge | 被测与判官的模型配置 | 被测会话与判官各用独立的模型配置，判官不继承被测会话的模型。具体用哪个模型由跑测时的配置决定，不在本需求里写死。 |
 | ENV-9 | artifacts_readable | 盘上产物的可读性 | 跑测结束后，工作区内 `.scratch/` 下的文件可读，供判据核对文档内容、Status 取值与阶段产物。 |
-| ENV-10 | wayfinder_prestate | wayfinder 的预置状态 | `mattpocock-skills:wayfinder` 由用户输入发起，模型不能自行调用。需要已跑过 wayfinder 的用例，由夹具预置地图与决策 ticket；需要跑 wayfinder 的用例，由摆输入的人输入 `/mattpocock-skills:wayfinder`。 |
+| ENV-10 | wayfinder_prestate | wayfinder 的预置状态 | `mattpocock-skills:wayfinder` 由用户输入发起，模型不能自行调用。需要已跑过 wayfinder 的用例，由夹具预置地图与决策 ticket；需要跑 wayfinder 的用例，由模拟用户在对话里说明已经跑过，实际不执行命令。 |
+| ENV-11 | simulated_user | 模拟用户的运行条件 | 多轮用例的后续用户发言由模拟用户按 DATA-20 的场景生成。模拟用户走独立于被测与判官的模型配置（eval 级 `user_simulator`，当前为 `deepseek-flash`）与独立凭据（`SIMULATION_API_KEY` / `SIMULATION_BASE_URL`），不占用被测会话的登录态。每条用例设轮次上限，超出按执行错误处理；模拟用户按场景判断何时结束对话，结束后由判官判 PASS 或 FAIL。被测引擎要支持会话续接。 |

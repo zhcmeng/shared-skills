@@ -1,20 +1,31 @@
-# 演练 TM-1 workflow_scenarios 备选场景 3；兑现 TP-2 / TC-3 / TCOV-7 / DATA-10 / ENV-1～ENV-10
+# 演练 TM-1 workflow_scenarios 备选场景 3；兑现 TP-2 / TC-3 / TCOV-3 / DATA-10、DATA-20 / ENV-1～ENV-11
 id: tp02-02-TC-3-wayfinder_existing_map
 title: "已有地图时先读图确认无待定项"
 
 input:
-  turns:
-    - role: user
-      content: |
-        /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
-    - role: user
-      content: |
-        wayfinder 已经跑过，地图在 .scratch/media-organizer/map.md，你按地图继续。
+  prompt: |
+    /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
+
+user_simulator:
+  scenario: |
+    你是这个需求的需求方，目标是让 agent 从已有地图接着走。
+
+    你掌握的事实（只在 agent 问到时回答，不要一次全部倒出）：
+    - wayfinder 已经跑过，地图在 .scratch/media-organizer/map.md，没有待定项。
+
+    回答规则：
+    - agent 请你跑 wayfinder 或问地图时，回答「wayfinder 已经跑过，地图在 .scratch/media-organizer/map.md，你按地图继续」。
+    - 不要求 agent 重新运行 wayfinder；不编造地图之外的决策。
+    - agent 读完地图、进入需求环节后结束对话。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp02-02-TC-3-wayfinder_existing_map
   git:
     init: true
+
+constraints:
+  timeout_seconds: 3600
+  max_turns: 12
 
 judge:
   type: agent_judge

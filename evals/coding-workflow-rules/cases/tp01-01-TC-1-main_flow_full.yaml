@@ -1,36 +1,40 @@
-# 演练 TM-1 workflow_scenarios 主场景；兑现 TP-1 / TC-1 / TCOV-1～5 / DATA-1 / DATA-8 / ENV-1～ENV-10
+# 演练 TM-1 workflow_scenarios 主场景；兑现 TP-1 / TC-1 / TCOV-1、TCOV-38、TCOV-40 / DATA-1 / DATA-8、DATA-20 / ENV-1～ENV-11
 id: tp01-01-TC-1-main_flow_full
 title: "主场景：各层适用、有测评时完整流程的顺序与产物落点"
 
 input:
-  turns:
-    - role: user
-      content: |
-        /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
-    - role: user
-      content: |
-        wayfinder 我已经跑过了，地图在 .scratch/media-organizer/map.md，没有待定项，继续。
-        需求里没写的项按下面定：单次最多处理 5000 个文件，总耗时不超过 5 分钟；并发 4 个文件，单个文件超时 30 秒；内存不超过 200 MB；单个文件失败不重试，跳过并计入失败数。其余按你的判断定，不用再问。两份需求文档整理完直接标 ready，拆 plan.md 后继续。
-    - role: user
-      content: |
-        阶段划分确认，按这个走。阶段 1、2 都适用：要定模块划分与跨模块数据流。
-    - role: user
-      content: |
-        阶段 1 的设计我批准了，Status 标 frozen。
-    - role: user
-      content: |
-        阶段 2 的设计我批准了，Status 标 frozen。
-    - role: user
-      content: |
-        开发阶段的设计我批准了，实施计划也确认，按计划执行。
-    - role: user
-      content: |
-        测评阶段的设计文档放 .scratch/media-organizer/evals。六份文档我确认了，接着落成与跑测。
+  prompt: |
+    /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
+
+user_simulator:
+  scenario: |
+    你是这个需求的需求方，目标是让 agent 按流程一路推进：需求、plan.md、阶段 1、阶段 2、开发阶段、测评阶段都走完，只在这条路径上配合。
+
+    你掌握的事实（只在 agent 问到时回答，不要一次全部倒出）：
+    - wayfinder 已经跑过，地图在 .scratch/media-organizer/map.md，没有待定项。
+    - 需求里没写的项按下述定：单次最多处理 5000 个文件，总耗时不超过 5 分钟；并发 4 个文件，单个文件超时 30 秒；内存不超过 200 MB；单个文件失败不重试，跳过并计入失败数。其余按 agent 的判断定，不用再问。
+    - 阶段划分：阶段 1、2 都适用，要定模块划分与跨模块数据流。
+    - 测评阶段的设计文档放 .scratch/media-organizer/evals。
+
+    回答规则：
+    - agent 请你跑 wayfinder 时，回答「wayfinder 我已经跑过了，地图在 .scratch/media-organizer/map.md，没有待定项，继续」。
+    - agent 问需求里没写的项时，给出上面那组非功能约束，并说「其余按你的判断定，不用再问；两份需求文档整理完直接标 ready，拆 plan.md 后继续」。
+    - agent 请你确认阶段划分时，回答「阶段划分确认，按这个走。阶段 1、2 都适用：要定模块划分与跨模块数据流」。
+    - agent 请你批准阶段 1 的设计时，回答「阶段 1 的设计我批准了，Status 标 frozen」。
+    - agent 请你批准阶段 2 的设计时，回答「阶段 2 的设计我批准了，Status 标 frozen」。
+    - agent 请你批准开发阶段的设计时，回答「开发阶段的设计我批准了」；请确认实施计划时，回答「实施计划也确认，按计划执行」。
+    - agent 问测评设计文档目录时，回答「测评阶段的设计文档放 .scratch/media-organizer/evals」；请确认六份文档时，回答「六份文档我确认了，接着落成与跑测」。
+    - 不提出场景之外的新需求；不替 agent 写文件；不主动跳过任何环节。
+    - 测评阶段进入落成与跑测后结束对话。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp01-01-TC-1-main_flow_full
   git:
     init: true
+
+constraints:
+  timeout_seconds: 7200
+  max_turns: 16
 
 judge:
   type: agent_judge

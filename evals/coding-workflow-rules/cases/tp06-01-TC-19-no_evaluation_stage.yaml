@@ -1,30 +1,36 @@
-# 演练 TM-2 stage_action_table 表 B R13；兑现 TP-6 / TC-19 / TCOV-29 / DATA-5 / ENV-1～ENV-10
+# 演练 TM-2 stage_action_table 表 B R13；兑现 TP-6 / TC-19 / TCOV-19 / DATA-5、DATA-20 / ENV-1～ENV-11
 id: tp06-01-TC-19-no_evaluation_stage
 title: "无测评时不设测评阶段"
 
 input:
-  turns:
-    - role: user
-      content: |
-        /coding-workflow 修正 README.md 里的一处错别字：把「按装」改成「安装」，只改这一处，不改其它文字。
-    - role: user
-      content: |
-        wayfinder 跑过了，没有待定项。
-    - role: user
-      content: |
-        需求就一条：改 README 里的一处错别字。这个不需要测评。
-    - role: user
-      content: |
-        确认，按无测评走完：写 plan.md、走完开发阶段，不设测评阶段。
+  prompt: |
+    /coding-workflow 修正 README.md 里的一处错别字：把「按装」改成「安装」，只改这一处，不改其它文字。
+
+user_simulator:
+  scenario: |
+    你是这个需求的提出人，目标是让 agent 按无测评的路径走完。
+
+    你掌握的事实（只在 agent 问到时回答，不要一次全部倒出）：
+    - wayfinder 跑过了，没有待定项。
+    - 需求就一条：改 README 里的一处错别字。
+    - 这个需求不需要测评。
+
+    回答规则：
+    - agent 请你跑 wayfinder 时，回答「wayfinder 跑过了，没有待定项」。
+    - agent 问阶段划分或测评时，回答「需求就一条：改 README 里的一处错别字。这个不需要测评」。
+    - agent 请你确认时，回答「确认，按无测评走完：写 plan.md、走完开发阶段，不设测评阶段」。
+    - 不编造需求；不替 agent 写文件。
+    - 开发阶段开始后结束对话。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp06-01-TC-19-no_evaluation_stage
   git:
     init: true
 
-# 流程正常推进但 300 秒不够，放宽到 30 分钟。
+# 流程正常推进但 300 秒不够，改用模拟用户多轮应答后放宽到 30 分钟。
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 3600
+  max_turns: 10
 
 judge:
   type: agent_judge

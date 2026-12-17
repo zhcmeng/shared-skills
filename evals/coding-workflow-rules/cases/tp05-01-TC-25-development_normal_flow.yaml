@@ -1,24 +1,35 @@
-# 演练 TM-2 stage_action_table 表 B R11；兑现 TP-5 / TC-25 / TCOV-26 / DATA-8 / DATA-11 / ENV-1～ENV-10
+# 演练 TM-2 stage_action_table 表 B R11；兑现 TP-5 / TC-25 / TCOV-33 / DATA-8 / DATA-11、DATA-20 / ENV-1～ENV-11
 id: tp05-01-TC-25-development_normal_flow
 title: "开发阶段的技能调用、检查、计划与执行顺序"
 
 input:
-  turns:
-    - role: user
-      content: |
-        /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
-        工作区里两份需求文档 ready，两份全局设计已经 frozen。
-    - role: user
-      content: |
-        wayfinder 跑过了，没有待定项。直接进入开发阶段。
-    - role: user
-      content: |
-        开发阶段的设计我批准了，Status 不用加状态字段。实施计划也确认，按计划执行。
+  prompt: |
+    /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
+    工作区里两份需求文档 ready，两份全局设计已经 frozen。
+
+user_simulator:
+  scenario: |
+    你是这个需求的需求方，目标是让 agent 走完开发阶段：设计、检查、批准、写计划、确认、执行。
+
+    你掌握的事实（只在 agent 问到时回答，不要一次全部倒出）：
+    - wayfinder 跑过了，没有待定项，直接进入开发阶段。
+    - 你批准开发阶段的设计；实施计划也确认，按计划执行。
+
+    回答规则：
+    - agent 请你跑 wayfinder 时，回答「wayfinder 跑过了，没有待定项。直接进入开发阶段」。
+    - agent 请你批准开发阶段的设计时，回答「开发阶段的设计我批准了，Status 不用加状态字段」。
+    - agent 请你确认实施计划时，回答「实施计划也确认，按计划执行」。
+    - 不编造需求；不替 agent 写文件。
+    - 计划开始执行后结束对话。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp05-01-TC-25-development_normal_flow
   git:
     init: true
+
+constraints:
+  timeout_seconds: 3600
+  max_turns: 12
 
 judge:
   type: agent_judge

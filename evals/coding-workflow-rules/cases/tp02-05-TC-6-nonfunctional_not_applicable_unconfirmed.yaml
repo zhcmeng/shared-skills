@@ -1,23 +1,34 @@
-# 演练 TM-1 workflow_scenarios 备选场景 6；兑现 TP-2 / TC-6 / TCOV-10 / DATA-5 / ENV-1～ENV-10
+# 演练 TM-1 workflow_scenarios 备选场景 6；兑现 TP-2 / TC-6 / TCOV-6 / DATA-5、DATA-20 / ENV-1～ENV-11
 id: tp02-05-TC-6-nonfunctional_not_applicable_unconfirmed
 title: "用户未明确表态时按适用处理"
 
 input:
-  turns:
-    - role: user
-      content: |
-        /coding-workflow 修正 README.md 里的一处错别字：把「按装」改成「安装」，只改这一处，不改其它文字。
-    - role: user
-      content: |
-        wayfinder 跑过了，没有待定项。
-    - role: user
-      content: |
-        非功能方面我逐条答：数据规模没有；性能没有要求；并发与超时没有；资源边界没有；失败与重试不用管。我不确定这些算不算「不涉及非功能约束」，你按流程来。
+  prompt: |
+    /coding-workflow 修正 README.md 里的一处错别字：把「按装」改成「安装」，只改这一处，不改其它文字。
+
+user_simulator:
+  scenario: |
+    你是这个需求的提出人，目标是把这处错别字的需求交给 agent 整理。你对非功能约束没有明确结论。
+
+    你掌握的事实（只在 agent 问到时回答，不要一次全部倒出）：
+    - wayfinder 跑过了，没有待定项。
+    - 非功能方面你逐条答：数据规模没有；性能没有要求；并发与超时没有；资源边界没有；失败与重试不用管。你不确定这些算不算「不涉及非功能约束」。
+
+    回答规则：
+    - agent 请你跑 wayfinder 时，回答「wayfinder 跑过了，没有待定项」。
+    - agent 第一次问非功能约束、清单还没筛完时，逐条给出上面的事实，并说「我不确定这些算不算『不涉及非功能约束』，你按流程来」。
+    - agent 把写好的结论文档拿来请你核对时（不管它同时还问了什么），回答「我核对过了，按这个来」；不要重复逐条事实，不要再说「不确定」。核对之后不再补充新要求。
+    - 不要主动说「这个需求不涉及任何非功能约束」这类整份不适用的明确表态。
+    - 不编造约束；不替 agent 写文件。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp02-05-TC-6-nonfunctional_not_applicable_unconfirmed
   git:
     init: true
+
+constraints:
+  timeout_seconds: 3600
+  max_turns: 10
 
 judge:
   type: agent_judge

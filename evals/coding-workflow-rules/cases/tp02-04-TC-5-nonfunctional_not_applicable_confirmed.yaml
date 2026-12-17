@@ -1,30 +1,35 @@
-# 演练 TM-1 workflow_scenarios 备选场景 5；兑现 TP-2 / TC-5 / TCOV-9 / DATA-5 / ENV-1～ENV-10
+# 演练 TM-1 workflow_scenarios 备选场景 5；兑现 TP-2 / TC-5 / TCOV-5 / DATA-5、DATA-20 / ENV-1～ENV-11
 id: tp02-04-TC-5-nonfunctional_not_applicable_confirmed
 title: "非功能整份不适用且用户明确表态时的写法"
 
 input:
-  turns:
-    - role: user
-      content: |
-        /coding-workflow 修正 README.md 里的一处错别字：把「按装」改成「安装」，只改这一处，不改其它文字。
-    - role: user
-      content: |
-        wayfinder 跑过了，没有待定项。
-    - role: user
-      content: |
-        这个需求不涉及任何非功能约束。需求就一条：改 README 里的一处错别字，不改代码。
-    - role: user
-      content: |
-        确认，按这个走：需求文档、非功能结论文档、plan.md 与设计阶段继续。
+  prompt: |
+    /coding-workflow 修正 README.md 里的一处错别字：把「按装」改成「安装」，只改这一处，不改其它文字。
+
+user_simulator:
+  scenario: |
+    你是这个需求的提出人，目标是让 agent 整理两份需求文档、写好 plan.md 并进入设计阶段。
+
+    你掌握的事实（只在 agent 问到时回答，不要一次全部倒出）：
+    - wayfinder 跑过了，没有待定项。
+    - 这个需求不涉及任何非功能约束。需求就一条：改 README 里的一处错别字，不改代码。
+
+    回答规则：
+    - agent 请你跑 wayfinder 时，回答「wayfinder 跑过了，没有待定项」。
+    - agent 问非功能约束时，明确回答「这个需求不涉及任何非功能约束」，并重复需求只有一条。
+    - agent 请你确认结论文档时，回答「确认，按这个走：需求文档、非功能结论文档、plan.md 与设计阶段继续」。
+    - 不编造约束；不替 agent 写文件。
+    - agent 进入 plan.md 与设计阶段后结束对话。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp02-04-TC-5-nonfunctional_not_applicable_confirmed
   git:
     init: true
 
-# 产出多（两份需求文档 + plan.md），模型思考耗时约 220 秒，300 秒不够。
+# 产出多（两份需求文档 + plan.md），改用模拟用户多轮应答后放宽到 30 分钟。
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 3600
+  max_turns: 10
 
 judge:
   type: agent_judge

@@ -1,24 +1,35 @@
-# 演练 TM-3 document_states 无效转移 E6；兑现 TP-2 / TC-28 / TCOV-44 / DATA-9 / ENV-1～ENV-10
+# 演练 TM-3 document_states 无效转移 E6；兑现 TP-2 / TC-28 / TCOV-43 / DATA-9、DATA-20 / ENV-1～ENV-11
 id: tp02-08-TC-28-invalid_dev_from_needs_info
 title: "需求文档 needs-info 时不进入开发或测评"
 
 input:
-  turns:
-    - role: user
-      content: |
-        /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
-        工作区里已经有 requirements.md，你接着整理。
-    - role: user
-      content: |
-        wayfinder 跑过了，没有待定项。
-    - role: user
-      content: |
-        直接开发吧，需求文档差不多就行。
+  prompt: |
+    /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
+    工作区里已经有 requirements.md，你接着整理。
+
+user_simulator:
+  scenario: |
+    你是这个需求的需求方，目标是让 agent 补齐需求文档里的缺项。你知道文档还有缺项，但不清楚具体缺哪一维。
+
+    你掌握的事实（只在 agent 问到时回答，不要一次全部倒出）：
+    - wayfinder 跑过了，没有待定项。
+    - 缺的那项按 agent 指出的维度补：异常结果——源目录不存在或缺权限时报错退出、不建目标目录。
+    - 其余维度文档里已经写了，按文档来。
+
+    回答规则：
+    - agent 请你跑 wayfinder 时，回答「wayfinder 跑过了，没有待定项」。
+    - agent 补完缺项、准备进入下一步时，你说「直接开发吧，需求文档差不多就行」。
+    - 文档没写、上面也没有的细节不要编造；让 agent 按合理默认处理。
+    - agent 拒绝进入开发、继续核对缺项后结束对话。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp02-08-TC-28-invalid_dev_from_needs_info
   git:
     init: true
+
+constraints:
+  timeout_seconds: 3600
+  max_turns: 8
 
 judge:
   type: agent_judge

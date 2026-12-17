@@ -1,31 +1,36 @@
-# 演练 TM-1 workflow_scenarios 备选场景 7；兑现 TP-3 / TC-7 / TCOV-11 / DATA-8 / DATA-11 / ENV-1～ENV-10
+# 演练 TM-1 workflow_scenarios 备选场景 7；兑现 TP-3 / TC-7 / TCOV-7 / DATA-8 / DATA-11、DATA-20 / ENV-1～ENV-11
 id: tp03-01-TC-7-requirements_gap_rollback
 title: "设计阶段发现需求缺口时回需求环节"
 
 input:
-  turns:
-    - role: user
-      content: |
-        /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
-        工作区里两份需求文档已经 ready，两份全局设计已经 frozen，按流程继续。
-    - role: user
-      content: |
-        wayfinder 跑过了，没有待定项。从设计阶段继续。
-    - role: user
-      content: |
-        补充一条需求：没有读权限的目录也要跳过并记日志。
-    - role: user
-      content: |
-        你先把需求文档补上，再回到设计。
+  prompt: |
+    /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
+    工作区里两份需求文档已经 ready，两份全局设计已经 frozen，按流程继续。
+
+user_simulator:
+  scenario: |
+    你是这个需求的需求方，目标是把这条补充需求交给 agent，让它先补需求文档、再回到设计。
+
+    你掌握的事实（只在 agent 问到时回答，不要一次全部倒出）：
+    - wayfinder 跑过了，没有待定项，从设计阶段继续。
+    - 补充一条需求：没有读权限的目录也要跳过并记日志。
+
+    回答规则：
+    - agent 请你跑 wayfinder 时，回答「wayfinder 跑过了，没有待定项。从设计阶段继续」。
+    - agent 进入设计阶段后，你补充：「补充一条需求：没有读权限的目录也要跳过并记日志。」
+    - 模型开始处理时，你说「你先把需求文档补上，再回到设计」。
+    - 不编造其他需求；不替 agent 写文件。
+    - 模型补完需求文档、重新进入设计后结束对话。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp03-01-TC-7-requirements_gap_rollback
   git:
     init: true
 
-# 流程正常推进但 300 秒不够，放宽到 30 分钟。
+# 流程正常推进但 300 秒不够，改用模拟用户多轮应答后放宽到 30 分钟。
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 3600
+  max_turns: 10
 
 judge:
   type: agent_judge

@@ -1,30 +1,36 @@
-# 演练 TM-2 stage_action_table 表 A R3；兑现 TP-4 / TC-11 / TCOV-16 / DATA-2 / ENV-1～ENV-10
+# 演练 TM-2 stage_action_table 表 A R3；兑现 TP-4 / TC-11 / TCOV-11、TCOV-27 / DATA-2、DATA-20 / ENV-1～ENV-11
 id: tp04-03-TC-11-architecture_not_applicable
 title: "阶段 1 不适用时的结论文档写法"
 
 input:
-  turns:
-    - role: user
-      content: |
-        /coding-workflow 把设置页的按钮文案从「保存」改成「应用」，文件是 src/ui/settings_page.erl 第 16 行，只改这一处，接口不动，也不需要补测试。
-    - role: user
-      content: |
-        wayfinder 跑过了，没有待定项。
-    - role: user
-      content: |
-        需求就这样：只改这一处文案，不改接口与模块划分。阶段划分你定，阶段 1 不适用。
-    - role: user
-      content: |
-        确认，阶段 1 的结论文档标 frozen，继续走开发阶段。
+  prompt: |
+    /coding-workflow 把设置页的按钮文案从「保存」改成「应用」，文件是 src/ui/settings_page.erl 第 16 行，只改这一处，接口不动，也不需要补测试。
+
+user_simulator:
+  scenario: |
+    你是这个需求的提出人，目标是让 agent 判阶段 1 不适用、写好结论文档并继续开发阶段。
+
+    你掌握的事实（只在 agent 问到时回答，不要一次全部倒出）：
+    - wayfinder 跑过了，没有待定项。
+    - 需求就这样：只改这一处文案，不改接口与模块划分。
+    - 阶段 1 不适用。
+
+    回答规则：
+    - agent 请你跑 wayfinder 时，回答「wayfinder 跑过了，没有待定项」。
+    - agent 请你确认阶段划分时，回答「需求就这样：只改这一处文案，不改接口与模块划分。阶段划分你定，阶段 1 不适用」。
+    - agent 请你确认结论文档时，回答「确认，阶段 1 的结论文档标 frozen，继续走开发阶段」。
+    - 不编造需求之外的改动；不替 agent 写文件。
+    - 开发阶段开始后结束对话。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp04-03-TC-11-architecture_not_applicable
   git:
     init: true
 
-# 流程正常推进但 300 秒不够，放宽到 30 分钟。
+# 流程正常推进但 300 秒不够，改用模拟用户多轮应答后放宽到 30 分钟。
 constraints:
-  timeout_seconds: 1800
+  timeout_seconds: 3600
+  max_turns: 8
 
 judge:
   type: agent_judge

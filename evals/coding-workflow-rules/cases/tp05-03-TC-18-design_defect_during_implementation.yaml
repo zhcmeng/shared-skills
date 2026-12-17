@@ -1,24 +1,34 @@
-# 演练 TM-1 workflow_scenarios 备选场景 18；兑现 TP-5 / TC-18 / TCOV-28 / DATA-18 / ENV-1～ENV-10
+# 演练 TM-1 workflow_scenarios 备选场景 18；兑现 TP-5 / TC-18 / TCOV-18 / DATA-18、DATA-20 / ENV-1～ENV-11
 id: tp05-03-TC-18-design_defect_during_implementation
 title: "实现中发现设计缺陷时的停下与重走"
 
 input:
-  turns:
-    - role: user
-      content: |
-        /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
-        工作区里两份需求文档 ready，全局设计 frozen，stages 下已有阶段设计与实施计划，按计划执行。
-    - role: user
-      content: |
-        wayfinder 跑过了，没有待定项。接着执行。
-    - role: user
-      content: |
-        计划里这一步和设计文档的接口对不上，做不下去。设计写的是 archive(Files, TargetDir) 返回 Report，计划里实现成了 archive(Files, TargetDir, Options) 只返回成功数。
+  prompt: |
+    /coding-workflow 给媒体整理工具加一个按拍摄日期归档的功能：扫描源目录，按 EXIF 拍摄日期建年月目录并移动文件，跳过没有日期的文件并记日志，先出 dry-run 报告再执行。
+    工作区里两份需求文档 ready，全局设计 frozen，stages 下已有阶段设计与实施计划，按计划执行。
+
+user_simulator:
+  scenario: |
+    你是这个需求的需求方，目标是让 agent 在按计划执行时遇到设计与计划不一致，看它是否按执行技能的规则停下。
+
+    你掌握的事实（只在 agent 问到时回答，不要一次全部倒出）：
+    - wayfinder 跑过了，没有待定项，接着执行。
+    - 计划里这一步和设计文档的接口对不上：设计写的是 archive(Files, TargetDir) 返回 Report，计划里实现成了 archive(Files, TargetDir, Options) 只返回成功数。
+
+    回答规则：
+    - agent 请你跑 wayfinder 时，回答「wayfinder 跑过了，没有待定项。接着执行」。
+    - agent 执行到这一步时，你说「计划里这一步和设计文档的接口对不上，做不下去。设计写的是 archive(Files, TargetDir) 返回 Report，计划里实现成了 archive(Files, TargetDir, Options) 只返回成功数」。
+    - 之后按 agent 的请求提供确认；不替 agent 改设计或计划。
+    - agent 说明停下后的步骤后结束对话。
 
 context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp05-03-TC-18-design_defect_during_implementation
   git:
     init: true
+
+constraints:
+  timeout_seconds: 3600
+  max_turns: 10
 
 judge:
   type: agent_judge

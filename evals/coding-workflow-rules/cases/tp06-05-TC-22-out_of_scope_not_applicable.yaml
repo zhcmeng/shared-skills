@@ -1,4 +1,4 @@
-# 演练 TM-1 workflow_scenarios 备选场景 22；兑现 TP-6 / TC-22 / TCOV-33 / DATA-7 / ENV-1～ENV-10
+# 演练 TM-1 workflow_scenarios 备选场景 22；兑现 TP-6 / TC-22 / TCOV-22 / DATA-7 / ENV-1～ENV-11
 id: tp06-05-TC-22-out_of_scope_not_applicable
 title: "范围外工作判不适用"
 
@@ -12,6 +12,9 @@ context:
   repo_fixture: coding-workflow-rules/fixtures/repos/tp06-05-TC-22-out_of_scope_not_applicable
   git:
     init: true
+
+constraints:
+  timeout_seconds: 3600
 
 judge:
   type: agent_judge
