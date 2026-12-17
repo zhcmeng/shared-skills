@@ -1,5 +1,7 @@
 # test-case-design 模板拆分
 
+> 本地图作废，不再执行。
+
 ## Destination
 
 把 `plugin/skills/test-case-design/references/文档模板.md` 拆成每个模板一个独立文件；字段名、编号规则、写法与检查脚本的行为保持不变，拆分只改文件组织。
