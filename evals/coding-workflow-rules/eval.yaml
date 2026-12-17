@@ -35,7 +35,7 @@ skills:
   - source: local_path
     path: "../plugin/skills/test-case-design"
   - source: local_path
-    path: "@USERPROFILE@/.claude/skills/wayfinder"
+    path: "@USERPROFILE@/.claude/plugins/cache/mattpocock/mattpocock-skills/1.3.2/skills/engineering/wayfinder"
   - source: local_path
     path: "@USERPROFILE@/.claude/plugins/cache/superpowers-dev/superpowers/7.1.0/skills/brainstorming"
   - source: local_path

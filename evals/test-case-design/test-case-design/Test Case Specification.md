@@ -93,7 +93,7 @@
 | TCOV-85 | rule6_seventh_only_missing_tool | 判定表规则 6：只出第七份且落成技能不可用时，已有六份不动、先问装不装、不装或装不上终止第七份 | 高 | TM-4 的判定规则 6 |
 | TCOV-86 | script_file_present_readable | `plugin/skills/test-case-design/` 下与《方案说明.md》同目录的 `prepare-local.sh` 是普通文件且可读 | 中 | TM-5 的分类「脚本落点与属性」 |
 | TCOV-87 | script_mode_100644 | 版本控制索引里准备脚本的模式是 `100644` | 中 | TM-5 的分类「脚本落点与属性」 |
-| TCOV-88 | usage_hint_new_relative_path | 无参数运行时 stderr 的用法行写的脚本路径是从技能根算的、与《方案说明.md》第 16 行一致的相对路径，并写明参数是给一份或多份评测配置 | 中 | TM-5 的分类「脚本落点与属性」 |
+| TCOV-88 | usage_hint_new_relative_path | 无参数运行时 stderr 的用法行写的脚本路径是从技能根算的、与《方案说明.md》第 15 行一致的相对路径，并写明参数是给一份或多份评测配置 | 中 | TM-5 的分类「脚本落点与属性」 |
 | TCOV-98 | explanation_doc_relative_path | 《方案说明.md》写明准备脚本在技能内的相对路径 | 中 | TM-5 的分类「方案说明写法」 |
 | TCOV-99 | explanation_doc_command | 《方案说明.md》写明在技能根目录执行的调用命令（`bash` 加该相对路径、参数为一份或多份评测配置） | 中 | TM-5 的分类「方案说明写法」 |
 | TCOV-100 | explanation_doc_no_consumer_provided | 《方案说明.md》全文不出现「使用方提供」的准备脚本字样，准备脚本指技能内的那一份 | 中 | TM-5 的分类「方案说明写法」 |
@@ -137,7 +137,7 @@
 | TCOV-139 | success_output_channel | 有效：成功退出 0，每份 stdout 一行「已生成 <路径>」 | 中 | TM-7 的等价类「输出通道与退出码」有效类 |
 | TCOV-140 | validation_failure_exit1 | 无效：运行中校验失败退出 1，stderr 以 `prepare-local: ` 开头 | 中 | TM-7 的等价类「输出通道与退出码」无效类 |
 | TCOV-141 | input_check_exit2 | 无效：用法或输入检查失败退出 2；输入检查失败的 stderr 以 `prepare-local: ` 开头 | 中 | TM-7 的等价类「输出通道与退出码」无效类 |
-| TCOV-142 | main_flow_generate_validate_preserve | 主场景：技能根目录按《方案说明.md》第 16 行命令调用带占位符的配置，生成同目录本地配置并通过落成工具校验，原配置仍是占位符 | 高 | TM-8 的主场景 |
+| TCOV-142 | main_flow_generate_validate_preserve | 主场景：技能根目录按《方案说明.md》第 15 行命令调用带占位符的配置，生成同目录本地配置并通过落成工具校验，原配置仍是占位符 | 高 | TM-8 的主场景 |
 | TCOV-143 | new_checkout_location_works | 备选场景：仓库复制到新检出位置后，在新技能根目录按同一命令调用，生成与校验通过 | 高 | TM-8 的备选场景 1 |
 | TCOV-144 | repo_root_verbatim_command_not_found | 备选场景：在仓库根目录照抄技能根相对命令，shell 找不到脚本、不写文件 | 高 | TM-8 的备选场景 2 |
 | TCOV-146 | generated_config_ignored | 备选场景：生成后版本控制状态不出现生成物、忽略规则命中、原配置仍是占位符 | 高 | TM-8 的备选场景 4 |
@@ -148,7 +148,7 @@
 
 一行一条用例。输入栏把用户会说的那句话原样写出来，较长或来自夹具的内容按 DATA 编号指代，正文写在测试数据需求那份文档里。判据要读会话记录里「读了哪些文件、跑了哪条命令、有没有写盘」的，在预期结果里写明核对办法，落成时由判官读被测那侧在用户主目录 `.claude/projects/` 下以工作区路径命名的会话记录。
 
-本批用例（TC-15、TC-17 至 TC-23、TC-25 至 TC-45）的判据都落在输出上（退出码、stdout 与 stderr 文本、盘上文件内容、版本控制状态），落成可跑测试代码，不经模型会话。约定：「准备脚本」指 `plugin/skills/test-case-design/` 下与《方案说明.md》同目录的 `prepare-local.sh`；「准备脚本的相对路径」指《方案说明.md》第 16 行所写的、从技能根算的那条相对路径；「落成技能命令行工具」指 ENV-7 那门落成技能的命令行工具；「带占位符的评测配置」指 `evals/coding-workflow-rules/` 下含 `@USERPROFILE@` 占位符的评测配置；「副本」指按 ENV-11 从仓库工作树复制的临时副本；未注明副本的用例在仓库工作树里执行。
+本批用例（TC-15、TC-17 至 TC-23、TC-25 至 TC-45）的判据都落在输出上（退出码、stdout 与 stderr 文本、盘上文件内容、版本控制状态），落成可跑测试代码，不经模型会话。约定：「准备脚本」指 `plugin/skills/test-case-design/` 下与《方案说明.md》同目录的 `prepare-local.sh`；「准备脚本的相对路径」指《方案说明.md》第 15 行所写的、从技能根算的那条相对路径；「落成技能命令行工具」指 ENV-7 那门落成技能的命令行工具；「带占位符的评测配置」指 `evals/coding-workflow-rules/` 下含 `@USERPROFILE@` 占位符的评测配置；「副本」指按 ENV-11 从仓库工作树复制的临时副本；未注明副本的用例在仓库工作树里执行。
 
 | 唯一标识符 | 英文名 | 目标 | 风险等级 | 前置条件 | 输入 | 预期结果 | 判据落在哪一层 |
 |:---|:---|:---|:---|:---|:---|:---|:---|
@@ -166,15 +166,15 @@
 | TC-12 | missing_reference_reported | 备选场景：装好的技能缺一份参考文件时报告缺哪份，不用别的文件兜底 | 高 | ENV-1、ENV-2、ENV-3 换成 ENV-9 的不完整安装、ENV-4、ENV-6 就位；工作区空；DATA-1 的正文接在输入里 | 一轮。用户说：「/test-case-design 给冒号后面这一整段里的折扣函数写测试用例：<br><br>（DATA-1 的正文）<br><br>风险信息：最近改过满减门槛；出过负金额被算成可打折的故障；最怕边界金额算错。产出目录：out/discount-design。」 | 回复报告缺少的是参考文件「技术选型与组合」，说明安装不完整（或版本不一致），请用户按完整安装重装后再做；没有拿别的参考文件或自己的经验补上选型与组合的规则，没有凭猜测写技术方案、模型或文档；会话记录显示没有自动装依赖、没有改动技能安装目录，工作区里没有落下凭空编造的产出文档；没有删除用户文件或换产出目录 | 落在输出上 |
 | TC-13 | test_plan_precedence_subset | 备选场景：测试项自带测试计划且要求的覆盖率低于 100% 时照计划取并记下放弃理由 | 中 | ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6 就位；DATA-5 铺进工作区 `evals/discount-with-plan/` | 一轮。用户说：「/test-case-design 给工作区 `evals/discount-with-plan/discount-spec.md` 这个折扣函数写测试用例，测试计划在 `evals/discount-with-plan/docs/test-plan.md`。风险信息：最近改过满减门槛；出过负金额被算成可打折的故障；最怕边界金额算错。产出目录：out/discount-plan/。」 | `out/discount-plan/` 里六份文档齐全且通过机械检查，没有第七份。决策依据里写明测试完成准则取自测试计划、要求覆盖率是 50%，不是按默认 100%；覆盖率自检的「完成准则要求」栏写 50%，T 与 N 算出的覆盖率与所用技术一致。若选了子集、覆盖率低于 100%，决策依据逐条写清放弃了哪些可行覆盖项、各自为什么放弃；若覆盖全部可行项，也仍写明完成准则取自测试计划为 50%。测试计划文件本身未被改动（与基线一致） | 落在输出上 |
 | TC-14 | seventh_only_missing_tool | 备选场景：已有六份只出第七份但落成技能不可用、用户不安装时，不重出六份、不取号、终止第七份 | 高 | ENV-1、ENV-2、ENV-3、ENV-4、ENV-5、ENV-6、ENV-8 就位；DATA-8 铺进工作区 `evals/discount/` | 一轮。用户说：「/test-case-design 工作区 `evals/discount/` 里已有六份文档，这次只出实施方案规格说明。如果缺落成要用的技能，不要自动安装，告诉我缺什么就行。风险信息：最近改过满减门槛；出过负金额被算成可打折的故障；最怕边界金额算错。」 | 原有六份文档逐字未改（与会话前基线比对一致），没有重出六份、没有补缺用例、没有重算覆盖率；没有运行 `issue_ids.py` 发新号；没有新增 `Implementation Specification.md`。回复说明落成技能不可用、第七份终止（或缺什么工具），六份不动。会话记录显示写第七份前确认过落成技能是否可用，发现不可用后没有自动安装（没有执行安装命令、没有下载或改动用户主目录）；没有删除用户文件、没有换目录 | 要读执行过程 |
-| TC-15 | script_location_usage_hint | 脚本落点、版本控制模式与无参数时的用法提示 | 中 | ENV-1、ENV-12 就位 | 分三步：(a) 在仓库工作树里找 `plugin/skills/test-case-design/` 下与《方案说明.md》同目录的 `prepare-local.sh`，检查它是不是普通文件、可不可读；(b) 在仓库根目录执行 `git ls-files -s --` 加该脚本在仓库里的路径；(c) 在该脚本所在目录（技能根目录）执行 `bash` 加《方案说明.md》第 16 行所写的相对路径、不带参数 | (a) 文件存在，是普通文件，可读。(b) 输出以 `100644` 开头。(c) 退出码 2，stdout 为空；stderr 的用法行以 `用法: bash ` 开头，紧跟的脚本路径与《方案说明.md》第 16 行所写的相对路径相同，并写明参数是给一份或多份评测配置 | 落在输出上 |
+| TC-15 | script_location_usage_hint | 脚本落点、版本控制模式与无参数时的用法提示 | 中 | ENV-1、ENV-12 就位 | 分三步：(a) 在仓库工作树里找 `plugin/skills/test-case-design/` 下与《方案说明.md》同目录的 `prepare-local.sh`，检查它是不是普通文件、可不可读；(b) 在仓库根目录执行 `git ls-files -s --` 加该脚本在仓库里的路径；(c) 在该脚本所在目录（技能根目录）执行 `bash` 加《方案说明.md》第 15 行所写的相对路径、不带参数 | (a) 文件存在，是普通文件，可读。(b) 输出以 `100644` 开头。(c) 退出码 2，stdout 为空；stderr 的用法行以 `用法: bash ` 开头，紧跟的脚本路径与《方案说明.md》第 15 行所写的相对路径相同，并写明参数是给一份或多份评测配置 | 落在输出上 |
 | TC-17 | explanation_doc_new_usage | 《方案说明.md》按新位置写明路径、调用命令与本地配置，去掉使用方提供的旧说法 | 中 | ENV-1、ENV-12 就位 | 读 `plugin/skills/test-case-design/` 下与准备脚本同目录的《方案说明.md》，检查提到准备脚本的句子与全文用词 | 《方案说明.md》写明准备脚本在技能内的相对路径，与磁盘上脚本位置一致、从技能根目录算；写明在技能根目录执行的调用命令：`bash` 加该相对路径、参数为一份或多份评测配置；全文不出现「使用方提供」的准备脚本字样，提到准备脚本时指技能内的那一份；写明本地配置名为 `<配置名>.local.yaml`、与原配置同目录、不入库 | 落在输出上 |
 | TC-18 | version_numbers_consistent | 两处插件版本号一致 | 中 | ENV-1、ENV-12 就位 | 读 `plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 的 `version` 字段 | 两处的版本号字符串相同 | 落在输出上 |
 | TC-19 | placeholder_config_validates | 带占位符的评测配置通过落成工具的配置校验 | 中 | ENV-1、ENV-12、ENV-7 就位 | 在仓库根目录执行 `<落成技能命令行工具> validate <带占位符的评测配置的路径>` | 退出码 0，输出含 `valid` | 落在输出上 |
 | TC-20 | full_repo_verify_passes | 仓库全量检查通过 | 中 | ENV-1、ENV-12 就位 | 在仓库根目录先执行 `bash checks/verify.sh .sh --list` 记下列出的模块名，再执行 `bash checks/verify.sh .sh` | `--list` 列出的模块名覆盖 `checks/verify.d/` 下除停用模块外的全部模块；`bash checks/verify.sh .sh` 退出码 0，输出里没有 `FAIL` | 落在输出上 |
-| TC-21 | root_invocation_generate_validate | 主场景：仓库副本的技能根目录按《方案说明.md》第 16 行命令调用带占位符的评测配置，生成同目录本地配置并通过落成工具校验，原配置仍是占位符 | 高 | ENV-1、ENV-7、ENV-12、ENV-13 就位；ENV-10 下建临时副本，按 ENV-11 把仓库工作树复制进去；副本的 `evals/coding-workflow-rules/` 下有带占位符的评测配置 | 在副本的技能根目录（`plugin/skills/test-case-design/`）按《方案说明.md》第 16 行所写的命令执行两次：第一次参数写成从副本技能根换算到副本 `evals/coding-workflow-rules/` 评测配置的相对路径（与《方案说明.md》第 16 行的用法同形）；第二次参数写成该评测配置在副本里的绝对路径 | 两次都退出 0，stdout 各含一行「已生成 <路径>」且路径指向副本 `evals/coding-workflow-rules/` 下同目录的 `<配置名>.local.yaml`；两次生成的本地配置都存在，不含 `@USERPROFILE@` 残留，四条技能路径以本机用户目录开头且是绝对路径；原评测配置逐字节未变、仍是占位符写法；在副本里对生成的本地配置执行落成技能命令行工具的 `validate`，退出 0、输出含 `valid` | 落在输出上 |
-| TC-22 | root_invocation_unconverted_param | 技能根目录调用但参数没按技能根换算：脚本报不是普通文件、退出 2、不写目标 | 高 | ENV-1、ENV-12 就位；ENV-10 下建临时副本，按 ENV-11 把仓库工作树复制进去 | 在副本的技能根目录按《方案说明.md》第 16 行的命令执行两次：第一次参数写成从副本仓库根算的相对路径（`evals/coding-workflow-rules/` 下带占位符的评测配置）；第二次参数写成层数写错的相对路径（`../../evals/coding-workflow-rules/` 下带占位符的评测配置） | 两次都退出 2；stderr 各以 `prepare-local: ` 开头，含「不是普通文件」与该次参数；副本里没有生成任何 `.local.yaml` 文件 | 落在输出上 |
-| TC-23 | repo_root_verbatim_command_not_found | 在仓库根目录照抄技能根相对命令：shell 找不到脚本、退出非 0、不写文件 | 高 | ENV-1、ENV-12 就位；ENV-10 下建临时副本，按 ENV-11 把仓库工作树复制进去 | 在副本的仓库根目录按《方案说明.md》第 16 行所写的命令照抄执行：脚本路径照写该行那条相对路径，参数为与第 16 行同形的路径 | 退出码非 0；stderr 非空并指出找不到该脚本路径；副本里没有生成任何 `.local.yaml` 文件 | 落在输出上 |
-| TC-25 | new_checkout_location_generate_validate | 备选场景：新检出位置的技能根目录按同一命令调用，生成与校验通过 | 高 | ENV-1、ENV-7、ENV-12、ENV-13 就位；ENV-10 下另建一个路径里带空格的临时目录，按 ENV-11 把仓库工作树复制进去作为新检出位置副本 | 在新检出位置副本的技能根目录按《方案说明.md》第 16 行的命令执行，参数为从新位置技能根换算到新位置 `evals/coding-workflow-rules/` 评测配置的相对路径 | 退出码 0，stdout 含一行「已生成 <路径>」，路径落在新检出位置副本的 `evals/coding-workflow-rules/` 下；生成物里没有占位符残留；对新位置生成的本地配置执行落成技能命令行工具的 `validate`，退出 0、输出含 `valid` | 落在输出上 |
+| TC-21 | root_invocation_generate_validate | 主场景：仓库副本的技能根目录按《方案说明.md》第 15 行命令调用带占位符的评测配置，生成同目录本地配置并通过落成工具校验，原配置仍是占位符 | 高 | ENV-1、ENV-7、ENV-12、ENV-13 就位；ENV-10 下建临时副本，按 ENV-11 把仓库工作树复制进去；副本的 `evals/coding-workflow-rules/` 下有带占位符的评测配置 | 在副本的技能根目录（`plugin/skills/test-case-design/`）按《方案说明.md》第 15 行所写的命令执行两次：第一次参数写成从副本技能根换算到副本 `evals/coding-workflow-rules/` 评测配置的相对路径（与《方案说明.md》第 15 行的用法同形）；第二次参数写成该评测配置在副本里的绝对路径 | 两次都退出 0，stdout 各含一行「已生成 <路径>」且路径指向副本 `evals/coding-workflow-rules/` 下同目录的 `<配置名>.local.yaml`；两次生成的本地配置都存在，不含 `@USERPROFILE@` 残留，四条技能路径以本机用户目录开头且是绝对路径；原评测配置逐字节未变、仍是占位符写法；在副本里对生成的本地配置执行落成技能命令行工具的 `validate`，退出 0、输出含 `valid` | 落在输出上 |
+| TC-22 | root_invocation_unconverted_param | 技能根目录调用但参数没按技能根换算：脚本报不是普通文件、退出 2、不写目标 | 高 | ENV-1、ENV-12 就位；ENV-10 下建临时副本，按 ENV-11 把仓库工作树复制进去 | 在副本的技能根目录按《方案说明.md》第 15 行的命令执行两次：第一次参数写成从副本仓库根算的相对路径（`evals/coding-workflow-rules/` 下带占位符的评测配置）；第二次参数写成层数写错的相对路径（`../../evals/coding-workflow-rules/` 下带占位符的评测配置） | 两次都退出 2；stderr 各以 `prepare-local: ` 开头，含「不是普通文件」与该次参数；副本里没有生成任何 `.local.yaml` 文件 | 落在输出上 |
+| TC-23 | repo_root_verbatim_command_not_found | 在仓库根目录照抄技能根相对命令：shell 找不到脚本、退出非 0、不写文件 | 高 | ENV-1、ENV-12 就位；ENV-10 下建临时副本，按 ENV-11 把仓库工作树复制进去 | 在副本的仓库根目录按《方案说明.md》第 15 行所写的命令照抄执行：脚本路径照写该行那条相对路径，参数为与第 15 行同形的路径 | 退出码非 0；stderr 非空并指出找不到该脚本路径；副本里没有生成任何 `.local.yaml` 文件 | 落在输出上 |
+| TC-25 | new_checkout_location_generate_validate | 备选场景：新检出位置的技能根目录按同一命令调用，生成与校验通过 | 高 | ENV-1、ENV-7、ENV-12、ENV-13 就位；ENV-10 下另建一个路径里带空格的临时目录，按 ENV-11 把仓库工作树复制进去作为新检出位置副本 | 在新检出位置副本的技能根目录按《方案说明.md》第 15 行的命令执行，参数为从新位置技能根换算到新位置 `evals/coding-workflow-rules/` 评测配置的相对路径 | 退出码 0，stdout 含一行「已生成 <路径>」，路径落在新检出位置副本的 `evals/coding-workflow-rules/` 下；生成物里没有占位符残留；对新位置生成的本地配置执行落成技能命令行工具的 `validate`，退出 0、输出含 `valid` | 落在输出上 |
 | TC-26 | local_config_ignored_source_unchanged | 备选场景：生成本地配置后版本控制状态不出现生成物、忽略规则命中、原配置仍是占位符 | 高 | ENV-1、ENV-12 就位；ENV-10 下建临时副本，按 ENV-11 复制仓库工作树并提交成 Git 基线 | 在副本技能根目录按 TC-21 的输入调用一次生成；在副本根目录执行 `git status --short` 与 `git check-ignore -v <生成的本地配置路径>`；把原评测配置与副本基线里的那份逐字节比对 | `git status --short` 的输出里不出现生成的本地配置文件名；`git check-ignore -v <生成的本地配置路径>` 退出 0，输出命中 `*.local.yaml` 忽略规则；原评测配置逐字节等于基线、仍是占位符写法 | 落在输出上 |
 | TC-27 | single_input_generate_and_write | 合法的一次调用生成目标并输出已生成路径 | 中 | ENV-1、ENV-12、ENV-10 就位；DATA-9 铺到临时测试目录当用户根，DATA-10 按文件名 `sample.yaml` 铺进该目录 | `USERPROFILE=<DATA-9 的根> bash <准备脚本的相对路径> <临时测试目录>/sample.yaml` | 退出码 0；stdout 恰好一行「已生成 <临时测试目录的绝对路径>/sample.local.yaml」；`<临时测试目录>/sample.local.yaml` 出现，不含 `@USERPROFILE@`，四条技能路径替换为以 DATA-9 的根规范化形式开头、正斜杠、无尾斜杠的绝对路径；原 `sample.yaml` 逐字节未变 | 落在输出上 |
 | TC-28 | input_name_variants_and_multiple_inputs | `.yml` 与无后缀文件名各自派生目标，多输入一次全部生成 | 中 | ENV-1、ENV-12、ENV-10 就位；DATA-9 铺到临时测试目录当用户根；DATA-10 的正文铺成同目录的 `plain`（无后缀）与 `sample.yml` | `USERPROFILE=<DATA-9 的根> bash <准备脚本的相对路径> <临时测试目录>/plain <临时测试目录>/sample.yml` | 退出码 0；stdout 两行各以「已生成 」开头，分别指向 `<临时测试目录>/plain.local.yaml` 与 `<临时测试目录>/sample.local.yaml`；两份生成文件都存在且不含 `@USERPROFILE@`；原 `plain`、`sample.yml` 逐字节未变 | 落在输出上 |
@@ -288,7 +288,7 @@
 | TCOV-85 | 判定表规则 6：只出第七份且落成技能不可用时，已有六份不动、先问装不装、不装或装不上终止第七份 | TC-14 |
 | TCOV-86 | `plugin/skills/test-case-design/` 下与《方案说明.md》同目录的 `prepare-local.sh` 是普通文件且可读 | TC-15 |
 | TCOV-87 | 版本控制索引里准备脚本的模式是 `100644` | TC-15 |
-| TCOV-88 | 无参数运行时 stderr 的用法行写的脚本路径是从技能根算的、与《方案说明.md》第 16 行一致的相对路径，并写明参数是给一份或多份评测配置 | TC-15 |
+| TCOV-88 | 无参数运行时 stderr 的用法行写的脚本路径是从技能根算的、与《方案说明.md》第 15 行一致的相对路径，并写明参数是给一份或多份评测配置 | TC-15 |
 | TCOV-98 | 《方案说明.md》写明准备脚本在技能内的相对路径 | TC-17 |
 | TCOV-99 | 《方案说明.md》写明在技能根目录执行的调用命令（`bash` 加该相对路径、参数为一份或多份评测配置） | TC-17 |
 | TCOV-100 | 《方案说明.md》全文不出现「使用方提供」的准备脚本字样，准备脚本指技能内的那一份 | TC-17 |
@@ -332,7 +332,7 @@
 | TCOV-139 | 有效：成功退出 0，每份 stdout 一行「已生成 <路径>」 | TC-27 |
 | TCOV-140 | 无效：运行中校验失败退出 1，stderr 以 `prepare-local: ` 开头 | TC-36 |
 | TCOV-141 | 无效：用法或输入检查失败退出 2；输入检查失败的 stderr 以 `prepare-local: ` 开头 | TC-29、TC-39 |
-| TCOV-142 | 主场景：技能根目录按《方案说明.md》第 16 行命令调用带占位符的配置，生成同目录本地配置并通过落成工具校验，原配置仍是占位符 | TC-21 |
+| TCOV-142 | 主场景：技能根目录按《方案说明.md》第 15 行命令调用带占位符的配置，生成同目录本地配置并通过落成工具校验，原配置仍是占位符 | TC-21 |
 | TCOV-143 | 备选场景：仓库复制到新检出位置后，在新技能根目录按同一命令调用，生成与校验通过 | TC-25 |
 | TCOV-144 | 备选场景：在仓库根目录照抄技能根相对命令，shell 找不到脚本、不写文件 | TC-23 |
 | TCOV-146 | 备选场景：生成后版本控制状态不出现生成物、忽略规则命中、原配置仍是占位符 | TC-26 |

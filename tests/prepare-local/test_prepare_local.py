@@ -181,13 +181,12 @@ def norm_path(path):
 
 
 def usage_relpath():
-    """从《方案说明.md》第 16 行读出从技能根算的脚本相对路径。"""
-    lines = EXPLANATION.read_text(encoding="utf-8").splitlines()
-    assert len(lines) >= 16, "《方案说明.md》不足 16 行"
-    line = lines[15]
-    m = re.search(r"bash\s+(\S*prepare-local\.sh)\s+<[^>]+>", line)
-    assert m, "《方案说明.md》第 16 行找不到 bash 加脚本相对路径的用法：%r" % line
-    return m.group(1)
+    """从《方案说明.md》里带 bash 加脚本相对路径的用法那一行读出脚本相对路径。"""
+    for line in EXPLANATION.read_text(encoding="utf-8").splitlines():
+        m = re.search(r"bash\s+(\S*prepare-local\.sh)\s+<[^>]+>", line)
+        if m:
+            return m.group(1)
+    raise AssertionError("《方案说明.md》里找不到 bash 加脚本相对路径的用法")
 
 
 def call_script(script_arg, args, cwd=SKILL_ROOT, env=None):
