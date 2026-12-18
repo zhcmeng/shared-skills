@@ -138,6 +138,76 @@
 
 [requirements.md](requirements.md) 的「自应用」验收条件。
 
+---
+
+### 阶段 5：技能正文修复（已完成）
+
+**类型**：开发
+
+> 完成记录：`SKILL.md` 按 [stage-design-5.md](stages/stage-design-5.md) 与 [stage-plan-5.md](stages/stage-plan-5.md) 落成；builder check 与最终审查无 Critical/Important；2026-12-18 用户批准设计、确认执行。提交待用户决定。
+
+**目的**
+
+按票《builder-check-prompt.md 引用的定位》与《产物与设计说明的重复》的答案修 `SKILL.md`：三处 builder check 引用改为引用 `superpowers:brainstorming` 的 builder check 步骤（第 5 节开头写一次说明，不出现文件路径）；删产物表、保留产物树（产出者并入树行）；技术检查、状态、不适用三段维持逐节写全，只精简措辞、保留本层差异。
+
+**改哪些文件**
+
+- `plugin/skills/coding-workflow/SKILL.md`
+- `stages/stage-design-5.md`、`stages/stage-plan-5.md`（开发阶段的设计文档与实施计划）
+
+**关键实现点**
+
+- 第 5 节开头加：「技术检查借用 `superpowers:brainstorming` 的 builder check 步骤：派一个子代理，按该技能的说明做检查。」
+- 架构设计第 2 条、高层设计第 2 条、开发第 3 条：「（读 `builder-check-prompt.md`）」改为「（用 `superpowers:brainstorming` 的 builder check 步骤，见本节开头）」。
+- 删第 6 节产物表；「产出者」并入产物树行描述。
+- 三段措辞精简：去掉逐节逐字重复的修饰，保留每节的本层差异（职责清单、时点）。
+- 按开发流程：设计文档 → builder check → 用户批准 → `superpowers:writing-plans` → 执行。
+
+**完成判据**
+
+- 三处引用不再出现 `builder-check-prompt.md` 文件名；第 5 节有一处说明。
+- 第 6 节只有产物树、无产物表；树行含产出者信息。
+- 三段仍逐节可读、无逐字重复的长段；本层差异保留。
+- 用户确认表述与票 02、03 一致。
+
+**结论来源**
+
+[票 02](issues/02-builder-check-prompt-reference.md)、[票 03](issues/03-duplicated-content.md)、[requirements.md](requirements.md)。
+
+---
+
+### 阶段 6：交付前复查与版本号（已完成）
+
+**类型**：其它
+
+> 完成记录：按 skill-judge 判据复查，本次新引入的问题为 0；挑中的票 02、03 确认修好；版本号 1.45.19 两处一致；2026-12-18 经用户确认。提交待用户决定。
+
+**目的**
+
+按 skill-judge 的判据对改动后的 coding-workflow 做交付前复查，修掉本次新引入的问题，然后抬插件版本号。
+
+**改哪些文件**
+
+- 有问题的：`plugin/skills/coding-workflow/SKILL.md`
+- 版本号：`plugin/.claude-plugin/plugin.json`、`.claude-plugin/marketplace.json`（1.45.18 → 1.45.19）
+
+**关键实现点**
+
+- 读 skill-judge 的判据，对 coding-workflow 技能包逐面检查；问题清单在对话里出、不落盘。
+- 本次改动新引入的问题必须修掉；其它旧问题只记录，记入 `requirements.md` 的范围外。
+- 修完再复查，直到没有新引入的问题。
+- 复查通过后抬版本号：只抬最后一位，两处一致。
+
+**完成判据**
+
+- 复查报告中本次新引入的问题为 0；其它旧问题已记入 `requirements.md` 的范围外。
+- `plugin.json` 与 `marketplace.json` 的版本号一致，均为 1.45.19。
+- 报告经用户确认。
+
+**结论来源**
+
+[requirements.md](requirements.md) 的已定条目与票 02、03。
+
 ## 依赖关系
 
 - 阶段 1、2 判为不适用，不执行，只产出结论文档，经用户确认后冻结。
@@ -145,6 +215,8 @@
 - 阶段 4 必须在阶段 3 完成之后：复查对象是改后的技能。
 - 阶段 4 内部顺序：按判据复查 → 修新引入的问题 → 再复查 → 抬版本号。
 - 版本号不另开阶段，放在阶段 4 的完成判据里。
+- 阶段 5 在阶段 4 完成后；按开发流程：设计文档 → builder check → 用户批准 → `superpowers:writing-plans` → 执行。
+- 阶段 6 在阶段 5 完成后；按判据复查 → 修新引入的问题 → 再复查 → 抬版本号（1.45.19）。
 
 ## 范围外
 
