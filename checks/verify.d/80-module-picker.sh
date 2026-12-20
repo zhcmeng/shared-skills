@@ -57,7 +57,7 @@ expect_not_pick() {   # expect_not_pick <说明> <改动清单> <不该挑中的
 # 停用模块不再被挑中：文件保留，入口不跑它们
 expect_not_pick "改 plugin/hooks/notify" "plugin/hooks/notify" "40-notify.sh" "50-notify-render.sh" "30-statusline-smoke.sh"
 expect_not_pick "改 plugin/hooks/notify.ps1" "plugin/hooks/notify.ps1" "40-notify.sh" "50-notify-render.sh"
-expect_not_pick "改 statusline 脚本" "plugin/statusline/statusline.py" "20-statusline-sync.sh" "30-statusline-smoke.sh"
+expect_not_pick "改 statusline 脚本" "scripts/statusline/statusline.py" "20-statusline-sync.sh" "30-statusline-smoke.sh"
 
 # 改 session-start：10 与 25 都要跑（它们都靠它把东西同步出去）；20 已停用
 expect_pick "改 session-start" "plugin/hooks/session-start" "10-session-start.sh" "25-rules-sync.sh"

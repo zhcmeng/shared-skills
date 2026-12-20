@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # SessionStart hook：把 plain-language 的写作规则注入上下文；顺带把 rules/ 下的
-# 常驻规则同步到配置目录。状态栏脚本的同步已停用（脚本仍保留在 plugin/statusline/，需要时手动拷）。
+# 常驻规则同步到配置目录。状态栏脚本的同步已停用（状态栏脚本已迁到仓库根 scripts/statusline/，
+# 需要时手动拷）。
 # 任何异常都静默退出——绝不阻塞会话。
 set -uo pipefail
 
@@ -50,7 +51,8 @@ sync_file() {
 
 CFG_DIR="$(config_dir)"
 if [ -n "$CFG_DIR" ]; then
-    # 状态栏脚本同步已停用（statusline 功能整体移除）。恢复时取消下面三行的注释。
+    # 状态栏脚本同步已停用（statusline 功能整体移除）。状态栏脚本已迁到仓库根
+    # scripts/statusline/，恢复同步前先把它们放回 plugin/statusline/，再取消下面三行的注释。
     # for f in statusline.py subagent-statusline.py; do
     #     sync_file "${PLUGIN_ROOT}/statusline/${f}" "$CFG_DIR" "$f"
     # done

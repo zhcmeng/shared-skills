@@ -3,7 +3,6 @@
     ".claude-plugin",
     "plugin/.claude-plugin",
     "plugin/hooks",
-    "plugin/statusline",
     "plugin/rules/chinese-thinking-and-answers.md",
     "plugin/rules/cost-is-not-a-criterion.md",
     "plugin/rules/file-edits.md",

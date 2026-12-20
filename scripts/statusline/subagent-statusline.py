@@ -28,6 +28,10 @@ inherited_ids()。
 不输出的行保持默认渲染。
 """
 
+# 暂时屏蔽（2026-12-20）：不输出子代理面板的自定义行，面板保持默认渲染。
+# 恢复时把 True 改成 False。
+DISABLED = True
+
 import datetime
 import json
 import os
@@ -336,6 +340,9 @@ def clip(s, width):
 
 
 def main():
+    if DISABLED:
+        return
+
     # 按字节读再显式按 UTF-8 解码：Windows 上文本模式 stdin 默认用 GBK，
     # 会把 Claude Code 喂进来的中文描述解成乱码。
     try:
