@@ -10,7 +10,12 @@ import time
 import requests
 
 JOB_URL = "https://paddleocr.aistudio-app.com/api/v2/ocr/jobs"
-DEFAULT_MODEL = "PaddleOCR-VL-1.6"
+# 两个名字都写死带版本号；官方 MCP 的模型枚举滞后，不问服务有哪些模型。
+DOC_TYPE_MODELS = {
+    "financial": "PaddleOCR-VL-1.8",
+    "research": "PP-StructureV3",
+}
+DEFAULT_MODEL = DOC_TYPE_MODELS["financial"]
 TOKEN_ENV = "PADDLEOCR_MCP_AISTUDIO_ACCESS_TOKEN"
 TOKEN_SEPARATOR = ","
 
@@ -33,35 +38,6 @@ OPTIONAL_PAYLOAD = {
     "useDocOrientationClassify": False,
     "useDocUnwarping": False,
     "useChartRecognition": False,
-}
-
-# 财报固定用这个模型，不跟着 DEFAULT_MODEL 走：默认值以后换了，财报不能跟着变。
-FINANCIAL_MODEL = "PaddleOCR-VL-1.6"
-
-# 财报单页模式的参数。这份是在分众 2024 年报第 81 页（权益变动表）上实测能
-# 拿回完整 16 列的版本：表头页眉页码先剔掉，表格合并且标题重排，印章照常识别，
-# 图片块不做 OCR。改任何一项之前先在那一页上重新实测——整本多页提交时，
-# 同一张表会降级成 13 列。
-FINANCIAL_OPTIONAL_PAYLOAD = {
-    "markdownIgnoreLabels": ["header", "header_image", "footer", "footer_image",
-                             "number", "footnote", "aside_text"],
-    "useDocOrientationClassify": False,
-    "useDocUnwarping": False,
-    "useLayoutDetection": True,
-    "useChartRecognition": False,
-    "useSealRecognition": True,
-    "useOcrForImageBlock": False,
-    "mergeTables": True,
-    "relevelTitles": True,
-    "layoutShapeMode": "auto",
-    "promptLabel": "ocr",
-    "repetitionPenalty": 1,
-    "temperature": 0,
-    "topP": 1,
-    "minPixels": 147384,
-    "maxPixels": 2822400,
-    "layoutNms": True,
-    "restructurePages": True,
 }
 
 
@@ -159,24 +135,28 @@ class TokenPool:
         self._cool_until = {}
         self._lock = threading.Lock()
 
-    def _next_available(self, now):
-        """从当前位置环形找第一个未划掉、不在冷却中的位置。"""
+    def _next_available(self, now, exclude=()):
+        """从当前位置环形找第一个未划掉、不在冷却中、不在 exclude 里的位置。"""
         for step in range(len(self._tokens)):
             index = (self._index + step) % len(self._tokens)
             if index in self._retired:
                 continue
             if self._cool_until.get(index, 0.0) > now:
                 continue
+            if self._tokens[index] in exclude:
+                continue
             return index
         return None
 
-    def _reasons_now(self, now):
+    def _reasons_now(self, now, exclude=()):
         reasons = {}
         for index in range(len(self._tokens)):
             if index in self._retired:
                 reasons[index] = self._reasons.get(index, "不可用")
             elif self._cool_until.get(index, 0.0) > now:
                 reasons[index] = "被限流"
+            elif self._tokens[index] in exclude:
+                reasons[index] = "已试满 3 次"
         return reasons
 
     def _reason_word(self, reason):
@@ -185,33 +165,47 @@ class TokenPool:
         return {REJECTION_QUOTA: "额度不足",
                 REJECTION_KEY_DEAD: "无效"}.get(kind, "不可用")
 
-    def current(self):
+    def current(self, exclude=()):
         with self._lock:
             now = time.monotonic()
-            index = self._next_available(now)
+            index = self._next_available(now, exclude)
             if index is not None:
                 self._index = index
                 return self._tokens[index]
-            reasons = self._reasons_now(now)
+            reasons = self._reasons_now(now, exclude)
             if len(self._retired) < len(self._tokens):
                 raise NoTokenAvailable(reasons)
             raise AllTokensExhausted(reasons)
 
+    def live_tokens(self):
+        """还没被划掉的 KEY，按池里的顺序去重。"""
+        with self._lock:
+            seen = []
+            for index, token in enumerate(self._tokens):
+                if index in self._retired:
+                    continue
+                if token not in seen:
+                    seen.append(token)
+            return tuple(seen)
+
     def retire(self, token, reason):
         with self._lock:
-            if (self._index >= len(self._tokens)
-                    or self._tokens[self._index] != token):
+            indexes = [index for index, value in enumerate(self._tokens)
+                       if value == token and index not in self._retired]
+            if not indexes:
                 return False
-            index = self._index
-            self._retired.add(index)
-            self._reasons[index] = reason
-            self._index = (index + 1) % len(self._tokens)
+            shown = self._index if self._index in indexes else indexes[0]
+            for index in indexes:
+                self._retired.add(index)
+                self._reasons[index] = reason
+            if self._index in indexes:
+                self._index = (self._index + 1) % len(self._tokens)
             word = self._reason_word(reason)
             nxt = self._next_available(time.monotonic())
             if nxt is not None:
-                print(f"KEY {index + 1} {word}，改用 KEY {nxt + 1}")
+                print(f"KEY {shown + 1} {word}，改用 KEY {nxt + 1}")
             else:
-                print(f"KEY {index + 1} {word}，没有更多 KEY 了")
+                print(f"KEY {shown + 1} {word}，没有更多 KEY 了")
             return True
 
     def cool(self, token, seconds):
@@ -243,6 +237,10 @@ class TokenPool:
 
 class JobFailed(Exception):
     """任务跑起来之后失败了。"""
+
+
+class TaskFailed(JobFailed):
+    """服务端判任务失败（state == 'failed'）。"""
 
 
 class NetworkError(Exception):
@@ -329,11 +327,8 @@ def _rejected_from(resp, what="请求"):
     )
 
 
-def submit(target, model, token, optional_payload=None):
+def submit(target, model, token):
     """提交一份 PDF（本地路径或公网网址），返回 jobId。
-
-    `optional_payload` 不给就用默认的三项；财报单页模式传
-    `FINANCIAL_OPTIONAL_PAYLOAD`。
 
     服务与网络这两条路上，它只往外抛 SubmitRejected 和 NetworkError，调用方
     （并发那层）接得住这两种。所以「服务说成功却没给任务号」也按提交被拒办——
@@ -342,10 +337,12 @@ def submit(target, model, token, optional_payload=None):
 
     本地文件读不出来（不存在、没权限）时抛的是 OSError，**不包成
     SubmitRejected**：那是本机的问题，说成「服务拒了这次提交」是编瞎话；也不
-    包成 NetworkError——那会白白重试三次。Task 12 的捕获表里带着 OSError，
-    一样只让这一份失败。
+    包成 NetworkError——那会把本机的毛病说成网络问题。Task 12 的捕获表里
+    带着 OSError，一样只让这一份失败。
+
+    只发一次请求，网络异常不在这里重试：换 KEY 重试由调用方决定。
     """
-    payload = OPTIONAL_PAYLOAD if optional_payload is None else optional_payload
+    payload = OPTIONAL_PAYLOAD
     headers = {"Authorization": f"bearer {token}"}
 
     def once():
@@ -363,7 +360,10 @@ def submit(target, model, token, optional_payload=None):
                       "optionalPayload": json.dumps(payload)},
                 files={"file": f})
 
-    resp = _retry(once, "提交")
+    try:
+        resp = once()
+    except requests.RequestException as exc:
+        raise NetworkError(f"提交连不上服务：{exc}") from exc
     body = _body_of(resp)
     job_id = _data_of(body).get("jobId")
     if resp.status_code != 200 or body.get("code") or not job_id:
@@ -382,8 +382,10 @@ def poll(job_id, token, on_progress=None):
 
     往外抛三种异常，Task 12 的捕获表接得住这三种：服务拒了这次询问时抛
     SubmitRejected（同 submit，HTTP 200 但 code 非 0 也算拒了——那时候服务
-    写的原因比「没见过的任务状态：None」有用得多）；任务本身失败、说完成了
-    却没给地址、报了没见过的状态，抛 JobFailed；连不上服务抛 NetworkError。
+    写的原因比「没见过的任务状态：None」有用得多）；任务本身失败抛
+    JobFailed——其中状态 failed 抛的是它的子类 TaskFailed，说完成了却没给
+    地址、报了没见过的状态抛的是 JobFailed 本身（调用方只重试 TaskFailed，
+    其余 JobFailed 不重试）；连不上服务抛 NetworkError。
     """
     headers = {"Authorization": f"bearer {token}"}
     limited = 0
@@ -409,7 +411,7 @@ def poll(job_id, token, on_progress=None):
         state = data.get("state")
 
         if state == "failed":
-            raise JobFailed(f"任务失败：{data.get('errorMsg') or '服务没说原因'}")
+            raise TaskFailed(f"任务失败：{data.get('errorMsg') or '服务没说原因'}")
         if state == "done":
             url = (data.get("resultUrl") or {}).get("jsonUrl")
             if not url:

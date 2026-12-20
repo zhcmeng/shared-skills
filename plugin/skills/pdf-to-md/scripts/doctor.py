@@ -241,7 +241,7 @@ def smoke_command(backend, out_dir):
                 "python", CONVERT, SAMPLE_PDF, "--output", out_dir,
                 "--backend", "official-web", "--no-wait-login"]
     return ["uv", "run", "--with", "requests", "--with", "lxml",
-            "--with", "tabulate", "--with", "pypdf",
+            "--with", "tabulate",
             "python", CONVERT, SAMPLE_PDF, "--output", out_dir]
 
 

@@ -1,7 +1,7 @@
 ---
 name: pdf-to-md
-description: "把 PDF 转成 Markdown 写到磁盘时使用——本地脚本带 AI Studio token 调云端解析接口，正文里的图片一并下载到本地并改写成相对路径。支持单个文件、整个目录批量，以及 PDF 的公网网址；财报加 --source-type financial 逐页提交。另带一条体检命令，查这台机器现在能不能转。触发词：PDF 转 Markdown、pdf to markdown、解析 PDF、PDF 提取正文、扫描件转文字、PDF 转文本、PDF 转换体检。不用于：把 Markdown 导出成 PDF（那是 md-export 的活）、把网页抓成 Markdown。"
-argument-hint: "<PDF 路径 / 目录 / PDF 网址…> --output <输出根目录> [--source-type financial]"
+description: "把 PDF 转成 Markdown 写到磁盘时使用——本地脚本带 AI Studio token 调云端解析接口，正文里的图片一并下载到本地并改写成相对路径。支持单个文件、整个目录批量，以及 PDF 的公网网址；--doc-type 按文档类型选模型（financial 用 PaddleOCR-VL-1.8，research 用 PP-StructureV3）。另带一条体检命令，查这台机器现在能不能转。触发词：PDF 转 Markdown、pdf to markdown、解析 PDF、PDF 提取正文、扫描件转文字、PDF 转文本、PDF 转换体检。不用于：把 Markdown 导出成 PDF（那是 md-export 的活）、把网页抓成 Markdown。"
+argument-hint: "<PDF 路径 / 目录 / PDF 网址…> --output <输出根目录> [--doc-type research|financial]"
 ---
 
 # PDF 转 Markdown
@@ -49,7 +49,7 @@ argument-hint: "<PDF 路径 / 目录 / PDF 网址…> --output <输出根目录>
 ## 怎么调
 
 ```bash
-uv run --with requests --with lxml --with tabulate --with pypdf \
+uv run --with requests --with lxml --with tabulate \
   python <skill目录>/scripts/convert.py <输入…> --output <输出根目录>
 ```
 
@@ -59,10 +59,9 @@ uv run --with requests --with lxml --with tabulate --with pypdf \
 |:---|:---|
 | `<输入…>` | PDF 文件、装着 PDF 的目录（递归找 `*.pdf`）、或 PDF 的公网网址，可以给多个 |
 | `--output` | 输出根目录，**必填**。不给就报错退出，不猜 |
-| `--model` | 接口认的模型名，默认 `PaddleOCR-VL-1.6`；普通模式可换 `PP-StructureV3`；财报模式固定用它 |
-| `--source-type` | `general`（默认）或 `financial`。`financial` 是财报：逐页切分、逐页提交，见下面「财报：逐页提交」 |
-| `--page-jobs` | 财报单页模式下，一份 PDF 里同时最多几页在转，默认 4 |
-| `--debug` | 保留完整过程：服务原始结果、切出来的单页 PDF、合并前后的页表、图片对照和失败原因，见下面「调试：保留完整过程」 |
+| `--model` | 接口认的模型名；默认由 `--doc-type` 决定；传了 `--model` 就用它，不看 `--doc-type` |
+| `--doc-type` | 文档类型：`research` 或 `financial`，默认 `financial`。`financial` 用 `PaddleOCR-VL-1.8`，`research` 用 `PP-StructureV3`；传了 `--model` 就不看它 |
+| `--debug` | 保留完整过程：服务原始结果、解析后的页表、图片对照和失败原因，见下面「调试：保留完整过程」 |
 | `--force` | 已转过的也重转 |
 | `--jobs` | 同时最多几个文件在转，默认 4 |
 
@@ -75,22 +74,6 @@ uv run --with requests --with lxml --with tabulate --with pypdf \
 
 **已经转过的默认跳过**（判据是输出目录里有那份 md）。源 PDF 后来更新过的话，得加 `--force`。
 
-## 财报：逐页提交
-
-加 `--source-type financial` 后，转换方式会变：
-
-1. 先用 pypdf 把 PDF 切成单页文件；
-2. 每一页单独提交给服务；
-3. 结果按原页序合起来，图片下载、正文清理、写文件都和普通模式一样。
-
-**为什么要这样**：整本多页提交时，服务会把宽表少读几列。实测分众 2024 年报第 81 页的权益变动表，整本提交只拿回 13 列（缺「减：库存股」「其他」「所有者权益合计」）；同一页切成单页再提交，能拿回完整的 16 列。接口的 `pageRanges` 只是过滤结果，不改变多页解析的这个行为。
-
-财报模式固定用 `PaddleOCR-VL-1.6`，并附带一组实测过的参数：页眉、页脚、页码先剔掉，表格合并，标题重排。这时 `--model` 不能再指定别的模型，给了会报错退出。
-
-跨页的表格只看页边位置：上一页的表贴到页底、下一页的表贴到页顶，就接成一张、表头只留一次。续页多出整列为空的格子，或者把分类行的合计金额单独放到最右一格，会先归位再比列数；归位后仍对不上、或者表里有图片时不接——那两种情况下接起来会错位或丢图。
-
-**限制**：财报模式只收本地 PDF，网址要先下载成文件；页数多时总耗时比整本提交长。某一页重试 3 次仍失败时，整份报错并写明是第几页，不会静默少一页。
-
 ## 调试：保留完整过程
 
 加 `--debug` 后，转换过程中的东西不只留在内存里：
@@ -101,19 +84,14 @@ uv run --with requests --with lxml --with tabulate --with pypdf \
 ├── result.json            成功时的页数、耗时、缺图
 ├── error.txt              失败时的异常与栈
 ├── raw/                   服务原始结果
-│   ├── page-0001-attempt-1.jsonl   财报：每页每次尝试一份
-│   ├── page-0001-attempt-1.json    这一页的任务号、结果地址或错误
-│   ├── result.jsonl                普通模式：整份结果
-│   └── job.json                    普通模式：任务号与结果地址
-├── pages/                 财报：切出来的单页 PDF
+│   ├── result.jsonl                整份结果
+│   └── job.json                    任务号与结果地址
 ├── parsed/
-│   ├── before-merge.jsonl 财报：合并前的页表
-│   ├── after-merge.jsonl  财报：合并后的页表
-│   └── pages.jsonl        普通模式：解析后的页表
+│   └── pages.jsonl        解析后的页表
 └── images.json            图片网址、本地文件名、取没取到
 ```
 
-`parsed/` 里的 `text` 是原始 HTML，带版面坐标和页面尺寸。跨页表格为什么没合、是不是合错了，可以拿它重新跑判断，不用再提交一次、再花配额。
+`parsed/` 里的 `text` 是原始 HTML，`images` 是这一页的图片网址。
 
 **调试目录里不保存 token。** `task.json` 里只有输入、模型和参数。
 
@@ -146,9 +124,9 @@ python <skill目录>/scripts/doctor.py [--output <输出根目录>]
 
 ## 两个模型怎么挑
 
-默认是 `PaddleOCR-VL-1.6`。财报模式固定用它；普通模式要换就显式传 `--model PP-StructureV3`——**两个名字的写法不一样，照抄，别自己统一**。
+默认是 `PaddleOCR-VL-1.8`。按 `--doc-type` 选模型：`financial`（默认）用 `PaddleOCR-VL-1.8`，`research` 用 `PP-StructureV3`；传了 `--model` 就用它，不看 `--doc-type`——**两个名字的写法不一样，照抄，别自己统一**。
 
-| | `PaddleOCR-VL-1.6` | `PP-StructureV3` |
+| | `PaddleOCR-VL-1.8` | `PP-StructureV3` |
 |:---|:---|:---|
 | 结构 | 版面分析 + 视觉语言模型 | 版面检测 + OCR + 表格 + 公式 + 印章 + 图表，多个模块串联 |
 | 擅长 | 扫描、倾斜、弯折、屏幕拍摄、复杂光照；多语言 | 表格：有线表与无线表分两套模型，能细到单元格 |
@@ -161,15 +139,15 @@ python <skill目录>/scripts/doctor.py [--output <输出根目录>]
 ## 配额与错误
 
 - **本地 API**：每天 20000 页（官方文档口径）。这是单个账号的额度；配了多个账号的 KEY 时，各账号的额度分别计算。
-- 服务拒了提交时，报错里会带上状态码和它自己写的中文原因——**直接转述给使用者，别自己编解释**。
-- 网络类错误会自动重试；重试还是不行，报错会说清是「连不上」而不是「服务说不行」。
+- 服务拒了提交时，报错里会带上状态码和它自己写的中文原因——**直接转述给使用者，别自己编解释**。400、`code` 10004 这类拒绝不换 KEY，直接报错。
+- 提交相关失败会换 KEY 重试：提交被拒 5xx、请求超时、网络异常、服务端判任务失败（轮询到 `failed`）。每个 KEY 连续试 3 次（含第一次），每次失败后等 5 秒，试满换下一个 KEY；所有 KEY 试完仍失败时，这份文档报错、其余继续、最后汇总；失败不改用另一个模型。
+- 轮询、取结果、取图三个阶段不换 KEY，按现有规则重试；重试还是不行，报错会说清是「连不上」而不是「服务说不行」。
 
 ## 已知局限
 
-- 本地 API 普通模式下跨页的表格会断成两截（结果是一页一项，服务就是这么返回的）；财报模式在上一页的表贴着页底、下一页的表贴着页顶时接回去，其余情况仍保持两张。
+- 本地 API 模式下跨页的表格会断成两截（结果是一页一项，服务就是这么返回的）。
 - 合并单元格会展开成完整的表格：文字留在合并区的左上格，其余格子留空，列数与原表一致；Markdown 的管道表格本身没有合并单元格的写法。
 - 正文里的分页标记只在**整行只有一个页码**时才删；「详见第 3 页」这类句子里的页码是正文，留着。
 - 图片取不回来时，正文里那张就是坏图——地址带签名会过期，重试也没用。
-- 本地 API 普通模式大文档整份一次提交，中途失败就得整份重来；财报模式逐页提交，一页失败会重试 3 次，仍失败则整份报错并指出页码。
-- 财报模式只收本地 PDF；网址要先下载成文件。
+- 本地 API 模式大文档整份一次提交，中途失败就得整份重来。
 - 网址输入只支持直接指向 PDF 的公网地址：要账号、要 referer、有反爬的站点，服务那边取不到。

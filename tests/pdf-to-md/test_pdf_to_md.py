@@ -29,7 +29,7 @@ from aistudio import JobFailed, NetworkError, SubmitRejected
 import markdown
 from markdown import (JsonlLineError, Page, PlaceholderLeftover, allocate_names,
                       assemble, clean_markdown, convert_tables, image_downloads,
-                      merge_cross_page_tables, normalize_blank_lines, parse_jsonl,
+                      normalize_blank_lines, parse_jsonl,
                       rewrite_image_refs, strip_page_markers,
                       strip_wrapper_tags)
 
@@ -349,19 +349,15 @@ class TestRewriteImageRefs(unittest.TestCase):
         self.assertEqual(rewrite_image_refs("正文", None), "正文")
 
 
-def jsonl_line(pages, error_code=0, error_msg="Success", num_pages=None,
-               pruned=None):
+def jsonl_line(pages, error_code=0, error_msg="Success", num_pages=None):
     """造一行 JSONL。pages 是 [(正文, {图片名: 网址}), …]。
 
     num_pages 默认跟着项数走（跟实测结果一样）；显式给一个别的数，
     是为了造出「numPages 跟项数对不上」的行——那正是实现容易信错的坑。
-    pruned 给了就按页把 prunedResult 附上（版面坐标测试用）。
     """
     results = []
     for i, (text, images) in enumerate(pages):
         item = {"markdown": {"text": text, "images": images}}
-        if pruned is not None and i < len(pruned):
-            item["prunedResult"] = pruned[i]
         results.append(item)
     return json.dumps({
         "errorCode": error_code,
@@ -372,479 +368,6 @@ def jsonl_line(pages, error_code=0, error_msg="Success", num_pages=None,
             "layoutParsingResults": results,
         },
     }, ensure_ascii=False)
-
-
-PREV_TABLE = ("<table><tr><th>项目</th><th>期末余额</th><th>期初余额</th></tr>"
-              "<tr><td>资产总计</td><td>1</td><td>2</td></tr></table>")
-NEXT_TABLE = ("<table><tr><td>流动负债：</td><td></td><td></td></tr>"
-              "<tr><td>负债合计</td><td>3</td><td>4</td></tr></table>")
-
-# 按第 75、76 页实测抄下来的版面：表格贴着页底 / 页顶，页眉和页码都在。
-BOTTOM_BLOCKS = (("header", (650, 86, 1081, 108)),
-                 ("table", (112, 231, 1081, 1520)),
-                 ("number", (1057, 1566, 1081, 1586)))
-TOP_BLOCKS = (("header", (650, 86, 1082, 108)),
-              ("table", (110, 143, 1082, 1500)),
-              ("number", (1057, 1566, 1081, 1586)))
-
-
-def make_page(text, blocks, size=(1191, 1685), index=0, tables=None):
-    """造一页。tables 不给时，把正文里的表和版面里的 table 块按顺序配上。
-
-    数量对不上就不配——这种情况要测什么，由用例自己显式传 tables。
-    """
-    if tables is None:
-        spans = markdown._find_table_spans(text)
-        boxes = [box for label, box in blocks if label == "table"]
-        if len(spans) == len(boxes):
-            tables = tuple((box, text[start:end])
-                           for box, (start, end) in zip(boxes, spans))
-        else:
-            tables = ()
-    return Page(index=index, text=text, images={}, blocks=blocks,
-                page_size=size, tables=tables)
-
-
-class TestCrossPageTablePair(unittest.TestCase):
-    IGNORED = ("header", "header_image", "footer", "footer_image",
-               "number", "footnote", "aside_text")
-
-    def pair(self, prev_blocks=BOTTOM_BLOCKS, next_blocks=TOP_BLOCKS,
-             prev_text=PREV_TABLE, next_text=NEXT_TABLE,
-             prev_size=(1191, 1685), next_size=(1191, 1685),
-             prev_tables=None, next_tables=None):
-        prev = make_page(prev_text, prev_blocks, size=prev_size, index=0,
-                         tables=prev_tables)
-        nxt = make_page(next_text, next_blocks, size=next_size, index=1,
-                        tables=next_tables)
-        return markdown._cross_page_table_pair(prev, nxt, self.IGNORED)
-
-    def test_a_table_at_the_page_bottom_and_top_is_a_continuation(self):
-        self.assertEqual(self.pair(),
-                         ((0, len(PREV_TABLE)), (0, len(NEXT_TABLE))))
-
-    def test_a_table_that_stops_mid_page_is_not_a_continuation(self):
-        blocks = (("header", (650, 86, 1081, 108)),
-                  ("table", (112, 231, 1081, 1200)),
-                  ("number", (1057, 1566, 1081, 1586)))
-        self.assertIsNone(self.pair(prev_blocks=blocks))
-
-    def test_a_table_that_starts_low_on_the_next_page_is_not(self):
-        blocks = (("header", (650, 86, 1082, 108)),
-                  ("table", (110, 300, 1082, 1500)),
-                  ("number", (1057, 1566, 1081, 1586)))
-        self.assertIsNone(self.pair(next_blocks=blocks))
-
-    def test_misaligned_left_or_right_edge_still_merges(self):
-        # 左右边缘不再参与判断；列数对上、贴着页边就够了
-        for left, right in ((200, 1082), (110, 1150)):
-            with self.subTest(left=left, right=right):
-                blocks = (("header", (650, 86, 1082, 108)),
-                          ("table", (left, 143, right, 1500)),
-                          ("number", (1057, 1566, 1081, 1586)))
-                self.assertIsNotNone(self.pair(next_blocks=blocks))
-
-    def test_different_page_sizes_still_merge(self):
-        # 每页用自己的页高算容差，两页尺寸不必相同
-        self.assertIsNotNone(self.pair(next_size=(1000, 1500)))
-
-    def test_missing_anchor_falls_back_to_the_paper_edge(self):
-        # 没有页码/页脚时以下纸边为准；没有页眉时以上纸边为准
-        no_number = (("header", (650, 86, 1081, 108)),
-                     ("table", (112, 231, 1081, 1520)))
-        self.assertIsNotNone(self.pair(prev_blocks=no_number))
-        no_header = (("table", (110, 143, 1082, 1500)),
-                     ("number", (1057, 1566, 1081, 1586)))
-        self.assertIsNotNone(self.pair(next_blocks=no_header))
-
-    def test_footer_can_stand_in_for_a_missing_number(self):
-        footer = (("header", (650, 86, 1081, 108)),
-                  ("table", (112, 231, 1081, 1520)),
-                  ("footer", (400, 1580, 800, 1600)))
-        self.assertIsNotNone(self.pair(prev_blocks=footer))
-
-    def test_a_page_number_above_the_table_does_not_count(self):
-        # 页码在页眉区时，「表底边 >= 页码顶边」会恒成立，页中的表不能被接走
-        blocks = (("number", (57, 86, 80, 108)),
-                  ("header", (650, 86, 1081, 108)),
-                  ("table", (112, 231, 1081, 1200)))
-        self.assertIsNone(self.pair(prev_blocks=blocks))
-
-    def test_multiple_page_numbers_use_the_one_below_the_table(self):
-        blocks = (("header", (650, 86, 1081, 108)),
-                  ("table", (112, 231, 1081, 1400)),
-                  ("number", (1057, 1200, 1081, 1220)),
-                  ("number", (1057, 1566, 1081, 1586)))
-        self.assertIsNone(self.pair(prev_blocks=blocks))
-
-    def test_a_header_below_the_table_does_not_count(self):
-        # 表本身没贴页顶；下面那块页眉不能被拿来当页顶参照
-        blocks = (("table", (110, 300, 1082, 1500)),
-                  ("header", (650, 1520, 1082, 1540)),
-                  ("number", (1057, 1566, 1081, 1586)))
-        self.assertIsNone(self.pair(next_blocks=blocks))
-
-    def test_different_column_counts_block_the_merge(self):
-        two_cols = ("<table><tr><td>流动负债：</td><td></td></tr>"
-                    "<tr><td>负债合计</td><td>3</td></tr></table>")
-        self.assertIsNone(self.pair(next_text=two_cols))
-
-    def test_a_phantom_empty_column_does_not_block_the_merge(self):
-        # 第 74 页实测：每行 4 个 <td>，第 2 列整列为空；有效列数是 3。
-        phantom = ("<table><tr><td>流动负债：</td><td></td><td></td><td></td></tr>"
-                   "<tr><td>负债合计</td><td></td><td>3</td><td>4</td></tr></table>")
-        self.assertIsNotNone(self.pair(next_text=phantom))
-
-    def test_a_trailing_total_cell_does_not_block_the_merge(self):
-        # 第 163 页实测：续页多出最右一格，分类行的合计金额落在那里；
-        # 这一格其实是最后一列的延续，不是新的一列。
-        spill = ("<table><tr><td>流动负债：</td><td></td><td></td><td>5</td></tr>"
-                 "<tr><td>负债合计</td><td>3</td><td>4</td><td></td></tr></table>")
-        self.assertIsNotNone(self.pair(next_text=spill))
-
-    def test_a_real_extra_column_still_blocks_the_merge(self):
-        cases = (
-            # 最右两列在同一行都有值，是真多出来的一列
-            ("<tr><td>流动负债：</td><td></td><td></td><td>5</td></tr>"
-             "<tr><td>负债合计</td><td>3</td><td>4</td><td>6</td></tr>"),
-            # 最右一格出现在「名称 + 外币余额 + 合计」三格的行里，不像合计溢出
-            ("<tr><td>流动负债：</td><td>9</td><td></td><td>5</td></tr>"
-             "<tr><td>负债合计</td><td>3</td><td>4</td><td></td></tr>"),
-        )
-        for rows in cases:
-            with self.subTest(rows=rows):
-                self.assertIsNone(
-                    self.pair(next_text=f"<table>{rows}</table>"))
-
-    def test_a_paragraph_before_or_after_the_table_blocks_the_merge(self):
-        after = (("header", (650, 86, 1081, 108)),
-                 ("table", (112, 231, 1081, 1520)),
-                 ("text", (112, 1530, 1081, 1550)),
-                 ("number", (1057, 1566, 1081, 1586)))
-        self.assertIsNone(self.pair(prev_blocks=after))
-        before = (("header", (650, 86, 1082, 108)),
-                  ("text", (112, 110, 1082, 140)),
-                  ("table", (110, 143, 1082, 1500)),
-                  ("number", (1057, 1566, 1081, 1586)))
-        self.assertIsNone(self.pair(next_blocks=before))
-
-    def test_text_outside_the_table_does_not_block_the_merge(self):
-        # 表贴着页边时，页边之外的前后文字不参与判断
-        self.assertIsNotNone(self.pair(prev_text=PREV_TABLE + "\n后记"))
-        self.assertIsNotNone(self.pair(next_text="前言\n" + NEXT_TABLE))
-
-    def test_content_on_the_far_side_of_the_table_is_allowed(self):
-        # 实测第 75 页表格前面有标题、第 76 页表格后面有签名行，都不该挡合并
-        self.assertIsNotNone(
-            self.pair(prev_text="2、母公司资产负债表\n" + PREV_TABLE))
-        self.assertIsNotNone(
-            self.pair(next_text=NEXT_TABLE + "\n\n法定代表人：江南春"))
-
-    def test_an_extra_table_block_elsewhere_does_not_block_the_merge(self):
-        # 只看页边那张表；别处多一块版面表格、正文里没有，不影响
-        blocks = (("header", (650, 86, 1081, 108)),
-                  ("table", (112, 231, 1081, 1520)),
-                  ("table", (112, 100, 1081, 200)),
-                  ("number", (1057, 1566, 1081, 1586)))
-        self.assertIsNotNone(self.pair(
-            prev_blocks=blocks,
-            prev_tables=(((112.0, 231.0, 1081.0, 1520.0), PREV_TABLE),)))
-
-    def test_pages_without_a_page_size_do_not_merge(self):
-        self.assertIsNone(self.pair(next_size=None))
-
-
-HEADER_3COL = "<tr><th>项目</th><th>期末余额</th><th>期初余额</th></tr>"
-
-
-class TestMergeCrossPageTables(unittest.TestCase):
-    IGNORED = {"header", "number"}
-
-    @staticmethod
-    def table(*rows):
-        return "<table>" + "".join(rows) + "</table>"
-
-    def pages(self, prev_rows, next_rows, next_tail="", prev_tail=""):
-        prev = make_page(self.table(*prev_rows) + prev_tail,
-                         BOTTOM_BLOCKS, index=0)
-        nxt = make_page(self.table(*next_rows) + next_tail,
-                        TOP_BLOCKS, index=1)
-        return prev, nxt
-
-    def merge(self, pages):
-        return merge_cross_page_tables(pages, ignore_labels=self.IGNORED)
-
-    def test_rows_are_appended_and_the_header_appears_once(self):
-        prev, nxt = self.pages(
-            (HEADER_3COL, "<tr><td>资产总计</td><td>1</td><td>2</td></tr>"),
-            ("<tr><td>流动负债：</td><td></td><td></td></tr>",
-             "<tr><td>负债合计</td><td>3</td><td>4</td></tr>"),
-            "\n\n法定代表人：江南春")
-        merged = self.merge([prev, nxt])
-        md = clean_markdown(merged[0].text, None)
-        self.assertEqual(md.count("| 项目"), 1)
-        self.assertIn("| 资产总计", md)
-        self.assertIn("| 流动负债：", md)
-        self.assertEqual(clean_markdown(merged[1].text, None).strip(),
-                         "法定代表人：江南春")
-
-    def test_a_repeated_header_row_is_dropped(self):
-        prev, nxt = self.pages(
-            (HEADER_3COL, "<tr><td>资产总计</td><td>1</td><td>2</td></tr>"),
-            (HEADER_3COL, "<tr><td>流动负债：</td><td></td><td></td></tr>"))
-        md = clean_markdown(self.merge([prev, nxt])[0].text, None)
-        self.assertEqual(md.count("| 项目"), 1)
-        self.assertEqual(md.count("| 流动负债："), 1)
-        self.assertIn("| 资产总计", md)
-
-    def test_a_phantom_empty_column_is_dropped_when_merging(self):
-        # 不丢这一列的话，接过来的行会比根表多一列，金额整体错位
-        phantom = ("<tr><td>流动负债：</td><td></td><td></td><td></td></tr>"
-                   "<tr><td>负债合计</td><td></td><td>3</td><td>4</td></tr>")
-        prev, nxt = self.pages(
-            (HEADER_3COL, "<tr><td>资产总计</td><td>1</td><td>2</td></tr>"),
-            (phantom,))
-        md = clean_markdown(self.merge([prev, nxt])[0].text, None)
-        for text in ("项目", "资产总计", "流动负债：", "负债合计"):
-            line = next(line for line in md.splitlines() if text in line)
-            self.assertEqual(line.count("|"), 4, line)
-
-    def test_a_trailing_total_cell_is_folded_into_the_last_column(self):
-        # 分类行的合计落在最右一格；接进 3 列表时要落回最后一列，不能多一列
-        spill = ("<tr><td>流动负债：</td><td></td><td></td><td>5</td></tr>"
-                 "<tr><td>负债合计</td><td>3</td><td>4</td><td></td></tr>")
-        prev, nxt = self.pages(
-            (HEADER_3COL, "<tr><td>资产总计</td><td>1</td><td>2</td></tr>"),
-            (spill,))
-        md = clean_markdown(self.merge([prev, nxt])[0].text, None)
-        for text in ("项目", "资产总计", "流动负债：", "负债合计"):
-            line = next(line for line in md.splitlines() if text in line)
-            self.assertEqual(line.count("|"), 4, line)
-        row = next(line for line in md.splitlines() if "流动负债：" in line)
-        self.assertIn("5", row)
-
-    def test_a_repeated_header_with_a_phantom_column_is_dropped(self):
-        phantom_header = ("<tr><th>项目</th><th></th><th>期末余额</th>"
-                          "<th>期初余额</th></tr>")
-        prev, nxt = self.pages(
-            (HEADER_3COL, "<tr><td>资产总计</td><td>1</td><td>2</td></tr>"),
-            (phantom_header,
-             "<tr><td>流动负债：</td><td></td><td></td><td></td></tr>"))
-        md = clean_markdown(self.merge([prev, nxt])[0].text, None)
-        self.assertEqual(md.count("| 项目"), 1)
-        self.assertEqual(md.count("| 流动负债："), 1)
-
-    def test_a_repeated_multi_row_header_is_dropped(self):
-        header = ("<tr><th>项目</th><th>期末余额</th><th>期初余额</th></tr>"
-                  "<tr><th></th><th>2024年</th><th>2023年</th></tr>")
-        prev, nxt = self.pages(
-            (header, "<tr><td>资产总计</td><td>1</td><td>2</td></tr>"),
-            (header, "<tr><td>流动负债：</td><td></td><td></td></tr>"))
-        md = clean_markdown(self.merge([prev, nxt])[0].text, None)
-        self.assertEqual(md.count("| 项目"), 1)
-        self.assertEqual(md.count("| 期末余额"), 1)
-        self.assertEqual(md.count("2024年"), 1)
-        self.assertIn("| 流动负债：", md)
-
-    def test_a_data_first_row_is_kept(self):
-        prev, nxt = self.pages(
-            (HEADER_3COL, "<tr><td>资产总计</td><td>1</td><td>2</td></tr>"),
-            ("<tr><td>流动资产合计</td><td>9,657,775,018.21</td>"
-             "<td>12,226,744,131.71</td></tr>",))
-        md = clean_markdown(self.merge([prev, nxt])[0].text, None)
-        self.assertEqual(md.count("| 流动资产合计"), 1)
-        self.assertIn("| 资产总计", md)
-
-    def test_a_new_table_header_no_longer_blocks_the_merge(self):
-        # 位置和列数对上就接；第一行像不像新表头不再参与判断
-        prev, nxt = self.pages(
-            (HEADER_3COL, "<tr><td>资产总计</td><td>1</td><td>2</td></tr>"),
-            ("<tr><td>项目</td><td>金额</td><td>占比</td></tr>",
-             "<tr><td>货币资金</td><td>5</td><td>6</td></tr>"))
-        merged = self.merge([prev, nxt])
-        self.assertIn("货币资金", clean_markdown(merged[0].text, None))
-        self.assertFalse(
-            clean_markdown(merged[1].text, None).lstrip().startswith("|"))
-
-    def test_three_pages_form_one_table(self):
-        mid_blocks = (("header", (650, 86, 1081, 108)),
-                      ("table", (112, 143, 1081, 1520)),
-                      ("number", (1057, 1566, 1081, 1586)))
-        p1 = make_page(
-            self.table(HEADER_3COL,
-                       "<tr><td>第一页数据</td><td>1</td><td>2</td></tr>"),
-            BOTTOM_BLOCKS, index=0)
-        p2 = make_page(
-            self.table(HEADER_3COL,
-                       "<tr><td>第二页数据</td><td>3</td><td>4</td></tr>"),
-            mid_blocks, index=1)
-        p3 = make_page(
-            self.table(HEADER_3COL,
-                       "<tr><td>第三页数据</td><td>5</td><td>6</td></tr>"),
-            TOP_BLOCKS, index=2)
-        merged = self.merge([p1, p2, p3])
-        md = clean_markdown(merged[0].text, None)
-        self.assertEqual(md.count("| 项目"), 1)
-        for row in ("| 第一页数据", "| 第二页数据", "| 第三页数据"):
-            self.assertIn(row, md)
-
-    def test_a_chain_aligns_every_page_to_the_same_columns(self):
-        # 实测第 162～165 页：第二页最右多一格合计，第三页中间多一列全空，
-        # 第四页回到 3 列。逐对看都能对齐，但根表和第四页的列数不同；
-        # 整条链必须统一到一个两边都放得下的列数。
-        mid_blocks = (("header", (650, 86, 1081, 108)),
-                      ("table", (112, 143, 1081, 1520)),
-                      ("number", (1057, 1566, 1081, 1586)))
-        p1 = make_page(
-            self.table(HEADER_3COL,
-                       "<tr><td>第一页</td><td>1</td><td>2</td></tr>"),
-            BOTTOM_BLOCKS, index=0)
-        p2 = make_page(
-            self.table("<tr><td>第二页：</td><td></td><td></td><td>5</td></tr>",
-                       "<tr><td>明细二</td><td>3</td><td>4</td><td></td></tr>"),
-            mid_blocks, index=1)
-        p3 = make_page(
-            self.table("<tr><td>第三页：</td><td></td><td></td><td></td></tr>",
-                       "<tr><td>明细三</td><td>6</td><td></td><td>7</td></tr>"),
-            mid_blocks, index=2)
-        p4 = make_page(
-            self.table("<tr><td>第四页：</td><td></td><td></td></tr>",
-                       "<tr><td>明细四</td><td>8</td><td>9</td></tr>"),
-            TOP_BLOCKS, index=3)
-        merged = self.merge([p1, p2, p3, p4])
-        md = clean_markdown(merged[0].text, None)
-        for text in ("第一页", "第二页：", "明细二", "第三页：",
-                     "明细三", "第四页：", "明细四"):
-            self.assertIn(text, md)
-        for page in merged[1:]:
-            self.assertEqual(clean_markdown(page.text, None).strip(), "")
-        for line in md.splitlines():
-            if line.startswith("|"):
-                self.assertEqual(line.count("|"), 4, line)
-
-    def test_a_later_page_still_drops_the_root_header(self):
-        # 第二页没有重复表头、第三页又重复了原始表头：跟根表比才删得掉
-        mid_blocks = (("header", (650, 86, 1081, 108)),
-                      ("table", (112, 143, 1081, 1520)),
-                      ("number", (1057, 1566, 1081, 1586)))
-        p1 = make_page(
-            self.table(HEADER_3COL,
-                       "<tr><td>第一页数据</td><td>1</td><td>2</td></tr>"),
-            BOTTOM_BLOCKS, index=0)
-        p2 = make_page(
-            self.table("<tr><td>第二页数据</td><td>3</td><td>4</td></tr>"),
-            mid_blocks, index=1)
-        p3 = make_page(
-            self.table(HEADER_3COL,
-                       "<tr><td>第三页数据</td><td>5</td><td>6</td></tr>"),
-            TOP_BLOCKS, index=2)
-        md = clean_markdown(self.merge([p1, p2, p3])[0].text, None)
-        self.assertEqual(md.count("| 项目"), 1)
-        for row in ("| 第一页数据", "| 第二页数据", "| 第三页数据"):
-            self.assertIn(row, md)
-
-    def test_at_most_five_header_rows_are_dropped(self):
-        rows = tuple(f"<tr><th>列{i}</th><th>期末{i}</th><th>期初{i}</th></tr>"
-                     for i in range(1, 7))
-        prev, nxt = self.pages(
-            rows + ("<tr><td>资产总计</td><td>1</td><td>2</td></tr>",),
-            rows + ("<tr><td>流动负债：</td><td></td><td></td></tr>",))
-        md = clean_markdown(self.merge([prev, nxt])[0].text, None)
-        self.assertEqual(md.count("| 列5"), 1)
-        self.assertEqual(md.count("| 列6"), 2)
-        self.assertIn("| 流动负债：", md)
-
-    def test_two_chains_on_one_page_do_not_cross(self):
-        a_header = "<tr><th>项目</th><th>余额</th><th>占比</th></tr>"
-        b_header = "<tr><th>项目</th><th>数量</th><th>金额</th></tr>"
-        mid_blocks = (("header", (650, 86, 1081, 108)),
-                      ("table", (112, 143, 1081, 400)),
-                      ("table", (112, 800, 1081, 1520)),
-                      ("number", (1057, 1566, 1081, 1586)))
-        p1 = make_page(
-            self.table(a_header, "<tr><td>A1</td><td>1</td><td>2</td></tr>"),
-            BOTTOM_BLOCKS, index=0)
-        p2 = make_page(
-            self.table("<tr><td>A2</td><td>3</td><td>4</td></tr>")
-            + "\n\n分隔段\n\n"
-            + self.table(b_header, "<tr><td>B1</td><td>5</td><td>6</td></tr>"),
-            mid_blocks, index=1)
-        p3 = make_page(
-            self.table(b_header, "<tr><td>B2</td><td>7</td><td>8</td></tr>")
-            + "\n\n结尾\n\n"
-            + self.table("<tr><td>C</td><td>9</td><td>10</td></tr>"),
-            mid_blocks, index=2)
-        merged = self.merge([p1, p2, p3])
-        md0 = clean_markdown(merged[0].text, None)
-        md1 = clean_markdown(merged[1].text, None)
-        md2 = clean_markdown(merged[2].text, None)
-        self.assertIn("| A1", md0)
-        self.assertIn("| A2", md0)
-        self.assertNotIn("| B2", md0)
-        self.assertIn("分隔段", md1)
-        self.assertIn("| B1", md1)
-        self.assertIn("| B2", md1)
-        self.assertNotIn("| A2", md1)
-        self.assertIn("| C", md2)
-
-    def test_a_table_with_an_image_is_not_merged(self):
-        prev, nxt = self.pages(
-            (HEADER_3COL, "<tr><td>资产总计</td><td>1</td><td>2</td></tr>"),
-            ('<tr><td>流动负债：<img src="imgs/x.jpg"/></td>'
-             "<td></td><td></td></tr>",),
-            "\n\n法定代表人：江南春")
-        merged = self.merge([prev, nxt])
-        self.assertNotIn("流动负债", clean_markdown(merged[0].text, None))
-        self.assertTrue(
-            clean_markdown(merged[1].text, None).lstrip().startswith("|"))
-
-    def test_a_table_with_a_markdown_image_is_not_merged(self):
-        prev, nxt = self.pages(
-            (HEADER_3COL, "<tr><td>资产总计</td><td>1</td><td>2</td></tr>"),
-            ("<tr><td>流动负债：![](imgs/x.jpg)</td><td></td><td></td></tr>",),
-            "\n\n法定代表人：江南春")
-        merged = self.merge([prev, nxt])
-        self.assertNotIn("流动负债", clean_markdown(merged[0].text, None))
-        self.assertTrue(
-            clean_markdown(merged[1].text, None).lstrip().startswith("|"))
-
-    def test_a_root_table_with_an_image_is_not_merged(self):
-        # 接的过程会把格子压成纯文字；上一页那张表带图也会丢，所以两张都查
-        prev, nxt = self.pages(
-            (HEADER_3COL,
-             '<tr><td>资产总计<img src="imgs/x.jpg"/></td><td>1</td><td>2</td></tr>'),
-            ("<tr><td>流动负债：</td><td></td><td></td></tr>",))
-        merged = self.merge([prev, nxt])
-        self.assertNotIn("流动负债", clean_markdown(merged[0].text, None))
-        self.assertTrue(
-            clean_markdown(merged[1].text, None).lstrip().startswith("|"))
-
-    def test_text_after_the_previous_table_stays_after_the_merged_table(self):
-        prev, nxt = self.pages(
-            (HEADER_3COL, "<tr><td>资产总计</td><td>1</td><td>2</td></tr>"),
-            ("<tr><td>流动负债：</td><td></td><td></td></tr>",),
-            prev_tail="\n\n后记")
-        md0 = clean_markdown(self.merge([prev, nxt])[0].text, None)
-        self.assertIn("| 流动负债：", md0)
-        self.assertLess(md0.index("| 流动负债："), md0.index("后记"))
-
-    def test_text_after_the_next_table_is_preserved(self):
-        prev, nxt = self.pages(
-            (HEADER_3COL, "<tr><td>资产总计</td><td>1</td><td>2</td></tr>"),
-            ("<tr><td>流动负债：</td><td></td><td></td></tr>",),
-            "\n\n法定代表人：江南春\n\n主管会计工作负责人：孔微微")
-        merged = self.merge([prev, nxt])
-        self.assertEqual(
-            clean_markdown(merged[1].text, None).strip(),
-            "法定代表人：江南春\n\n主管会计工作负责人：孔微微")
-
-    def test_the_input_pages_are_not_modified(self):
-        prev, nxt = self.pages(
-            (HEADER_3COL, "<tr><td>资产总计</td><td>1</td><td>2</td></tr>"),
-            ("<tr><td>流动负债：</td><td></td><td></td></tr>",))
-        before = (prev.text, nxt.text)
-        self.merge([prev, nxt])
-        self.assertEqual((prev.text, nxt.text), before)
 
 
 class TestParseJsonl(unittest.TestCase):
@@ -997,78 +520,21 @@ class TestParseJsonl(unittest.TestCase):
         self.assertIn("第 1 行", str(ctx.exception))
         self.assertIn("第 2 项", str(ctx.exception))
 
-    def test_blocks_and_page_size_are_read(self):
-        table_html = "<table><tr><td>项目</td></tr></table>"
-        pruned = {"width": 1191, "height": 1685, "parsing_res_list": [
-            {"block_label": "header", "block_bbox": [650, 86, 1081, 108]},
-            {"block_label": "table", "block_bbox": [112, 231, 1081, 1520],
-             "block_content": table_html}]}
-        raw = jsonl_line([("正文", {})], pruned=[pruned])
+    def test_page_only_carries_index_text_and_images(self):
+        raw = json.dumps({"errorCode": 0, "result": {"layoutParsingResults": [{
+            "markdown": {"text": "正文", "images": {"imgs/a.jpg": "https://x/a.jpg"}},
+            "prunedResult": {"width": 1191, "height": 1685,
+                             "parsing_res_list": []}}]}})
         page = parse_jsonl(raw)[0]
-        self.assertEqual(page.page_size, (1191.0, 1685.0))
-        self.assertEqual(page.blocks,
-                         (("header", (650.0, 86.0, 1081.0, 108.0)),
-                          ("table", (112.0, 231.0, 1081.0, 1520.0))))
-        self.assertEqual(page.tables,
-                         (((112.0, 231.0, 1081.0, 1520.0), table_html),))
-
-    def test_a_table_block_without_content_is_not_in_tables(self):
-        pruned = {"width": 1191, "height": 1685, "parsing_res_list": [
-            {"block_label": "table", "block_bbox": [1, 2, 3, 4]}]}
-        page = parse_jsonl(jsonl_line([("正文", {})], pruned=[pruned]))[0]
-        self.assertEqual(page.blocks, (("table", (1.0, 2.0, 3.0, 4.0)),))
-        self.assertEqual(page.tables, ())
-
-    def test_no_pruned_result_gives_empty_geometry(self):
-        page = parse_jsonl(jsonl_line([("正文", {})]))[0]
-        self.assertEqual(page.blocks, ())
-        self.assertIsNone(page.page_size)
-        self.assertEqual(page.tables, ())
-
-    def test_malformed_blocks_are_skipped(self):
-        table_html = "<table><tr><td>有效</td></tr></table>"
-        pruned = {"width": 1191, "height": 1685, "parsing_res_list": [
-            {"block_label": "table", "block_bbox": [1, 2, 3]},
-            {"block_label": "table", "block_bbox": "x"},
-            {"block_label": 7, "block_bbox": [1, 2, 3, 4]},
-            {"block_label": "table", "block_bbox": [1, 2, 3, 4],
-             "block_content": table_html}]}
-        page = parse_jsonl(jsonl_line([("正文", {})], pruned=[pruned]))[0]
-        self.assertEqual(page.blocks, (("table", (1.0, 2.0, 3.0, 4.0)),))
-        self.assertEqual(page.tables,
-                         (((1.0, 2.0, 3.0, 4.0), table_html),))
-
-    def test_a_non_dict_pruned_result_is_treated_as_no_geometry(self):
-        # 版面坐标只用来判断跨页表格；服务给坏了不该让一份本来能转的文档失败
-        raw = json.dumps({"errorCode": 0, "result": {"layoutParsingResults": [
-            {"markdown": {"text": "正文"}, "prunedResult": []}]}})
-        page = parse_jsonl(raw)[0]
-        self.assertEqual(page.text, "正文")
-        self.assertEqual(page.blocks, ())
-        self.assertIsNone(page.page_size)
-        self.assertEqual(page.tables, ())
-
-    def test_geometry_does_not_change_the_assembled_output(self):
-        text = "<table><tr><td>项目</td><td>金额</td></tr></table>"
-        with_geometry = parse_jsonl(jsonl_line(
-            [(text, {})], pruned=[{"width": 1191, "height": 1685,
-                                   "parsing_res_list": []}]))
-        without = parse_jsonl(jsonl_line([(text, {})]))
-        self.assertEqual(
-            assemble(with_geometry, allocate_names(with_geometry)),
-            assemble(without, allocate_names(without)))
+        self.assertEqual(page, Page(index=0, text="正文",
+                                    images={"imgs/a.jpg": "https://x/a.jpg"}))
+        self.assertEqual({f.name for f in dataclasses.fields(Page)},
+                         {"index", "text", "images"})
 
 
 class TestParseOfficialJson(unittest.TestCase):
-    def item(self, text="正文", images=None, width=None, height=None,
-             blocks=None):
-        pruned = {"parsing_res_list": blocks or []}
-        if width is not None:
-            pruned["width"] = width
-        if height is not None:
-            pruned["height"] = height
-        return {"markdown": {"text": text, "images": images or {}},
-                "prunedResult": pruned}
+    def item(self, text="正文", images=None):
+        return {"markdown": {"text": text, "images": images or {}}}
 
     def test_a_top_level_list_is_one_page_per_item(self):
         raw = json.dumps([self.item("a"), self.item("b")])
@@ -1082,30 +548,21 @@ class TestParseOfficialJson(unittest.TestCase):
         self.assertEqual(len(pages), 1)
         self.assertEqual(pages[0].text, "a")
 
-    def test_images_and_geometry_are_collected(self):
+    def test_images_are_collected(self):
         raw = json.dumps([self.item(
-            images={"imgs/a.jpg": "https://example.com/a.jpg"},
-            width=1191, height=1685,
-            blocks=[{"block_label": "table", "block_bbox": [1, 2, 3, 4],
-                     "block_content": "<table><tr><td>x</td></tr></table>"}])])
+            images={"imgs/a.jpg": "https://example.com/a.jpg"})])
         page = markdown.parse_official_json(raw)[0]
         self.assertEqual(page.images,
                          {"imgs/a.jpg": "https://example.com/a.jpg"})
-        self.assertEqual(page.page_size, (1191.0, 1685.0))
-        self.assertEqual(page.blocks, (("table", (1.0, 2.0, 3.0, 4.0)),))
-        self.assertEqual(len(page.tables), 1)
 
-    def test_missing_markdown_and_pruned_result_are_tolerated(self):
-        raw = json.dumps([{}])
-        page = markdown.parse_official_json(raw)[0]
-        self.assertEqual(page.text, "")
-        self.assertEqual(page.images, {})
-        self.assertEqual(page.blocks, ())
-        self.assertIsNone(page.page_size)
-
-    def test_downloaded_items_without_width_and_height_still_parse(self):
-        raw = json.dumps([self.item("a")])
-        self.assertIsNone(markdown.parse_official_json(raw)[0].page_size)
+    def test_missing_markdown_is_tolerated(self):
+        raw = json.dumps([{}, {"markdown": {"text": "正文", "images": {}},
+                               "prunedResult": {"width": 1}}])
+        pages = markdown.parse_official_json(raw)
+        self.assertEqual(pages[0].text, "")
+        self.assertEqual(pages[0].images, {})
+        self.assertEqual(len(pages), 2)
+        self.assertEqual(pages[1].text, "正文")
 
     def test_invalid_json_raises_official_json_error(self):
         with self.assertRaises(markdown.OfficialJsonError):
@@ -1509,10 +966,56 @@ class TestTokenPool(unittest.TestCase):
         pool.retire("a", SubmitRejected(429, code=12001))
         self.assertEqual(pool.current(), "b")
 
-    def test_retire_returns_false_when_it_is_not_current(self):
+    def test_retire_works_by_value_not_by_current_index(self):
         pool = aistudio.TokenPool(["a", "b"])
+        self.assertTrue(pool.retire("b", SubmitRejected(429, code=12001)))
         self.assertFalse(pool.retire("b", SubmitRejected(429, code=12001)))
         self.assertEqual(pool.current(), "a")
+
+    def test_retire_clears_every_position_of_the_same_key(self):
+        pool = aistudio.TokenPool(["a", "a", "b"])
+        self.assertEqual(pool.current(), "a")
+        self.assertTrue(pool.retire("a", SubmitRejected(403, code=12001)))
+        self.assertEqual(pool.current(), "b")
+        self.assertEqual(pool.live_tokens(), ("b",))
+
+    def test_retire_works_after_the_index_moved(self):
+        pool = aistudio.TokenPool(["a", "b", "c"])
+        pool.current()
+        pool.current(exclude=("a",))        # 把 _index 移到 b
+        self.assertTrue(pool.retire("a", SubmitRejected(403, code=12001)))
+        self.assertEqual(pool.live_tokens(), ("b", "c"))
+
+    def test_current_skips_excluded_keys(self):
+        pool = aistudio.TokenPool(["a", "b"])
+        self.assertEqual(pool.current(), "a")
+        self.assertEqual(pool.current(exclude=("a",)), "b")
+        self.assertEqual(pool.current(exclude=("b",)), "a")
+
+    def test_excluded_keys_say_tried_three_times_in_the_reason(self):
+        pool = aistudio.TokenPool(["a", "b"])
+        with self.assertRaises(aistudio.NoTokenAvailable) as ctx:
+            pool.current(exclude=("a", "b"))
+        text = str(ctx.exception)
+        self.assertIn("KEY 1", text)
+        self.assertIn("KEY 2", text)
+        self.assertIn("已试满 3 次", text)
+
+    def test_live_tokens_skips_retired_and_dedupes(self):
+        pool = aistudio.TokenPool(["a", "b", "a"])
+        pool.retire("b", SubmitRejected(403, code=12001))
+        self.assertEqual(pool.live_tokens(), ("a",))
+        pool.retire("a", SubmitRejected(403, code=12001))
+        self.assertEqual(pool.live_tokens(), ())
+
+    def test_retire_logs_the_switch_once_without_the_key(self):
+        pool = aistudio.TokenPool(["secret-a", "secret-b"])
+        pool.current()
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            pool.retire("secret-a", SubmitRejected(403, code=12001))
+        self.assertIn("KEY 1 额度不足，改用 KEY 2", out.getvalue())
+        self.assertNotIn("secret-a", out.getvalue())
 
     def test_two_threads_retiring_the_same_token_move_once(self):
         pool = aistudio.TokenPool(["a", "b", "c"])
@@ -1649,11 +1152,11 @@ class TestSubmit(unittest.TestCase):
             return FakeResponse(body={"code": 0, "data": {"jobId": "j1"}})
 
         with mock.patch.object(requests, "post", fake_post):
-            job_id = aistudio.submit("https://example.com/a.pdf", "PaddleOCR-VL-1.6", "t")
+            job_id = aistudio.submit("https://example.com/a.pdf", "PaddleOCR-VL-1.8", "t")
         self.assertEqual(job_id, "j1")
         self.assertEqual(captured["url"], aistudio.JOB_URL)
         self.assertEqual(captured["json"]["fileUrl"], "https://example.com/a.pdf")
-        self.assertEqual(captured["json"]["model"], "PaddleOCR-VL-1.6")
+        self.assertEqual(captured["json"]["model"], "PaddleOCR-VL-1.8")
         self.assertEqual(captured["json"]["optionalPayload"],
                          {"useDocOrientationClassify": False,
                           "useDocUnwarping": False,
@@ -1678,64 +1181,10 @@ class TestSubmit(unittest.TestCase):
         self.assertEqual(captured["data"]["model"], "PP-StructureV3")
         self.assertIn("file", captured["files"])
 
-    def test_a_custom_optional_payload_is_sent_with_a_url(self):
-        captured = {}
-
-        def fake_post(url, **kw):
-            captured.update(kw)
-            return FakeResponse(body={"code": 0, "data": {"jobId": "j1"}})
-
-        payload = {"mergeTables": True, "temperature": 0}
-        with mock.patch.object(requests, "post", fake_post):
-            aistudio.submit("https://example.com/a.pdf", "PaddleOCR-VL-1.6",
-                            "t", optional_payload=payload)
-        self.assertEqual(captured["json"]["optionalPayload"], payload)
-
-    def test_a_custom_optional_payload_is_sent_with_a_local_file(self):
-        captured = {}
-
-        def fake_post(url, **kw):
-            captured.update(kw)
-            return FakeResponse(body={"code": 0, "data": {"jobId": "j1"}})
-
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        path = os.path.join(tmp.name, "fixture.pdf")
-        with open(path, "wb") as f:
-            f.write(b"%PDF-1.4\n")
-        payload = {"mergeTables": True, "temperature": 0}
-        with mock.patch.object(requests, "post", fake_post):
-            aistudio.submit(path, "PaddleOCR-VL-1.6", "t",
-                            optional_payload=payload)
-        self.assertEqual(json.loads(captured["data"]["optionalPayload"]),
-                         payload)
-
-    def test_financial_model_and_payload_are_the_verified_ones(self):
-        # 这份 optionalPayload 是在第 81 页上实测能拿回完整 16 列的版本，
-        # 换掉任何一项都可能又退回 13 列；改之前先重新实测。
-        self.assertEqual(aistudio.FINANCIAL_MODEL, "PaddleOCR-VL-1.6")
-        self.assertEqual(aistudio.FINANCIAL_OPTIONAL_PAYLOAD, {
-            "markdownIgnoreLabels": ["header", "header_image", "footer",
-                                     "footer_image", "number", "footnote",
-                                     "aside_text"],
-            "useDocOrientationClassify": False,
-            "useDocUnwarping": False,
-            "useLayoutDetection": True,
-            "useChartRecognition": False,
-            "useSealRecognition": True,
-            "useOcrForImageBlock": False,
-            "mergeTables": True,
-            "relevelTitles": True,
-            "layoutShapeMode": "auto",
-            "promptLabel": "ocr",
-            "repetitionPenalty": 1,
-            "temperature": 0,
-            "topP": 1,
-            "minPixels": 147384,
-            "maxPixels": 2822400,
-            "layoutNms": True,
-            "restructurePages": True,
-        })
+    def test_submit_takes_no_optional_payload_argument(self):
+        with self.assertRaises(TypeError):
+            aistudio.submit("https://example.com/a.pdf", "m", "t",
+                            optional_payload={"mergeTables": True})
 
     def test_missing_local_file_raises_oserror_not_submit_rejected(self):
         # 文件不存在是本机的问题，不是「服务拒了这次提交」，也不该白白重试。
@@ -1751,7 +1200,12 @@ class TestSubmit(unittest.TestCase):
         # 规格逐字规定了这两处，别顺手统一模型名写法、也别改域名
         self.assertEqual(aistudio.JOB_URL,
                          "https://paddleocr.aistudio-app.com/api/v2/ocr/jobs")
-        self.assertEqual(aistudio.DEFAULT_MODEL, "PaddleOCR-VL-1.6")
+        self.assertEqual(aistudio.DEFAULT_MODEL, "PaddleOCR-VL-1.8")
+
+    def test_doc_type_models_are_pinned(self):
+        self.assertEqual(aistudio.DOC_TYPE_MODELS,
+                         {"financial": "PaddleOCR-VL-1.8",
+                          "research": "PP-StructureV3"})
 
     def test_http_400_becomes_submit_rejected_with_the_service_wording(self):
         resp = FakeResponse(status_code=400,
@@ -1818,7 +1272,7 @@ class TestSubmit(unittest.TestCase):
                 aistudio.submit("https://example.com/a.pdf", "m", "t")
         self.assertIn("Success", str(ctx.exception))
 
-    def test_network_error_is_retried_then_reported_as_such(self):
+    def test_network_error_is_reported_without_retrying(self):
         calls = []
         naps = []
 
@@ -1826,16 +1280,13 @@ class TestSubmit(unittest.TestCase):
             calls.append(1)
             raise requests.ConnectionError("getaddrinfo failed")
 
-        # 盯 sleep，不把 RETRY_DELAY patch 成 0：后者只在 _retry 写成函数体
-        # 回落时才起作用，失效时唯一的症状是整套慢几秒，没有断言能发现。
         with mock.patch.object(requests, "post", boom), \
              mock.patch.object(aistudio.time, "sleep", naps.append):
             with self.assertRaises(NetworkError) as ctx:
                 aistudio.submit("https://example.com/a.pdf", "m", "t")
-        self.assertEqual(len(calls), aistudio.RETRY_ATTEMPTS)
-        # 每次失败后睡一觉；最后一次失败直接抛，不再睡
-        self.assertEqual(len(naps), aistudio.RETRY_ATTEMPTS - 1)
-        self.assertIn("连不上", str(ctx.exception))
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(naps, [])
+        self.assertIn("提交", str(ctx.exception))
 
 
 class TestPoll(unittest.TestCase):
@@ -1929,7 +1380,7 @@ class TestPoll(unittest.TestCase):
         self.assertEqual(url, "u")
 
     def test_failed_carries_the_service_error_message(self):
-        with self.assertRaises(JobFailed) as ctx:
+        with self.assertRaises(aistudio.TaskFailed) as ctx:
             self.run_poll([{"jobId": "j1", "state": "failed",
                             "errorMsg": "解析失败：文件损坏"}])
         self.assertIn("文件损坏", str(ctx.exception))
@@ -1937,19 +1388,24 @@ class TestPoll(unittest.TestCase):
     def test_failed_without_a_message_still_says_something(self):
         # 服务没给 errorMsg 时别让报错只有一个冒号。用户拿到的是
         # 「任务失败：」还是「任务失败：服务没说原因」，差别就在这一句。
-        with self.assertRaises(JobFailed) as ctx:
+        with self.assertRaises(aistudio.TaskFailed) as ctx:
             self.run_poll([{"jobId": "j1", "state": "failed"}])
         self.assertIn("服务没说原因", str(ctx.exception))
+
+    def test_task_failed_is_a_job_failed_subclass(self):
+        self.assertTrue(issubclass(aistudio.TaskFailed, JobFailed))
 
     def test_done_without_result_url_is_an_error(self):
         with self.assertRaises(JobFailed) as ctx:
             self.run_poll([{"jobId": "j1", "state": "done"}])
         self.assertIn("结果地址", str(ctx.exception))
+        self.assertNotIsInstance(ctx.exception, aistudio.TaskFailed)
 
     def test_unknown_state_is_an_error_not_an_endless_loop(self):
         with self.assertRaises(JobFailed) as ctx:
             self.run_poll([{"jobId": "j1", "state": "queued"}])
         self.assertIn("queued", str(ctx.exception))
+        self.assertNotIsInstance(ctx.exception, aistudio.TaskFailed)
 
     def test_200_with_a_non_json_body_is_an_error_not_a_crash(self):
         # 轮询这条路上网关回了 200 却不是 JSON：同 Task 7，别让 ValueError 漏出去
@@ -2354,10 +1810,9 @@ class TestParseArgs(unittest.TestCase):
 
     def test_defaults(self):
         args = convert.parse_args(["a.pdf", "--output", self.output()])
-        self.assertEqual(args.model, aistudio.DEFAULT_MODEL)
+        self.assertEqual(args.doc_type, "financial")
+        self.assertEqual(args.model, "PaddleOCR-VL-1.8")
         self.assertEqual(args.jobs, 4)
-        self.assertEqual(args.page_jobs, 4)
-        self.assertEqual(args.source_type, "general")
         self.assertFalse(args.force)
         self.assertFalse(args.debug)
 
@@ -2366,32 +1821,42 @@ class TestParseArgs(unittest.TestCase):
                                    "--debug"])
         self.assertTrue(args.debug)
 
-    def test_financial_mode_pins_the_model(self):
+    def test_research_doc_type_selects_pp_structure_v3(self):
         args = convert.parse_args(["a.pdf", "--output", self.output(),
-                                   "--source-type", "financial"])
-        self.assertEqual(args.source_type, "financial")
-        self.assertEqual(args.model, aistudio.FINANCIAL_MODEL)
+                                   "--doc-type", "research"])
+        self.assertEqual(args.doc_type, "research")
+        self.assertEqual(args.model, "PP-StructureV3")
 
-    def test_financial_mode_refuses_a_different_model(self):
-        # 财报要固定用 1.6。调用方还带着清单里的 PP-StructureV3 时，
-        # 静默换成 1.6 会让人以为跑的是自己指定的那个模型，直接报错更清楚。
+    def test_explicit_model_overrides_doc_type(self):
+        research = convert.parse_args(["a.pdf", "--output", self.output(),
+                                       "--doc-type", "research",
+                                       "--model", "custom-model"])
+        self.assertEqual(research.model, "custom-model")
+        financial = convert.parse_args(["a.pdf", "--output", self.output(),
+                                        "--doc-type", "financial",
+                                        "--model", "PP-StructureV3"])
+        self.assertEqual(financial.model, "PP-StructureV3")
+
+    def test_removed_source_type_and_page_jobs_are_rejected(self):
+        for option, value in (("--source-type", "financial"),
+                              ("--source-type", "general"),
+                              ("--page-jobs", "2")):
+            err = io.StringIO()
+            with mock.patch.object(sys, "stderr", err), \
+                 self.assertRaises(SystemExit) as ctx:
+                convert.parse_args(["a.pdf", "--output", self.output(),
+                                    option, value])
+            self.assertEqual(ctx.exception.code, 2)
+            self.assertIn(option, err.getvalue())
+
+    def test_unknown_doc_type_is_rejected(self):
         err = io.StringIO()
         with mock.patch.object(sys, "stderr", err), \
              self.assertRaises(SystemExit) as ctx:
             convert.parse_args(["a.pdf", "--output", self.output(),
-                                "--source-type", "financial",
-                                "--model", "PP-StructureV3"])
+                                "--doc-type", "news"])
         self.assertEqual(ctx.exception.code, 2)
-        self.assertIn(aistudio.FINANCIAL_MODEL, err.getvalue())
-
-    def test_page_jobs_must_be_at_least_one(self):
-        err = io.StringIO()
-        with mock.patch.object(sys, "stderr", err), \
-             self.assertRaises(SystemExit) as ctx:
-            convert.parse_args(["a.pdf", "--output", self.output(),
-                                "--page-jobs", "0"])
-        self.assertEqual(ctx.exception.code, 2)
-        self.assertIn("page-jobs", err.getvalue())
+        self.assertIn("--doc-type", err.getvalue())
 
     def test_jobs_must_be_at_least_one(self):
         # argparse 的 parser.error 是先把消息写进 stderr、再 sys.exit(2)，
@@ -2491,125 +1956,118 @@ class TestAlreadyDone(unittest.TestCase):
         self.assertTrue(convert.already_done(self.root, "a"))
 
 
-class TestSubmitWithPool(unittest.TestCase):
+class TestSubmitAndPoll(unittest.TestCase):
     def setUp(self):
         patcher = mock.patch.object(convert, "UNKNOWN_429_WAIT", 0)
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    def submit(self, responses):
-        """按顺序把 responses 交给假 submit。"""
-        seq = iter(responses)
-        calls = []
+    def drive(self, submit_results, poll_results=(), tokens=("a", "b"),
+              pool=None, on_progress=None, on_submit=None):
+        sub = iter(submit_results)
+        poll = iter(poll_results)
+        calls, models, polls, sleeps = [], [], [], []
+        pool = pool if pool is not None else aistudio.TokenPool(list(tokens))
 
-        def fake(target, model, token, optional_payload=None):
+        def fake_submit(target, model, token):
             calls.append(token)
-            item = next(seq)
+            models.append(model)
+            if on_submit is not None:
+                on_submit(len(calls), token, pool)
+            item = next(sub)
             if isinstance(item, Exception):
                 raise item
             return item
 
-        return fake, calls
+        def fake_poll(job_id, token, on_progress=None):
+            polls.append((job_id, token))
+            item = next(poll)
+            if isinstance(item, Exception):
+                raise item
+            return item
+
+        with mock.patch.object(aistudio, "submit", fake_submit), \
+             mock.patch.object(aistudio, "poll", fake_poll), \
+             mock.patch.object(convert.time, "sleep", sleeps.append):
+            try:
+                result = convert._submit_and_poll(
+                    "x.pdf", "m", pool, on_progress=on_progress)
+            except Exception as exc:
+                result = exc
+        return result, calls, models, polls, sleeps
 
     def test_quota_rejection_switches_and_returns_the_new_token(self):
-        fake, calls = self.submit([SubmitRejected(403, code=12001), "j1"])
-        pool = aistudio.TokenPool(["a", "b"])
-        with mock.patch.object(aistudio, "submit", fake):
-            self.assertEqual(
-                convert._submit_with_pool("x.pdf", "m", pool), ("j1", "b"))
+        result, calls, _, polls, _ = self.drive(
+            [SubmitRejected(403, code=12001), "j1"], poll_results=["u"])
+        self.assertEqual(result, ("j1", "u"))
         self.assertEqual(calls, ["a", "b"])
+        self.assertEqual(polls, [("j1", "b")])
 
     def test_dead_key_is_switched_too(self):
         # 2026-11-05 实测：无效 token 返回 401 + code 401
-        fake, calls = self.submit([SubmitRejected(401, code=401), "j1"])
-        pool = aistudio.TokenPool(["a", "b"])
-        with mock.patch.object(aistudio, "submit", fake):
-            self.assertEqual(
-                convert._submit_with_pool("x.pdf", "m", pool), ("j1", "b"))
+        result, calls, _, polls, _ = self.drive(
+            [SubmitRejected(401, code=401), "j1"], poll_results=["u"])
+        self.assertEqual(result, ("j1", "u"))
         self.assertEqual(calls, ["a", "b"])
+        self.assertEqual(polls, [("j1", "b")])
 
     def test_rate_limit_switches_to_the_next_key(self):
-        fake, calls = self.submit([SubmitRejected(429, code=12002), "j1"])
-        pool = aistudio.TokenPool(["a", "b"])
-        with mock.patch.object(aistudio, "submit", fake):
-            self.assertEqual(
-                convert._submit_with_pool("x.pdf", "m", pool), ("j1", "b"))
+        result, calls, _, _, _ = self.drive(
+            [SubmitRejected(429, code=12002), "j1"], poll_results=["u"])
+        self.assertEqual(result, ("j1", "u"))
         self.assertEqual(calls, ["a", "b"])
 
     def test_rate_limited_key_is_reused_after_cooldown(self):
         clock = iter([0.0, 0.0, 0.0, 10.0, 10.0])
-        fake, calls = self.submit([
-            SubmitRejected(429, code=12002),
-            SubmitRejected(429, code=12002),
-            "j1",
-        ])
-        pool = aistudio.TokenPool(["a", "b"])
-        with mock.patch.object(aistudio, "submit", fake), \
-             mock.patch.object(aistudio.time, "monotonic",
-                               lambda: next(clock)), \
-             mock.patch.object(convert.time, "sleep", lambda s: None):
-            self.assertEqual(
-                convert._submit_with_pool("x.pdf", "m", pool), ("j1", "a"))
+        with mock.patch.object(aistudio.time, "monotonic",
+                               lambda: next(clock)):
+            result, calls, _, _, _ = self.drive([
+                SubmitRejected(429, code=12002),
+                SubmitRejected(429, code=12002),
+                "j1",
+            ], poll_results=["u"])
+        self.assertEqual(result, ("j1", "u"))
         self.assertEqual(calls, ["a", "b", "a"])
 
     def test_all_keys_rate_limited_waits_three_rounds_then_raises(self):
-        fake, calls = self.submit([SubmitRejected(429, code=12002)] * 10)
-        pool = aistudio.TokenPool(["a", "b"])
-        sleeps = []
-        with mock.patch.object(aistudio, "submit", fake), \
-             mock.patch.object(convert.time, "sleep", sleeps.append):
-            with self.assertRaises(aistudio.AllTokensExhausted) as ctx:
-                convert._submit_with_pool("x.pdf", "m", pool)
+        result, calls, _, _, sleeps = self.drive(
+            [SubmitRejected(429, code=12002)] * 10)
+        self.assertIsInstance(result, aistudio.AllTokensExhausted)
         self.assertEqual(calls, ["a", "b"])
         self.assertEqual(sleeps, [aistudio.ALL_KEYS_LIMITED_WAIT] * 3)
-        self.assertIn("限流", str(ctx.exception))
+        self.assertIn("限流", str(result))
 
     def test_one_key_rate_limited_waits_three_rounds_then_raises(self):
-        fake, calls = self.submit([SubmitRejected(429, code=12002)] * 10)
-        pool = aistudio.TokenPool(["only"])
-        sleeps = []
-        with mock.patch.object(aistudio, "submit", fake), \
-             mock.patch.object(convert.time, "sleep", sleeps.append):
-            with self.assertRaises(aistudio.AllTokensExhausted):
-                convert._submit_with_pool("x.pdf", "m", pool)
+        result, calls, _, _, sleeps = self.drive(
+            [SubmitRejected(429, code=12002)] * 10, tokens=("only",))
+        self.assertIsInstance(result, aistudio.AllTokensExhausted)
         self.assertEqual(calls, ["only"])
         self.assertEqual(len(sleeps), 3)
 
     def test_all_keys_retired_raises_without_waiting(self):
-        fake, calls = self.submit([
+        result, calls, _, _, sleeps = self.drive([
             SubmitRejected(403, code=12001),
             SubmitRejected(403, code=12001),
         ])
-        pool = aistudio.TokenPool(["a", "b"])
-        sleeps = []
-        with mock.patch.object(aistudio, "submit", fake), \
-             mock.patch.object(convert.time, "sleep", sleeps.append):
-            with self.assertRaises(aistudio.AllTokensExhausted):
-                convert._submit_with_pool("x.pdf", "m", pool)
+        self.assertIsInstance(result, aistudio.AllTokensExhausted)
         self.assertEqual(sleeps, [])
 
     def test_duplicate_key_rate_limited_gives_up_instead_of_looping(self):
-        fake, calls = self.submit([SubmitRejected(429, code=12002)] * 10)
-        pool = aistudio.TokenPool(["a", "a"])
-        sleeps = []
-        with mock.patch.object(aistudio, "submit", fake), \
-             mock.patch.object(convert.time, "sleep", sleeps.append):
-            with self.assertRaises(aistudio.AllTokensExhausted):
-                convert._submit_with_pool("x.pdf", "m", pool)
+        result, calls, _, _, sleeps = self.drive(
+            [SubmitRejected(429, code=12002)] * 10, tokens=("a", "a"))
+        self.assertIsInstance(result, aistudio.AllTokensExhausted)
         self.assertEqual(calls, ["a"])
         self.assertEqual(len(sleeps), 3)
 
     def test_unknown_429_then_rate_limit_switches_key(self):
-        fake, calls = self.submit([
-            SubmitRejected(429), SubmitRejected(429, code=12002), "j1"])
-        pool = aistudio.TokenPool(["a", "b"])
-        with mock.patch.object(aistudio, "submit", fake):
-            self.assertEqual(
-                convert._submit_with_pool("x.pdf", "m", pool), ("j1", "b"))
+        result, calls, _, _, _ = self.drive([
+            SubmitRejected(429), SubmitRejected(429, code=12002), "j1"],
+            poll_results=["u"])
+        self.assertEqual(result, ("j1", "u"))
         self.assertEqual(calls, ["a", "a", "b"])
 
     def test_threads_each_wait_three_rounds_independently(self):
-        def fake(target, model, token, optional_payload=None):
+        def fake(target, model, token):
             raise SubmitRejected(429, code=12002)
 
         pool = aistudio.TokenPool(["a", "b"])
@@ -2618,7 +2076,7 @@ class TestSubmitWithPool(unittest.TestCase):
 
         def work():
             try:
-                convert._submit_with_pool("x.pdf", "m", pool)
+                convert._submit_and_poll("x.pdf", "m", pool)
             except aistudio.AllTokensExhausted:
                 done.append(1)
 
@@ -2632,59 +2090,197 @@ class TestSubmitWithPool(unittest.TestCase):
         self.assertEqual(len(done), 3)
 
     def test_unknown_429_is_retried_once_on_the_same_token(self):
-        fake, calls = self.submit([SubmitRejected(429), "j1"])
-        pool = aistudio.TokenPool(["a", "b"])
-        with mock.patch.object(aistudio, "submit", fake):
-            self.assertEqual(
-                convert._submit_with_pool("x.pdf", "m", pool), ("j1", "a"))
+        result, calls, _, _, _ = self.drive(
+            [SubmitRejected(429), "j1"], poll_results=["u"])
+        self.assertEqual(result, ("j1", "u"))
         self.assertEqual(calls, ["a", "a"])
 
     def test_two_unknown_429s_switch(self):
-        fake, calls = self.submit(
-            [SubmitRejected(429), SubmitRejected(429), "j1"])
-        pool = aistudio.TokenPool(["a", "b"])
-        with mock.patch.object(aistudio, "submit", fake):
-            self.assertEqual(
-                convert._submit_with_pool("x.pdf", "m", pool), ("j1", "b"))
+        result, calls, _, _, _ = self.drive(
+            [SubmitRejected(429), SubmitRejected(429), "j1"],
+            poll_results=["u"])
+        self.assertEqual(result, ("j1", "u"))
         self.assertEqual(calls, ["a", "a", "b"])
 
     def test_unknown_429_then_quota_rejection_still_switches(self):
         # 限流层先回 429、5 秒后配额层回 12001 是一条现实序列：
         # 第二次已经明确是额度用完，不能把 KEY 留在池子里。
-        fake, calls = self.submit([
-            SubmitRejected(429), SubmitRejected(403, code=12001), "j1"])
-        pool = aistudio.TokenPool(["a", "b"])
-        with mock.patch.object(aistudio, "submit", fake):
-            self.assertEqual(
-                convert._submit_with_pool("x.pdf", "m", pool), ("j1", "b"))
+        result, calls, _, _, _ = self.drive([
+            SubmitRejected(429), SubmitRejected(403, code=12001), "j1"],
+            poll_results=["u"])
+        self.assertEqual(result, ("j1", "u"))
         self.assertEqual(calls, ["a", "a", "b"])
 
     def test_unknown_429_then_dead_key_still_switches(self):
-        fake, calls = self.submit([
-            SubmitRejected(429), SubmitRejected(401, code=401), "j1"])
-        pool = aistudio.TokenPool(["a", "b"])
-        with mock.patch.object(aistudio, "submit", fake):
-            self.assertEqual(
-                convert._submit_with_pool("x.pdf", "m", pool), ("j1", "b"))
+        result, calls, _, _, _ = self.drive([
+            SubmitRejected(429), SubmitRejected(401, code=401), "j1"],
+            poll_results=["u"])
+        self.assertEqual(result, ("j1", "u"))
         self.assertEqual(calls, ["a", "a", "b"])
 
     def test_other_rejection_is_raised_without_switching(self):
-        fake, calls = self.submit([SubmitRejected(400, code=10004)])
-        pool = aistudio.TokenPool(["a", "b"])
-        with mock.patch.object(aistudio, "submit", fake):
-            with self.assertRaises(SubmitRejected):
-                convert._submit_with_pool("x.pdf", "m", pool)
+        result, calls, _, _, sleeps = self.drive([SubmitRejected(400, code=10004)])
+        self.assertIsInstance(result, SubmitRejected)
         self.assertEqual(calls, ["a"])
+        self.assertEqual(sleeps, [])
 
     def test_all_keys_gone_raises_all_exhausted(self):
-        fake, calls = self.submit([
+        result, calls, _, _, _ = self.drive([
             SubmitRejected(403, code=12001),
             SubmitRejected(403, code=12001),
         ])
+        self.assertIsInstance(result, aistudio.AllTokensExhausted)
+
+    def test_5xx_retries_the_same_key_three_times_then_switches(self):
+        errors = [SubmitRejected(s, msg="err") for s in (503, 502, 500, 502, 500)]
+        result, calls, models, polls, sleeps = self.drive(
+            errors + ["j1"], poll_results=["u"])
+        self.assertEqual(result, ("j1", "u"))
+        self.assertEqual(calls, ["a", "a", "a", "b", "b", "b"])
+        self.assertEqual(sleeps, [5.0] * 5)
+        self.assertEqual(models, ["m"] * 6)
+
+    def test_submit_network_error_is_retried_like_5xx(self):
+        result, calls, _, _, sleeps = self.drive(
+            [NetworkError("提交连不上服务"), "j1"], poll_results=["u"])
+        self.assertEqual(result, ("j1", "u"))
+        self.assertEqual(calls, ["a", "a"])
+        self.assertEqual(sleeps, [5.0])
+
+    def test_task_failed_resubmits_the_same_key(self):
+        result, calls, _, polls, sleeps = self.drive(
+            ["j1", "j2"],
+            poll_results=[aistudio.TaskFailed("任务失败：x"), "u"])
+        self.assertEqual(result, ("j2", "u"))
+        self.assertEqual(calls, ["a", "a"])
+        self.assertEqual(polls, [("j1", "a"), ("j2", "a")])
+        self.assertEqual(sleeps, [5.0])
+
+    def test_task_failed_three_times_switches_to_the_next_key(self):
+        failures = [aistudio.TaskFailed(f"任务失败：{i}") for i in (1, 2, 3)]
+        result, calls, _, polls, sleeps = self.drive(
+            ["j1", "j2", "j3", "j4"],
+            poll_results=failures + ["u"])
+        self.assertEqual(result, ("j4", "u"))
+        self.assertEqual(calls, ["a", "a", "a", "b"])
+        self.assertEqual(polls, [("j1", "a"), ("j2", "a"),
+                                 ("j3", "a"), ("j4", "b")])
+        self.assertEqual(sleeps, [5.0, 5.0, 5.0])
+
+    def test_retry_logs_the_wait_without_the_key(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            result, calls, _, _, _ = self.drive(
+                [SubmitRejected(503, msg="e"), SubmitRejected(503, msg="e"),
+                 SubmitRejected(503, msg="e"), "j1"],
+                poll_results=["u"], tokens=("secret-a", "secret-b"))
+        self.assertEqual(result, ("j1", "u"))
+        text = out.getvalue()
+        self.assertIn("KEY 1 第 1/3 次失败，5 秒后用同一个 KEY 重试", text)
+        self.assertIn("KEY 1 已失败 3/3 次，5 秒后换下一个 KEY", text)
+        self.assertNotIn("secret-a", text)
+        self.assertNotIn("secret-b", text)
+
+    def test_all_keys_tried_three_times_raises_the_last_error(self):
+        errors = [SubmitRejected(503, msg="err") for _ in range(5)] + [
+            NetworkError("提交连不上服务")]
+        result, calls, _, _, sleeps = self.drive(errors)
+        self.assertIs(result, errors[-1])
+        self.assertIsInstance(result, NetworkError)
+        self.assertIn("提交连不上服务", str(result))
+        self.assertEqual(calls, ["a"] * 3 + ["b"] * 3)
+        self.assertEqual(sleeps, [5.0] * 5)
+
+    def test_poll_failures_other_than_task_failed_are_not_retried(self):
+        for exc in (SubmitRejected(429, code=12002, what="轮询"),
+                    JobFailed("任务说完成了，但没给结果地址"),
+                    NetworkError("轮询连不上服务")):
+            with self.subTest(exc=type(exc).__name__):
+                result, calls, _, _, sleeps = self.drive(["j1"],
+                                                         poll_results=[exc])
+                self.assertIs(result, exc)
+                self.assertEqual(calls, ["a"])
+                self.assertEqual(sleeps, [])
+
+    def test_held_key_is_not_abandoned_when_another_thread_moves_the_index(self):
+        def on_submit(n, token, pool):
+            if n < 3:
+                pool.current(exclude=("a",))     # 模拟别的线程把池指针挪到 b
+
+        result, calls, _, _, sleeps = self.drive(
+            [SubmitRejected(503, msg="e"), SubmitRejected(503, msg="e"), "j1"],
+            poll_results=["u"], on_submit=on_submit)
+        self.assertEqual(result, ("j1", "u"))
+        self.assertEqual(calls, ["a", "a", "a"])
+        self.assertEqual(sleeps, [5.0, 5.0])
+
+    def test_unknown_429_then_5xx_counts_as_a_retryable_failure(self):
+        result, calls, _, _, sleeps = self.drive(
+            [SubmitRejected(429), SubmitRejected(503, msg="e"), "j1"],
+            poll_results=["u"])
+        self.assertEqual(result, ("j1", "u"))
+        self.assertEqual(calls, ["a", "a", "a"])
+        self.assertEqual(sleeps, [0, 5.0])
+
+    def test_unknown_429_then_other_rejection_is_raised(self):
+        result, calls, _, _, sleeps = self.drive(
+            [SubmitRejected(429), SubmitRejected(400, code=10004)])
+        self.assertIsInstance(result, SubmitRejected)
+        self.assertEqual(calls, ["a", "a"])
+        self.assertEqual(sleeps, [0])
+
+    def test_held_key_retired_by_another_thread_switches_on_the_next_error(self):
+        def on_submit(n, token, pool):
+            if n == 1:
+                pool.retire("a", SubmitRejected(403, code=12001))
+
+        result, calls, _, _, sleeps = self.drive(
+            [SubmitRejected(503, msg="e"), SubmitRejected(401, code=401), "j1"],
+            poll_results=["u"], on_submit=on_submit)
+        self.assertEqual(result, ("j1", "u"))
+        self.assertEqual(calls, ["a", "a", "b"])
+        self.assertEqual(sleeps, [5.0])
+
+    def test_two_documents_sharing_a_pool_each_retry_their_own_key(self):
         pool = aistudio.TokenPool(["a", "b"])
-        with mock.patch.object(aistudio, "submit", fake):
-            with self.assertRaises(aistudio.AllTokensExhausted):
-                convert._submit_with_pool("x.pdf", "m", pool)
+        calls = {"t1": [], "t2": []}
+        out = {}
+        t1_first = threading.Event()
+
+        def fake_submit(target, model, token):
+            name = threading.current_thread().name
+            calls[name].append(token)
+            if name == "t1" and len(calls["t1"]) == 1:
+                pool.current(exclude=("a",))   # 把池指针挪到 b，供 t2 拿
+                t1_first.set()
+            if len(calls[name]) < 3:
+                raise SubmitRejected(503, msg="e")
+            return "j1-" + name
+
+        def fake_poll(job_id, token, on_progress=None):
+            return "u"
+
+        def worker(name):
+            if name == "t2":
+                t1_first.wait(timeout=5)
+            try:
+                out[name] = convert._submit_and_poll("x.pdf", "m", pool)
+            except Exception as exc:
+                out[name] = exc
+
+        with mock.patch.object(aistudio, "submit", fake_submit), \
+             mock.patch.object(aistudio, "poll", fake_poll), \
+             mock.patch.object(convert.time, "sleep", lambda s: None):
+            threads = [threading.Thread(target=worker, args=("t1",), name="t1"),
+                       threading.Thread(target=worker, args=("t2",), name="t2")]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(timeout=5)
+        self.assertEqual(out["t1"], ("j1-t1", "u"))
+        self.assertEqual(out["t2"], ("j1-t2", "u"))
+        self.assertEqual(calls["t1"], ["a", "a", "a"])
+        self.assertEqual(calls["t2"], ["b", "b", "b"])
 
 
 class TestConvertOne(unittest.TestCase):
@@ -2703,7 +2299,7 @@ class TestConvertOne(unittest.TestCase):
         # 「位置写反」「传错变量」这类错整套一条不红（实测过）。
         self.calls = []
 
-        def fake_submit(target, model, token, optional_payload=None):
+        def fake_submit(target, model, token):
             self.calls.append(("submit", (target, model, token)))
             return "j1"
 
@@ -2730,7 +2326,7 @@ class TestConvertOne(unittest.TestCase):
 
     def fake_pipeline_raw(self, raw):
         """同 fake_pipeline，但直接给原始 JSONL 正文——造畸形结果时用。"""
-        def fake_submit(target, model, token, optional_payload=None):
+        def fake_submit(target, model, token):
             return "j1"
 
         def fake_poll(job_id, token, on_progress=None):
@@ -2746,7 +2342,7 @@ class TestConvertOne(unittest.TestCase):
         seen = []
         pool = aistudio.TokenPool(["a", "b", "c"])
 
-        def fake_submit(target, model, token, optional_payload=None):
+        def fake_submit(target, model, token):
             if token == "a":
                 raise SubmitRejected(403, code=12001)
             seen.append(("submit", token))
@@ -2919,9 +2515,11 @@ class TestConvertOne(unittest.TestCase):
             parsed = [json.loads(line) for line in f]
         self.assertEqual([page["text"] for page in parsed],
                          ["正文一", "正文二"])
+        self.assertEqual(set(parsed[0]), {"index", "text", "images"})
         with open(os.path.join(debug, "task.json"), encoding="utf-8") as f:
             task_meta = json.load(f)
-        self.assertEqual(task_meta["source_type"], "general")
+        self.assertNotIn("source_type", task_meta)
+        self.assertNotIn("page_jobs", task_meta)
         self.assertEqual(task_meta["model"], "m")
         with open(os.path.join(debug, "result.json"), encoding="utf-8") as f:
             result_meta = json.load(f)
@@ -2932,328 +2530,6 @@ class TestConvertOne(unittest.TestCase):
         with self.fake_pipeline([("正文", {})]):
             convert.convert_one(task, self.root, "m", "t")
         self.assertFalse(os.path.exists(os.path.join(self.root, "a", "debug")))
-
-
-class TestFinancialSinglePage(unittest.TestCase):
-    """财报模式：把 PDF 切成单页逐页提交，再按原页序合起来。"""
-
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.tmp.cleanup)
-        self.root = self.tmp.name
-        self.pdf = os.path.join(self.root, "report.pdf")
-        self.write_pdf(self.pdf, 3)
-        self.out = os.path.join(self.root, "out")
-        self.task = convert.Task(target=self.pdf, name="report", origin=self.pdf)
-
-    @staticmethod
-    def write_pdf(path, pages):
-        from pypdf import PdfWriter
-        writer = PdfWriter()
-        for _ in range(pages):
-            writer.add_blank_page(width=72, height=72)
-        with open(path, "wb") as f:
-            writer.write(f)
-
-    def fake_api(self, fail_first=(), empty_first=(), fail_always=(),
-                 texts=None, pruned=None):
-        """按页码造假结果；失败/空结果可以指定只发生一次或每次都发生。
-
-        pruned 是 {页码: prunedResult}，给了就按页附上版面坐标。
-        """
-        attempts = {}
-        seen = []
-
-        def page_no_of(path):
-            return int(os.path.basename(path).split("-")[1].split(".")[0])
-
-        def fake_submit(target, model, token, optional_payload=None):
-            page = page_no_of(target)
-            attempts[page] = attempts.get(page, 0) + 1
-            seen.append((page, target, model, optional_payload))
-            return f"j{page}"
-
-        def fake_poll(job_id, token, on_progress=None):
-            return f"https://x/{job_id}.jsonl"
-
-        def fake_fetch_jsonl(url):
-            page = int(url.rsplit("/", 1)[-1].lstrip("j").split(".")[0])
-            if page in fail_always or (page in fail_first
-                                       and attempts[page] == 1):
-                raise aistudio.JobFailed("服务说这一页失败")
-            if page in empty_first and attempts[page] == 1:
-                return ""
-            text, images = (texts or {}).get(page, (f"正文{page}", {}))
-            geometry = None
-            if pruned is not None:
-                geometry = [pruned.get(page, {})]
-            return jsonl_line([(text, images)], pruned=geometry)
-
-        patcher = mock.patch.multiple(
-            aistudio,
-            submit=fake_submit, poll=fake_poll,
-            fetch_jsonl=fake_fetch_jsonl,
-            fetch_image=lambda url: b"img")
-        patcher.start()
-        self.addCleanup(patcher.stop)
-        return seen, attempts
-
-    def md_path(self):
-        return os.path.join(self.out, "report", "report.md")
-
-    def debug_runs(self):
-        """这一次转换留下的调试目录；一次运行只会有一个。"""
-        root = os.path.join(self.out, "report", "debug")
-        runs = sorted(os.listdir(root))
-        self.assertEqual(len(runs), 1)
-        return os.path.join(root, runs[0])
-
-    def read_md(self):
-        with open(self.md_path(), encoding="utf-8") as f:
-            return f.read()
-
-    def convert(self, **kw):
-        return convert.convert_one(self.task, self.out, "m", "t",
-                                   source_type="financial", page_jobs=1, **kw)
-
-    def test_each_page_is_submitted_alone_and_merged_in_order(self):
-        seen, _ = self.fake_api()
-        with mock.patch.object(convert.time, "sleep", lambda *_: None):
-            result = self.convert()
-        self.assertEqual(result.pages, 3)
-        self.assertEqual([s[0] for s in seen], [1, 2, 3])
-        for page, target, model, payload in seen:
-            # 提交的是切出来的单页临时文件，不是整本 PDF
-            self.assertTrue(target.endswith(f"page-{page:04d}.pdf"))
-            self.assertNotEqual(os.path.abspath(target),
-                                os.path.abspath(self.pdf))
-            # 模型不看调用方给的值，财报固定用 1.6
-            self.assertEqual(model, aistudio.FINANCIAL_MODEL)
-            self.assertIs(payload, aistudio.FINANCIAL_OPTIONAL_PAYLOAD)
-        self.assertEqual(self.read_md(), "正文1\n\n正文2\n\n正文3\n")
-
-    def test_quota_rejection_switches_key_and_polls_with_it(self):
-        seen = []
-        pool = aistudio.TokenPool(["a", "b", "c"])
-
-        def fake_submit(target, model, token, optional_payload=None):
-            if token == "a":
-                raise SubmitRejected(403, code=12001)
-            seen.append(("submit", token))
-            # 提交成功后把池子推到第三个 KEY：轮询若跟着池子的当前值走，
-            # 就会收到 "c"，而不是提交时用的 "b"。
-            pool.retire(token, SubmitRejected(403, code=12001))
-            return "j1"
-
-        def fake_poll(job_id, token, on_progress=None):
-            seen.append(("poll", token))
-            return "http://x/result.jsonl"
-
-        with mock.patch.object(aistudio, "submit", fake_submit), \
-             mock.patch.object(aistudio, "poll", fake_poll), \
-             mock.patch.object(aistudio, "fetch_jsonl", lambda url: "{}"), \
-             mock.patch.object(convert.md_utils, "parse_jsonl",
-                               lambda raw: [Page(index=0, text="p",
-                                                 images={})]):
-            pages = convert._convert_one_page("x.pdf", 1, "m", pool)
-        self.assertEqual(seen, [("submit", "b"), ("poll", "b")])
-        self.assertEqual(pages[0].text, "p")
-
-    def test_a_failed_page_is_retried_then_succeeds(self):
-        _, attempts = self.fake_api(fail_first={2})
-        with mock.patch.object(convert.time, "sleep", lambda *_: None):
-            result = self.convert()
-        self.assertEqual(result.pages, 3)
-        self.assertEqual(attempts[2], 2)
-        self.assertIn("正文2", self.read_md())
-
-    def test_an_empty_page_result_is_retried(self):
-        _, attempts = self.fake_api(empty_first={2})
-        with mock.patch.object(convert.time, "sleep", lambda *_: None):
-            result = self.convert()
-        self.assertEqual(result.pages, 3)
-        self.assertEqual(attempts[2], 2)
-
-    def test_a_page_that_keeps_failing_is_named_in_the_error(self):
-        _, attempts = self.fake_api(fail_always={2})
-        with mock.patch.object(convert.time, "sleep", lambda *_: None), \
-             self.assertRaises(convert.PageFailed) as ctx:
-            self.convert()
-        self.assertIn("第 2 页", str(ctx.exception))
-        self.assertEqual(attempts[2], convert.FINANCIAL_PAGE_ATTEMPTS)
-        self.assertFalse(os.path.exists(self.md_path()))
-
-    def test_images_from_different_pages_are_downloaded_and_rewritten(self):
-        texts = {
-            1: ('图一\n\n<img src="imgs/x.jpg">',
-                {"imgs/x.jpg": "https://x/1.jpg"}),
-            3: ('图三\n\n<img src="imgs/y.jpg">',
-                {"imgs/y.jpg": "https://x/2.jpg"}),
-        }
-        self.fake_api(texts=texts)
-        with mock.patch.object(convert.time, "sleep", lambda *_: None):
-            self.convert()
-        body = self.read_md()
-        self.assertIn("![](images/x.jpg)", body)
-        self.assertIn("![](images/y.jpg)", body)
-        for name in ("x.jpg", "y.jpg"):
-            self.assertTrue(os.path.isfile(
-                os.path.join(self.out, "report", "images", name)))
-
-    @staticmethod
-    def pruned_result(blocks, size=(1191, 1685), table_html=None):
-        return {"width": size[0], "height": size[1],
-                "parsing_res_list": [
-                    {"block_label": label, "block_bbox": list(box),
-                     **({"block_content": table_html}
-                        if label == "table" and table_html is not None else {})}
-                    for label, box in blocks]}
-
-    def two_table_pages(self):
-        self.write_pdf(self.pdf, 2)
-        prev_text = ("<table><tr><th>项目</th><th>期末余额</th><th>期初余额</th></tr>"
-                     "<tr><td>资产总计</td><td>1</td><td>2</td></tr></table>")
-        next_text = ("<table><tr><td>流动负债：</td><td></td><td></td></tr>"
-                     "<tr><td>负债合计</td><td>3</td><td>4</td></tr></table>"
-                     "\n\n法定代表人：江南春")
-        return {1: (prev_text, {}), 2: (next_text, {})}
-
-    def test_pages_whose_tables_line_up_are_stitched(self):
-        texts = self.two_table_pages()
-        self.fake_api(texts=texts,
-                      pruned={1: self.pruned_result(
-                                  BOTTOM_BLOCKS, table_html=texts[1][0]),
-                              2: self.pruned_result(
-                                  TOP_BLOCKS, table_html=texts[2][0])})
-        with mock.patch.object(convert.time, "sleep", lambda *_: None):
-            self.convert()
-        body = self.read_md()
-        self.assertEqual(body.count("| 项目"), 1)
-        self.assertIn("| 流动负债：", body)
-        self.assertIn("法定代表人：江南春", body)
-        separators = [line for line in body.splitlines()
-                      if line.startswith("|:")]
-        self.assertEqual(len(separators), 1)
-
-    def test_pages_without_geometry_stay_split(self):
-        texts = self.two_table_pages()
-        self.fake_api(texts=texts)
-        with mock.patch.object(convert.time, "sleep", lambda *_: None):
-            self.convert()
-        body = self.read_md()
-        self.assertIn("| 项目", body)
-        self.assertIn("| 流动负债：", body)
-        separators = [line for line in body.splitlines()
-                      if line.startswith("|:")]
-        self.assertEqual(len(separators), 2)
-
-    def test_debug_keeps_split_pages_and_per_page_results(self):
-        self.fake_api()
-        with mock.patch.object(convert.time, "sleep", lambda *_: None):
-            self.convert(debug=True)
-        debug = self.debug_runs()
-        for page in (1, 2, 3):
-            self.assertTrue(os.path.isfile(
-                os.path.join(debug, "pages", f"page-{page:04d}.pdf")))
-            with open(os.path.join(
-                    debug, "raw", f"page-{page:04d}-attempt-1.jsonl"),
-                    encoding="utf-8") as f:
-                self.assertIn(f"正文{page}", f.read())
-        with open(os.path.join(debug, "parsed", "before-merge.jsonl"),
-                  encoding="utf-8") as f:
-            parsed = [json.loads(line) for line in f]
-        self.assertEqual([page["index"] for page in parsed], [0, 1, 2])
-
-    def test_debug_records_pages_before_and_after_the_merge(self):
-        texts = self.two_table_pages()
-        self.fake_api(texts=texts,
-                      pruned={1: self.pruned_result(
-                                  BOTTOM_BLOCKS, table_html=texts[1][0]),
-                              2: self.pruned_result(
-                                  TOP_BLOCKS, table_html=texts[2][0])})
-        with mock.patch.object(convert.time, "sleep", lambda *_: None):
-            self.convert(debug=True)
-        debug = self.debug_runs()
-        with open(os.path.join(debug, "parsed", "before-merge.jsonl"),
-                  encoding="utf-8") as f:
-            before = [json.loads(line) for line in f]
-        with open(os.path.join(debug, "parsed", "after-merge.jsonl"),
-                  encoding="utf-8") as f:
-            after = [json.loads(line) for line in f]
-        self.assertEqual(before[0]["text"].count("<table>"), 1)
-        self.assertEqual(before[1]["text"].count("<table>"), 1)
-        self.assertEqual(after[0]["text"].count("<table>"), 1)
-        self.assertNotIn("<table>", after[1]["text"])
-
-    def test_debug_records_the_image_mapping(self):
-        self.fake_api(texts={
-            1: ('图\n\n<img src="imgs/x.jpg">',
-                {"imgs/x.jpg": "https://x/1.jpg"}),
-        })
-        with mock.patch.object(convert.time, "sleep", lambda *_: None):
-            self.convert(debug=True)
-        with open(os.path.join(self.debug_runs(), "images.json"),
-                  encoding="utf-8") as f:
-            images = json.load(f)
-        self.assertEqual(images, [{"local": "x.jpg",
-                                   "url": "https://x/1.jpg",
-                                   "status": "ok"}])
-
-    def test_a_failed_page_leaves_debug_artifacts(self):
-        self.fake_api(fail_always={2})
-        with mock.patch.object(convert.time, "sleep", lambda *_: None), \
-             self.assertRaises(convert.PageFailed):
-            self.convert(debug=True)
-        debug = self.debug_runs()
-        with open(os.path.join(debug, "error.txt"), encoding="utf-8") as f:
-            self.assertIn("第 2 页", f.read())
-        self.assertTrue(os.path.isfile(
-            os.path.join(debug, "pages", "page-0002.pdf")))
-        with open(os.path.join(debug, "raw", "page-0002-attempt-1.json"),
-                  encoding="utf-8") as f:
-            attempt = json.load(f)
-        self.assertEqual(attempt["page"], 2)
-        self.assertEqual(attempt["attempt"], 1)
-        self.assertIn("服务说这一页失败", attempt["error"])
-
-    def test_a_url_is_rejected_in_financial_mode(self):
-        # 单页切分要有本地文件；不偷偷去下载一份，也不把整本网址提交上去
-        task = convert.Task(target="https://example.com/a.pdf",
-                            name="a", origin="https://example.com/a.pdf")
-        with self.assertRaises(convert.FinancialSplitError) as ctx:
-            convert.convert_one(task, self.out, "m", "t",
-                                source_type="financial", page_jobs=1)
-        self.assertIn("本地", str(ctx.exception))
-
-
-class TestSplitPdfPages(unittest.TestCase):
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.tmp.cleanup)
-        self.root = self.tmp.name
-
-    def test_each_page_becomes_a_one_page_pdf(self):
-        from pypdf import PdfReader, PdfWriter
-        src = os.path.join(self.root, "three.pdf")
-        writer = PdfWriter()
-        for _ in range(3):
-            writer.add_blank_page(width=72, height=72)
-        with open(src, "wb") as f:
-            writer.write(f)
-
-        paths = convert.split_pdf_pages(src, self.root)
-        self.assertEqual(len(paths), 3)
-        for i, path in enumerate(paths, 1):
-            self.assertTrue(path.endswith(f"page-{i:04d}.pdf"))
-            self.assertEqual(len(PdfReader(path).pages), 1)
-
-    def test_a_pdf_without_pages_is_an_error(self):
-        from pypdf import PdfWriter
-        src = os.path.join(self.root, "empty.pdf")
-        with open(src, "wb") as f:
-            PdfWriter().write(f)
-        with self.assertRaises(convert.FinancialSplitError):
-            convert.split_pdf_pages(src, self.root)
 
 
 class TestFormatDuration(unittest.TestCase):
@@ -3386,8 +2662,7 @@ class TestRun(unittest.TestCase):
         self.addCleanup(patcher.stop)
 
     def args(self, **kw):
-        base = dict(output=self.root, model="m", force=False, jobs=2,
-                    source_type="general", page_jobs=2)
+        base = dict(output=self.root, model="m", force=False, jobs=2)
         base.update(kw)
         return argparse.Namespace(**base)
 
@@ -3426,20 +2701,19 @@ class TestRun(unittest.TestCase):
             self.assertEqual(convert.run(tasks, self.args()), 1)
         self.assertIn("1/2 完成", self.out.getvalue())
 
-    def test_financial_run_hands_the_fixed_model_and_page_jobs_down(self):
+    def test_model_from_args_reaches_convert_one(self):
         seen = {}
 
-        def fake(task, out, model, token, **kw):
-            seen.update(model=model, **kw)
+        def fake(task, out_root, model, token, on_pages=None,
+                 debug=False, backend="api", web_session=None):
+            seen["model"] = model
             return convert.Result("a", 1, 0.1, [])
 
         tasks = [convert.Task(target="/tmp/a.pdf", name="a", origin="a")]
         with mock.patch.object(convert, "convert_one", fake):
-            self.assertEqual(convert.run(
-                tasks, self.args(source_type="financial", page_jobs=3)), 0)
-        self.assertEqual(seen["model"], aistudio.FINANCIAL_MODEL)
-        self.assertEqual(seen["source_type"], "financial")
-        self.assertEqual(seen["page_jobs"], 3)
+            self.assertEqual(
+                convert.run(tasks, self.args(model="PP-StructureV3")), 0)
+        self.assertEqual(seen["model"], "PP-StructureV3")
 
     def test_page_progress_reaches_the_progress_line(self):
         """工作线程报上来的页数得真走到那行动态进度行上。
@@ -3506,12 +2780,13 @@ class TestRun(unittest.TestCase):
         # 哪一种就会穿出去把整批带走——一条一条地试，别只挑一个有代表性的。
         cases = [aistudio.SubmitRejected(500, msg="x"),
                  aistudio.JobFailed("x"),
+                 aistudio.TaskFailed("x"),
                  aistudio.NetworkError("x"),
+                 aistudio.AllTokensExhausted(
+                     {0: aistudio.SubmitRejected(403, code=12001)}),
                  convert.EmptyDocument("x"),
                  JsonlLineError("x"),
-                 OSError("x"),
-                 convert.PageFailed(2, aistudio.JobFailed("x")),
-                 convert.FinancialSplitError("x")]
+                 OSError("x")]
         for exc in cases:
             with self.subTest(exc=type(exc).__name__):
                 tasks = [convert.Task(target="/tmp/a.pdf", name="a", origin="a"),
@@ -3674,9 +2949,8 @@ class TestRunWeb(unittest.TestCase):
 
     def args(self, **kw):
         base = dict(output=self.tmp.name, backend="official-web",
-                    source_type="general", jobs=1, page_jobs=1,
-                    model=aistudio.DEFAULT_MODEL, force=False, debug=False,
-                    browser_profile=None, browser_channel=None,
+                    jobs=1, model=aistudio.DEFAULT_MODEL, force=False,
+                    debug=False, browser_profile=None, browser_channel=None,
                     web_timeout=60, login_timeout=30, no_wait_login=False)
         base.update(kw)
         return argparse.Namespace(**base)
@@ -4119,11 +3393,12 @@ class TestDoctorSmokeCheck(unittest.TestCase):
         self.assertEqual(cmd[cmd.index("--output") + 1], "OUT")
         self.assertTrue(cmd[cmd.index("python") + 1].endswith("convert.py"))
 
-    def test_the_api_command_keeps_the_old_arguments(self):
+    def test_the_api_command_has_no_pypdf(self):
         cmd = doctor.smoke_command("api", "OUT")
         self.assertEqual(cmd[:1], ["uv"])
-        for package in ("requests", "lxml", "tabulate", "pypdf"):
+        for package in ("requests", "lxml", "tabulate"):
             self.assertIn(package, cmd)
+        self.assertNotIn("pypdf", cmd)
         self.assertNotIn("playwright", cmd)
         self.assertNotIn("--backend", cmd)
         self.assertNotIn("--no-wait-login", cmd)

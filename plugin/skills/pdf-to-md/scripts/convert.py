@@ -1,18 +1,14 @@
 """pdf-to-md 的命令行入口：参数、任务池、进度条、跳过判断、落盘。"""
 import argparse
-import hashlib
 import importlib.util
 import json
 import os
-import shutil
 import sys
-import tempfile
 import threading
 import time
 import traceback
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from contextlib import nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlparse
@@ -22,23 +18,21 @@ import aistudio_web
 import markdown as md_utils
 
 REQUIRED = ("requests", "lxml", "tabulate")
-# 财报单页模式要拿 pypdf 把 PDF 切成单页；研报/网页用不上它。
-FINANCIAL_REQUIRED = REQUIRED + ("pypdf",)
 # 官网方式要开浏览器；playwright 只在走官网时才查。
 WEB_REQUIRED = REQUIRED + ("playwright",)
-_INSTALL_HINT = ("uv run --with requests --with lxml --with tabulate "
-                 "--with pypdf")
+_INSTALL_HINT = "uv run --with requests --with lxml --with tabulate"
 _WEB_INSTALL_HINT = ("uv run --with requests --with lxml --with tabulate "
                      "--with playwright")
-
-# 一页重试几次（含第一次）。服务偶尔会把某一页判失败，重试通常就好了；
-# 一直失败就报出页码，不静默缺页。
-FINANCIAL_PAGE_ATTEMPTS = 3
-FINANCIAL_PAGE_RETRY_DELAY = 2.0
 
 # 429 没带 code 时，官方文档分不清是配额还是限流：先等一次再换 KEY。
 # 等的时间够短的限流恢复，又不会在配额用完时白拖太久。
 UNKNOWN_429_WAIT = 5.0
+
+# 提交相关失败（提交 5xx、提交网络异常、轮询到任务失败）时，同一个 KEY
+# 连续试几次（含第一次），每次失败后等多久；试满就换下一个 KEY。
+# 改 KEY_RETRY_ATTEMPTS 时要同步 aistudio.py _reasons_now 的「已试满 3 次」文案。
+KEY_RETRY_ATTEMPTS = 3
+KEY_RETRY_DELAY = 5.0
 
 
 def missing_dependencies(names=REQUIRED):
@@ -76,43 +70,30 @@ def parse_args(argv=None):
     parser.add_argument("--output", required=True,
                         help="输出根目录（必填）")
     parser.add_argument("--model", default=None,
-                        help=f"接口认的模型名，默认 {aistudio.DEFAULT_MODEL}；"
-                             f"财报模式固定用 {aistudio.FINANCIAL_MODEL}")
+                        help="接口认的模型名，不给时按 --doc-type 决定；"
+                             "给了就用它，不看 --doc-type")
+    parser.add_argument("--doc-type", choices=("research", "financial"),
+                        default="financial",
+                        help="文档类型，决定默认模型：financial 用 "
+                             f"{aistudio.DOC_TYPE_MODELS['financial']}，"
+                             f"research 用 "
+                             f"{aistudio.DOC_TYPE_MODELS['research']}。"
+                             "默认 financial")
     parser.add_argument("--force", action="store_true",
                         help="已转过的也重转")
     parser.add_argument("--jobs", type=int, default=4,
                         help="同时最多几个文件在转，默认 4")
-    parser.add_argument("--source-type", choices=("general", "financial"),
-                        default="general",
-                        help="素材类型。financial 表示财报：逐页切分单独提交，"
-                             f"避免整本多页解析把宽表降级；模型固定为 "
-                             f"{aistudio.FINANCIAL_MODEL}。默认 general")
-    parser.add_argument("--page-jobs", type=int, default=4,
-                        help="财报单页模式下，一份 PDF 里同时最多几页在转，"
-                             "默认 4")
     parser.add_argument("--debug", action="store_true",
-                        help="保留完整过程：服务原始结果、切出来的单页 PDF、"
-                             "合并前后的页表、图片对照和失败原因。放在"
-                             "输出目录的 debug/ 下，每次运行一个带时间戳的子目录")
+                        help="保留完整过程：服务原始结果、解析后的页表、"
+                             "图片对照和失败原因。放在输出目录的 debug/ 下，"
+                             "每次运行一个带时间戳的子目录")
     args = parser.parse_args(argv)
 
     if args.jobs < 1:
         parser.error(f"--jobs 至少是 1，给的是 {args.jobs}")
-    if args.page_jobs < 1:
-        parser.error(f"--page-jobs 至少是 1，给的是 {args.page_jobs}")
 
-    # --model 不给时用接口的默认模型。财报模式再把它钉死到 1.6：调用方可能
-    # 还带着清单里的 PP-StructureV3，静默换掉会让人以为跑的是自己指定的那个；
-    # 直接报错，让调用方改参数。
     if args.model is None:
-        args.model = aistudio.DEFAULT_MODEL
-    if args.source_type == "financial":
-        if args.model not in (aistudio.DEFAULT_MODEL, aistudio.FINANCIAL_MODEL):
-            parser.error(
-                f"财报模式固定用 {aistudio.FINANCIAL_MODEL}，"
-                f"--model 给的是 {args.model}。要去掉 --model，"
-                f"或者改用 --source-type general。")
-        args.model = aistudio.FINANCIAL_MODEL
+        args.model = aistudio.DOC_TYPE_MODELS[args.doc_type]
 
     if os.path.isfile(args.output):
         parser.error(f"--output 得是个目录，但 {args.output} 已经是个文件了")
@@ -194,28 +175,6 @@ class EmptyDocument(Exception):
     """这份 PDF 清理完一页能用的正文都没有。"""
 
 
-class FinancialSplitError(Exception):
-    """财报的 PDF 切不成单页。"""
-
-
-class PageFailed(aistudio.JobFailed):
-    """财报单页模式下某一页重试完仍然失败。
-
-    继承 JobFailed，是为了让 run() 那张「只让这一份失败」的捕获表
-    天然接得住它；页码放在消息里，用户知道是哪一页。
-    """
-
-    def __init__(self, page, cause):
-        self.page = page
-        self.cause = cause
-        super().__init__(
-            f"第 {page} 页失败（试了 {FINANCIAL_PAGE_ATTEMPTS} 次）：{cause}")
-
-
-class _EmptyPage(Exception):
-    """服务收下了这一页，却一页解析结果都没返回。"""
-
-
 @dataclass
 class Result:
     name: str
@@ -231,51 +190,6 @@ def already_done(out_root, name):
     更新过之后要自己加 --force，这条记在方案的「已知局限」里。
     """
     return os.path.isfile(os.path.join(out_root, name, f"{name}.md"))
-
-
-def split_pdf_pages(path, work_dir):
-    """把一份 PDF 切成单页文件，按原页序返回路径。
-
-    多页整本提交时，服务会把宽表降级（实测分众 2024 年报第 81 页的权益
-    变动表只剩 13 列）；同一页切成单页再提交，能拿回完整的 16 列。
-
-    pypdf 延迟导入：只有财报模式用它，研报/网页路径不该因为缺它跑不起来。
-    """
-    try:
-        from pypdf import PdfReader, PdfWriter
-    except ImportError as exc:
-        raise SystemExit(
-            f"财报单页模式需要 pypdf。\n"
-            f"不用改环境，这条命令会把它临时装好再跑：\n"
-            f"  {_INSTALL_HINT} python <本脚本> …") from exc
-
-    try:
-        src = open(path, "rb")
-    except OSError as exc:
-        raise FinancialSplitError(f"读不了这份 PDF：{exc}") from exc
-
-    with src:
-        try:
-            reader = PdfReader(src)
-            total = len(reader.pages)
-        except Exception as exc:
-            raise FinancialSplitError(f"读不了这份 PDF：{exc}") from exc
-        if total < 1:
-            raise FinancialSplitError("这份 PDF 一页都没有，切不出单页")
-
-        paths = []
-        for i in range(total):
-            writer = PdfWriter()
-            try:
-                writer.add_page(reader.pages[i])
-            except Exception as exc:
-                raise FinancialSplitError(
-                    f"切第 {i + 1} 页时失败：{exc}") from exc
-            page_path = os.path.join(work_dir, f"page-{i + 1:04d}.pdf")
-            with open(page_path, "wb") as f:
-                writer.write(f)
-            paths.append(page_path)
-    return paths
 
 
 def _write_text_file(path, text):
@@ -320,19 +234,13 @@ def _debug_json(debug_dir, name, data):
 
 
 def _debug_pages(debug_dir, stage, pages):
-    """把解析后的页表写成 JSONL。
-
-    正文的原始 HTML、图片网址、版面坐标、页面尺寸全在里面——合并为什么
-    没发生、表为什么接错，都能拿这一份重新跑判断，不必再花配额取一次。
-    """
+    """把解析后的页表写成 JSONL：页码、正文、图片网址都在里面。"""
     if not debug_dir:
         return
     lines = [json.dumps({
         "index": page.index,
         "text": page.text,
         "images": page.images,
-        "blocks": page.blocks,
-        "page_size": page.page_size,
     }, ensure_ascii=False) for page in pages]
     _debug_write(debug_dir, os.path.join("parsed", f"{stage}.jsonl"),
                  "\n".join(lines) + ("\n" if lines else ""))
@@ -349,202 +257,120 @@ def _debug_error(debug_dir):
         pass
 
 
-def _submit_with_pool(target, model, pool, optional_payload=None):
-    """按池里的顺序提交，限流或额度类拒绝就换下一个 KEY。
+def _submit_and_poll(target, model, pool, on_progress=None):
+    """提交并轮询，返回 `(job_id, jsonl_url)`。
 
-    返回 `(job_id, 提交成功的那个 token)`：调用方要用这个 token 轮询，
-    不能再用池子的当前值——池子可能已经往前走了。
-
-    被限流的 KEY 先冷却，冷却结束还能再用；全部 KEY 都在冷却时等
-    ALL_KEYS_LIMITED_WAIT 再试，连续 RATE_LIMIT_ROUNDS 轮都拿不到
-    可用 KEY 才报错。
+    提交 5xx、提交网络异常、轮询到任务失败时换 KEY 重试：同一个 KEY 连续
+    试 KEY_RETRY_ATTEMPTS 次（含第一次），每次失败后等 KEY_RETRY_DELAY，
+    试满再换下一个 KEY；所有未划掉的 KEY 都试满，抛最后一次失败的异常本身。
+    额度用完、KEY 失效、限流走原有规则：划掉或冷却后换下一个 KEY，不占这
+    3 次。轮询时抛出的其它错误原样抛出，不换 KEY、不重试。
     """
+    token = None
+    failures = {}
     waits = 0
+    last = None
+
+    def all_tried():
+        """未划掉的 KEY 都试满 KEY_RETRY_ATTEMPTS 次了吗。"""
+        live = pool.live_tokens()
+        return bool(live) and all(
+            failures.get(key, 0) >= KEY_RETRY_ATTEMPTS for key in live)
+
     while True:
+        # 第 1 步：手上没有 KEY 时从池里取一个
+        if token is None:
+            if all_tried():
+                raise last
+            excluded = {key for key, n in failures.items()
+                        if n >= KEY_RETRY_ATTEMPTS}
+            try:
+                token = pool.current(exclude=excluded)
+            except aistudio.NoTokenAvailable as exc:
+                waits += 1
+                if waits > aistudio.RATE_LIMIT_ROUNDS:
+                    raise aistudio.AllTokensExhausted(exc.reasons)
+                time.sleep(aistudio.ALL_KEYS_LIMITED_WAIT)
+                continue
+
+        retry_exc = None
+
+        # 第 2 步：提交并分类
         try:
-            token = pool.current()
-        except aistudio.NoTokenAvailable as exc:
-            waits += 1
-            if waits > aistudio.RATE_LIMIT_ROUNDS:
-                raise aistudio.AllTokensExhausted(exc.reasons)
-            time.sleep(aistudio.ALL_KEYS_LIMITED_WAIT)
-            continue
-        try:
-            job_id = aistudio.submit(target, model, token, optional_payload)
-            return job_id, token
+            job_id = aistudio.submit(target, model, token)
         except aistudio.SubmitRejected as exc:
             kind = aistudio.classify_rejection(exc)
             if kind == aistudio.REJECTION_RATE_LIMITED:
                 pool.cool(token, aistudio.RATE_LIMIT_COOLDOWN)
+                token = None
+                continue
+            if kind in (aistudio.REJECTION_QUOTA, aistudio.REJECTION_KEY_DEAD):
+                pool.retire(token, exc)
+                token = None
                 continue
             if kind == aistudio.REJECTION_UNKNOWN_429:
                 time.sleep(UNKNOWN_429_WAIT)
                 try:
-                    job_id = aistudio.submit(target, model, token,
-                                             optional_payload)
-                    return job_id, token
+                    job_id = aistudio.submit(target, model, token)
                 except aistudio.SubmitRejected as again:
                     again_kind = aistudio.classify_rejection(again)
                     if again_kind == aistudio.REJECTION_RATE_LIMITED:
                         pool.cool(token, aistudio.RATE_LIMIT_COOLDOWN)
+                        token = None
                         continue
                     # 第二次已经明确是额度用完或 KEY 失效，照样换下一个：
                     # 「限流层先回 429、稍后配额层回 12001」是一条现实序列，
                     # 这时候把 KEY 留在池子里，这一趟永远换不到下一个。
-                    if (again_kind
-                            not in (aistudio.REJECTION_UNKNOWN_429,
-                                    aistudio.REJECTION_QUOTA,
-                                    aistudio.REJECTION_KEY_DEAD)):
+                    if again_kind in (aistudio.REJECTION_UNKNOWN_429,
+                                      aistudio.REJECTION_QUOTA,
+                                      aistudio.REJECTION_KEY_DEAD):
+                        pool.retire(token, again)
+                        token = None
+                        continue
+                    if (again_kind == aistudio.REJECTION_OTHER
+                            and 500 <= again.status < 600):
+                        retry_exc = again
+                    else:
                         raise
-                    exc = again
-            elif kind not in (aistudio.REJECTION_QUOTA,
-                              aistudio.REJECTION_KEY_DEAD):
+                except aistudio.NetworkError as again:
+                    retry_exc = again
+            elif kind == aistudio.REJECTION_OTHER and 500 <= exc.status < 600:
+                retry_exc = exc
+            else:
                 raise
-            pool.retire(token, exc)
+        except aistudio.NetworkError as exc:
+            retry_exc = exc
 
-
-def _convert_one_page(path, page_no, model, pool, debug_dir=None):
-    """提交一页，失败重试；重试完仍失败就带着页码抛 PageFailed。"""
-    last = None
-    for attempt in range(1, FINANCIAL_PAGE_ATTEMPTS + 1):
-        meta = {"page": page_no, "attempt": attempt}
-        meta_path = os.path.join(
-            "raw", f"page-{page_no:04d}-attempt-{attempt}.json")
-        try:
-            job_id, token = _submit_with_pool(
-                path, model, pool, aistudio.FINANCIAL_OPTIONAL_PAYLOAD)
-            meta["job_id"] = job_id
-            jsonl_url = aistudio.poll(job_id, token)
-            meta["jsonl_url"] = jsonl_url
-            raw = aistudio.fetch_jsonl(jsonl_url)
-            # 先落原始结果再解析：解析炸了，这一份也在
-            _debug_write(
-                debug_dir,
-                os.path.join("raw",
-                             f"page-{page_no:04d}-attempt-{attempt}.jsonl"),
-                raw)
-            pages = md_utils.parse_jsonl(raw)
-            if not pages:
-                raise _EmptyPage("服务没返回这一页的解析结果")
-            _debug_json(debug_dir, meta_path, meta)
-            return pages
-        except (aistudio.SubmitRejected, aistudio.JobFailed,
-                aistudio.NetworkError, md_utils.JsonlLineError,
-                _EmptyPage) as exc:
-            last = exc
-            meta["error"] = f"{type(exc).__name__}: {exc}"
+        if retry_exc is None:
+            # 第 3 步：轮询。只有任务失败进第 4 步；其它异常原样抛出
             try:
-                _debug_json(debug_dir, meta_path, meta)
-            except OSError:
-                pass
-            if attempt < FINANCIAL_PAGE_ATTEMPTS:
-                time.sleep(FINANCIAL_PAGE_RETRY_DELAY * attempt)
-    raise PageFailed(page_no, last)
+                jsonl_url = aistudio.poll(job_id, token,
+                                          on_progress=on_progress)
+            except aistudio.TaskFailed as exc:
+                retry_exc = exc
+            if retry_exc is None:
+                return job_id, jsonl_url
+
+        # 第 4 步：可重试的失败记在当前 KEY 上
+        failures[token] = failures.get(token, 0) + 1
+        last = retry_exc
+        if all_tried():
+            raise last
+        if failures[token] >= KEY_RETRY_ATTEMPTS:
+            print(f"{pool.label(token)} 已失败 {failures[token]}/"
+                  f"{KEY_RETRY_ATTEMPTS} 次，{KEY_RETRY_DELAY:g} "
+                  f"秒后换下一个 KEY")
+        else:
+            print(f"{pool.label(token)} 第 {failures[token]}/"
+                  f"{KEY_RETRY_ATTEMPTS} 次失败，{KEY_RETRY_DELAY:g} "
+                  f"秒后用同一个 KEY 重试")
+        time.sleep(KEY_RETRY_DELAY)
+        if failures[token] >= KEY_RETRY_ATTEMPTS:
+            token = None
 
 
-def _cache_images(pages, image_dir, fetched, failed, lock):
-    """把这一页结果里的图立刻取到临时目录。
-
-    图片网址带签名会过期，不能等整本 197 页都解析完再取——第一页的结果
-    可能已经等了半小时。按网址去重；临时文件名用网址的哈希。
-    """
-    for page in pages:
-        for url in page.images.values():
-            with lock:
-                if url in fetched or url in failed:
-                    continue
-            try:
-                blob = aistudio.fetch_image(url)
-            except (aistudio.NetworkError, aistudio.JobFailed):
-                with lock:
-                    failed.add(url)
-                continue
-            path = os.path.join(
-                image_dir, hashlib.sha1(url.encode("utf-8")).hexdigest())
-            with open(path, "wb") as f:
-                f.write(blob)
-            with lock:
-                fetched[url] = path
-
-
-def _convert_single_pages(task, model, pool, page_jobs, image_dir,
-                          on_pages=None, debug_dir=None):
-    """财报模式：切单页、逐页提交、按原页序摊平。
-
-    返回 `(pages, fetched, failed)`：`fetched` 是「网址 → 临时图片路径」，
-    `failed` 是取不回来的网址集合。临时图片目录由调用方保管，落盘时还要用。
-    开了调试时，切出来的单页 PDF 留在调试目录里，不随临时目录删掉。
-    """
-    if _is_url(task.target):
-        raise FinancialSplitError(
-            "财报单页模式只支持本地 PDF：要先把网址下载成文件再转。")
-    if page_jobs < 1:
-        page_jobs = 1
-
-    page_dir_ctx = (
-        nullcontext(os.path.join(debug_dir, "pages")) if debug_dir
-        else tempfile.TemporaryDirectory(prefix="pdf-to-md-pages-"))
-    with page_dir_ctx as page_dir:
-        if debug_dir:
-            os.makedirs(page_dir, exist_ok=True)
-        page_files = split_pdf_pages(task.target, page_dir)
-        total = len(page_files)
-        if on_pages:
-            on_pages(0, total)
-
-        results = [None] * total
-        errors = []
-        fetched = {}
-        failed = set()
-        done = 0
-        lock = threading.Lock()
-
-        def work(index, path):
-            nonlocal done
-            try:
-                pages = _convert_one_page(path, index + 1, model, pool,
-                                          debug_dir=debug_dir)
-            except PageFailed as exc:
-                with lock:
-                    errors.append(exc)
-                return
-            results[index] = pages
-            _cache_images(pages, image_dir, fetched, failed, lock)
-            with lock:
-                done += 1
-                if on_pages:
-                    on_pages(done, total)
-
-        with ThreadPoolExecutor(max_workers=min(page_jobs, total)) as executor:
-            futures = [executor.submit(work, i, p)
-                       for i, p in enumerate(page_files)]
-            for future in as_completed(futures):
-                # work 只接 PageFailed；其余异常（本机读文件失败等）让它
-                # 从 future.result() 冒出去，由 run() 的捕获表处理。
-                future.result()
-
-        if errors:
-            errors.sort(key=lambda exc: exc.page)
-            raise errors[0]
-
-    pages = []
-    for chunk in results:
-        for page in chunk:
-            pages.append(md_utils.Page(index=len(pages),
-                                       text=page.text,
-                                       images=page.images,
-                                       blocks=page.blocks,
-                                       page_size=page.page_size,
-                                       tables=page.tables))
-    return pages, fetched, failed
-
-
-def _finish_document(task, out_root, pages, t0, prefetched=None,
-                     failed_urls=None, debug_dir=None):
-    """把页表清理、拼装、取图、落盘。财报模式的图已经提前取好，直接复制。"""
-    prefetched = prefetched or {}
-    failed_urls = failed_urls or set()
-
+def _finish_document(task, out_root, pages, t0, debug_dir=None):
+    """把页表清理、拼装、取图、落盘。"""
     names = md_utils.allocate_names(pages)
     downloads = list(md_utils.image_downloads(pages, names))
     document = md_utils.assemble(pages, names)
@@ -564,15 +390,8 @@ def _finish_document(task, out_root, pages, t0, prefetched=None,
     os.makedirs(img_dir, exist_ok=True)
 
     # 取图要紧跟解析：网址带签名有有效期，不能先存着回头再取。
-    # 财报模式在每页解析完时已经取到临时目录了，这里只复制。
     missing = []
     for local, url in downloads:
-        if url in failed_urls:
-            missing.append(local)
-            continue
-        if url in prefetched:
-            shutil.copyfile(prefetched[url], os.path.join(img_dir, local))
-            continue
         try:
             blob = aistudio.fetch_image(url)
         except (aistudio.NetworkError, aistudio.JobFailed):
@@ -596,20 +415,17 @@ def _finish_document(task, out_root, pages, t0, prefetched=None,
                   seconds=time.time() - t0, missing_images=missing)
 
 
-def convert_one(task, out_root, model, token, on_pages=None,
-                source_type="general", page_jobs=4, debug=False,
+def convert_one(task, out_root, model, token, on_pages=None, debug=False,
                 backend="api", web_session=None):
     """一份 PDF 走完全程：提交 → 轮询 → 取结果 → 取图 → 落盘。
 
-    开了 debug 时，沿途的原始结果、切页文件、合并前后的页表和最终结果
-    都写进 `<输出根>/<任务名>/debug/<时间戳>/`，成功失败都留。
+    开了 debug 时，沿途的原始结果、解析后的页表和最终结果都写进
+    `<输出根>/<任务名>/debug/<时间戳>/`，成功失败都留。
 
     `backend="api"` 是默认值，直接调这个函数的老代码不受影响；命令行
     只走这条路径，`official-web` 只有调用方直接传 `web_session` 时才可达。
     """
     t0 = time.time()
-    if source_type == "financial":
-        model = aistudio.FINANCIAL_MODEL
 
     pool = token if isinstance(token, aistudio.TokenPool) else aistudio.TokenPool(
         [token] if token else [])
@@ -623,14 +439,9 @@ def convert_one(task, out_root, model, token, on_pages=None,
             "name": task.name,
             "model": model,
             "backend": backend,
-            "source_type": source_type,
-            "page_jobs": page_jobs,
             "started_at": time.strftime("%Y-%m-%d %H:%M:%S",
                                         time.localtime(t0)),
         }
-        if source_type == "financial":
-            task_meta["optional_payload"] = (
-                aistudio.FINANCIAL_OPTIONAL_PAYLOAD)
         _debug_json(debug_dir, "task.json", task_meta)
 
     try:
@@ -655,25 +466,9 @@ def convert_one(task, out_root, model, token, on_pages=None,
             _debug_pages(debug_dir, "pages", pages)
             result = _finish_document(task, out_root, pages, t0,
                                       debug_dir=debug_dir)
-        elif source_type == "financial":
-            with tempfile.TemporaryDirectory(
-                    prefix="pdf-to-md-images-") as image_tmp:
-                pages, fetched, failed = _convert_single_pages(
-                    task, model, pool, page_jobs, image_tmp, on_pages,
-                    debug_dir=debug_dir)
-                _debug_pages(debug_dir, "before-merge", pages)
-                pages = md_utils.merge_cross_page_tables(
-                    pages,
-                    ignore_labels=aistudio.FINANCIAL_OPTIONAL_PAYLOAD[
-                        "markdownIgnoreLabels"])
-                _debug_pages(debug_dir, "after-merge", pages)
-                result = _finish_document(task, out_root, pages, t0,
-                                          prefetched=fetched,
-                                          failed_urls=failed,
-                                          debug_dir=debug_dir)
         else:
-            job_id, used_token = _submit_with_pool(task.target, model, pool)
-            jsonl_url = aistudio.poll(job_id, used_token, on_progress=on_pages)
+            job_id, jsonl_url = _submit_and_poll(
+                task.target, model, pool, on_progress=on_pages)
             raw = aistudio.fetch_jsonl(jsonl_url)
             _debug_write(debug_dir, os.path.join("raw", "result.jsonl"), raw)
             _debug_json(debug_dir, os.path.join("raw", "job.json"),
@@ -806,11 +601,8 @@ def run(tasks, args):
     failures = []
     missing = []
 
-    source_type = getattr(args, "source_type", "general")
     backend = getattr(args, "backend", "api")
-    page_jobs = getattr(args, "page_jobs", getattr(args, "jobs", 4))
-    model = (aistudio.FINANCIAL_MODEL if source_type == "financial"
-             else getattr(args, "model", aistudio.DEFAULT_MODEL))
+    model = getattr(args, "model", aistudio.DEFAULT_MODEL)
 
     # token 在这里拿，不在工作线程里拿：拿不到时抛的 SystemExit 得冒到 main，
     # 才能变成退出码和一句提示，而不是烂在某个线程里。
@@ -827,7 +619,6 @@ def run(tasks, args):
         return convert_one(
             task, args.output, model, pool,
             on_pages=lambda d, t, n=task.name: progress.pages(n, d, t),
-            source_type=source_type, page_jobs=page_jobs,
             debug=getattr(args, "debug", False), backend=backend)
 
     with ThreadPoolExecutor(max_workers=args.jobs) as executor:
@@ -838,8 +629,7 @@ def run(tasks, args):
                 result = future.result()
             except (aistudio.SubmitRejected, aistudio.JobFailed,
                     aistudio.NetworkError, aistudio.AllTokensExhausted,
-                    EmptyDocument,
-                    md_utils.JsonlLineError, FinancialSplitError,
+                    EmptyDocument, md_utils.JsonlLineError,
                     OSError) as exc:
                 # OSError 是本机的问题（文件读不出来、目录建不了、盘写满了），
                 # 不是服务那边的事。它照样只该让这一份失败——`submit` 读本地
@@ -914,8 +704,6 @@ def run_web(tasks, args):
                         task, args.output, args.model, None,
                         on_pages=lambda d, t, n=task.name:
                             progress.pages(n, d, t),
-                        source_type=getattr(args, "source_type", "general"),
-                        page_jobs=getattr(args, "page_jobs", 1),
                         debug=getattr(args, "debug", False),
                         backend="official-web", web_session=session)
                 except (aistudio_web.OfficialWebError, EmptyDocument,
@@ -982,9 +770,7 @@ def main(argv=None):
     prefer_utf8(sys.stderr)
     args = parse_args(argv)
     try:
-        check_dependencies(
-            FINANCIAL_REQUIRED if args.source_type == "financial"
-            else REQUIRED)
+        check_dependencies(REQUIRED)
         tasks = collect_inputs(args.inputs)
         return run(tasks, args)
     except SystemExit as exc:      # 缺依赖、目录里没有 PDF、缺 token

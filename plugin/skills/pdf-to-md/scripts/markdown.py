@@ -2,7 +2,6 @@
 
 所有能单测的逻辑都集中在这里。
 """
-import dataclasses
 import json
 import re
 import string
@@ -350,12 +349,6 @@ class Page:
     index: int                 # 按行序、项序摊平后的页码，从 0 起
     text: str                  # 这一页的原始正文
     images: dict[str, str]     # 图片名（形如 imgs/xxx.jpg）→ 完整网址
-    # 版面块 (label, (左, 上, 右, 下))，按服务给的顺序。判断表格是否跨页要用它。
-    blocks: tuple = ()
-    page_size: tuple | None = None   # 这一页的 (宽, 高)；服务没给就是 None
-    # 版面里的表格块 ((左, 上, 右, 下), HTML)，按服务给的顺序。
-    # 判断页边那张表、取它的行列结构都用这里；认不出的块不进这个表。
-    tables: tuple = ()
 
 
 _NO_DEFAULT = object()
@@ -378,447 +371,6 @@ def _expect(value, want, what, lineno, empty=_NO_DEFAULT):
             f"结果第 {lineno} 行的 {what} 不是 {want.__name__}，"
             f"是 {type(value).__name__}")
     return value
-
-
-def _page_geometry(pruned):
-    """从 prunedResult 里取版面块、页面尺寸与表格块。
-
-    服务没给、或者形状不对的块直接跳过——这里只用来判断表格跨页，
-    少一个块最多是少合一次，不该让整份转换失败。
-    """
-    blocks = []
-    tables = []
-    raw_blocks = pruned.get("parsing_res_list")
-    if isinstance(raw_blocks, list):
-        for b in raw_blocks:
-            if not isinstance(b, dict):
-                continue
-            label = b.get("block_label")
-            bbox = b.get("block_bbox")
-            if not isinstance(label, str):
-                continue
-            if not isinstance(bbox, list) or len(bbox) != 4:
-                continue
-            try:
-                box = tuple(float(v) for v in bbox)
-            except (TypeError, ValueError):
-                continue
-            blocks.append((label, box))
-            if label == "table":
-                content = b.get("block_content")
-                if isinstance(content, str) and content.strip():
-                    tables.append((box, content))
-    width = pruned.get("width")
-    height = pruned.get("height")
-    size = None
-    if isinstance(width, (int, float)) and isinstance(height, (int, float)):
-        size = (float(width), float(height))
-    return tuple(blocks), size, tuple(tables)
-
-
-# 判断两张表是否跨页相连时的容差。有页码/页眉时按它们的位置算；没有时
-# 以纸张边缘算，放宽一点——纸张边缘外还有空白边距。实测第 75、76 页：
-# 表格底边占页高 0.902、下一页表格顶边 0.085，两处离参照都不到 3%。
-_EDGE_TOLERANCE_RATIO = 0.05
-_EDGE_FALLBACK_RATIO = 0.10
-
-# 坐标是浮点数，判断「有没有更靠下/更靠上的块」时留半像素余量。
-_POSITION_EPSILON = 0.5
-
-_HEADER_LABELS = {"header", "header_image"}
-_FOOTER_LABELS = {"footer", "footer_image"}
-
-
-def _content_blocks(page, ignore_labels):
-    """去掉页眉、页码这类不占正文的块，留下判断页边界的块。"""
-    ignored = set(ignore_labels or ())
-    return [(label, box) for label, box in page.blocks if label not in ignored]
-
-
-def _bottom_anchor(blocks, table_bottom):
-    """上一页表格下方的参照：页码的顶边；没有页码就用页脚区的上沿。
-
-    只认确实在表格下方的块——页码在页眉区时，不筛位置会让「表底边贴着
-    页码」恒成立。有多个页码时取最靠下的那个：那才是页底页码，阈值也
-    最高，判断最严。
-    """
-    numbers = [box[1] for label, box in blocks
-               if label == "number" and box[1] > table_bottom]
-    if numbers:
-        return max(numbers)
-    footers = [box[1] for label, box in blocks
-               if label in _FOOTER_LABELS and box[1] > table_bottom]
-    return min(footers) if footers else None
-
-
-def _top_anchor(blocks, table_top):
-    """下一页表格上方的参照：页眉的底边，只认确实在表格上方的块。
-
-    多个页眉时取最靠下的那个，也就是离表格最近的那个。
-    """
-    bottoms = [box[3] for label, box in blocks
-               if label in _HEADER_LABELS and box[3] < table_top]
-    return max(bottoms) if bottoms else None
-
-
-def _flush_bottom(page, box, blocks):
-    """上一页的表贴到页底：表底边够得着页码/页脚的上沿。
-
-    没有页码和页脚时以纸张下边缘为准，容差放宽；纸张边缘外还有空白边距，
-    照 5% 算会把正常的表挡掉。
-    """
-    height = page.page_size[1]
-    anchor = _bottom_anchor(blocks, box[3])
-    if anchor is None:
-        return box[3] >= height - _EDGE_FALLBACK_RATIO * height
-    return box[3] >= anchor - _EDGE_TOLERANCE_RATIO * height
-
-
-def _flush_top(page, box, blocks):
-    """下一页的表贴到页顶：表顶边够得着页眉的下沿。
-
-    没有页眉时以纸张上边缘为准，容差放宽。
-    """
-    height = page.page_size[1]
-    anchor = _top_anchor(blocks, box[1])
-    if anchor is None:
-        return box[1] <= _EDGE_FALLBACK_RATIO * height
-    return box[1] <= anchor + _EDGE_TOLERANCE_RATIO * height
-
-
-def _is_bottom_most(blocks, box):
-    """这张表是不是正文里最靠下的一块（下方没有别的正文块）。"""
-    return all(other[3] <= box[3] + _POSITION_EPSILON for _, other in blocks)
-
-
-def _is_top_most(blocks, box):
-    """这张表是不是正文里最靠上的一块（上方没有别的正文块）。"""
-    return all(other[1] >= box[1] - _POSITION_EPSILON for _, other in blocks)
-
-
-def _table_has_image(raw_html):
-    """表里有图片引用——HTML 的 <img> 或 Markdown 的 ![](...) 都算。
-
-    接的过程会把单元格压成纯文字；图片没法跟着行搬过去，留着不管就是坏图。
-    """
-    if _MD_IMG_RE.search(raw_html):
-        return True
-    table = _table_element(raw_html)
-    return bool(table is not None and table.xpath(".//img"))
-
-
-def _table_element(raw_html):
-    """从一段 HTML 里取出第一张表；认不出来就返回 None。"""
-    try:
-        doc = lxml_html.fragment_fromstring(raw_html, create_parent="div")
-    except Exception:
-        return None
-    tables = doc.xpath(".//table")
-    return tables[0] if tables else None
-
-
-def _drop_empty_columns(rows):
-    """去掉每一行都为空的列。
-
-    服务偶尔会多给一列全空的格子（实测第 74 页：每行 4 个 <td>，第 2 列
-    整列为空，而上一页的同名表是 3 列）。这种列不携带任何数据，留着会让
-    两张本来同列数的表对不上，接过来的行也会金额错位。
-    """
-    if not rows:
-        return rows
-    width = len(rows[0])
-    keep = [i for i in range(width) if any(row[i].strip() for row in rows)]
-    return [[row[i] for i in keep] for row in rows]
-
-
-def _raw_grid(raw_html):
-    """展开 rowspan/colspan 后的网格，每一列都留着；认不出来就是 None。"""
-    table = _table_element(raw_html)
-    if table is None:
-        return None
-    grid = _table_grid(table, _cell_plain)
-    return grid or None
-
-
-def _trailing_column_is_overflow(rows):
-    """最右一列能不能并回左边一列。
-
-    服务有时把分类行的合计金额单独放到最右一格，那一格其实是最后一列的
-    延续：两列从不在同一行有值，而且带值的那一行只有「名称 + 合计」两格。
-    真多出来的数据列会在这行里同时有值，或者那一行还有别的金额，都不合并。
-    """
-    if len(rows[0]) < 2:
-        return False
-    last = len(rows[0]) - 1
-    for row in rows:
-        if not row[last].strip():
-            continue
-        if row[last - 1].strip():
-            return False
-        if sum(1 for cell in row if cell.strip()) > 2:
-            return False
-    return True
-
-
-def _merge_trailing_column(rows):
-    """把最右一列并进左边一列；调用前已确认两列不会同时有值。"""
-    merged = []
-    for row in rows:
-        value = row[-2] if row[-2].strip() else row[-1]
-        merged.append(row[:-2] + [value])
-    return merged
-
-
-def _fit_grid(rows, width):
-    """把一张表压到指定列数；压不了就返回 None。
-
-    先处理最右一列的「合计溢出」（见 `_trailing_column_is_overflow`），
-    再丢整列为空的列。两种操作都不丢数据，只去掉多余的格子。压不到指定
-    列数就返回 None，由调用方换一个列数再试。
-    """
-    if not rows or width < 1:
-        return None
-    if len(rows[0]) == width:
-        return rows
-    if len(rows[0]) < width:
-        return None
-
-    fitted = rows
-    while len(fitted[0]) > width:
-        if _trailing_column_is_overflow(fitted):
-            fitted = _merge_trailing_column(fitted)
-            continue
-        trimmed = _drop_empty_columns(fitted)
-        if len(trimmed[0]) < len(fitted[0]):
-            fitted = trimmed
-            continue
-        return None
-    return fitted if len(fitted[0]) == width else None
-
-
-def _align_grids(prev_raw, next_raw):
-    """两张表能对齐时，返回合并要用的两份；对不上返回 None。
-
-    列数不同不直接判失败：续页可能多出整列为空的格子，也可能把分类行的
-    合计金额单独放到最右一格。从两张表都放得下的最大列数往下试，第一个
-    两边都能压到的列数就是对齐结果。只压宽的那张，窄的那张原样保留。
-
-    返回 `(前表网格, 后表网格, 是否做过压缩)`。
-    """
-    if not prev_raw or not next_raw:
-        return None
-    upper = min(len(prev_raw[0]), len(next_raw[0]))
-    for width in range(upper, 0, -1):
-        prev_fit = _fit_grid(prev_raw, width)
-        next_fit = _fit_grid(next_raw, width)
-        if prev_fit is not None and next_fit is not None:
-            changed = prev_fit is not prev_raw or next_fit is not next_raw
-            return prev_fit, next_fit, changed
-    return None
-
-
-def _aligned_grids(prev_html, next_html):
-    """两张表的 HTML 列数对得上时，返回合并要用的两份网格；对不上返回 None。"""
-    prev_raw = _raw_grid(prev_html)
-    next_raw = _raw_grid(next_html)
-    if prev_raw is None or next_raw is None:
-        return None
-    return _align_grids(prev_raw, next_raw)
-
-
-def _edge_table(page, at_bottom):
-    """取页边那张表：版面块的坐标与 HTML，以及正文里对应的区间。
-
-    只在页边这张表上核对版面 HTML 和正文 HTML 的行列内容，不数整页有几张表；
-    别处多一张少一张表不影响判断。返回 (区间, 坐标, HTML, 网格)，
-    认不出或对不上就是 None。
-    """
-    if not page.tables:
-        return None
-    if at_bottom:
-        box, html = max(page.tables, key=lambda item: item[0][3])
-    else:
-        box, html = min(page.tables, key=lambda item: item[0][1])
-    grid = _raw_grid(html)
-    if grid is None:
-        return None
-    spans = _find_table_spans(page.text)
-    candidates = reversed(spans) if at_bottom else spans
-    for span in candidates:
-        if _raw_grid(page.text[span[0]:span[1]]) == grid:
-            return span, box, html, grid
-    return None
-
-
-def _repeated_header_rows(root_rows, next_rows):
-    """下页表开头有几行与根表表头逐行相同，最多 5 行。
-
-    入参是 `_raw_grid` / `_drop_empty_columns` 给出的行表：已经展开
-    rowspan/colspan，必要时也丢了幻影列。两边必须用同一套表示，列才对齐。
-    """
-    limit = min(5, len(root_rows), len(next_rows))
-    n = 0
-    while n < limit and root_rows[n] == next_rows[n]:
-        n += 1
-    return n
-
-
-def _grid_to_html(rows):
-    """把网格拼回一张表；后面还会整体渲染成 Markdown。"""
-    def cell(text):
-        escaped = (text.replace("&", "&amp;").replace("<", "&lt;")
-                   .replace(">", "&gt;"))
-        return f"<td>{escaped}</td>"
-
-    return "<table>" + "".join(
-        "<tr>" + "".join(cell(text) for text in row) + "</tr>"
-        for row in rows) + "</table>"
-
-
-def _cross_page_table_pair(prev_page, next_page, ignore_labels):
-    """判断上一页末尾的表和下一页开头的表是不是同一张被页边界切断的表。
-
-    只看两件事：上一页的表贴到页底，下一页的表贴到页顶。列数和图片不参与
-    「是不是同一张」的判断；但列数对不上会行错位、表里有图会丢图，这两种
-    情况下接了也是错的，所以同样不接。
-
-    成立时返回两张表的 (起, 止) 区间；否则返回 None。
-    """
-    if not prev_page.page_size or not next_page.page_size:
-        return None
-
-    prev = _edge_table(prev_page, at_bottom=True)
-    nxt = _edge_table(next_page, at_bottom=False)
-    if prev is None or nxt is None:
-        return None
-    prev_span, prev_box, prev_html, prev_grid = prev
-    next_span, next_box, next_html, next_grid = nxt
-
-    prev_blocks = _content_blocks(prev_page, ignore_labels)
-    next_blocks = _content_blocks(next_page, ignore_labels)
-    if not _is_bottom_most(prev_blocks, prev_box):
-        return None
-    if not _is_top_most(next_blocks, next_box):
-        return None
-    if not _flush_bottom(prev_page, prev_box, prev_page.blocks):
-        return None
-    if not _flush_top(next_page, next_box, next_page.blocks):
-        return None
-
-    if _align_grids(prev_grid, next_grid) is None:
-        return None
-    if _table_has_image(prev_html) or _table_has_image(next_html):
-        return None
-
-    return prev_span, next_span
-
-
-def merge_cross_page_tables(pages, ignore_labels=()):
-    """把确认是同一张的跨页表格接成一张，重复表头只留一次。
-
-    返回新的页表，不就地改原对象。判断条件见 `_cross_page_table_pair`：
-    只看页边位置；列数对不上或表里有图片时不接。
-    """
-    if len(pages) < 2:
-        return list(pages)
-
-    spans = {}         # (页号, 区间起点) → (起, 止)
-    for i, page in enumerate(pages):
-        for span in _find_table_spans(page.text):
-            spans[(i, span[0])] = span
-
-    root_of = {}       # 被接走的表 → 这一条链的根表
-    next_link = {}     # 表的结尾 → 下一张表
-
-    for i in range(len(pages) - 1):
-        pair = _cross_page_table_pair(pages[i], pages[i + 1], ignore_labels)
-        if pair is None:
-            continue
-        prev_span, next_span = pair
-        source = (i, prev_span[0])
-        target = (i + 1, next_span[0])
-        root = root_of.get(source, source)
-
-        target_html = pages[i + 1].text[next_span[0]:next_span[1]]
-        root_start, root_end = spans[root]
-        if _aligned_grids(
-                pages[root[0]].text[root_start:root_end], target_html) is None:
-            continue
-
-        root_of[target] = root
-        next_link[source] = target
-
-    if not next_link:
-        return list(pages)
-
-    edits = {}   # 页号 → [(起, 止, 替换文本)]
-    for root in spans:
-        if root in root_of:
-            continue
-        chain = []
-        current = root
-        while current in next_link:
-            target = next_link[current]
-            chain.append(target)
-            current = target
-        if not chain:
-            continue
-
-        root_start, root_end = spans[root]
-        root_html = pages[root[0]].text[root_start:root_end]
-        root_raw = _raw_grid(root_html)
-        if root_raw is None:
-            continue
-
-        target_raw = {}
-        for target in chain:
-            start, end = spans[target]
-            grid = _raw_grid(pages[target[0]].text[start:end])
-            if grid is None:
-                target_raw = None
-                break
-            target_raw[target] = grid
-        if target_raw is None:
-            continue
-
-        # 一条链只能选一种列数。判断阶段是逐对看的：相邻两页各自能对齐，
-        # 整条链却可能对不齐（中间某页多一列，根表和最后一页都没有）。
-        # 从所有表都放得下的最大列数往下试，第一个全都压得进去的列数就是
-        # 整条链的表示；一个都没有就整条不合，免得删了后面的表却没接上。
-        chain_raw = [root_raw] + [target_raw[target] for target in chain]
-        fitted = None
-        for width in range(min(len(grid[0]) for grid in chain_raw), 0, -1):
-            candidate = [_fit_grid(grid, width) for grid in chain_raw]
-            if all(grid is not None for grid in candidate):
-                fitted = candidate
-                break
-        if fitted is None:
-            continue
-        root_rows = fitted[0]
-        grids = {target: grid for target, grid in zip(chain, fitted[1:])}
-
-        rows = list(root_rows)
-        merges = []
-        for target in chain:
-            start, end = spans[target]
-            grid = grids[target]
-            drop = _repeated_header_rows(root_rows, grid)
-            rows.extend(grid[drop:])
-            merges.append((target[0], start, end))
-        for page_no, start, end in merges:
-            edits.setdefault(page_no, []).append((start, end, ""))
-        edits.setdefault(root[0], []).append(
-            (root_start, root_end, _grid_to_html(rows)))
-
-    texts = [page.text for page in pages]
-    for i, page_edits in edits.items():
-        text = texts[i]
-        for start, end, replacement in sorted(page_edits, reverse=True):
-            text = text[:start] + replacement + text[end:]
-        texts[i] = text
-
-    return [dataclasses.replace(page, text=text)
-            for page, text in zip(pages, texts)]
 
 
 def parse_jsonl(raw: str) -> list[Page]:
@@ -866,18 +418,10 @@ def parse_jsonl(raw: str) -> list[Page]:
                            f"layoutParsingResults 里第 {n} 项", lineno)
             md = _expect(item.get("markdown"), dict, "markdown", lineno, empty={})
             images = _expect(md.get("images"), dict, "images", lineno, empty={})
-            # 版面坐标只用来判断跨页表格，形状不对就当没给：一份本来能转的
-            # 文档不该因为辅助字段坏了而失败。
-            pruned = item.get("prunedResult")
-            blocks, page_size, tables = _page_geometry(
-                pruned if isinstance(pruned, dict) else {})
             pages.append(Page(
                 index=len(pages),
                 text=_expect(md.get("text"), str, "text", lineno, empty=""),
                 images=dict(images),
-                blocks=blocks,
-                page_size=page_size,
-                tables=tables,
             ))
     return pages
 
@@ -923,10 +467,8 @@ def _official_items(raw):
 def parse_official_json(raw: str) -> list[Page]:
     """把官网下载的 JSON 摊成一份文档的页表。
 
-    官网结果已经由服务端合并过跨页表格，这里只做适配：页序按项序，
-    正文取 markdown.text，图片取 markdown.images，版面信息取
-    prunedResult。页面上没有 width / height 的项（下载文件就是这样）
-    一样能出页，只是 page_size 为 None；官网结果不需要它再判断跨页。
+    官网结果由服务端处理过，这里只做适配：页序按项序，正文取
+    markdown.text，图片取 markdown.images。
 
     形状不对抛 OfficialJsonError；缺字段按空处理——「没给」和「给了个
     不是那个形状的」是两回事。
@@ -956,16 +498,10 @@ def parse_official_json(raw: str) -> list[Page]:
                 f"官网 JSON 第 {n} 项的 markdown.images 不是对象，"
                 f"是 {type(images).__name__}")
 
-        pruned = item.get("prunedResult")
-        blocks, page_size, tables = _page_geometry(
-            pruned if isinstance(pruned, dict) else {})
         pages.append(Page(
             index=len(pages),
             text=text,
             images=dict(images),
-            blocks=blocks,
-            page_size=page_size,
-            tables=tables,
         ))
     return pages
 
