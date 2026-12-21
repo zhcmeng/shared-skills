@@ -257,10 +257,26 @@ printf 'skill_up_cli=0.16.0\r\n' > "$fx/home/.claude/skills/skill-upper/compat.e
 run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'
 assert_out deny 0.14.0 0.16.0 'SKILL_UP_VERSION=0.16.0 curl'
 
-# 声明格式不对：值不是三段数字，按「声明格式不对」拦，文案点名 compat.env 与合法形式。
+# 声明值外面带成对引号：去掉引号后照合法值用，不按「格式不对」拦。
+name="声明带双引号-拦住"
+fixture 0.16.0 在
+printf 'skill_up_cli="0.16.0"\n' > "$fx/home/.claude/skills/skill-upper/compat.env"
+run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'
+assert_out deny 0.14.0 0.16.0 'SKILL_UP_VERSION=0.16.0 curl'
+
+name="声明带单引号-拦住"
+fixture 0.16.0 在
+printf "skill_up_cli='0.16.0'\n" > "$fx/home/.claude/skills/skill-upper/compat.env"
+run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'
+assert_out deny 0.14.0 0.16.0 'SKILL_UP_VERSION=0.16.0 curl'
+
+# 声明格式不对：值不是三段数字，按「声明格式不对」拦，文案点名 compat.env 与合法形式，不嵌原始值。
 name="声明格式不对-字母";       fixture abc 在;      run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.16.0'; assert_out deny compat.env 数字.数字.数字
+case "$out" in *abc*) fail "$name：文案里嵌了原始值" ;; esac
 name="声明格式不对-两段";       fixture 0.16 在;     run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.16.0'; assert_out deny compat.env 数字.数字.数字
+case "$out" in *0.16*) fail "$name：文案里嵌了原始值" ;; esac
 name="声明格式不对-带 v 前缀";  fixture v0.16.0 在;  run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.16.0'; assert_out deny compat.env 数字.数字.数字
+case "$out" in *v0.16*) fail "$name：文案里嵌了原始值" ;; esac
 
 # 声明值是空的、或者只是引号：去掉引号后为空，按「读不到声明」拦。
 # 本机版本与假声明值相等，声明要是被当成读到了，这两条就一声不吭地放过去了。
