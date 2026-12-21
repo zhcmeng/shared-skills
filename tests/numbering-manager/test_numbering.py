@@ -212,11 +212,95 @@ class ConfigAndOverviewTests(unittest.TestCase):
             env.pop("PYTHONUTF8", None)
             proc = subprocess.run(
                 [sys.executable, str(SCRIPT), "overview", str(root),
-                 "--config", paths[0], "--json"],
+                 "--config", paths[0]],
                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
             self.assertEqual(proc.returncode, 0, proc.stderr)
             text = proc.stdout.decode("utf-8")
+            self.assertIn("产出目录", text)
             self.assertIn("TC-", text)
+
+    def test_pipe_utf8_json_error(self):
+        with tempfile.TemporaryDirectory() as t:
+            root, paths = make_setup(t, {}, {"series": [{"prefix": "TC-"}]})
+            env = dict(os.environ, PYTHONIOENCODING="gbk")
+            env.pop("PYTHONUTF8", None)
+            proc = subprocess.run(
+                [sys.executable, str(SCRIPT), "check", str(root),
+                 "--config", paths[0], "--json"],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
+            self.assertEqual(proc.returncode, 2, proc.stderr)
+            text = proc.stdout.decode("utf-8")
+            got = json.loads(text)
+            self.assertFalse(got["ok"])
+            self.assertIn("一份文档都没读到", " ".join(got["errors"]))
+
+    def test_unknown_subcommand_json_outputs_json(self):
+        rc, out = run(["nosuch", ".", "--json"])
+        self.assertEqual(rc, 2)
+        self.assertFalse(json.loads(out)["ok"])
+
+    def test_non_utf8_config_exits_2(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            p = root / "gbk.json"
+            p.write_bytes(json.dumps(
+                {"series": [{"prefix": "编号-"}]}, ensure_ascii=False).encode("gbk"))
+            rc, out = run(["overview", str(root), "--config", str(p), "--json"])
+            self.assertEqual(rc, 2)
+            self.assertIn("UTF-8", out)
+
+    def test_overview_missing_docs_from_one(self):
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"], "series": [{"prefix": "TC-"}]}
+            root, paths = make_setup(t, {}, cfg)
+            rc, out = run(["overview", str(root), "--config", paths[0], "--json"])
+            self.assertEqual(rc, 0)
+            got = json.loads(out)
+            self.assertEqual(got["series"][0]["next"], 1)
+
+    def test_derive_prefix_reference_undefined_exits_2(self):
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"series": [{"prefix": "TC-", "derive": DERIVE}]}
+            root, paths = make_setup(t, {}, cfg)
+            rc, out = run(["overview", str(root), "--config", paths[0]])
+            self.assertEqual(rc, 2)
+            self.assertIn("TP-", out)
+
+    def test_derive_non_string_field_exits_2(self):
+        with tempfile.TemporaryDirectory() as t:
+            bad = dict(DERIVE, order_field=1)
+            cfg = {"series": [{"prefix": "TP-"}, {"prefix": "TC-", "derive": bad}]}
+            root, paths = make_setup(t, {}, cfg)
+            rc, out = run(["overview", str(root), "--config", paths[0]])
+            self.assertEqual(rc, 2)
+            self.assertIn("order_field", out)
+
+    def test_infeasible_non_string_marker_exits_2(self):
+        with tempfile.TemporaryDirectory() as t:
+            inf = {"document": "C.md", "id_column": "a", "case_column": "b",
+                   "series": "TC-", "case_series": "TC-", "marker": 1}
+            cfg = {"series": [{"prefix": "TC-"}], "landing": {"infeasible": inf}}
+            root, paths = make_setup(t, {}, cfg)
+            rc, out = run(["overview", str(root), "--config", paths[0]])
+            self.assertEqual(rc, 2)
+            self.assertIn("marker", out)
+
+    def test_non_bool_define_exits_2(self):
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"series": [{"prefix": "TC-", "define": {"headings": "false"}}]}
+            root, paths = make_setup(t, {}, cfg)
+            rc, out = run(["overview", str(root), "--config", paths[0]])
+            self.assertEqual(rc, 2)
+            self.assertIn("headings", out)
+
+    def test_count_nondigit_exits_2(self):
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"], "series": [{"prefix": "TC-"}]}
+            root, paths = make_setup(t, {"A.md": "## TC-1 一\n"}, cfg)
+            rc, out = run(["issue", str(root), "TC-", "--count", "²",
+                           "--config", paths[0], "--json"])
+            self.assertEqual(rc, 2)
+            self.assertFalse(json.loads(out)["ok"])
 
 
 class IssueTests(unittest.TestCase):
@@ -260,6 +344,15 @@ class IssueTests(unittest.TestCase):
             rc, out = run(["issue", str(root), "T.C-", "--config", paths[0], "--json"])
             self.assertEqual(rc, 0)
             self.assertEqual(json.loads(out)["numbers"], ["T.C-2"])
+
+    def test_issue_plus_prefix(self):
+        doc = "# 甲\n\n## Lid+1 一\n\n## LidX9 二\n"
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"], "series": [{"prefix": "Lid+"}]}
+            root, paths = make_setup(t, {"A.md": doc}, cfg)
+            rc, out = run(["issue", str(root), "Lid+", "--config", paths[0], "--json"])
+            self.assertEqual(rc, 0)
+            self.assertEqual(json.loads(out)["numbers"], ["Lid+2"])
 
     def test_issue_stray_hint(self):
         doc = "# 甲\n\n## TC-1 一\n\n## TC-2 二\n\n## TC-3 三\n\n正文提到 TC-9。\n"
@@ -424,6 +517,17 @@ class CheckTests(unittest.TestCase):
             self.assertEqual([e["rule"] for e in got["errors"]], ["format"])
             self.assertEqual(got["errors"][0]["where"], "B.md:1")
 
+    def test_non_utf8_doc_exits_2(self):
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"], "series": [{"prefix": "TC-"}]}
+            root, paths = make_setup(t, {}, cfg)
+            (root / "A.md").write_bytes("## TC-1 中文\n".encode("gbk"))
+            rc, out = run(["check", str(root), "--config", paths[0], "--json"])
+            self.assertEqual(rc, 2)
+            got = json.loads(out)
+            self.assertFalse(got["ok"])
+            self.assertIn("A.md", " ".join(got["errors"]))
+
     def test_check_human_output_summary(self):
         doc = "## TC-1 一\n"
         with tempfile.TemporaryDirectory() as t:
@@ -586,6 +690,22 @@ class NamesTests(unittest.TestCase):
             rc, out = run(["names", str(root), "TP-9", "--config", paths[0]])
             self.assertEqual(rc, 2)
             self.assertIn("TP-9", out)
+
+    def test_empty_order_field_exits_2(self):
+        with tempfile.TemporaryDirectory() as t:
+            proc_doc = "# 测试规程\n\n## TP-1 主干流程\n\n这里没写有序执行用例的栏。\n"
+            case_doc = (
+                "| 唯一标识符 | 目标 | 输入 | 预期结果 | 英文名 |\n"
+                "|:---|:---|:---|:---|:---|\n"
+                "| TC-1 | 目标一 | 输入一 | 预期一 | first_case |\n"
+            )
+            cfg = {"documents": ["A.md", "C.md"],
+                   "series": [{"prefix": "TP-"}, {"prefix": "TC-", "derive": DERIVE}]}
+            root, paths = make_setup(t, {"A.md": proc_doc, "C.md": case_doc}, cfg)
+            rc, out = run(["names", str(root), "--config", paths[0]])
+            self.assertEqual(rc, 2)
+            self.assertIn("有序执行测试用例", out)
+            self.assertNotIn("tp01-", out)
 
     def test_no_procedures_exits_2(self):
         with tempfile.TemporaryDirectory() as t:
@@ -824,6 +944,36 @@ class ReconcileTests(unittest.TestCase):
                            "--config", paths[0], "--json"])
             self.assertEqual(rc, 2)
             self.assertIn("nope", out)
+
+    def test_reconcile_metachar_prefix(self):
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"], "series": [{"prefix": "T.C-"}],
+                   "landing": {"forward_series": ["T.C-"]}}
+            root, paths = make_setup(
+                t, {"A.md": "## T.C-1 一\n", "impl.txt": "TXC-1\n"}, cfg)
+            rc, out = run(["reconcile", str(root), str(root / "impl.txt"),
+                           "--config", paths[0], "--json"])
+            self.assertEqual(rc, 1)
+            got = json.loads(out)
+            self.assertEqual(len(got["forward"]), 1)
+            self.assertIn("T.C-1", got["forward"][0]["message"])
+
+    def test_reconcile_parent_dir_excludes_docs(self):
+        with tempfile.TemporaryDirectory() as t:
+            proj = Path(t) / "proj"
+            proj.mkdir()
+            cfg = {"documents": ["A.md"], "series": [{"prefix": "TC-"}],
+                   "landing": {"forward_series": ["TC-"]}}
+            root, paths = make_setup(
+                str(proj), {"A.md": "## TC-1 一\n\n## TC-2 二\n",
+                            "impl.txt": "TC-1\n"}, cfg)
+            rc, out = run(["reconcile", str(root), t,
+                           "--config", paths[0], "--json"])
+            self.assertEqual(rc, 1)
+            got = json.loads(out)
+            self.assertEqual(len(got["forward"]), 1)
+            self.assertIn("TC-2", got["forward"][0]["message"])
+            self.assertTrue(any(w["rule"] == "skipped" for w in got["warnings"]))
 
     def test_reconcile_no_docs_exits_2(self):
         with tempfile.TemporaryDirectory() as t:

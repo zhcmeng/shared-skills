@@ -92,6 +92,16 @@ def _list_of_str(value, where, errors):
     return list(value)
 
 
+def _bool_of(obj, key, default, path, prefix, errors):
+    if key not in obj:
+        return default
+    val = obj[key]
+    if not isinstance(val, bool):
+        errors.append("%s.%s 应该是布尔（系列 %s）" % (path, key, prefix))
+        return default
+    return val
+
+
 TEMPLATE_FIELDS = ("procedure", "position", "case", "name")
 NUMERIC_FIELDS = ("procedure", "position", "case")
 
@@ -159,8 +169,8 @@ def _normalize_series(raw, errors):
         errors.append("define 应该是对象（系列 %s）" % prefix)
         define_raw = {}
     define = {
-        "headings": bool(define_raw.get("headings", True)),
-        "bold": bool(define_raw.get("bold", True)),
+        "headings": _bool_of(define_raw, "headings", True, "define", prefix, errors),
+        "bold": _bool_of(define_raw, "bold", True, "define", prefix, errors),
         "table_columns": _list_of_str(define_raw.get("table_columns", []),
                                       "define.table_columns（系列 %s）" % prefix, errors),
     }
@@ -172,9 +182,12 @@ def _normalize_series(raw, errors):
         errors.append("checks 应该是对象（系列 %s）" % prefix)
         checks_raw = {}
     checks = {
-        "require_nonempty": bool(checks_raw.get("require_nonempty", True)),
-        "duplicate": bool(checks_raw.get("duplicate", True)),
-        "contiguous": bool(checks_raw.get("contiguous", False)),
+        "require_nonempty": _bool_of(checks_raw, "require_nonempty", True,
+                                     "checks", prefix, errors),
+        "duplicate": _bool_of(checks_raw, "duplicate", True,
+                              "checks", prefix, errors),
+        "contiguous": _bool_of(checks_raw, "contiguous", False,
+                               "checks", prefix, errors),
         "dangling_documents": _list_of_str(
             checks_raw.get("dangling_documents", []),
             "checks.dangling_documents（系列 %s）" % prefix, errors),
@@ -203,6 +216,11 @@ def _normalize_series(raw, errors):
                         derive["case_columns"],
                         "derive.case_columns（系列 %s）" % prefix, errors),
                 }
+                for key in ("procedure_series", "order_field",
+                            "case_series", "name_field"):
+                    if not isinstance(derive[key], str) or not derive[key]:
+                        errors.append("derive.%s 应该是非空字符串（系列 %s）"
+                                      % (key, prefix))
                 validate_template(derive["template"], prefix, errors)
 
     return {"prefix": prefix, "number_format": "plain",
@@ -242,7 +260,14 @@ def _normalize_landing(raw, errors):
             if missing:
                 errors.append("landing.infeasible 缺少字段：%s" % "、".join(missing))
             else:
-                landing["infeasible"] = {k: inf[k] for k in INFEASIBLE_KEYS}
+                bad = False
+                for key in ("document", "id_column", "case_column",
+                            "series", "case_series", "marker"):
+                    if not isinstance(inf[key], str) or not inf[key]:
+                        errors.append("landing.infeasible.%s 应该是非空字符串" % key)
+                        bad = True
+                if not bad:
+                    landing["infeasible"] = {k: inf[k] for k in INFEASIBLE_KEYS}
 
     anc = raw.get("anchors")
     if anc is not None:
@@ -268,6 +293,9 @@ def load_config(paths):
         path = Path(p)
         try:
             text = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            errors.append("配置文件不是 UTF-8：%s" % p)
+            continue
         except OSError as exc:
             errors.append("读不到配置文件：%s（%s）" % (p, exc))
             continue
@@ -341,12 +369,17 @@ def load_config(paths):
 
 
 def read_documents(root, names):
-    """读 <root>/<名字>；缺的文件跳过。返回 {文件名: 正文}。"""
+    """读 <root>/<名字>；缺的文件跳过。不是 UTF-8 或读不了抛 InputError。"""
     out = {}
     for name in names:
         path = root / name
         if path.is_file():
-            out[name] = path.read_text(encoding="utf-8")
+            try:
+                out[name] = path.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                raise InputError("文档不是 UTF-8：%s" % name)
+            except OSError as exc:
+                raise InputError("读不到文档：%s（%s）" % (name, exc))
     return out
 
 
@@ -387,12 +420,14 @@ def _where(name, lineno):
     return "%s:%d" % (name, lineno)
 
 
-def defined(texts, series):
-    """按系列的 define 认定义处。texts: {文件名: 正文}。返回 {编号: [位置, ...]}。"""
+def define_places(texts, series):
+    """按系列的 define 找定义处，产出 (数字串, 位置, 来源)。
+
+    来源是 heading、bold 或 table；duplicate 检查按系列类型挑来源用。
+    """
     prefix = series["prefix"]
     p = re.escape(prefix)
     define = series["define"]
-    out = {}
     if define["headings"]:
         for name, text in texts.items():
             for lineno, line in enumerate(text.splitlines(), 1):
@@ -401,13 +436,13 @@ def defined(texts, series):
                     continue
                 mm = re.search(p + r"(\d+)", m.group(1))
                 if mm:
-                    out.setdefault(int(mm.group(1)), []).append(_where(name, lineno))
+                    yield mm.group(1), _where(name, lineno), "heading"
     if define["bold"]:
         bold_re = re.compile(r"\*\*([^*\n]*?" + p + r"(\d+)[^*\n]*?)\*\*")
         for name, text in texts.items():
             for lineno, line in enumerate(text.splitlines(), 1):
                 for m in bold_re.finditer(line):
-                    out.setdefault(int(m.group(2)), []).append(_where(name, lineno))
+                    yield m.group(2), _where(name, lineno), "bold"
     cols = define["table_columns"]
     for name, text in texts.items():
         for head, body in tables(text):
@@ -418,7 +453,14 @@ def defined(texts, series):
                     continue
                 m = re.fullmatch(p + r"(\d+)", row[0])
                 if m:
-                    out.setdefault(int(m.group(1)), []).append("%s 表首格" % name)
+                    yield m.group(1), "%s 表首格" % name, "table"
+
+
+def defined(texts, series):
+    """按系列的 define 认定义处。texts: {文件名: 正文}。返回 {编号: [位置, ...]}。"""
+    out = {}
+    for digits, where, _ in define_places(texts, series):
+        out.setdefault(int(digits), []).append(where)
     return out
 
 
@@ -514,30 +556,11 @@ def is_zero_padded(digits):
 
 def countable_places(texts, series):
     """duplicate 数的定义处：table_columns 非空数表首格，为空数标题（加粗不数）。"""
-    prefix = series["prefix"]
-    p = re.escape(prefix)
-    cols = series["define"]["table_columns"]
+    want = "table" if series["define"]["table_columns"] else "heading"
     out = {}
-    if cols:
-        for name, text in texts.items():
-            for head, body in tables(text):
-                if not all(c in head for c in cols):
-                    continue
-                for row in body:
-                    if not row:
-                        continue
-                    m = re.fullmatch(p + r"(\d+)", row[0])
-                    if m:
-                        out.setdefault(int(m.group(1)), []).append("%s 表首格" % name)
-    else:
-        for name, text in texts.items():
-            for lineno, line in enumerate(text.splitlines(), 1):
-                m = re.match(r"^#{1,6}\s+(.+)$", line)
-                if not m:
-                    continue
-                mm = re.search(p + r"(\d+)", m.group(1))
-                if mm:
-                    out.setdefault(int(mm.group(1)), []).append(_where(name, lineno))
+    for digits, where, kind in define_places(texts, series):
+        if kind == want:
+            out.setdefault(int(digits), []).append(where)
     return out
 
 
@@ -556,7 +579,6 @@ def zero_pad_places(texts, ref_texts, series):
     """定义处与 dangling_documents 引用里补了零的编号，返回 [(原文, 位置)]。"""
     prefix = series["prefix"]
     p = re.escape(prefix)
-    define = series["define"]
     seen, out = set(), []
 
     def add(digits, where):
@@ -567,31 +589,8 @@ def zero_pad_places(texts, ref_texts, series):
             seen.add(key)
             out.append(key)
 
-    if define["headings"]:
-        for name, text in texts.items():
-            for lineno, line in enumerate(text.splitlines(), 1):
-                m = re.match(r"^#{1,6}\s+(.+)$", line)
-                if not m:
-                    continue
-                for mm in re.finditer(p + r"(\d+)", m.group(1)):
-                    add(mm.group(1), _where(name, lineno))
-    if define["bold"]:
-        bold_re = re.compile(r"\*\*([^*\n]*?" + p + r"(\d+)[^*\n]*?)\*\*")
-        for name, text in texts.items():
-            for lineno, line in enumerate(text.splitlines(), 1):
-                for m in bold_re.finditer(line):
-                    add(m.group(2), _where(name, lineno))
-    cols = define["table_columns"]
-    for name, text in texts.items():
-        for head, body in tables(text):
-            if cols and not all(c in head for c in cols):
-                continue
-            for row in body:
-                if not row:
-                    continue
-                m = re.fullmatch(p + r"(\d+)", row[0])
-                if m:
-                    add(m.group(1), "%s 表首格" % name)
+    for digits, where, _ in define_places(texts, series):
+        add(digits, where)
     for name, text in ref_texts.items():
         for lineno, line in enumerate(text.splitlines(), 1):
             for mm in re.finditer(p + r"(\d+)", line):
@@ -678,10 +677,7 @@ def cmd_check(args, config):
     if missing:
         emit_errors(["读不到差引用文档：%s" % "、".join(missing)], args["json"])
         return 2
-    ref_texts = {}
-    for name in ref_names:
-        ref_texts[name] = (texts[name] if name in texts
-                           else (root / name).read_text(encoding="utf-8"))
+    ref_texts = read_documents(root, ref_names)
     errors, warnings = [], []
     for s in config["series"]:
         errors += check_series(texts, ref_texts, s)
@@ -819,6 +815,10 @@ def cmd_names(args, config):
         n = proc["number"]
         label = "%s%d" % (proc_prefix, n)
         refs = ordered_refs(proc["text"], derive["order_field"], case_prefix)
+        if not refs:
+            problems.append("%s 还没写「%s」栏，或者栏里没有 %s 编号"
+                            % (label, derive["order_field"], case_prefix))
+            continue
         got = []
         for pos, digits in enumerate(refs, 1):
             case_num = int(digits)
@@ -835,7 +835,7 @@ def cmd_names(args, config):
                                 % (label, derive["order_field"], case_label))
                 continue
             if not names_map[case_num]:
-                problems.append("%s 引的 %s 没有「%s」栏（必填）"
+                problems.append("%s 引的 %s 的「%s」栏是空的（必填）"
                                 % (label, case_label, derive["name_field"]))
                 continue
             got.append(drawn)
@@ -902,7 +902,12 @@ def load_all_documents(root, config):
         if not path.is_file():
             missing.append(name)
             continue
-        texts[name] = path.read_text(encoding="utf-8")
+        try:
+            texts[name] = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            raise InputError("文档不是 UTF-8：%s" % name)
+        except OSError as exc:
+            raise InputError("读不到文档：%s（%s）" % (name, exc))
     if missing:
         raise InputError("读不到文档：%s" % "、".join(missing))
     return doc_texts, texts, all_names
@@ -1110,7 +1115,7 @@ def resolve_anchor_ref(struct, xy, sub_n, item_n):
     return ""
 
 
-def check_anchor_refs(anchor_doc, anchor_text, sources):
+def check_anchor_refs(anchor_text, sources):
     struct = parse_anchor_sections(anchor_text)
     groups = {}
     for where, text, bare_ok in sources:
@@ -1184,7 +1189,7 @@ def cmd_reconcile(args, config):
                    for name, text in texts.items() if name != anchor_doc]
         sources.append((anchor_doc, texts[anchor_doc], True))
         sources.append(("成品", blob, False))
-        anchors = check_anchor_refs(anchor_doc, texts[anchor_doc], sources)
+        anchors = check_anchor_refs(texts[anchor_doc], sources)
     ok = not (forward or backward or anchors)
     partial = status == "partial"
     if as_json:
@@ -1234,7 +1239,7 @@ def parse_args(sub, rest):
         if a == "--count":
             if sub != "issue":
                 raise InputError("--count 只在 issue 子命令上用")
-            if i + 1 >= len(rest) or not rest[i + 1].isdigit() or int(rest[i + 1]) < 1:
+            if i + 1 >= len(rest) or not rest[i + 1].isdecimal() or int(rest[i + 1]) < 1:
                 raise InputError("--count 要是正整数")
             count = int(rest[i + 1])
             i += 2
@@ -1281,7 +1286,10 @@ def main(argv=None):
     if argv is None:
         argv = sys.argv[1:]
     if not argv or argv[0] not in SUBCOMMANDS:
-        print(USAGE)
+        if "--json" in argv:
+            emit_errors(["不认识的子命令：%s" % (argv[0] if argv else "")], True)
+        else:
+            print(USAGE)
         return 2
     sub = argv[0]
     try:
@@ -1294,16 +1302,20 @@ def main(argv=None):
     except InputError as exc:
         emit_errors(str(exc).splitlines(), args["json"])
         return 2
-    if sub == "overview":
-        return cmd_overview(args, config)
-    if sub == "issue":
-        return cmd_issue(args, config)
-    if sub == "check":
-        return cmd_check(args, config)
-    if sub == "names":
-        return cmd_names(args, config)
-    if sub == "reconcile":
-        return cmd_reconcile(args, config)
+    try:
+        if sub == "overview":
+            return cmd_overview(args, config)
+        if sub == "issue":
+            return cmd_issue(args, config)
+        if sub == "check":
+            return cmd_check(args, config)
+        if sub == "names":
+            return cmd_names(args, config)
+        if sub == "reconcile":
+            return cmd_reconcile(args, config)
+    except InputError as exc:
+        emit_errors(str(exc).splitlines(), args["json"])
+        return 2
     emit_errors(["不认识的子命令：%s" % sub], args["json"])
     return 2
 

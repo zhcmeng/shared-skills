@@ -76,7 +76,7 @@
 
 `documents`、`checks.dangling_documents`、`landing.infeasible.document`、`landing.anchors.document` 列出的名字都从 `<根目录>/<名字>` 读：
 
-- `documents` 里缺哪份不算错；其余文档名读不到返回退出码 2，指出文件名；它们不必出现在 `documents` 里。
+- `documents` 里缺哪份不算错；其余文档名读不到返回退出码 2，指出文件名；它们不必出现在 `documents` 里。文档不是 UTF-8 或读不了也返回退出码 2。
 - 定义处只在 `documents` 列出的文档里认。
 - 各子命令的读盘范围：`overview`、`issue`、`names` 只读 `documents`；`check` 读 `documents` 与 `dangling_documents`；`reconcile` 读全部文档与成品。`check`、`reconcile` 在 `documents` 一份都读不到时返回退出码 2。
 
@@ -93,8 +93,8 @@
 
 ## 加载校验（退出码 2）
 
-- 没有 `--config`；配置文件读不到或不是合法 JSON。
-- 未知字段（顶层、系列、`define`、`checks`、`derive`、`landing`、`infeasible`、`anchors` 任一层级）。
+- 没有 `--config`；配置文件读不到、不是合法 JSON 或不是 UTF-8。
+- 未知字段（顶层、系列、`define`、`checks`、`derive`、`landing`、`infeasible`、`anchors` 任一层级）；字段类型不对（布尔字段不是布尔、字符串字段不是非空字符串、数组字段不是字符串数组）。
 - 合并后 `series` 为空；系列重复定义；`landing` 出现两次；`derive` 配在多个系列上。
 - `duplicate` 打开但 `define` 没有可数的来源（`headings` 为假且 `table_columns` 为空）。
 - 前缀引用（`derive.procedure_series`、`derive.case_series`、`landing.forward_series`、`landing.backward_series`、`landing.infeasible.series`、`landing.infeasible.case_series`）在合并后的 `series` 里没有定义。
