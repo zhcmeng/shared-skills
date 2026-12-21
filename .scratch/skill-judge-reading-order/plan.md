@@ -71,7 +71,7 @@
 
 ### 阶段 3：写入阅读顺序判据（已完成）
 
-> 完成记录：提交 5f94b7b；`plugin/skills/skill-judge/SKILL.md` 组 7「结构」条目并入阅读顺序判据；`check_links.py` 无坏链，`bash checks/verify.sh --changed` 通过。
+> 完成记录：提交 5f94b7b；`plugin/skills/skill-judge/SKILL.md` 组 7「结构」条目并入阅读顺序判据，设计文档与改后表述已获用户确认；`check_links.py` 无坏链，`bash checks/verify.sh --changed` 通过。
 
 **类型**：开发
 
