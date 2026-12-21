@@ -18,6 +18,7 @@
 
 import json
 import re
+import string
 import sys
 from pathlib import Path
 
@@ -91,6 +92,53 @@ def _list_of_str(value, where, errors):
     return list(value)
 
 
+TEMPLATE_FIELDS = ("procedure", "position", "case", "name")
+NUMERIC_FIELDS = ("procedure", "position", "case")
+
+
+def validate_template(template, prefix, errors):
+    """加载时检查 derive.template：占位符只许四个，格式说明要能套。
+
+    未知占位符、非法的格式说明与转换说明都在这里报成配置错误，不等到输出时才炸。
+    """
+    if not isinstance(template, str) or not template:
+        errors.append("derive.template 应该是非空字符串（系列 %s）" % prefix)
+        return
+    formatter = string.Formatter()
+    try:
+        parsed = list(formatter.parse(template))
+    except ValueError as exc:
+        errors.append("derive.template 格式非法：%s（系列 %s）" % (exc, prefix))
+        return
+    bad = False
+    for _, field_name, spec, conversion in parsed:
+        if field_name is None:
+            continue
+        if field_name not in TEMPLATE_FIELDS:
+            errors.append("derive.template 里有不认识的占位符：{%s}（系列 %s）"
+                          % (field_name, prefix))
+            bad = True
+            continue
+        if conversion is not None and conversion not in ("s", "r", "a"):
+            errors.append("derive.template 的转换说明不认识：!%s（系列 %s）"
+                          % (conversion, prefix))
+            bad = True
+        if spec:
+            sample = "x" if field_name == "name" else 1
+            try:
+                format(sample, spec)
+            except (ValueError, TypeError) as exc:
+                errors.append("derive.template 的格式说明非法：{%s:%s}（系列 %s）：%s"
+                              % (field_name, spec, prefix, exc))
+                bad = True
+    if bad:
+        return
+    try:
+        formatter.format(template, procedure=1, position=1, case=1, name="x")
+    except (ValueError, KeyError, IndexError, TypeError) as exc:
+        errors.append("derive.template 格式非法：%s（系列 %s）" % (exc, prefix))
+
+
 def _normalize_series(raw, errors):
     if not isinstance(raw, dict):
         errors.append("series 里每一项应该是对象")
@@ -155,6 +203,7 @@ def _normalize_series(raw, errors):
                         derive["case_columns"],
                         "derive.case_columns（系列 %s）" % prefix, errors),
                 }
+                validate_template(derive["template"], prefix, errors)
 
     return {"prefix": prefix, "number_format": "plain",
             "define": define, "checks": checks, "derive": derive}
@@ -650,6 +699,158 @@ def cmd_check(args, config):
     return 0 if ok else 1
 
 
+def find_procedures(texts, proc_prefix):
+    """按标题切规程块。返回 (规程列表, 错误列表)。"""
+    heading = re.compile(r"^#{1,6}\s+(.*)$")
+    p = re.escape(proc_prefix)
+    procs, errors = [], []
+    for name, text in texts.items():
+        blocks, cur = [], None
+        for lineno, line in enumerate(text.splitlines(), 1):
+            m = heading.match(line)
+            if m:
+                if cur is not None:
+                    blocks.append(cur)
+                cur = [lineno, m.group(1).strip(), [line]]
+            elif cur is not None:
+                cur[2].append(line)
+        if cur is not None:
+            blocks.append(cur)
+        for lineno, title, lines in blocks:
+            m = re.match(p + r"(\d+)", title)
+            if m:
+                procs.append({"number": int(m.group(1)), "doc": name,
+                              "lineno": lineno, "text": "\n".join(lines)})
+            elif re.search(p + r"\d+", title):
+                errors.append("%s:%d 标题没以编号起头：%s（规程标题要以 %s<数字> 起头）"
+                              % (name, lineno, title, proc_prefix))
+    return procs, errors
+
+
+def ordered_refs(block_text, order_field, case_prefix):
+    """规程块里 order_field 栏引用的用例号数字，按栏里的先后顺序。"""
+    field = re.escape(order_field)
+    bold = re.compile(r"^\*\*" + field + r"\*\*[：:]\s*(.*?)\s*$", re.M)
+    row = re.compile(r"^\|\s*" + field + r"\s*\|\s*([^|]*?)\s*\|\s*$", re.M)
+    found = bold.findall(block_text) + row.findall(block_text)
+    content = found[0] if found else ""
+    return re.findall(re.escape(case_prefix) + r"(\d+)", content)
+
+
+def case_name_map(texts, derive):
+    """用例号 -> 英文名。表头含齐 case_columns 的表里取 name_field 栏。"""
+    p = re.escape(derive["case_series"])
+    cols = derive["case_columns"]
+    field = derive["name_field"]
+    out = {}
+    for text in texts.values():
+        for head, body in tables(text):
+            if not all(c in head for c in cols):
+                continue
+            if field not in head:
+                continue
+            idx = head.index(field)
+            for row in body:
+                if not row:
+                    continue
+                m = re.fullmatch(p + r"(\d+)", row[0])
+                if not m:
+                    continue
+                val = row[idx].strip() if idx < len(row) else ""
+                out.setdefault(int(m.group(1)), val)
+    return out
+
+
+def format_width(spec):
+    m = re.match(r"^0?(\d+)[dD]?$", spec)
+    return int(m.group(1)) if m else None
+
+
+def fill_template(template, values):
+    """按模板填值。数值占位符超出格式说明的位宽时返回 (None, 描述)。"""
+    for _, field_name, spec, _ in string.Formatter().parse(template):
+        if field_name in NUMERIC_FIELDS and spec:
+            width = format_width(spec)
+            if width is not None and len(str(values[field_name])) > width:
+                return None, "{%s:%s} 最多 %d 位，填的是 %d" % (
+                    field_name, spec, width, values[field_name])
+    return template.format(**values), None
+
+
+def cmd_names(args, config):
+    root = args["root"]
+    derived = None
+    for s in config["series"]:
+        if s["derive"] is not None:
+            derived = s
+            break
+    if derived is None:
+        emit_errors(["配置里没有配 derive 的系列，names 无从派生名字"], args["json"])
+        return 2
+    derive = derived["derive"]
+    proc_prefix = derive["procedure_series"]
+    case_prefix = derive["case_series"]
+    texts = read_documents(root, config["documents"])
+    procs, bad = find_procedures(texts, proc_prefix)
+    if bad:
+        emit_errors(bad, args["json"])
+        return 2
+    want = args["procedure"]
+    if want is not None:
+        m = re.fullmatch(re.escape(proc_prefix) + r"(\d+)", want)
+        if not m:
+            emit_errors(["规程号格式不对：%s（应为 %s<数字>）" % (want, proc_prefix)],
+                        args["json"])
+            return 2
+        want_num = int(m.group(1))
+        picked = [p for p in procs if p["number"] == want_num]
+        if not picked:
+            emit_errors(["盘上没有 %s 这条规程" % want], args["json"])
+            return 2
+    else:
+        if not procs:
+            emit_errors(["一条规程都没有：在 documents 里没找到以 %s<数字> 起头的标题"
+                         % proc_prefix], args["json"])
+            return 2
+        picked = sorted(procs, key=lambda p: p["number"])
+    names_map = case_name_map(texts, derive)
+    problems, procedures = [], []
+    for proc in picked:
+        n = proc["number"]
+        label = "%s%d" % (proc_prefix, n)
+        refs = ordered_refs(proc["text"], derive["order_field"], case_prefix)
+        got = []
+        for pos, digits in enumerate(refs, 1):
+            case_num = int(digits)
+            case_label = "%s%d" % (case_prefix, case_num)
+            values = {"procedure": n, "position": pos, "case": case_num,
+                      "name": names_map.get(case_num, "")}
+            drawn, err = fill_template(derive["template"], values)
+            if err is not None:
+                problems.append("%s 的第 %d 条用例：位宽装不下——%s"
+                                % (label, pos, err))
+                continue
+            if case_num not in names_map:
+                problems.append("%s 的「%s」栏引了 %s，文档里查不到这条用例的定义"
+                                % (label, derive["order_field"], case_label))
+                continue
+            if not names_map[case_num]:
+                problems.append("%s 引的 %s 没有「%s」栏（必填）"
+                                % (label, case_label, derive["name_field"]))
+                continue
+            got.append(drawn)
+        procedures.append({"procedure": label, "names": got})
+    if problems:
+        emit_errors(problems, args["json"])
+        return 2
+    if args["json"]:
+        print(json.dumps({"procedures": procedures}, ensure_ascii=False, indent=2))
+        return 0
+    for item in procedures:
+        print("%s：%s" % (item["procedure"], "、".join(item["names"])))
+    return 0
+
+
 def parse_args(sub, rest):
     configs, positional, as_json = [], [], False
     count, status = None, "landed"
@@ -735,6 +936,8 @@ def main(argv=None):
         return cmd_issue(args, config)
     if sub == "check":
         return cmd_check(args, config)
+    if sub == "names":
+        return cmd_names(args, config)
     raise InputError("子命令还没实现：%s" % sub)
 
 

@@ -435,5 +435,167 @@ class CheckTests(unittest.TestCase):
             self.assertIn("1 个错误", out)
 
 
+class NamesTests(unittest.TestCase):
+    def _fixture(self, t, extra_proc=""):
+        proc_doc = (
+            "# 测试规程\n\n"
+            "## TP-1 主干流程\n\n"
+            "**有序执行测试用例**：TC-6、TC-1\n\n"
+            "## TP-2 另一条\n\n"
+            "| 有序执行测试用例 | TC-2 |\n"
+            "|:---|:---|\n"
+            "| 其他 | 内容 |\n"
+            + extra_proc
+        )
+        case_doc = (
+            "# 测试用例\n\n"
+            "| 唯一标识符 | 目标 | 输入 | 预期结果 | 英文名 |\n"
+            "|:---|:---|:---|:---|:---|\n"
+            "| TC-1 | 目标一 | 输入一 | 预期一 | first_case |\n"
+            "| TC-2 | 目标二 | 输入二 | 预期二 | second_case |\n"
+            "| TC-6 | 目标六 | 输入六 | 预期六 | sixth_case |\n"
+        )
+        cfg = {"documents": ["A.md", "C.md"],
+               "series": [{"prefix": "TP-"}, {"prefix": "TC-", "derive": DERIVE}]}
+        return make_setup(t, {"A.md": proc_doc, "C.md": case_doc}, cfg)
+
+    def test_order_by_order_field_not_id(self):
+        with tempfile.TemporaryDirectory() as t:
+            root, paths = self._fixture(t)
+            rc, out = run(["names", str(root), "--config", paths[0]])
+            self.assertEqual(rc, 0, out)
+            self.assertIn("TP-1：tp01-01-TC-6-sixth_case、tp01-02-TC-1-first_case", out)
+            self.assertIn("TP-2：tp02-01-TC-2-second_case", out)
+
+    def test_single_procedure(self):
+        with tempfile.TemporaryDirectory() as t:
+            root, paths = self._fixture(t)
+            rc, out = run(["names", str(root), "TP-2", "--config", paths[0], "--json"])
+            self.assertEqual(rc, 0)
+            got = json.loads(out)
+            self.assertEqual(got["procedures"], [
+                {"procedure": "TP-2", "names": ["tp02-01-TC-2-second_case"]}])
+
+    def test_bad_heading_exits_2(self):
+        with tempfile.TemporaryDirectory() as t:
+            extra = "\n## 一、TP-3 主干\n\n**有序执行测试用例**：TC-1\n"
+            root, paths = self._fixture(t, extra_proc=extra)
+            rc, out = run(["names", str(root), "--config", paths[0]])
+            self.assertEqual(rc, 2)
+            self.assertIn("标题没以编号起头", out)
+
+    def test_missing_case_and_name_exits_2_whole_batch(self):
+        with tempfile.TemporaryDirectory() as t:
+            proc_doc = (
+                "# 测试规程\n\n"
+                "## TP-1 主干流程\n\n"
+                "**有序执行测试用例**：TC-6、TC-1\n\n"
+                "## TP-2 另一条\n\n"
+                "| 有序执行测试用例 | TC-2、TC-99 |\n"
+                "|:---|:---|\n"
+            )
+            case_doc = (
+                "# 测试用例\n\n"
+                "| 唯一标识符 | 目标 | 输入 | 预期结果 | 英文名 |\n"
+                "|:---|:---|:---|:---|:---|\n"
+                "| TC-1 | 目标一 | 输入一 | 预期一 |  |\n"
+                "| TC-2 | 目标二 | 输入二 | 预期二 | second_case |\n"
+                "| TC-6 | 目标六 | 输入六 | 预期六 | sixth_case |\n"
+            )
+            cfg = {"documents": ["A.md", "C.md"],
+                   "series": [{"prefix": "TP-"}, {"prefix": "TC-", "derive": DERIVE}]}
+            root, paths = make_setup(t, {"A.md": proc_doc, "C.md": case_doc}, cfg)
+            rc, out = run(["names", str(root), "--config", paths[0]])
+            self.assertEqual(rc, 2)
+            self.assertNotIn("tp01-01", out)
+            self.assertNotIn("tp02-", out)
+            self.assertIn("TC-99", out)
+            self.assertIn("英文名", out)
+
+    def test_over_width_exits_2(self):
+        with tempfile.TemporaryDirectory() as t:
+            order = "、".join("TC-%d" % i for i in range(1, 101))
+            rows = "".join(
+                "| TC-%d | 目标 | 输入 | 预期 | first_case |\n" % i
+                for i in range(1, 101))
+            proc_doc = ("# 测试规程\n\n## TP-1 很长\n\n"
+                        "**有序执行测试用例**：%s\n" % order)
+            case_doc = (
+                "# 测试用例\n\n"
+                "| 唯一标识符 | 目标 | 输入 | 预期结果 | 英文名 |\n"
+                "|:---|:---|:---|:---|:---|\n" + rows
+            )
+            cfg = {"documents": ["A.md", "C.md"],
+                   "series": [{"prefix": "TP-"}, {"prefix": "TC-", "derive": DERIVE}]}
+            root, paths = make_setup(t, {"A.md": proc_doc, "C.md": case_doc}, cfg)
+            rc, out = run(["names", str(root), "--config", paths[0]])
+            self.assertEqual(rc, 2)
+            self.assertIn("位宽装不下", out)
+            self.assertNotIn("tp01-", out)
+
+    def test_unknown_placeholder_in_template_exits_2(self):
+        with tempfile.TemporaryDirectory() as t:
+            bad = dict(DERIVE, template="tp{procedure:02d}-{bogus}-{name}")
+            cfg = {"documents": [], "series": [
+                {"prefix": "TP-"}, {"prefix": "TC-", "derive": bad}]}
+            root, paths = make_setup(t, {}, cfg)
+            rc, out = run(["names", str(root), "--config", paths[0]])
+            self.assertEqual(rc, 2)
+            self.assertIn("bogus", out)
+
+    def test_bad_format_spec_in_template_exits_2(self):
+        with tempfile.TemporaryDirectory() as t:
+            bad = dict(DERIVE, template="tp{procedure:zz}-{name}")
+            cfg = {"documents": [], "series": [
+                {"prefix": "TP-"}, {"prefix": "TC-", "derive": bad}]}
+            root, paths = make_setup(t, {}, cfg)
+            rc, out = run(["names", str(root), "--config", paths[0]])
+            self.assertEqual(rc, 2)
+            self.assertIn("格式说明", out)
+
+    def test_names_json(self):
+        with tempfile.TemporaryDirectory() as t:
+            root, paths = self._fixture(t)
+            rc, out = run(["names", str(root), "--config", paths[0], "--json"])
+            self.assertEqual(rc, 0)
+            got = json.loads(out)
+            self.assertEqual(got, {"procedures": [
+                {"procedure": "TP-1", "names": ["tp01-01-TC-6-sixth_case",
+                                               "tp01-02-TC-1-first_case"]},
+                {"procedure": "TP-2", "names": ["tp02-01-TC-2-second_case"]},
+            ]})
+
+    def test_names_without_derive_exits_2(self):
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"], "series": [{"prefix": "TP-"}]}
+            root, paths = make_setup(t, {"A.md": "## TP-1 一\n"}, cfg)
+            rc, out = run(["names", str(root), "--config", paths[0]])
+            self.assertEqual(rc, 2)
+            self.assertIn("derive", out)
+
+    def test_bad_procedure_arg_exits_2(self):
+        with tempfile.TemporaryDirectory() as t:
+            root, paths = self._fixture(t)
+            rc, out = run(["names", str(root), "TP-x", "--config", paths[0]])
+            self.assertEqual(rc, 2)
+            self.assertIn("TP-x", out)
+
+    def test_procedure_not_found_exits_2(self):
+        with tempfile.TemporaryDirectory() as t:
+            root, paths = self._fixture(t)
+            rc, out = run(["names", str(root), "TP-9", "--config", paths[0]])
+            self.assertEqual(rc, 2)
+            self.assertIn("TP-9", out)
+
+    def test_no_procedures_exits_2(self):
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"],
+                   "series": [{"prefix": "TP-"}, {"prefix": "TC-", "derive": DERIVE}]}
+            root, paths = make_setup(t, {"A.md": "# 没有规程\n"}, cfg)
+            rc, out = run(["names", str(root), "--config", paths[0]])
+            self.assertEqual(rc, 2)
+            self.assertIn("一条规程都没有", out)
+
+
 if __name__ == "__main__":
     unittest.main()
