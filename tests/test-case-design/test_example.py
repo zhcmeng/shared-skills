@@ -6,31 +6,20 @@
 
 `references/` 下那几份是填不准时照抄的东西——范本等于这套栏目的事实定义，模板等于
 各栏的写法定义。它们自己要是跟自己定的规矩对不上，照抄的人就跟着错，而且错在技能
-自己身上。十条：
+自己身上。四项：
 
-1. 范本拆成七份产出，喂给 check_docs.py 要零错零提示；
+1. 范本拆成六份产出，连同编号配置一起喂给 check_docs.py 要零错零提示；
 2. 技能自己的文字里不许出现它自己列进「容易写成」右列的词；
 3. 技能自己的文字里不许出现具体环境名（WSL2、Docker、本机 Windows）——六份通用稿
    不认任何一种具体环境，技能自己带头写，照抄的人就跟着写进产出；
-4. 模板给出的评测用例 id 例子，check_landing.py 要认得出里面的用例编号；
-5. 模板第十节里写的第七份契约（文件名、对账表标题与它的表头、方案节标记、三块的名字）
-   与 check_docs.py 里认的那几个常量对得上；
-6. 讲落盘的那两处正文不许让「选了哪个方案」进六份——方案名在六份里一律报错，正文
-   写着让它进去，模型照做、终检又得删掉；
-7. 第七份的「跑不了原样的那几条」：模板说了事实从哪来（同目录的 `方案说明.md`）、
-   范本里有这一段——缺哪一份都不成；
-8. skill-up 的参考文档：上游原文不再随包（配置字段与命令参数改由 `/skill-upper`
-   技能提供），这一支里只剩本技能自己写的一份，依赖写死在 SKILL.md 里，删掉的那几
-   个文件名不再被技能自己的文字点到；
-9. 第七份里报告落在 `runs/`——模板与范本都这么写，仓库根的 `.gitignore` 也真盖得住；
-10. 第七份里不贴配置原文——范本里一个 yaml 围栏都没有。
+4. 技能目录下的 numbering.json 与 check_docs.py 认的六份文档、七类编号前缀对得上。
 """
 
 import contextlib
 import io
+import json
 import re
 import shutil
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -40,25 +29,8 @@ REPO = HERE.parent.parent
 SKILL = REPO / "plugin" / "skills" / "test-case-design"
 sys.path.insert(0, str(SKILL / "scripts"))
 import check_docs  # noqa: E402
-import check_landing  # noqa: E402
 
 EXAMPLE = SKILL / "references" / "文档示例.md"
-TEMPLATE = SKILL / "references" / "文档模板.md"
-
-# 这一支里的参考文档。上游原文不再随包：配置字段怎么填、命令怎么用，改由 `/skill-upper`
-# 技能下 `references/` 那几份提供，本技能只留自己写的方案说明与准备脚本。
-VENDOR_DIR = SKILL / "references" / "评测方案" / "skill-up"
-VENDOR_FILES = ("方案说明.md", "prepare-local.sh")
-# 从前随包带着的那几份。删掉之后，技能自己的文字里再点到它们的名字，读的人
-# 就会去找一个不存在的文件。`README.md` 不列——它作为普通文件名在别处也出现，
-# 子串扫描会误报；「目录里只剩方案说明与准备脚本」那条已经挡得住误加回来。
-VENDOR_GONE = ("writing-evals.md", "cli-reference.md", "usage-notes.md", "credentials.md")
-# 装 `/skill-upper` 那一句。配置字段与命令参数在它那儿，写第七份之前要确认装着——
-# 这一句没了，没装的人只能照着印象编。
-DEP_MARK = "skill-upper"
-# `方案说明.md` 要把事实指到 `/skill-upper` 的 `runtime-behavior.md`——不写这一句，
-# 读的人会把设计侧的判断当成工具事实的唯一出处。
-FACTS_MARK = "runtime-behavior.md"
 
 # 范本里那一节 → 产出里的哪一份文档。顺序照范本：范本按文档写成的先后排（决策依据
 # 从第 0 步起就在写，排在最前），与 check_docs.DOCS 那份产出清单的顺序不同；标题照
@@ -70,7 +42,6 @@ SECTIONS = [
     ("## 四、测试规程规格说明", "Test Procedure Specification.md"),
     ("## 五、测试数据需求", "Test Data Requirements.md"),
     ("## 六、测试环境需求", "Test Environment Requirements.md"),
-    ("## 七、实施方案规格说明", check_docs.IMPL_DOC),
 ]
 
 # SKILL.md 的「必须照写的几个词」定了「测试项」，右列写着最容易顺手写成的那个。
@@ -85,14 +56,7 @@ WORD_TABLE_ROW = "| 测试项 |"
 ENV_WORDS = ("WSL2", "Docker", "本机 Windows")
 ENV_WORD_SECTION = "## 六份里不许出现的东西"
 
-# references/评测方案/ 这一支不归本技能的用词纪律管：这一支讲的是那门方案自己的环境
-# （哪台机器、哪个 shell、哪个 runtime），正该点名——`方案说明.md` 讲的是设计判断，
-# 不点具体环境名。两份扫描都跳过它。
-VENDORED = "references/评测方案/"
-
-# 模板里讲评测用例 id 前缀的那一条。测试认死这句话：话没了，说明这一条被挪走或改写，
-# 该回来看一眼它旁边那个例子还在不在。
-ID_RULE = "用例 id 带上规程编号前缀"
+PREFIXES = ["TM-", "TCOV-", "TC-", "TP-", "DATA-", "ENV-", "DEC-"]
 
 
 def split_example(text):
@@ -104,9 +68,7 @@ def split_example(text):
     - 各份的小节标题跟着降了一级（正式文档里写 `## 用户决策`，范本里是
       `### 用户决策`），这一级还回去；
     - 范本开头说了「文中凡以「注：」起头的行，都是本文加的说明，不是文档内容」，
-      这些行去掉——留着它们，检查脚本会把说明当正文读，比如第七份方案节末尾那一块
-      「成品落点」里那句解释提到了「还没落成」，脚本就会把这一批读成「还没落成」，
-      表里那两行填好了也不看。
+      这些行去掉——留着它们，检查脚本会把说明当正文读。
     """
     docs = {}
     for i, (head, name) in enumerate(SECTIONS):
@@ -120,12 +82,13 @@ def split_example(text):
 
 
 def check_example():
-    """范本拆成七份，喂给 check_docs.py。"""
+    """范本拆成六份，连同编号配置一起喂给 check_docs.py。"""
     docs = split_example(EXAMPLE.read_text(encoding="utf-8"))
     root = Path(tempfile.mkdtemp(prefix="check-example-"))
     try:
         for name, body in docs.items():
             (root / name).write_text(body, encoding="utf-8")
+        shutil.copyfile(SKILL / "numbering.json", root / "numbering.json")
         buf = io.StringIO()
         old = sys.argv
         sys.argv = ["check_docs.py", str(root)]
@@ -149,8 +112,6 @@ def check_banned_words():
     hits = []
     for path in sorted(SKILL.rglob("*.md")):
         rel = path.relative_to(SKILL).as_posix()
-        if rel.startswith(VENDORED):
-            continue
         for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             if BANNED in line and not line.startswith(WORD_TABLE_ROW):
                 hits.append("%s:%d：%s" % (rel, n, line.strip()))
@@ -161,7 +122,7 @@ def check_banned_words():
 
 
 def check_no_env_names():
-    """技能自己的 .md 里不出现具体环境名（摆出这些词的那一节、那一支参考文档除外）。
+    """技能自己的 .md 里不出现具体环境名（摆出这些词的那一节除外）。
 
     六份通用稿要能原样拿去当代码或技能的测试依据，所以它们不认 WSL2 还是 Docker
     这类具体环境。技能自己的文字里写着它们，照抄的人就跟着写进产出，产出再喂给
@@ -170,8 +131,6 @@ def check_no_env_names():
     hits = []
     for path in sorted(SKILL.rglob("*.md")):
         rel = path.relative_to(SKILL).as_posix()
-        if rel.startswith(VENDORED):
-            continue
         listed = False
         for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             if line.startswith("## "):
@@ -188,251 +147,30 @@ def check_no_env_names():
             "环境，要写「默认就是本机」：" % "、".join(ENV_WORDS)] + hits
 
 
-def check_id_example():
-    """模板给的那个评测用例 id 例子，落成对照脚本要认得出里面的用例编号。"""
-    line = next((l for l in TEMPLATE.read_text(encoding="utf-8").splitlines()
-                 if ID_RULE in l), None)
-    if line is None:
-        return ["文档模板.md 里找不到讲「%s」的那一条" % ID_RULE]
-    tokens = re.findall(r"`([^`]+)`", line)
-    if not tokens:
-        return ["「%s」那一条里没给例子" % ID_RULE]
-    example = tokens[0]
-    if not check_landing.id_pattern("TC-").search(example):
-        return ["模板给的例子 %s 里，check_landing.py 认不出用例编号——照它写的编号，"
-                "落成之后会被报成「成品里一处也没出现」" % example]
-    if not check_docs.CASE_DIR_RE.fullmatch(example):
-        return ["模板给的例子 %s 不合评测用例目录名的形制——照它写成的目录名会被"
-                "check_docs.py 报「不合形制」。最后那一段是「英文名」栏里的名字，"
-                "而英文名只收小写字母、数字与下划线（不含连字符）" % example]
-    return []
-
-
-def check_impl_contract():
-    """模板第十节把第七份的契约定死，脚本按同一套查——两处不许分叉。
-
-    这一条盯的是名字：文件名、对账表标题与它的表头、方案节的标记、三块的名字。模板里
-    写的与 check_docs.py 里认的不是同一个，照模板写出来的第七份就会被判错。
-    """
-    text = TEMPLATE.read_text(encoding="utf-8")
-    if "## 十、实施方案规格说明" not in text:
-        return ["文档模板.md 里没有第十节「实施方案规格说明」"]
-    body = text.split("## 十、实施方案规格说明", 1)[1]
-    want = [check_docs.IMPL_DOC, check_docs.IMPL_MAP_HEAD, check_docs.IMPL_SCHEME_MARK]
-    want += list(check_docs.IMPL_BLOCKS)
-    missing = [w for w in want if w not in body]
-    if missing:
-        return ["模板第十节里没写到这几样（脚本按它们查第七份）：%s" % "、".join(missing)]
-    # 对账表的表头另拿脚本自己的认表器过一遍。光看那两列的字在不在第十节里不够——
-    # 它们在下面讲各栏怎么填的条目里也出现，改了表头照样「查得到」，这一条就成了
-    # 空转。认表器不认，照模板抄出来的对账表脚本也就不认。
-    if not check_docs.pick_all(check_docs.tables(body), check_docs.IMPL_MAP_COLS):
-        return ["模板第十节里没有一张对账表，表头恰好含这几格：%s——照它抄出来的"
-                "对账表，check_docs.py 认不出来"
-                % " | ".join(check_docs.IMPL_MAP_COLS)]
-    return []
-
-
-# 第 0 步那两处讲「往产出里落什么」的正文。方案的选择不许出现在这两处——方案名在
-# 六份里一律报错（决策依据也不例外，见设计稿 D16），正文写着让它进去，模型照做、
-# 终检又得删掉，丢的正是决策依据存在的理由。
-SCHEME_ROW_ANCHOR = "| 0 | 定开工输入"
-SCHEME_PARA_ANCHOR = "**定完判完都要落进产出**"
-
-
-def check_scheme_not_in_six():
-    """讲落盘的那两处正文里，不许让「选了哪个方案」进六份产出。
-
-    第 0 步确实要问「用哪个测评方案」（那一行的中间几栏正该写这件事），但六份通用稿
-    一个字都不提它：方案名与配置文件名在六份里一律报错，决策依据也不豁免。所以这两处
-    ——第 0 步那一行的**最后一格**（「落盘」栏列的是往六份里落什么）、以及讲落盘的那
-    一段——里不该有「测评方案」。方案的选择落在第七份的节名上（「<节号>、方案：
-    <方案名>」），六份里不记。
-    """
-    lines = (SKILL / "SKILL.md").read_text(encoding="utf-8").splitlines()
-    row = next((l for l in lines if l.startswith(SCHEME_ROW_ANCHOR)), None)
-    if row is None:
-        return ["SKILL.md 的步骤表里找不到第 0 步那一行（找的是以「%s」起头的）"
-                % SCHEME_ROW_ANCHOR]
-    para = next((l for l in lines if l.startswith(SCHEME_PARA_ANCHOR)), None)
-    if para is None:
-        return ["SKILL.md 的「第 0 步」里找不到讲落盘的那一段（找的是以「%s」起头的）"
-                % SCHEME_PARA_ANCHOR]
-    hits = []
-    cell = [c for c in row.split("|") if c.strip()][-1].strip()
-    if "测评方案" in cell:
-        hits.append("第 0 步那一行的「落盘」栏：%s" % cell)
-    if "测评方案" in para:
-        hits.append("「第 0 步」讲落盘的那一段：%s" % para.strip())
-    if not hits:
-        return []
-    return ["这两处列的是往六份产出里落什么，却把测评方案也列了进去——模型照它把"
-            "「选了哪个方案」记进六份，第 7 步终检又必须把那条删掉："] + hits
-
-
-# 第七份「说明」那一块里最要紧的一段：跑不了原样的那几条。同目录那份 `方案说明.md`
-# 就是为它准备的——这一段缺了，它写的事实就没人接上；事实从哪来没写，写的人只能靠猜。
-IMPL_GAP_HEAD = "跑不了原样的那几条"
-IMPL_FACTS_SRC = "方案说明.md"
-
-
-def check_impl_gap_section():
-    """第七份的「跑不了原样的那几条」：模板说了事实从哪来，范本里有这一段。
-
-    两份都得有，缺哪一份都不成：
-
-    - **模板**是写法定义——不写明「事实从同目录的 `方案说明.md` 里取、
-      不靠实测」，写的人只能自己跑一遍去猜，而同目录那一份正是为了让这件事有据可依；
-    - **范本**是这套栏目的事实定义——缺了这一小节，照范本抄出来的第七份就没有那一段，
-      而它正是拿判据的人分「这条判不过是环境摆法造成的、还是被测的东西真有问题」的地方。
-    """
+def check_numbering_config():
+    """技能目录下的 numbering.json 与 check_docs.py 认的六份文档、七类前缀对得上。"""
+    path = SKILL / "numbering.json"
+    try:
+        cfg = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return ["读不了 %s：%s" % (path.relative_to(SKILL).as_posix(), exc)]
     problems = []
-    if IMPL_FACTS_SRC not in VENDOR_FILES:
-        return ["测试自己写错了：模板要引的那一份（%s）不在随包名单里——改名时漏了一处，"
-                "模板指着一份随包没有的文件" % IMPL_FACTS_SRC]
-    body = TEMPLATE.read_text(encoding="utf-8").split("## 十、实施方案规格说明", 1)
-    if len(body) < 2:
-        return ["文档模板.md 里没有第十节「实施方案规格说明」"]
-    line = next((l for l in body[1].splitlines() if IMPL_GAP_HEAD in l), None)
-    if line is None:
-        problems.append("文档模板.md 第十节里没有讲「%s」的那一条" % IMPL_GAP_HEAD)
-    elif IMPL_FACTS_SRC not in line or "不靠实测" not in line:
-        problems.append("模板第十节讲「%s」的那一条没写清事实从哪来——要写明从同目录的 "
-                        "%s 里取、不靠实测，不然写的人只能自己猜或实测：%s"
-                        % (IMPL_GAP_HEAD, IMPL_FACTS_SRC, line.strip()))
-    example = EXAMPLE.read_text(encoding="utf-8").split("## 七、实施方案规格说明", 1)
-    if len(example) < 2:
-        return problems + ["文档示例.md 里没有第七节「实施方案规格说明」"]
-    if IMPL_GAP_HEAD not in example[1]:
-        problems.append("文档示例.md 第七节的「说明」里没有「%s」这一小节——范本等于"
-                        "这套栏目的事实定义，缺一节，照它抄出来的第七份就没有那一段"
-                        % IMPL_GAP_HEAD)
-    return problems
-
-
-def check_vendored():
-    """这一支里只剩方案说明与准备脚本；上游原文不再随包，依赖写死在 SKILL.md 里。
-
-    上游那几份参考文档从前随包带着，现在不带了——配置字段与命令参数由 `/skill-upper`
-    技能提供。三处都要查住：
-
-    - 目录里只剩方案说明与准备脚本两份，多一份少一份都算错；
-    - 方案说明那一份里要把事实指到 `/skill-upper` 的 `runtime-behavior.md`——不写这一句，
-      读的人会把设计侧的判断当成工具事实的唯一出处；
-    - `SKILL.md` 里写着装 `/skill-upper` 这一句——没它，没装的人拿到的第七份只能
-      照着印象编，而编出来的东西看不出是编的；
-    - 技能自己的文字里不再点到删掉的那几个文件名——留着就是叫读的人去找一个不存在
-      的文件。
-    """
-    if not VENDOR_DIR.is_dir():
-        return ["没有 %s 这一目录——技能里说「读技能里这一份」，那就得真的有一份"
-                % VENDOR_DIR.relative_to(SKILL).as_posix()]
-    present = sorted(p.name for p in VENDOR_DIR.iterdir() if p.is_file())
-    if present != sorted(VENDOR_FILES):
-        return ["%s 下的文件是 %s，期望只有 %s——工具事实不在这里复述，多出来的要删掉"
-                % (VENDOR_DIR.relative_to(SKILL).as_posix(),
-                   "、".join(present) or "（空）", "、".join(VENDOR_FILES))]
-    problems = []
-    vendored = (VENDOR_DIR / VENDOR_FILES[0]).read_text(encoding="utf-8")
-    if FACTS_MARK not in vendored:
-        problems.append("%s 里没写事实在哪（缺 `%s` 这个文件名）——不写这一句，读的人"
-                        "会把这里的判断当成工具事实的唯一出处"
-                        % (VENDOR_FILES[0], FACTS_MARK))
-    skill_md = (SKILL / "SKILL.md").read_text(encoding="utf-8")
-    if DEP_MARK not in skill_md:
-        problems.append("SKILL.md 里没写装 `/skill-upper` 这一句——配置字段与命令参数"
-                        "在它那儿，没这一句，没装的人只能照着印象编")
-    for path in sorted(SKILL.rglob("*.md")):
-        rel = path.relative_to(SKILL).as_posix()
-        if rel.startswith(VENDORED):
-            continue
-        body = path.read_text(encoding="utf-8")
-        for gone in VENDOR_GONE:
-            if gone in body:
-                problems.append("%s 里还点着 %s——那一份已经删了，读的人会去找"
-                                "一个不存在的文件" % (rel, gone))
-    return problems
-
-
-# 第七份的 2.3 说报告落在哪。报告不进 git 这件事由仓库根那条 .gitignore 兜着——
-# 两处分叉的后果是静默的：文档说着「不进 git」，报告却跟着提交上去。
-RUNS_DIR = "runs/"
-RUNS_PROBE = "evals/demo/runs/2026-09-30-1430/iteration-1/report.json"
-YAML_FENCE = re.compile(r"^[ \t]*```ya?ml\b", re.M)
-SEVENTH_HEAD = "## 七、实施方案规格说明"
-
-
-def check_no_config_pasted():
-    """第七份里不贴配置原文——范本第七节里一个 yaml 围栏都没有。
-
-    配置由落成那一步写进盘里：落成的人读同目录的 `references/评测方案/<方案名>/`，
-    照对账表与落成约定把文件摆出来。第七份只写落点与约定。
-
-    范本等于这套栏目的事实定义——它要是贴着一份配置，照它抄的人就跟着贴。盘上那份
-    一改，文档里那份就成了第二份会漂移的副本，而且漂了不报错：两边看着都像真的。
-    """
-    head, _, seventh = EXAMPLE.read_text(encoding="utf-8").partition(SEVENTH_HEAD)
-    if not _:
-        return ["文档示例.md 里没有第七节「实施方案规格说明」"]
-    hits = [n for n, line in enumerate(seventh.splitlines(), 1) if YAML_FENCE.match(line)]
-    if not hits:
-        return []
-    return ["文档示例.md 第七节里还贴着 yaml 配置块（第 %s 行）——第七份只写落点与"
-            "落成约定，配置原文由落成那一步写进盘里；范本贴一份，照它抄的人就跟着贴，"
-            "盘上那份一改，文档里那份就是第二份会漂移的副本"
-            % "、".join(str(n) for n in hits)]
-
-
-def check_runs_dir_ignored():
-    """报告目录这一条：模板与范本都写 `runs/`，`.gitignore` 也真盖得住。
-
-    盖不盖得住拿 git 自己判（`git check-ignore`），不拿子串搜 `.gitignore`——「那条
-    里写着 runs」与「模式盖得住 runs」是两回事。探的是一条造出来的路径，不碰盘上
-    真跑出来的报告。
-    """
-    problems = []
-    tenth = TEMPLATE.read_text(encoding="utf-8").split("## 十、实施方案规格说明", 1)
-    if len(tenth) < 2:
-        return ["文档模板.md 里没有第十节「实施方案规格说明」"]
-    if RUNS_DIR not in tenth[1]:
-        problems.append("文档模板.md 第十节里没写报告落在 `%s`——第七份的 2.3 按这条"
-                        "规则写，模板是它的定义处" % RUNS_DIR)
-    if "results/" in tenth[1]:
-        problems.append("文档模板.md 第十节里还留着旧摆法 `results/`——两处摆法并存，"
-                        "照哪一处写都说得通")
-    seventh = EXAMPLE.read_text(encoding="utf-8").split(SEVENTH_HEAD, 1)
-    if len(seventh) < 2:
-        problems.append("文档示例.md 里没有第七节「实施方案规格说明」")
-    else:
-        if RUNS_DIR not in seventh[1]:
-            problems.append("文档示例.md 第七节里没写报告落在 `%s`——范本等于这套栏目"
-                            "的事实定义，照它抄的人会写回旧摆法" % RUNS_DIR)
-        if "results/" in seventh[1]:
-            problems.append("文档示例.md 第七节里还留着旧摆法 `results/`")
-    proc = subprocess.run(["git", "-C", str(REPO), "check-ignore", "-q", "--no-index",
-                           RUNS_PROBE],
-                          stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    if proc.returncode != 0:
-        problems.append("仓库根的 .gitignore 盖不住 %s（`git check-ignore` 退出码 %d）"
-                        "——文档说报告不进 git，报告却会跟着提交上去"
-                        % (RUNS_PROBE, proc.returncode))
+    if cfg.get("documents") != check_docs.DOCS:
+        problems.append("numbering.json 的 documents 与 check_docs.DOCS 对不上：%r 对 %r"
+                        % (cfg.get("documents"), check_docs.DOCS))
+    prefixes = [s.get("prefix") for s in cfg.get("series", [])]
+    if prefixes != PREFIXES:
+        problems.append("numbering.json 的 series 前缀是 %r，期望 %r"
+                        % (prefixes, PREFIXES))
     return problems
 
 
 def main():
     checks = [
-        ("范本 `文档示例.md` 拆成七份，喂给 check_docs.py 零错零提示", check_example),
+        ("范本 `文档示例.md` 拆成六份，喂给 check_docs.py 零错零提示", check_example),
         ("技能自己的文字里没有「%s」" % BANNED, check_banned_words),
         ("技能自己的文字里没有具体环境名（%s）" % "、".join(ENV_WORDS), check_no_env_names),
-        ("模板给的评测用例 id 例子，check_landing.py 认得出", check_id_example),
-        ("模板第十节与脚本常量对得上：文件名、对账表、方案节、三块", check_impl_contract),
-        ("讲落盘的正文没让「选了哪个方案」进六份", check_scheme_not_in_six),
-        ("第七份的「跑不了原样的那几条」：模板说了事实从哪来、范本里有这一段",
-         check_impl_gap_section),
-        ("skill-up 目录只剩方案说明与准备脚本，事实指到 `/skill-upper`",
-         check_vendored),
-        ("第七份里的报告落在 `runs/`，仓库根的 .gitignore 也盖得住", check_runs_dir_ignored),
-        ("第七份里不贴配置原文：范本第七节里没有 yaml 围栏", check_no_config_pasted),
+        ("numbering.json 与六份文档、七类编号前缀对得上", check_numbering_config),
     ]
     failed = 0
     for title, fn in checks:

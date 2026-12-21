@@ -10,6 +10,7 @@
 
 import contextlib
 import io
+import json
 import os
 import shutil
 import subprocess
@@ -19,7 +20,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 # 测试在仓库根 tests/ 下，脚本还在 plugin/skills/ 里，所以往上两层
-sys.path.insert(0, str(HERE.parent.parent / "plugin" / "skills" / "test-case-design" / "scripts"))
+SKILL_DIR = HERE.parent.parent / "plugin" / "skills" / "test-case-design"
+NUMBERING = SKILL_DIR / "numbering.json"
+sys.path.insert(0, str(SKILL_DIR / "scripts"))
 import check_docs  # noqa: E402
 
 MODEL = check_docs.MODEL_DOC
@@ -150,154 +153,28 @@ BASE = {
     DECISION: DECISION_TEXT,
 }
 
-# 第七份（实施方案规格说明）按需产出，不在 DOCS 里——不定义任何编号，只引用前六份的。
-# 这一份在产出目录里时另起一组检查，没有就整组跳过。
-IMPL = check_docs.IMPL_DOC if hasattr(check_docs, "IMPL_DOC") else "Implementation Specification.md"
+PROJECT_EXT = json.dumps({"series": [
+    {"prefix": "EXT-", "checks": {"contiguous": True}}]}, ensure_ascii=False)
+PROJECT_DUP = json.dumps({"series": [{"prefix": "TC-"}]}, ensure_ascii=False)
 
-IMPL_TEXT = """# 实施方案规格说明
-
-这份把同目录那六份通用设计稿落成 skill-up 这一套测评方案里能跑的东西。方案按节分，将来比别的方案再起一节。
-
-## 一、方案：skill-up
-
-### 1.1 通用稿的编号落到哪
-
-| 通用稿的编号 | 本方案里落在哪 | 说明 |
-|:---|:---|:---|
-| TM-1；TCOV-1、TCOV-2；TC-1；TP-1 | `tests/demo/test_demo.py` 那一份测试代码，连同它文件头的分组说明 | 这一批判据落在盘上的文件上，整批落在一处；六类都要给落点，所以模型、覆盖项、用例、规程也列上 |
-| ENV-1 | `eval.yaml` 的 `skills[].path` | 装技能那一条 |
-| DATA-1 | `cases/tp01-01-TC-1-verify_a.yaml` 的 `input.prompt` | 一条对一条 |
-
-### 1.2 说明
-
-跑一次，工作区由框架自己建。
-
-### 1.3 成品落点
-
-| 成品 |
-|:---|
-| `tests/demo/test_demo.py` |
-"""
-
-# 两个方案节：第一套三块齐全，第二套的对账表在、成品落点缺——切块要是切到下一个
-# `^##`，第一套那一块会把第二节整段吞进来，这一例就查不出东西。
-IMPL_TWO_TEXT = IMPL_TEXT + """
-## 二、方案：另一套
-
-### 2.1 通用稿的编号落到哪
-
-| 通用稿的编号 | 本方案里落在哪 | 说明 |
-|:---|:---|:---|
-| TM-1；TCOV-1、TCOV-2；TC-1；TP-1 | `其他/` 那一处 | 整批落在一处 |
-| ENV-1 | `其他/` 那一处 | 装技能那一条 |
-| DATA-1 | `其他/` 那一处 | 那段文本 |
-
-### 2.2 说明
-
-另一套的说明。
-"""
-
-# 每一例：说明、改哪儿（文件名, 把什么, 换成什么）、丢掉哪份、额外铺哪几份、
-# 期望退出码、输出里该出现的话（以 ! 开头表示「不该出现」）。
-IMPL_CASES = [
-    ("第七份都在时整组查得住", None, (), {IMPL: IMPL_TEXT}, 0, "机械项全过"),
-    ("产出目录里没有第七份——整组跳过，不报错也不提示",
-     None, (), None, 0, "![Implementation Specification.md]"),
-    ("第七份里一个方案节都没有",
-     (IMPL, "## 一、方案：skill-up", "## 一、跑起来"), (), {IMPL: IMPL_TEXT}, 1,
-     "没有一个「方案：」节"),
-    ("方案节里缺一块",
-     (IMPL, "### 1.2 说明", "### 1.2 收尾"), (), {IMPL: IMPL_TEXT}, 1,
-     "缺这几块：说明"),
-    # 三块只按标题里的词认，词按第一次出现的位置算——「成品落点」排到「说明」前头
-    # （先写成品落点、再回头补说明），次序就反了。
-    ("方案节里三块次序倒过来：成品落点排到了说明前头",
-     (IMPL, "### 1.2 说明\n\n跑一次，工作区由框架自己建。\n\n### 1.3 成品落点",
-      "### 1.2 成品落点\n\n| 成品 |\n|:---|\n| `tests/demo/test_demo.py` |\n\n### 1.3 说明"),
-     (), {IMPL: IMPL_TEXT}, 1, "次序不对"),
-    ("没有「通用稿的编号落到哪」那张表",
-     (IMPL, "| 通用稿的编号 | 本方案里落在哪 | 说明 |",
-      "| 通用稿的编号 | 落在哪 | 说明 |"), (), {IMPL: IMPL_TEXT}, 1,
-     "没有「通用稿的编号落到哪」那张表"),
-    # 对账表按方案各一张，摆在方案节里面查：第一套有表、第二套没表，报的是第二套。
-    # 表摆在方案节外面时（每套方案的落点挤在同一张表里），也是这一条报出来。
-    ("第二套方案的节里没给对账表——表按方案各一张",
-     (IMPL, "| `tests/demo/test_demo.py` |",
-      "| `tests/demo/test_demo.py` |\n\n## 二、方案：other\n\n### 2.1 说明\n\n另跑一套。\n\n"
-      "### 2.2 成品落点\n\n| 成品 |\n|:---|\n| `其他/` |"),
-     (), {IMPL: IMPL_TEXT}, 1, "没有「通用稿的编号落到哪」那张表"),
-    ("第七份引了一个没有定义处的环境项",
-     (IMPL, "| ENV-1 | `eval.yaml` 的 `skills[].path` | 装技能那一条 |",
-      "| ENV-1 | `eval.yaml` 的 `skills[].path` | 装技能那一条 |\n| ENV-9 | 别处 | 悬空 |"),
-     (), {IMPL: IMPL_TEXT}, 1, "引了没有定义处的环境项：ENV-9"),
-    # 只在「成品落点」那一块的摘要句里出现的号照样要报：这一块只从「通用稿定义了、
-    # 这一份里没给落点」那个方向里摘掉（它不算落点记录），反方向照全文算。那一句是
-    # 人手写的，手滑写一个不存在的号（用例只到 TC-1，这里写了 TC-9）得有人管。
-    ("只在成品落点那一块里写了一个没有定义处的用例号",
-     (IMPL, "| `tests/demo/test_demo.py` |",
-      "| `tests/demo/test_demo.py` |\n\n这一批还落了 TC-9 那条用例。"),
-     (), {IMPL: IMPL_TEXT}, 1, "引了没有定义处的用例：TC-9"),
-    ("通用稿里定义了的环境项，在第七份里没给落点",
-     (IMPL, "| ENV-1 | `eval.yaml` 的 `skills[].path` | 装技能那一条 |\n", ""),
-     (), {IMPL: IMPL_TEXT}, 1, "通用稿里定义了、这一份里没给落点：ENV-1"),
-    # 对账表六类都收（模板第十节）：不只环境项与数据项。四类整批落在同一处是常事
-    # （一类一行、号列全），但「给了落点没有」这件事按号查，少一个号就要报出来。
-    ("第七份漏了一个覆盖项号——对账表六类都要给落点",
-     (IMPL, "TCOV-1、TCOV-2；", "TCOV-1；"), (), {IMPL: IMPL_TEXT}, 1,
-     "通用稿里定义了、这一份里没给落点：TCOV-2"),
-    ("第七份没给模型号落点——六类都查，不是只查环境项与数据项",
-     (IMPL, "| TM-1；TCOV-1、TCOV-2；TC-1；TP-1 |", "| TCOV-1、TCOV-2；TC-1；TP-1 |"),
-     (), {IMPL: IMPL_TEXT}, 1, "通用稿里定义了、这一份里没给落点：TM-1"),
-    ("第七份带出了技能里的出处",
-     (IMPL, "这份把同目录那六份通用设计稿落成 skill-up 这一套测评方案里能跑的东西。",
-      "这份把同目录那六份通用设计稿落成 skill-up 这一套测评方案里能跑的东西，见 references/文档模板.md。"),
-     (), {IMPL: IMPL_TEXT}, 1, "不该出现的词：references/"),
-    ("第七份里出现方案名与配置文件名——这一份正该有，不报",
-     (IMPL, "### 1.2 说明", "### 1.2 说明\n\n用 skill-up 跑，配置是 eval.yaml。"),
-     (), {IMPL: IMPL_TEXT}, 0, "机械项全过"),
-
-    # 这一块原先住在用例那份里（第五块），现在住在方案节末尾（模板第十节）。
-    # 写法三条约束照旧：还没落成是那一块里的一句话、不占格子；分批时两种写法并存。
-    ("方案节末尾没写「成品落点」这一块",
-     (IMPL, "### 1.3 成品落点", "### 1.3 收尾"), (), {IMPL: IMPL_TEXT}, 1,
-     "里没有「成品落点」这一块"),
-    # 同一件事不报两遍：上面那条（check_place 报的）话更具体，说清了这一块该写什么；
-    # check_impl 那句「缺这几块」留给另外两块，凑一起只让错误数虚高。
-    ("成品落点缺了只报一条，不再进「缺这几块」那张名单",
-     (IMPL, "### 1.3 成品落点", "### 1.3 收尾"), (), {IMPL: IMPL_TEXT}, 1,
-     "!缺这几块"),
-    ("成品落点缺了也不打「三块都在」那句假通过语",
-     (IMPL, "### 1.3 成品落点", "### 1.3 收尾"), (), {IMPL: IMPL_TEXT}, 1,
-     "!三块都在"),
-    ("成品落点表有一行空栏",
-     (IMPL, "| `tests/demo/test_demo.py` |", "|  |"), (), {IMPL: IMPL_TEXT}, 1,
-     "表有一行有空栏"),
-    # 块标题写成四级时，切尾要按它自己的级数切。只切 `^#{1,3}` 的话切不动紧随其后的
-    # 那个四级小节，把它的内容吞进这一块：那一节里写的话就成了「这一块里的话」——
-    # 这里那句「还没落成」正是这么被读成这一批落了一部分（打一句错的通过语）。
-    ("块写成四级标题：切尾按块标题自己的级数切，别把后面那节的话吞进来",
-     (IMPL, "### 1.3 成品落点", "#### 1.3 成品落点\n\n"
-      "| 成品 |\n|:---|\n"
-      "| `tests/demo/test_demo.py` |\n\n"
-      "#### 1.4 收尾\n\n这一批还没落成。"), (), {IMPL: IMPL_TEXT}, 0,
-     "!还写着「还没落成」"),
-    ("「还没落成」占进「成品」那一格——格子会被落成对照当成成品路径去读",
-     (IMPL, "| `tests/demo/test_demo.py` |", "| 还没落成 |"), (), {IMPL: IMPL_TEXT}, 1,
-     "不占表里的一格"),
-    ("成品还没落成时，那一块写「还没落成」也算填了",
-     (IMPL, "| 成品 |\n|:---|\n| `tests/demo/test_demo.py` |",
-      "还没落成。"), (), {IMPL: IMPL_TEXT}, 0, "落成之后回来把表填上"),
-    ("落了一部分：表里列着已落成的，那句话交代还没落的",
-     (IMPL, "| `tests/demo/test_demo.py` |",
-      "| `tests/demo/test_demo.py` |\n\n"
-      "还有 DATA-1、ENV-1 那两处还没落成。"), (), {IMPL: IMPL_TEXT}, 0,
-     "这一块里还写着「还没落成」"),
-    # 按方案节逐个查：第一节齐、第二节缺，报的是第二节的名字。切块切到下一个 `^##`
-    # 的话，第一节那一块会把第二节整段吞进来，这一条就报不出来。
-    ("第二个方案节里缺这一块，报的是那一节的名字",
-     None, (), {IMPL: IMPL_TWO_TEXT}, 1, "二、方案：另一套 里没有「成品落点」这一块"),
+# 编号技能相关那组：说明、改哪儿、丢掉哪份、额外铺哪几份、期望退出码、该出现的话。
+NUMBERING_CASES = [
+    ("缺 numbering.json：报输入错误并提示原样复制",
+     None, ("numbering.json",), None, 2, ["numbering.json", "原样复制"]),
+    ("numbering.json 不是合法 JSON：编号技能报输入错误，check_docs 退出码 2",
+     None, (), {"numbering.json": "{ not json"}, 2, "配置不是合法 JSON"),
+    ("项目配置新增系列被检查：EXT- 缺号由编号技能报出",
+     (DATA, "| DATA-1 | demo_text | 一段文本 | 不需要 |",
+      "| DATA-1 | demo_text | 一段文本 | 不需要 |\n\n## EXT-1 甲\n\n## EXT-3 丙"),
+     (), {"numbering.project.json": PROJECT_EXT}, 1, "缺号：EXT-2"),
+    ("项目配置与主配置前缀重复：编号技能报输入错误，退出码 2",
+     None, (), {"numbering.project.json": PROJECT_DUP}, 2, "系列重复定义：TC-"),
+    ("编号补零 TC-01：编号技能报形制错误，退出码 1",
+     (CASE, "| TC-1 | verify_a", "| TC-01 | verify_a"), (), None, 1, "编号补了零"),
+    ("规程排的用例没有定义处：编号技能报悬空，names 派生失败报成规程文档错误",
+     (PROC, "**有序执行测试用例**：1. TC-1", "**有序执行测试用例**：1. TC-9"),
+     (), None, 1, ["引用了没有定义处的 TC-9", "查不到这条用例的定义"]),
 ]
-
 # 「各批落到哪」那张表的两版：基线用落成可跑测试的一版（BATCH_SCRIPT，此刻就在
 # PROC_TEXT 里）；下面那些例把它整个换成落成评测用例的一版（BATCH_MODEL），
 # 试「用例目录名」这一栏。两版都带这一栏——基线那一行是脚本批，那一格空着。
@@ -316,8 +193,10 @@ COVER_ROW = "| 等价类划分 | TCOV-1～TCOV-2 | 2 | 2 | 2÷2＝100% | 100% |"
 # 每一例：说明、改哪儿（文件名, 把什么, 换成什么）、丢掉哪份、期望退出码、输出里该出现的话
 # （这句话以 ! 开头就表示「不该出现」）
 CASES = [
-    ("基线：六份齐、编号连续、对应表不留空", None, (), 0, "机械项全过"),
-    ("缺一份文档", None, (ENV,), 1, "缺这份文档"),
+    ("基线：六份齐、编号连续、对应表不留空", None, (), 0,
+     ["编号技能检查通过：非空、重复、连号、悬空、形制", "机械项全过"]),
+    ("缺一份文档", None, (ENV,), 1,
+     ["缺这份文档", "六份不齐，编号检查与目录名比对跳过"]),
     ("覆盖项跳号",
      [(CASE, "| TCOV-1 |", "| TCOV-3 |"),
       (CASE, COVER_ROW, "| 等价类划分 | TCOV-2～TCOV-3 | 2 | 2 | 2÷2＝100% | 100% |")],
@@ -350,13 +229,13 @@ CASES = [
     ("决策缺号", (DECISION, "| DEC-1 |", "| DEC-3 |"), (), 1, "编号不是从 1 起连续"),
     ("模型两个同号标题",
      (MODEL, "## TM-1 示例模型", "## TM-1 示例模型\n\n## TM-1 重复模型"), (), 1,
-     "编号重复定义：TM-1（2 处）"),
+     "编号重复定义：TM-1 出现 2 处"),
     ("规程两个同号标题",
      (PROC, "## TP-1 主干", "## TP-1 主干\n\n## TP-1 重复"), (), 1,
-     "编号重复定义：TP-1（2 处）"),
+     "编号重复定义：TP-1 出现 2 处"),
     ("覆盖项两行同号",
      (CASE, "| TCOV-2 |", "| TCOV-1 |"), (), 1,
-     ["编号重复定义：TCOV-1（2 处）", "覆盖项表里共 2 行，编号有 1 个，对不上"]),
+     ["编号重复定义：TCOV-1 出现 2 处", "覆盖项表里共 2 行，编号有 1 个，对不上"]),
     ("覆盖项两个编号各两行",
      (CASE,
       "| TCOV-1 | valid_class_a | 有效等价类：甲 | 高 | TM-1 |\n"
@@ -365,25 +244,25 @@ CASES = [
       "| TCOV-2 | valid_class_b2 | 有效等价类：乙二 | 高 | TM-1 |\n"
       "| TCOV-1 | valid_class_a | 有效等价类：甲 | 高 | TM-1 |\n"
       "| TCOV-1 | valid_class_a2 | 有效等价类：甲二 | 高 | TM-1 |"),
-     (), 1, "编号重复定义：TCOV-1（2 处）、TCOV-2（2 处）"),
+     (), 1, ["编号重复定义：TCOV-1 出现 2 处", "编号重复定义：TCOV-2 出现 2 处"]),
     ("用例两行同号",
      (CASE, "| TC-1 | verify_a | 验证甲 | 高 | 按 DATA-1 取一段文本 | 输出甲 | 落在输出上 |",
       "| TC-1 | verify_a | 验证甲 | 高 | 按 DATA-1 取一段文本 | 输出甲 | 落在输出上 |\n"
       "| TC-1 | verify_b | 验证乙 | 高 | 输入乙 | 输出乙 | 落在输出上 |"),
-     (), 1, "编号重复定义：TC-1（2 处）"),
+     (), 1, "编号重复定义：TC-1 出现 2 处"),
     ("数据项两行同号",
      (DATA, "| DATA-1 | demo_text | 一段文本 | 不需要 |",
       "| DATA-1 | demo_text | 一段文本 | 不需要 |\n"
       "| DATA-1 | demo_text2 | 另一段文本 | 不需要 |"),
-     (), 1, "编号重复定义：DATA-1（2 处）"),
+     (), 1, "编号重复定义：DATA-1 出现 2 处"),
     ("环境项两行同号",
      (ENV, "| ENV-1 | interpreter | 解释器 | Python 3 |",
       "| ENV-1 | interpreter | 解释器 | Python 3 |\n"
       "| ENV-1 | interpreter2 | 解释器二 | Python 3 |"),
-     (), 1, "编号重复定义：ENV-1（2 处）"),
+     (), 1, "编号重复定义：ENV-1 出现 2 处"),
     ("决策两行同号且缺 DEC-1：重复与连号两条都要报",
      (DECISION, "| DEC-1 |", "| DEC-2 |"), (), 1,
-     ["编号重复定义：DEC-2（2 处）", "编号不是从 1 起连续"]),
+     ["编号重复定义：DEC-2 出现 2 处", "编号不是从 1 起连续"]),
     ("覆盖项首格不是编号",
      (CASE, "| TCOV-2 | valid_class_b |", "| TCOV-2（补） | valid_class_b |"), (), 1,
      "覆盖项表里共 2 行，编号有 1 个，对不上"),
@@ -399,15 +278,15 @@ CASES = [
       (CASE, "| TCOV-2 | 有效等价类：乙 | TC-1 |", "| TCOV-2 | 有效等价类：乙 | TC-2 |"),
       (PROC, "1. TC-1", "1. TC-1、TC-2")],
      (), 0, "机械项全过"),
-    # 没表、只用标题或加粗定义：行数对比没有分母，不该报；报告里的取舍是不误伤
-    # check_case 明说支持的三种版面。
-    ("用例只用标题定义、没有用例表：不报行数对不上",
+    # 没表、只用标题或加粗定义：行数对比没有分母，不该报；但编号技能的 names 要照
+    # 用例表的英文名派生目录名，没有表就派生失败，报成规程文档的错误。
+    ("用例只用标题定义、没有用例表：不报行数对不上，但编号技能派生名字报错",
      (CASE,
       "| 唯一标识符 | 英文名 | 目标 | 风险等级 | 输入 | 预期结果 | 判据落在哪一层 |\n"
       "|:---|:---|:---|:---|:---|:---|:---|\n"
       "| TC-1 | verify_a | 验证甲 | 高 | 按 DATA-1 取一段文本 | 输出甲 | 落在输出上 |",
       "### TC-1 验证甲"),
-     (), 0, "!对不上"),
+     (), 1, ["查不到这条用例的定义", "!对不上"]),
     ("覆盖项只用加粗定义、没有覆盖项表：不报行数对不上",
      (CASE,
       "| 唯一标识符 | 英文名 | 描述 | 风险等级 | 可追溯性 |\n"
@@ -423,7 +302,7 @@ CASES = [
       "| TCOV-1 | valid_class_a | 有效等价类：甲 | 高 | TM-1 |\n"
       "| TCOV-2 | valid_class_b | 有效等价类：乙 | 高 | TM-1 |",
       ""),
-     (), 1, ["一个 TCOV- 编号都没有", "没找到覆盖项清单表"]),
+     (), 1, ["系列 TCOV- 一个编号都没有", "没找到覆盖项清单表"]),
     ("覆盖率自检的范围跨过已删空号：报错并给出改法",
      [(CASE, "| TCOV-2 | valid_class_b | 有效等价类：乙 | 高 | TM-1 |",
        "| TCOV-3 | valid_class_b | 有效等价类：乙 | 高 | TM-1 |"),
@@ -511,7 +390,7 @@ CASES = [
      (PROC, "ENV-1 就位", "无"), (), 0, "定义了，但用例与规程里都没引用：ENV-1"),
     ("数据项用了项目自己的编号（文档模板第二节允许跟随惯例，脚本不认这个前缀——已知边界）",
      (DATA, "| DATA-1 | demo_text | 一段文本 | 不需要 |", "| DBR-1 | demo_text | 一段文本 | 不需要 |"),
-     (), 1, "一个 DATA- 编号都没有"),
+     (), 1, "系列 DATA- 一个编号都没有"),
     ("引用的编号写在「预期结果」栏里，也算引用，不误报孤儿",
      (CASE, "| TC-1 | verify_a | 验证甲 | 高 | 按 DATA-1 取一段文本 | 输出甲 | 落在输出上 |",
       "| TC-1 | verify_a | 验证甲 | 高 | 用一段文本作输入 | 输出 DATA-1 的内容 | 落在输出上 |"),
@@ -520,7 +399,8 @@ CASES = [
      None, (CASE,), 1, "!定义了，但用例与规程里都没引用"),
     ("缺决策依据文档", None, (DECISION,), 1, "缺这份文档"),
     ("决策依据的头一条被删了或被改过号——这份只增不改，编号断了就是断在这儿",
-     (DECISION, "| DEC-1 |", "| DEC-2 |"), (), 1, "只增不改"),
+     (DECISION, "| DEC-1 |", "| DEC-2 |"), (), 1,
+     ["编号不是从 1 起连续", "编号重复定义：DEC-2 出现 2 处"]),
     ("决策依据有一行空栏——「考虑过的其他做法」留空等于没写过程",
      (DECISION, "| 从测试项推的 |", "|  |"), (), 1, "有一行有空栏"),
     ("决策依据多出一栏",
@@ -571,8 +451,8 @@ CASES = [
      (DECISION, "| 依据 | 依据的来源 |", "| 依据 | 依据的来源 | 英文名 |"),
      (), 1, "Decision Basis.md：多出模板没有的栏"),
 
-    # 用例那份按模板分四块写。「成品落点」已经搬到第七份的方案节里（见模板第十节），
-    # 这份里再出现就是一个多出来的顶层小节——按泛泛那条提示报，不判错。
+    # 用例那份按模板分四块写。多出来的顶层小节只是提示、不判错（「成品落点」现在
+    # 归 skill-upper 的落地方案管，写进用例那份就是多出来的那一类）。
     ("用例那份里多出一个顶层小节（「成品落点」就是这种）",
      (CASE, "## 四、覆盖率自检",
       "## 五、成品落点\n\n| 成品 |\n|:---|\n"
@@ -644,24 +524,24 @@ CASES = [
     # 「用例目录名」这一栏：落成评测用例的那几行要按执行顺序列全该规程用例的目录名。
     # 评测工具按目录名的字母序跑，名字排成什么顺序就跑成什么顺序——两段位次各两位，
     # 字母序才等于「先规程号、再规程内位次」。
-    ("落成评测用例的行填了「用例目录名」，与执行顺序对得上",
-     (PROC, BATCH_SCRIPT, BATCH_MODEL), (), 0, "与「有序执行测试用例」栏逐条对得上"),
+    ("落成评测用例的行填了「用例目录名」，与编号技能派生的名字对得上",
+     (PROC, BATCH_SCRIPT, BATCH_MODEL), (), 0, "与编号技能派生的名字逐项对得上"),
     ("目录名少一段（没写英文名那段）",
      (PROC, BATCH_SCRIPT, BATCH_MODEL.replace("tp01-01-TC-1-verify_a", "tp01-01-TC-1")),
-     (), 1, "不合形制"),
+     (), 1, "对不上"),
     ("目录名里规程号那段位数不够",
-     (PROC, BATCH_SCRIPT, BATCH_MODEL.replace("tp01-01-", "tp1-01-")), (), 1, "不合形制"),
+     (PROC, BATCH_SCRIPT, BATCH_MODEL.replace("tp01-01-", "tp1-01-")), (), 1, "对不上"),
     ("位次与「有序执行测试用例」栏对不上",
-     (PROC, BATCH_SCRIPT, BATCH_MODEL.replace("tp01-01-", "tp01-02-")), (), 1, "排第 1"),
+     (PROC, BATCH_SCRIPT, BATCH_MODEL.replace("tp01-01-", "tp01-02-")), (), 1, "对不上"),
     ("第一段的规程号不是本行「规程」栏那条",
      (PROC, BATCH_SCRIPT, BATCH_MODEL.replace("tp01-01-", "tp02-01-")),
-     (), 1, "「规程」栏写的是 TP-1"),
+     (), 1, "对不上"),
     ("第三段的用例号没有定义处",
      (PROC, BATCH_SCRIPT, BATCH_MODEL.replace("TC-1-verify_a", "TC-9-verify_a")),
-     (), 1, "目录名里的 TC-9"),
+     (), 1, "对不上"),
     ("第四段的英文名与用例表里那一栏不一致",
      (PROC, BATCH_SCRIPT, BATCH_MODEL.replace("TC-1-verify_a", "TC-1-verify_b")),
-     (), 1, "英文名对不上"),
+     (), 1, "对不上"),
     ("落成评测用例的那一行整栏空着",
      (PROC, BATCH_SCRIPT, BATCH_MODEL.replace("| tp01-01-TC-1-verify_a |", "|  |")),
      (), 1, "「用例目录名」栏是空的"),
@@ -723,25 +603,26 @@ CASES = [
      (CASE, COVER_ROW, COVER_ROW.replace("| 100% |", "|  |")),
      (), 1, "!没进「覆盖率自检」的任何一行"),
 
-    # 「六份里不许出现的东西」：方案名与配置文件名六份全查；具体环境名不查决策依据
-    # ——那一份记的是过程，「当时定的是本机 Windows」是照实记，不是违规。
-    ("通用稿里出现了测评方案的名字",
+    # 「六份里不许出现的东西」：只剩具体环境名三个词，查五份（不查 Decision Basis.md
+    # ——那一份记的是过程，「当时定的是本机 Windows」是照实记，不是违规）；落地方式
+    # 的名字、配置文件名、判据目录名不再按词查，改由通用规则约束。
+    ("落地方式的名字不再是禁用词：模型里出现 skill-up 也判过",
      (MODEL, "**目标**：示例用的一小块。", "**目标**：示例用的一小块，按 skill-up 那份方案跑。"),
-     (), 1, "不该出现的词：skill-up"),
-    ("通用稿里出现了方案自己的配置文件名",
+     (), 0, "机械项全过"),
+    ("落地方式自己的配置文件名不再是禁用词：数据需求里出现 eval.yaml 也判过",
      (DATA, "| DATA-1 | demo_text | 一段文本 | 不需要 |",
       "| DATA-1 | demo_text | 一段文本，写在 eval.yaml 里 | 不需要 |"),
-     (), 1, "不该出现的词：eval.yaml"),
+     (), 0, "机械项全过"),
     ("通用稿里点名了具体环境",
      (ENV, "| ENV-1 | interpreter | 解释器 | Python 3 |",
       "| ENV-1 | interpreter | 解释器 | Python 3，跑在 Docker 里 |"), (), 1, "不该出现的词：Docker"),
     ("决策依据里照实记下当时定的是哪一种具体环境——这一份豁免，不报",
      (DECISION, "| 用户点名的那一处最怕出错 | 用户给的 |",
       "| 用户点名的那一处最怕出错，当时定的是本机 Windows | 用户给的 |"), (), 0, "机械项全过"),
-    ("决策依据里记下选了哪个方案——方案名六份全查，这一份不豁免，照样报",
+    ("决策依据里记下选了哪个落地方式——名字不再按词查，照样判过",
      (DECISION, "| DEC-1 | 第 0 步 | 风险等级：取值分歧那一处判高，其余判中 |",
       "| DEC-1 | 第 0 步 | 测评方案取 skill-up；风险等级：取值分歧那一处判高，其余判中 |"),
-     (), 1, "不该出现的词：skill-up"),
+     (), 0, "机械项全过"),
 
     # 「判据落在哪一层」这一栏：栏在不在、取值对不对、与规程的「执行器」对不对得上。
     # 这一栏决定用例落成什么形式，也是「各批落到哪」分批的依据——写错了不会有人喊。
@@ -796,7 +677,7 @@ PROC_TEXT_TWO = """# 测试规程规格说明
 | 模型批 | TP-1 | 子代理 | `evals/demo/cases/` | tp01-01-TC-1-verify_a、tp01-02-TC-2-verify_b | 判据要读一轮模型的行为 |
 """
 
-CASE_NAMES_TWO = {1: "verify_a", 2: "verify_b"}
+NAMES_MAP = {1: ["tp01-01-TC-1-verify_a", "tp01-02-TC-2-verify_b"]}
 
 
 def run_check(root):
@@ -822,6 +703,7 @@ def run_check(root):
 
 def make(root, tweak, drop, extra=None):
     docs = dict(BASE)
+    docs["numbering.json"] = NUMBERING.read_text(encoding="utf-8")
     if extra:
         docs.update(extra)
     # 一例要改两处时就传一列三元组；只改一处仍传那一个三元组本身
@@ -880,6 +762,56 @@ def check_pipe_utf8():
     return []
 
 
+def check_missing_numbering_script():
+    """技能旁边没有 numbering-manager 时退 2，提示找不到编号技能脚本。
+
+    真把 check_docs.py 与 SKILL.md 拷进一个没有兄弟 numbering-manager 的目录跑：
+    NUMBERING 在 import 时就按脚本位置算好，只能起子进程验。
+    """
+    tmp = Path(tempfile.mkdtemp(prefix="check-docs-nonum-"))
+    try:
+        skill = tmp / "plugin" / "skills" / "test-case-design"
+        (skill / "scripts").mkdir(parents=True)
+        shutil.copyfile(SKILL_DIR / "scripts" / "check_docs.py",
+                        skill / "scripts" / "check_docs.py")
+        shutil.copyfile(SKILL_DIR / "SKILL.md", skill / "SKILL.md")
+        root = tmp / "out"
+        root.mkdir()
+        make(root, None, ())
+        proc = subprocess.run(
+            [sys.executable, os.path.abspath(skill / "scripts" / "check_docs.py"),
+             str(root)], capture_output=True)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    try:
+        text = proc.stdout.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        return ["输出按 UTF-8 解不开：%s" % exc]
+    problems = []
+    if proc.returncode != 2:
+        problems.append("退出码 %s，期望 2" % proc.returncode)
+    if "找不到编号技能脚本" not in text:
+        problems.append("输出里没有「找不到编号技能脚本」：%r" % text[:200])
+    return problems
+
+
+def check_non_utf8_doc():
+    """某份产出不是 UTF-8 时退 2，提示读不了文档。"""
+    root = Path(tempfile.mkdtemp(prefix="check-docs-utf8bad-"))
+    try:
+        make(root, None, ())
+        (root / ENV).write_bytes("测试环境需求".encode("gbk"))
+        code, out = run_check(root)
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    problems = []
+    if code != 2:
+        problems.append("退出码 %s，期望 2" % code)
+    if "读不了文档" not in out:
+        problems.append("输出里没有「读不了文档」：%r" % out[:200])
+    return problems
+
+
 def check_field_values_forms():
     """「执行器」的两种写法都收：加粗字段、两列表行。
 
@@ -926,7 +858,7 @@ def check_batches_missing_tp():
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         check_docs.check_batches(text, check_docs.Report(), {1, 2},
-                                 check_docs.proc_cases(text)[0], {})
+                                 {1: ["tp01-01-TC-1-verify_a"]})
     out = buf.getvalue()
     if "TP-2" not in out:
         return ["两条规程、表里只列了 TP-1，没报出漏掉的 TP-2；实际输出：%r" % out]
@@ -953,7 +885,6 @@ def check_case_dirs_list():
                    .replace("|:---|:---|:---|:---|:---|:---|",
                             "|:---|:---|:---|:---|:---|")
                    .replace("| 模型批 | TP-1 | 子代理 |", "| 模型批 | TP-1、TP-2 |"))
-    order, _, _ = check_docs.proc_cases(PROC_TEXT_TWO)
     # 每一例：说明、喂进去的规程文本、喂给 check_batches 的规程集合、期望的报错处数、
     # 输出里该出现的话（没有就空串）。规程集合逐例给：表里只列 TP-1 的，就传 {1}，
     # 不然 check_batches 自己那条「漏列了 TP-2」会先报一处，把这一例的期望带偏。
@@ -986,7 +917,7 @@ def check_case_dirs_list():
         rep = check_docs.Report()
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
-            check_docs.check_batches(text, rep, tps, order, CASE_NAMES_TWO)
+            check_docs.check_batches(text, rep, tps, NAMES_MAP)
         out = buf.getvalue()
         if rep.errors != want_errors:
             problems.append("%s：报了 %d 处错，期望 %d 处；实际输出：%r"
@@ -1009,8 +940,8 @@ def check_env_word_scope():
     if missing:
         return ["ENV_WORDS 里这几个词没在 SKILL.md 的「六份里不许出现的东西」表里：%s"
                 % "、".join(missing)]
-    if len(listed) < 6:
-        return ["SKILL.md 那张表只解析出 %d 个词，六个都没到" % len(listed)]
+    if len(listed) < len(check_docs.ENV_WORDS):
+        return ["SKILL.md 那张表只解析出 %d 个词，三个具体环境名都没到" % len(listed)]
     return []
 
 
@@ -1049,18 +980,21 @@ def check_rules():
     for w in check_docs.EXECUTORS + check_docs.CHANGES:
         if w not in out:
             problems.append("写死的取值「%s」没打出来" % w)
-    for w in list(check_docs.DOCS) + [check_docs.IMPL_DOC]:
+    for w in list(check_docs.DOCS):
         if w not in out:
-            problems.append("六份（含第七份）里的「%s」没打出来" % w)
+            problems.append("六份里的「%s」没打出来" % w)
+    for bad in ("第七份", "Implementation Specification"):
+        if bad in out:
+            problems.append("输出里不该再出现「%s」" % bad)
+    for w in ("编号技能", "numbering.py check", "numbering.py names",
+              "落地方式", "numbering.json"):
+        if w not in out:
+            problems.append("输出里没有「%s」" % w)
     # 节标题：脚本按标题认块，标题写错等于那一块白写，所以这几处也得打出来。
-    # 第一版漏了这一段，探针跑下来人家正是为这个去翻源码的（它的原话：
-    # 「check the validator's expected section names so the documents land right the
-    # first time」）——表头打了、节标题没打，等于把最要紧的一半留在源码里。
-    for w in (check_docs.COVER_HEAD, check_docs.PLACE_HEAD, check_docs.BATCH_HEAD,
+    for w in (check_docs.COVER_HEAD, check_docs.BATCH_HEAD,
               check_docs.USER_HEAD, check_docs.MODEL_HEAD,
-              check_docs.IMPL_MAP_HEAD, check_docs.IMPL_SCHEME_MARK,
               check_docs.PROC_ORDER_FIELD, check_docs.NAME_COL,
-              check_docs.CASE_DIR_COL) + tuple(check_docs.IMPL_BLOCKS):
+              check_docs.CASE_DIR_COL):
         if w not in out:
             problems.append("节标题（或那一栏的名字）「%s」没打出来" % w)
     for w in ("覆盖项", "对应表"):
@@ -1091,9 +1025,9 @@ def main():
         else:
             print("[通过] %s" % title)
 
-    print("\n第七份（实施方案规格说明）那一组：产出目录里有它时查、没有就跳过\n")
-    for title, tweak, drop, extra, want_code, want_text in IMPL_CASES:
-        root = Path(tempfile.mkdtemp(prefix="check-impl-"))
+    print("\n编号技能相关那组：缺配置、坏配置、项目配置、编号形制与悬空\n")
+    for title, tweak, drop, extra, want_code, want_text in NUMBERING_CASES:
+        root = Path(tempfile.mkdtemp(prefix="check-num-"))
         try:
             make(root, tweak, drop, extra)
             code, out = run_check(root)
@@ -1115,6 +1049,28 @@ def main():
     print()
     title = "输出被重定向到管道时按 UTF-8 吐字节（把本机管道默认的 GBK 也设上了）"
     problems = check_pipe_utf8()
+    if problems:
+        bad += 1
+        print("[失败] %s" % title)
+        for p in problems:
+            print("       %s" % p)
+    else:
+        print("[通过] %s" % title)
+
+    print()
+    title = "找不到编号技能脚本：退 2，提示找不到编号技能脚本"
+    problems = check_missing_numbering_script()
+    if problems:
+        bad += 1
+        print("[失败] %s" % title)
+        for p in problems:
+            print("       %s" % p)
+    else:
+        print("[通过] %s" % title)
+
+    print()
+    title = "某份产出不是 UTF-8：退 2，提示读不了文档"
+    problems = check_non_utf8_doc()
     if problems:
         bad += 1
         print("[失败] %s" % title)
