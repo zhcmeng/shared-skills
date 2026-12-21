@@ -17,7 +17,9 @@
 
 ## 阶段
 
-### 阶段 1：架构设计（全局）
+### 阶段 1：架构设计（全局）（已完成）
+
+> **已完成**。提交 `b508ccf`；`architecture-design.md` Status: `frozen`。
 
 **类型**：架构设计
 
@@ -50,7 +52,9 @@
 
 ---
 
-### 阶段 2：高层设计（全局）
+### 阶段 2：高层设计（全局）（已完成）
+
+> **已完成**。提交 `b508ccf`；`high-level-design.md` Status: `frozen`。
 
 **类型**：高层设计
 
@@ -77,7 +81,9 @@
 
 ---
 
-### 阶段 3：开发：通用编号管理技能 `numbering-manager`
+### 阶段 3：开发：通用编号管理技能 `numbering-manager`（已完成）
+
+> **已完成**。提交 `77b84ce..9b589fd`（7 个提交，已合入 main 并推送）；`tests/numbering-manager/test_numbering.py` 70/70 通过；独立审查 3 Important + 6 Minor 已修；工作区已清理。
 
 **类型**：开发
 
