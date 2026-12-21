@@ -165,7 +165,7 @@
 
 ### 阶段 5：开发：仓库配套（hook、检查与测试迁移）（已完成）
 
-> **已完成**。提交 `6705c3d`（`fix(skill-up-check)`）、`0379d19`（`test(prepare-local)`）与 `docs(skill-boundary)` 提交（本笔）；`checks/verify.sh`、`tests/run.sh` 全量通过；65 夹具覆盖声明在安装的 `skill-upper/compat.env` 下的 deny/allow 与声明格式不对的 deny；安装副本已同步（zip 交用户操作后验收）；prepare-local 测试迁到 skill-up 仓库并跑通，本仓库已删该目录。
+> **已完成**。提交 `6705c3d`（`fix(skill-up-check)`）、`3b48c38`（`test(skill-up-check)`，最终评审后补带引号声明的用例与反断言）、`0379d19`（`test(prepare-local)`）与 `docs(skill-boundary)` 提交两笔（阶段 5 文档与完成块补记）；`checks/verify.sh`、`tests/run.sh` 全量通过；65 夹具覆盖声明在安装的 `skill-upper/compat.env` 下的 deny/allow 与声明格式不对的 deny；安装副本已同步（zip 交用户操作后验收）；prepare-local 测试迁到 skill-up 仓库并跑通，本仓库已删该目录。
 
 **类型**：开发
 
