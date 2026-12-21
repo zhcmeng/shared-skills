@@ -114,6 +114,6 @@ ready
 | 通用编号管理技能 | 新技能按 skill-judge 判据创建并通过交付前复查；五项能力（配置、发号、校验、对账、派生名字）在测试上有可重复的通过用例；编号技能不内置任何业务系列、不带默认配置，配置由两份业务配置（`test-case-design` 随产出目录、`skill-upper` 技能目录）按顺序合并传入；`check_docs.py` 的编号部分与 `skill-upper` 对账走它的命令。 |
 | 回灌与子代理 | `skill-upper` 与 `test-case-design` 的相应文档写明五类失败、独立子代理五处、落成偏差与设计缺陷的区分；`test-case-design` 第 6 步自检写明用独立子代理。 |
 | 术语与 README | `GLOSSARY.md` 与两侧文档用词一致；两份 README 有分工段并点名对方；技能正式内容不出现或指向 `README`。 |
-| 测试与检查 | `bash tests/run.sh test-case-design`、`bash tests/run.sh prepare-local`、新编号技能的测试全部通过；`checks/verify.d/65-skill-up-check.sh`、`checks/verify.d/90-test-case-design.sh` 通过；两个技能包 `check_links.py` 无坏链；65 的夹具覆盖「声明在安装的 `skill-upper/compat.env`」后的 deny/allow 行为。 |
+| 测试与检查 | 本仓库 `bash tests/run.sh test-case-design`、`bash tests/run.sh numbering-manager` 与全量 `bash tests/run.sh` 通过；迁到 skill-up 仓库的 prepare-local 测试在其 `make test-plugin` 里通过；`checks/verify.d/65-skill-up-check.sh`、`checks/verify.d/90-test-case-design.sh` 通过；两个技能包 `check_links.py` 无坏链；65 的夹具覆盖「声明在安装的 `skill-upper/compat.env`」后的 deny/allow 行为与声明格式不对的 deny。 |
 | 版本号 | `plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 的版本号一致并已抬升。 |
 | skill-judge 收尾审查 | 开发完成后收尾阶段按 `shared-skills:skill-judge` 判据审查三个技能包，出问题清单；本次新引入的问题全部修掉并复查通过；其余问题按用户对清单的处理结果落实。 |

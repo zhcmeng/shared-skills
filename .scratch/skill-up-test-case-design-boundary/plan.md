@@ -119,7 +119,9 @@
 
 ---
 
-### 阶段 4：开发：两侧技能边界改造（`test-case-design` 收缩、`skill-upper` 接管）
+### 阶段 4：开发：两侧技能边界改造（`test-case-design` 收缩、`skill-upper` 接管）（已完成）
+
+> **已完成**。提交 `0e9db08`（阶段 4 代码改动，因 65 的 watch 声明被拦延到阶段 5 一并提交）；独立评审 1 Important + 4 Minor 已修；`tests/run.sh` 全量通过。
 
 **类型**：开发
 
@@ -161,7 +163,9 @@
 
 ---
 
-### 阶段 5：开发：仓库配套（hook、检查与测试迁移）
+### 阶段 5：开发：仓库配套（hook、检查与测试迁移）（已完成）
+
+> **已完成**。提交 `6705c3d`（`fix(skill-up-check)`）、`0379d19`（`test(prepare-local)`）与 `docs(skill-boundary)` 提交（本笔）；`checks/verify.sh`、`tests/run.sh` 全量通过；65 夹具覆盖声明在安装的 `skill-upper/compat.env` 下的 deny/allow 与声明格式不对的 deny；安装副本已同步（zip 交用户操作后验收）；prepare-local 测试迁到 skill-up 仓库并跑通，本仓库已删该目录。
 
 **类型**：开发
 

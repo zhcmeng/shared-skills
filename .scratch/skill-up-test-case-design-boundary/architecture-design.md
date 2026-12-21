@@ -62,13 +62,13 @@ flowchart LR
 |:---|:---|:---|
 | test-case-design | 把测试依据整理成六份测评方案 | `SKILL.md`；六个固定文件名；`scripts/check_docs.py`；随产出目录的编号配置 `numbering.json` |
 | numbering-manager | 按配置管理文档与成品里的编号 | `SKILL.md`；子命令 `overview`、`issue`、`names`、`check`、`reconcile`；JSON 配置格式 |
-| skill-upper | 按测评方案与落地方案执行评测 | `SKILL.md`；`scripts/check_landing.py`、`scripts/prepare-local.sh`；`compat.env`；落成侧编号配置 `numbering.json` |
+| skill-upper | 按测评方案与落地方案执行评测 | `SKILL.md`；`scripts/check_landing.py`、`scripts/check_landing_spec.py`、`scripts/prepare-local.sh`；`compat.env`；落成侧编号配置 `numbering.json` |
 | skill-up-check | 在模型调用 `skill-up` 前核对运行环境与版本声明 | PreToolUse hook 入口 |
 | 开发期验证材料 | 在开发期验证技能与脚本的行为与文件结构 | `tests/run.sh`；`checks/verify.sh` |
 
 `evals/` 的归属：本仓库的 `evals/test-case-design/` 等与 `C:\Study\skill-up\skills\skill-upper\evals/` 都是开发期验证材料，都不随插件或技能安装分发——插件只分发 `plugin/`，skill-up 的安装器排除 `evals/`。两处都归开发期验证材料模块，跑测方式各按所在仓库的约定：本仓库的 `evals/` 由开发者按 `skill-up` 运行，`skill-upper/evals/` 由 skill-up 项目自己的测试链运行。
 
-按变更原因划分：三个技能各按职责划分，一次业务改动只落在其中一侧——改测试设计方法或六份的编号系列只落在 `test-case-design`，改编号的规则引擎只落在 `numbering-manager`，改落成或跑测纪律只落在 `skill-upper`；没有按「文档 / 脚本 / 配置」这种技术层分模块。项目编号惯例的改动落在使用者提供的项目配置上，不落在任何模块。配置格式是三处共用的接口，破坏性变更时三份配置与解析器一起改，列在变化场景表里并写明理由；加可选字段时只改 `numbering-manager`。
+按变更原因划分：三个技能各按职责划分，一次业务改动只落在其中一侧——改测试设计方法或六份的编号系列只落在 `test-case-design`，改编号的规则引擎只落在 `numbering-manager`，改落成或跑测纪律只落在 `skill-upper`；没有按「文档 / 脚本 / 配置」这种技术层分模块。项目编号惯例的改动落在使用者提供的项目配置上，不落在任何模块。配置格式是三者共用的接口，破坏性变更时两份业务配置（以及使用者按项目给出的项目配置）与解析器一起改，列在变化场景表里并写明理由；加可选字段时只改 `numbering-manager`。
 
 ## 依赖方向
 
@@ -85,6 +85,8 @@ flowchart LR
 稳定模块里的变化点：`numbering-manager` 是稳定模块（改动频率低、被 3 个模块依赖），其中需要变化的是不同业务方的编号系列与检查规则——这些全在业务方传入的配置里，脚本只认配置格式与内置的写法名。依赖方只依赖子命令与配置传入约定，不依赖系列的定义规则；`skill-upper` 的落成侧规则按前缀引用它要检查的系列，名单纯属它的业务配置。
 
 有一条从改动频率低的模块指向改动频率高的模块的边：`skill-up-check`（低）读 `skill-upper`（高）安装副本里的 `compat.env`。按低频侧定义接口处理：`compat.env` 的文件名、落点与 `skill_up_cli` 声明格式由 `skill-up-check` 这一侧约定并写进它接受的输入约定，`skill-upper` 负责在安装目录里提供符合该约定的文件；hook 行为变化不要求 `skill-upper` 跟着改，`skill-upper` 改其它内容也不要求 hook 跟着改。
+
+改动频率按高、中、低三档记，看上面这条判据时「中」并入低的一档比。按这个口径还有一条边：开发期验证材料（中）依赖 `skill-upper`（高）。它改不了被验证技能定接口的方式：验证材料测的是 `skill-upper` 公开的文件名、脚本命令行与输出，这些约定由被验证技能的公开文档给出（另有专门记接口的那一行 `skill-up-check` 的声明约定）；验证材料只按这些公开约定写断言、随 `skill-upper` 改动同步跟改，不为了测试在 `skill-upper` 上加测试专用接口。
 
 ```mermaid
 flowchart LR
@@ -109,7 +111,7 @@ flowchart LR
 | 变化类别 | 要改的模块 | 个数 | 说明 |
 |:---|:---|:---|:---|
 | 改编号技能的规则引擎或内置写法名 | numbering-manager | 1 | — |
-| 改编号配置的格式 | numbering-manager、test-case-design（配置）、skill-upper（配置） | 3 | 配置格式是三个模块共用的接口：破坏性变更时两份业务配置要按新格式重写，加可选字段时只改 numbering-manager；没有更少的落点 |
+| 改编号配置的格式 | numbering-manager、test-case-design（配置）、skill-upper（配置） | 3 | 配置格式是三个模块共用的接口：破坏性变更时两份业务配置（test-case-design 与 skill-upper 各一份）和使用者的项目配置（有的话）要按新格式重写，加可选字段时只改 numbering-manager；没有更少的落点 |
 | 改六份测评方案的编号系列或派生模板 | test-case-design（随产出的配置） | 1 | — |
 | 改落成侧编号规则（成品写法、引用锚点、部分落成） | skill-upper（技能目录里的配置） | 1 | — |
 | 改某个项目的编号惯例 | 无（使用者另给一份项目配置，经 `--config` 追加） | 0 | — |
@@ -127,7 +129,8 @@ flowchart LR
 | 抽象 | 使用者 | 使用者数 | 处置 |
 |:---|:---|:---|:---|
 | 六份测评方案的固定文件名约定 | skill-upper、开发期验证材料 | 2 | 保留 |
-| `numbering-manager` 的子命令与 `--json` 输出 | test-case-design、skill-upper、开发期验证材料 | 3 | 保留 |
+| `numbering-manager` 的子命令（含人读输出） | test-case-design、skill-upper、开发期验证材料 | 3 | 保留 |
+| `numbering-manager` 的 `--json` 输出 | test-case-design、开发期验证材料 | 2 | 保留 |
 | `numbering-manager` 的配置传入约定（`--config` 传路径，可多份合并） | test-case-design、skill-upper、开发期验证材料 | 3 | 保留 |
 | 随产出目录的编号配置 `numbering.json` | skill-upper、开发期验证材料 | 2 | 保留 |
 | `compat.env` 的 `skill_up_cli` 声明格式与落点 | skill-up-check、开发期验证材料 | 2 | 保留 |
