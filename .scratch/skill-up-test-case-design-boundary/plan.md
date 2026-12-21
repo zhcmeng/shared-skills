@@ -205,37 +205,36 @@
 
 ---
 
-### 阶段 6：测评：边界改造后的技能测评
+### 阶段 6：测评：边界改造后的 test-case-design 测评
 
 **类型**：测评
 
 **目的**
 
-用改后的 `shared-skills:test-case-design` 为本次改动的两个技能（`test-case-design`、`skill-upper`）设计验收测评，再用改后的 `/skill-upper` 落成并跑测：把 `evals/test-case-design/` 与 `skill-upper/evals/` 里测旧边界行为的用例（第七份、缺工具硬停、scaffold、直接增改用例、观察转回归、缺失参考报告等）按新边界重写或删除，并在真实运行中验证新边界成立（六份测评方案不含落地方式词、`skill-upper` 缺份停下、落地方案与落成偏差、编号对账走 `numbering-manager`、五处独立子代理）。
+用改后的 `shared-skills:test-case-design` 为 `test-case-design` 设计验收测评，再用 `/skill-upper` 落成并跑测：把 `evals/test-case-design/` 里测旧边界行为的用例（第七份、缺工具硬停、scaffold、直接增改用例、观察转回归、缺失参考报告等）按新边界重写或删除，并在真实运行中验证新边界成立（六份测评方案不含落地方式词、编号配置与编号校验走 `numbering-manager`、第 6 步三类复查由独立子代理做、触发语与入口）。用户 2026-12-21 定：本次需求不改动 `skill-upper` 的测评。
 
 **改哪些文件**
 
-- `evals/test-case-design/`（设计文档、`eval*.yaml`、`cases/`、`fixtures/`）。
-- `C:\Study\skill-up\skills\skill-upper\evals/`（设计文档、`eval*.yaml`、`cases/`、`fixtures/`）。
-- 设计文档产出目录在发起 `test-case-design` 时由用户指定，没给就先问。
+- `evals/test-case-design/`（设计文档放 `evals/test-case-design/test-case-design/`，以及 `eval*.yaml`、`cases/`、`fixtures/`）。
+- 不改 `C:\Study\skill-up\skills\skill-upper\evals/` 下的 cases、eval 配置、fixtures 与设计文档。
 - 本阶段不产出 `stages/stage-design-6.md` 与实施计划（按 `coding-workflow` 的测评流程走）。
 
 **关键实现点**
 
 - 用改后的 `shared-skills:test-case-design` 走正式设计，产出六份测评方案；设计文档经用户确认。
 - 由改后的 `/skill-upper` 读六份、写落地方案、落成、回填落点表、调编号技能对账、跑测；调试跑与三遍验收跑按 `run-discipline.md` 的纪律；跨技能接口只走对方公开的用法。阶段内每次改 `skill-upper` 源码后，按安装器口径同步到 `~/.claude/skills/skill-upper/`（排除 `evals/`），再继续跑测。
-- 新增或重写的用例至少覆盖新边界的关键行为：`test-case-design` 的 description／触发语与新入口、不产出第七份、六份通用稿不含工具词；`skill-upper` 固定文件名读六份、缺份停下、不直接建用例、落成偏差与设计缺陷的区分、独立子代理分派。
-- 编号技能本身的行为由阶段 3 的单元测试覆盖；测评阶段只验证它与两侧的调用关系。
+- 新增或重写的用例至少覆盖新边界的关键行为：`test-case-design` 的 description／触发语与新入口、不产出第七份、六份通用稿不含落地方式词；`test-case-design` 的编号配置与编号校验走 `numbering-manager`（缺编号配置报输入错误）；第 6 步的三类复查由独立子代理做。
+- 编号技能本身的行为由阶段 3 的单元测试覆盖；测评阶段只验证它与 `test-case-design` 的调用关系。
 
 **完成判据**
 
-- 两套测评方案经用户确认；落成后 `skill-up validate`、落地方案自检、编号对账通过。
+- 测评方案经用户确认；落成后 `skill-up validate`、落地方案自检、编号对账通过。
 - 三遍验收跑按纪律通过（每遍全部用例 `PASS`）；若环境阻塞（凭据、引擎等），明确记录阻塞原因与未完成项，不宣称通过。
-- 两套 evals 里不再有测旧边界行为的用例。
+- `evals/test-case-design/` 里不再有测旧边界行为的用例；`skill-upper` 的 evals 未改动。
 
 **结论来源**
 
-[requirements.md](requirements.md)「怎么算做完」、用户对 Q4 的答复（靠后续 `test-case-design` 的测评验证）、[回灌边界票](issues/05-feedback-to-design.md)。
+[requirements.md](requirements.md)「怎么算做完」、用户对 Q4 的答复（靠后续 `test-case-design` 的测评验证）、[回灌边界票](issues/05-feedback-to-design.md)、用户 2026-12-21 的答复（不改动 `skill-upper` 的测评）。
 
 ---
 
@@ -299,7 +298,7 @@
 
 - 阶段 4 的 `test-case-design` 与 `skill-upper` 两侧放在同一阶段：文件名、节名与调用约定要一起设计，分开会让设计依赖倒挂。其中对 `numbering-manager` 的命令调用依赖阶段 3 的设计结论。
 - 阶段 5 依赖阶段 4 定下的 `compat.env` 落点、被迁文件的最终路径与测试归属。
-- 阶段 6 依赖阶段 4 改好的两个技能（它要用改后的技能设计与落成）。
+- 阶段 6 依赖阶段 4 改好的 `test-case-design`（用它自身设计测评，并用 `/skill-upper` 落成跑测）。
 - 阶段 7 依赖阶段 1–6 全部完成。
 
 ## 范围外
@@ -310,4 +309,5 @@
 - 12-09 已定且未被本次边界订正取代的分工不重开。
 - 开发前的现状问题清单不单独挑选；按用户定，收尾阶段统一按 `skill-judge` 审查。
 - `plugin/rules/` 与 `skill-judge`、`coding-workflow` 等其它技能不改。
-- 其它技能的评测材料（`evals/architecture-design/` 等）不改；只动受本次边界影响的两套 evals。
+- 其它技能的评测材料（`evals/architecture-design/` 等）不改；只动受本次边界影响的 `evals/test-case-design/`。
+- `skill-upper` 的测评（`C:\Study\skill-up\skills\skill-upper\evals/` 的 cases、eval 配置、fixtures 与设计文档）不改动（用户 2026-12-21 定）。
