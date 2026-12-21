@@ -597,5 +597,243 @@ class NamesTests(unittest.TestCase):
             self.assertIn("一条规程都没有", out)
 
 
+class ReconcileTests(unittest.TestCase):
+    def test_ok(self):
+        doc = "## TC-1 一\n\n## TM-1 一\n"
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"],
+                   "series": [{"prefix": "TC-"}, {"prefix": "TM-"}],
+                   "landing": {"forward_series": ["TC-", "TM-"],
+                               "backward_series": ["TC-", "TM-"]}}
+            root, paths = make_setup(t, {"A.md": doc, "impl.txt": "TC_1 TM-1\n"}, cfg)
+            rc, out = run(["reconcile", str(root), str(root / "impl.txt"),
+                           "--config", paths[0], "--json"])
+            self.assertEqual(rc, 0, out)
+            got = json.loads(out)
+            self.assertTrue(got["ok"])
+            self.assertFalse(got["partial"])
+            self.assertEqual(got["forward"], [])
+            self.assertEqual(got["backward"], [])
+            self.assertEqual(got["anchors"], [])
+            self.assertEqual(got["warnings"], [])
+
+    def test_forward_missing(self):
+        doc = "## TC-1 一\n\n## TC-2 二\n"
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"], "series": [{"prefix": "TC-"}],
+                   "landing": {"forward_series": ["TC-"], "backward_series": ["TC-"]}}
+            root, paths = make_setup(t, {"A.md": doc, "impl.txt": "TC-1\n"}, cfg)
+            rc, out = run(["reconcile", str(root), str(root / "impl.txt"),
+                           "--config", paths[0], "--json"])
+            self.assertEqual(rc, 1)
+            got = json.loads(out)
+            self.assertFalse(got["ok"])
+            self.assertEqual(len(got["forward"]), 1)
+            self.assertEqual(got["forward"][0]["rule"], "forward")
+            self.assertEqual(got["forward"][0]["series"], "TC-")
+            self.assertIn("TC-2", got["forward"][0]["message"])
+
+    def test_backward_dangling(self):
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"],
+                   "series": [{"prefix": "TC-"}, {"prefix": "DEC-"}],
+                   "landing": {"backward_series": ["DEC-"]}}
+            root, paths = make_setup(
+                t, {"A.md": "## TC-1 一\n", "impl.txt": "DEC-9\n"}, cfg)
+            rc, out = run(["reconcile", str(root), str(root / "impl.txt"),
+                           "--config", paths[0], "--json"])
+            self.assertEqual(rc, 1)
+            got = json.loads(out)
+            self.assertEqual(len(got["backward"]), 1)
+            self.assertEqual(got["backward"][0]["rule"], "backward")
+            self.assertEqual(got["backward"][0]["series"], "DEC-")
+            self.assertIn("DEC-9", got["backward"][0]["message"])
+
+    def test_partial_downgrades_forward(self):
+        doc = "## TC-1 一\n\n## TC-2 二\n"
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"], "series": [{"prefix": "TC-"}],
+                   "landing": {"forward_series": ["TC-"], "backward_series": ["TC-"],
+                               "partial_marker": "尚未落地"}}
+            root, paths = make_setup(t, {"A.md": doc, "impl.txt": "TC-1\n"}, cfg)
+            rc, out = run(["reconcile", str(root), str(root / "impl.txt"),
+                           "--landing-status", "partial",
+                           "--config", paths[0], "--json"])
+            self.assertEqual(rc, 0, out)
+            got = json.loads(out)
+            self.assertTrue(got["ok"])
+            self.assertTrue(got["partial"])
+            self.assertEqual(got["forward"], [])
+            fw = [w for w in got["warnings"] if w["rule"] == "forward"]
+            self.assertEqual(len(fw), 1)
+            self.assertIn("TC-2", fw[0]["message"])
+            self.assertIn("尚未落地", fw[0]["message"])
+
+    def test_not_yet_exits_3_without_reading_docs(self):
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"], "series": [{"prefix": "TC-"}],
+                   "landing": {"anchors": {"document": "missing.md"}}}
+            root, paths = make_setup(t, {}, cfg)
+            rc, out = run(["reconcile", str(root), "--landing-status", "not-yet",
+                           "--config", paths[0], "--json"])
+            self.assertEqual(rc, 3)
+            got = json.loads(out)
+            self.assertFalse(got["ok"])
+            self.assertTrue(got["not_landed"])
+            self.assertIsInstance(got["errors"], list)
+
+    def test_infeasible_excluded(self):
+        doc = "## TCOV-1 甲\n\n## TCOV-2 乙\n"
+        cov = (
+            "| 覆盖项编号 | 覆盖它的用例编号 |\n"
+            "|:---|:---|\n"
+            "| TCOV-1 | TC-1 |\n"
+            "| TCOV-2 | 不可行 |\n"
+        )
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"],
+                   "series": [{"prefix": "TC-"}, {"prefix": "TCOV-"}],
+                   "landing": {
+                       "forward_series": ["TCOV-"],
+                       "infeasible": {
+                           "document": "C.md",
+                           "id_column": "覆盖项编号",
+                           "case_column": "覆盖它的用例编号",
+                           "series": "TCOV-",
+                           "case_series": "TC-",
+                           "marker": "不可行",
+                       },
+                   }}
+            root, paths = make_setup(
+                t, {"A.md": doc, "C.md": cov, "impl.txt": "TCOV-1\n"}, cfg)
+            rc, out = run(["reconcile", str(root), str(root / "impl.txt"),
+                           "--config", paths[0], "--json"])
+            self.assertEqual(rc, 0, out)
+            got = json.loads(out)
+            self.assertTrue(got["ok"])
+            self.assertEqual(got["forward"], [])
+
+    def test_anchor_refs(self):
+        a = ("# 甲\n\n## TC-1 一\n\n"
+             "见 1.2 第 4 小节第 3 条，也见 1.2 第 4 小节第 9 条。\n")
+        i_doc = (
+            "### 1.2 访问控制\n\n"
+            "**4. 用户登录**\n\n"
+            "**第 3 条：密码错误提示**\n\n"
+            "另见第 4 小节第 3 条，还有第 4 小节。\n"
+        )
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"], "series": [{"prefix": "TC-"}],
+                   "landing": {"anchors": {"document": "I.md"}}}
+            root, paths = make_setup(
+                t, {"A.md": a, "I.md": i_doc, "impl.txt": "见 1.2 第 4 小节。\n"}, cfg)
+            rc, out = run(["reconcile", str(root), str(root / "impl.txt"),
+                           "--config", paths[0], "--json"])
+            self.assertEqual(rc, 1)
+            got = json.loads(out)
+            self.assertEqual(len(got["anchors"]), 1)
+            err = got["anchors"][0]
+            self.assertEqual(err["rule"], "anchor")
+            self.assertIsNone(err["series"])
+            self.assertEqual(err["where"], "A.md")
+            self.assertIn("1.2 第 4 小节第 9 条", err["message"])
+            self.assertNotIn("第 4 小节第 3 条", err["message"])
+
+    def test_excludes_docs_and_dot_dirs(self):
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"], "series": [{"prefix": "TC-"}],
+                   "landing": {"forward_series": ["TC-"], "backward_series": ["TC-"]}}
+            root, paths = make_setup(t, {}, cfg)
+            (root / "A.md").write_text("## TC-1 一\n\n见 TC-1。\n", encoding="utf-8")
+            (root / "impl.txt").write_text("无关文本\n", encoding="utf-8")
+            (root / ".hidden").mkdir()
+            (root / ".hidden" / "secret.txt").write_text("TC-1\n", encoding="utf-8")
+            rc, out = run(["reconcile", str(root), str(root),
+                           "--config", paths[0], "--json"])
+            self.assertEqual(rc, 1)
+            got = json.loads(out)
+            self.assertFalse(got["ok"])
+            self.assertEqual([e["rule"] for e in got["forward"]], ["forward"])
+            self.assertIn("TC-1", got["forward"][0]["message"])
+            self.assertTrue(any(w["rule"] == "skipped" for w in got["warnings"]))
+
+    def test_skipped_binary_and_large_reported(self):
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"], "series": [{"prefix": "TC-"}]}
+            root, paths = make_setup(t, {"A.md": "## TC-1 一\n"}, cfg)
+            out_dir = root / "out"
+            out_dir.mkdir()
+            (out_dir / "good.txt").write_text("nothing\n", encoding="utf-8")
+            (out_dir / "bin.dat").write_bytes(b"\xff\xfe\x00\x80")
+            (out_dir / "big.txt").write_bytes(b"x" * (8 * 1024 * 1024 + 1))
+            rc, out = run(["reconcile", str(root), str(out_dir),
+                           "--config", paths[0], "--json"])
+            self.assertEqual(rc, 0, out)
+            got = json.loads(out)
+            self.assertTrue(got["ok"])
+            rules = {w["rule"] for w in got["warnings"]}
+            self.assertIn("unreadable", rules)
+            self.assertIn("too_large", rules)
+
+    def test_reconcile_no_path_exits_2(self):
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"], "series": [{"prefix": "TC-"}]}
+            root, paths = make_setup(t, {"A.md": "## TC-1 一\n"}, cfg)
+            rc, out = run(["reconcile", str(root), "--config", paths[0], "--json"])
+            self.assertEqual(rc, 2)
+            got = json.loads(out)
+            self.assertFalse(got["ok"])
+            self.assertIn("成品路径", " ".join(got["errors"]))
+
+    def test_reconcile_json_shape(self):
+        doc = "## TC-1 一\n\n## TC-2 二\n"
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"], "series": [{"prefix": "TC-"}],
+                   "landing": {"forward_series": ["TC-"], "backward_series": ["TC-"]}}
+            root, paths = make_setup(t, {"A.md": doc, "impl.txt": "TC-1\n"}, cfg)
+            rc, out = run(["reconcile", str(root), str(root / "impl.txt"),
+                           "--landing-status", "partial",
+                           "--config", paths[0], "--json"])
+            self.assertEqual(rc, 0, out)
+            got = json.loads(out)
+            self.assertEqual(set(got), {"ok", "partial", "forward", "backward",
+                                        "anchors", "warnings"})
+            self.assertIs(got["ok"], True)
+            self.assertIs(got["partial"], True)
+            self.assertTrue(got["warnings"])
+            for key in ("forward", "backward", "anchors", "warnings"):
+                self.assertIsInstance(got[key], list)
+                for item in got[key]:
+                    self.assertEqual(set(item), {"series", "rule", "message", "where"})
+
+    def test_missing_anchor_doc_exits_2(self):
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"], "series": [{"prefix": "TC-"}],
+                   "landing": {"anchors": {"document": "I.md"}}}
+            root, paths = make_setup(t, {"A.md": "## TC-1 一\n", "impl.txt": "x\n"}, cfg)
+            rc, out = run(["reconcile", str(root), str(root / "impl.txt"),
+                           "--config", paths[0], "--json"])
+            self.assertEqual(rc, 2)
+            self.assertIn("I.md", out)
+
+    def test_missing_finished_path_exits_2(self):
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"], "series": [{"prefix": "TC-"}]}
+            root, paths = make_setup(t, {"A.md": "## TC-1 一\n"}, cfg)
+            rc, out = run(["reconcile", str(root), str(root / "nope"),
+                           "--config", paths[0], "--json"])
+            self.assertEqual(rc, 2)
+            self.assertIn("nope", out)
+
+    def test_reconcile_no_docs_exits_2(self):
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"], "series": [{"prefix": "TC-"}]}
+            root, paths = make_setup(t, {"impl.txt": "x\n"}, cfg)
+            rc, out = run(["reconcile", str(root), str(root / "impl.txt"),
+                           "--config", paths[0], "--json"])
+            self.assertEqual(rc, 2)
+            self.assertIn("一份文档都没读到", out)
+
+
 if __name__ == "__main__":
     unittest.main()

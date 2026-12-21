@@ -851,6 +851,370 @@ def cmd_names(args, config):
     return 0
 
 
+MAX_BYTES = 8 * 1024 * 1024
+
+ANCHOR_SEC_XY = re.compile(r"^###\s+(\d+\.\d+)\s*(.*?)\s*$")
+ANCHOR_SUB_N = re.compile(r"^\*\*(\d+)\.\s*(.+?)\*\*")
+ANCHOR_ITEM_N = re.compile(r"^\*\*第\s*(\d+)\s*条：\s*(.+?)\*\*")
+ANCHOR_REF_FULL = re.compile(r"(\d+\.\d+)\s*第\s*(\d+)\s*小节(?:\s*第\s*(\d+)\s*条)?")
+ANCHOR_REF_BARE = re.compile(r"第\s*(\d+)\s*小节(?:\s*第\s*(\d+)\s*条)?")
+
+
+def all_document_names(config):
+    """全部文档名：documents 加各处的文档名，按首次出现去重。"""
+    names = []
+
+    def add(name):
+        if name not in names:
+            names.append(name)
+
+    for name in config["documents"]:
+        add(name)
+    for s in config["series"]:
+        for name in s["checks"]["dangling_documents"]:
+            add(name)
+    if config["landing"]["infeasible"]:
+        add(config["landing"]["infeasible"]["document"])
+    if config["landing"]["anchors"]:
+        add(config["landing"]["anchors"]["document"])
+    return names
+
+
+def load_all_documents(root, config):
+    """读全部文档。documents 全缺或在列出的非 documents 文档读不到都抛 InputError。
+
+    返回 (documents 的正文, 全部文档的正文, 全部文档名)。documents 缺哪份不算错。
+    """
+    doc_texts = read_documents(root, config["documents"])
+    if not doc_texts:
+        if config["documents"]:
+            msg = "一份文档都没读到，列出的文档：%s" % "、".join(config["documents"])
+        else:
+            msg = "一份文档都没读到（配置里 documents 为空）"
+        raise InputError(msg)
+    all_names = all_document_names(config)
+    texts = dict(doc_texts)
+    missing = []
+    for name in all_names:
+        if name in texts:
+            continue
+        path = root / name
+        if not path.is_file():
+            missing.append(name)
+            continue
+        texts[name] = path.read_text(encoding="utf-8")
+    if missing:
+        raise InputError("读不到文档：%s" % "、".join(missing))
+    return doc_texts, texts, all_names
+
+
+def finished_pattern(prefix):
+    """成品里认这个前缀的编号：分隔符写连字符或下划线都算，数字不补零。"""
+    base = prefix[:-1] if prefix.endswith("-") else prefix
+    return re.compile(re.escape(base) + r"[-_](?!0)(\d+)(?!\d)")
+
+
+def scan_finished(paths, doc_paths):
+    """读成品。返回 (正文, 读到份数, 提示列表, 读不到的路径列表)。"""
+    parts, n, warnings, missing = [], 0, [], []
+    dropped = 0
+    for raw in paths:
+        p = Path(raw)
+        if not p.exists():
+            missing.append(raw)
+            continue
+        if p.is_file():
+            files = [p]
+        else:
+            files = sorted(
+                f for f in p.rglob("*")
+                if f.is_file()
+                and not any(seg.startswith(".")
+                            for seg in f.relative_to(p).parts[:-1]))
+        for f in files:
+            try:
+                if f.resolve() in doc_paths:
+                    dropped += 1
+                    continue
+            except OSError:
+                pass
+            try:
+                size = f.stat().st_size
+            except OSError:
+                warnings.append(make_issue(
+                    None, "unreadable", "读不了这个文件：%s" % f, str(f)))
+                continue
+            if size > MAX_BYTES:
+                warnings.append(make_issue(
+                    None, "too_large",
+                    "文件超过 %d MB，没读：%s" % (MAX_BYTES // 1024 // 1024, f), str(f)))
+                continue
+            try:
+                parts.append(f.read_text(encoding="utf-8"))
+            except (UnicodeDecodeError, OSError):
+                warnings.append(make_issue(
+                    None, "unreadable",
+                    "文件不是 UTF-8 或读不了，没读：%s" % f, str(f)))
+                continue
+            n += 1
+    if dropped:
+        warnings.append(make_issue(
+            None, "skipped",
+            "产物目录里的文档不算成品，跳过了 %d 份" % dropped, None))
+    return "\n".join(parts), n, warnings, missing
+
+
+def infeasible_ids(text, infeasible):
+    """对应表里判为不可行、已从正向检查的分母里剔除的编号。"""
+    p = re.escape(infeasible["series"])
+    id_col = infeasible["id_column"]
+    case_col = infeasible["case_column"]
+    case_pat = re.compile(re.escape(infeasible["case_series"]) + r"\d+")
+    marker = infeasible["marker"]
+    out = set()
+    for head, body in tables(text):
+        if id_col not in head or case_col not in head:
+            continue
+        i = head.index(id_col)
+        j = head.index(case_col)
+        for row in body:
+            if len(row) <= i or len(row) <= j:
+                continue
+            m = re.fullmatch(p + r"(\d+)", row[i].strip())
+            if not m:
+                continue
+            cell = row[j]
+            if marker in cell and not case_pat.search(cell):
+                out.add(int(m.group(1)))
+    return out
+
+
+def reconcile_forward(doc_texts, config, blob, status, infeasible_set):
+    issues, warnings = [], []
+    landing = config["landing"]
+    marker = landing["partial_marker"]
+    inf_prefix = landing["infeasible"]["series"] if landing["infeasible"] else None
+    for prefix in landing["forward_series"]:
+        series = find_series(config, prefix)
+        nums = set(defined(doc_texts, series))
+        if prefix == inf_prefix:
+            nums -= infeasible_set
+        if not nums:
+            continue
+        seen = {int(m) for m in finished_pattern(prefix).findall(blob)}
+        miss = sorted(nums - seen)
+        if not miss:
+            continue
+        listed = "、".join("%s%d" % (prefix, n) for n in miss)
+        if status == "partial":
+            warnings.append(make_issue(
+                series, "forward",
+                "这些条目定义了，成品里一处也没出现：%s——成品落点那一块里还写着「%s」，"
+                "还没落成的那几处不算错；已经落成的那几处要是也在这儿，那就是漏了"
+                % (listed, marker), None))
+        else:
+            issues.append(make_issue(
+                series, "forward",
+                "这些条目定义了，成品里一处也没出现：%s——编号在成品里照抄"
+                "（前缀后的分隔符写连字符或下划线，数字不补零），一条至少出现一次"
+                % listed, None))
+    return issues, warnings
+
+
+def reconcile_backward(doc_texts, config, blob):
+    issues = []
+    for prefix in config["landing"]["backward_series"]:
+        series = find_series(config, prefix)
+        nums = set(defined(doc_texts, series))
+        seen = {int(m) for m in finished_pattern(prefix).findall(blob)}
+        extra = sorted(seen - nums)
+        if extra:
+            listed = "、".join("%s%d" % (prefix, n) for n in extra)
+            issues.append(make_issue(
+                series, "backward",
+                "成品里出现了产出里没有定义处的编号：%s——号写错了，或者产出里漏了这条"
+                % listed, None))
+    return issues
+
+
+def parse_anchor_sections(text):
+    """读锚点文档的小节与条。返回 {节号: {"title", "subs", "items"}}。"""
+    out, xy, sub = {}, None, None
+    for line in text.splitlines():
+        m = ANCHOR_SEC_XY.match(line)
+        if m:
+            xy, sub = m.group(1), None
+            out.setdefault(xy, {"title": m.group(2), "subs": {}, "items": {}})
+            continue
+        if line.startswith("##"):
+            xy, sub = None, None
+            continue
+        if xy is None:
+            continue
+        m = ANCHOR_SUB_N.match(line)
+        if m:
+            sub = int(m.group(1))
+            out[xy]["subs"][sub] = m.group(2)
+            continue
+        m = ANCHOR_ITEM_N.match(line)
+        if m:
+            out[xy]["items"].setdefault(sub, {})[int(m.group(1))] = m.group(2)
+    return out
+
+
+def scan_anchor_refs(text, with_bare=False):
+    """扫文本里引锚点的地方，返回 [(原文, 节号, 小节号, 条号或 None)]。"""
+    out, xy = [], None
+    for line in text.splitlines():
+        m = ANCHOR_SEC_XY.match(line)
+        if m:
+            xy = m.group(1)
+            continue
+        if line.startswith("##"):
+            xy = None
+            continue
+        for m in ANCHOR_REF_FULL.finditer(line):
+            out.append((m.group(0), m.group(1), int(m.group(2)),
+                        int(m.group(3)) if m.group(3) else None))
+        if with_bare:
+            for m in ANCHOR_REF_BARE.finditer(ANCHOR_REF_FULL.sub("", line)):
+                out.append((m.group(0), xy, int(m.group(1)),
+                            int(m.group(2)) if m.group(2) else None))
+    return out
+
+
+def span(nums):
+    nums = sorted(nums)
+    if len(nums) > 1 and nums == list(range(nums[0], nums[-1] + 1)):
+        return "第 %d 至第 %d" % (nums[0], nums[-1])
+    return "、".join("第 %d" % n for n in nums)
+
+
+def resolve_anchor_ref(struct, xy, sub_n, item_n):
+    if xy is None:
+        return ""
+    sec = struct.get(xy)
+    if sec is None:
+        return "锚点文档里没有 %s 这一节" % xy
+    if not sec["subs"]:
+        return "%s（%s）底下没有编号的小节" % (xy, sec["title"])
+    if sub_n not in sec["subs"]:
+        return "%s 底下只有%s 小节" % (xy, span(sec["subs"]))
+    if item_n is None:
+        return ""
+    items, title = sec["items"].get(sub_n, {}), sec["subs"][sub_n]
+    if not items:
+        return "%s 第 %d 小节（%s）底下没有编号的条" % (xy, sub_n, title)
+    if item_n not in items:
+        return "%s 第 %d 小节（%s）底下只有%s 条" % (xy, sub_n, title, span(items))
+    return ""
+
+
+def check_anchor_refs(anchor_doc, anchor_text, sources):
+    struct = parse_anchor_sections(anchor_text)
+    groups = {}
+    for where, text, bare_ok in sources:
+        for raw, xy, sub_n, item_n in scan_anchor_refs(text, bare_ok):
+            why = resolve_anchor_ref(struct, xy, sub_n, item_n)
+            if why:
+                groups.setdefault(where, []).append((raw, why))
+    problems = []
+    for where, hits in groups.items():
+        count = {}
+        for raw, why in hits:
+            count[(raw, why)] = count.get((raw, why), 0) + 1
+        msgs = []
+        for (raw, why), cnt in count.items():
+            if cnt > 1:
+                msgs.append("引的锚点小节号 `%s`（%d 处）指不到——%s" % (raw, cnt, why))
+            else:
+                msgs.append("引的锚点小节号 `%s` 指不到——%s" % (raw, why))
+        problems.append(make_issue(None, "anchor", "；".join(msgs), where))
+    return problems
+
+
+def cmd_reconcile(args, config):
+    status = args["status"]
+    as_json = args["json"]
+    if status == "not-yet":
+        emit_not_landed(
+            ["这一批的成品还没落成，没有可对照的东西——落成之后再来对账。"], as_json)
+        return 3
+    root = args["root"]
+    paths = args["paths"]
+    if not paths:
+        emit_errors(["没给成品路径：reconcile 要接着给成品文件或目录路径"
+                     "（--landing-status not-yet 时不需要）"], as_json)
+        return 2
+    missing_paths = [raw for raw in paths if not Path(raw).exists()]
+    if missing_paths:
+        emit_errors(["成品路径读不到：%s" % "、".join(missing_paths)], as_json)
+        return 2
+    try:
+        doc_texts, texts, all_names = load_all_documents(root, config)
+    except InputError as exc:
+        emit_errors(str(exc).splitlines(), as_json)
+        return 2
+    doc_paths = set()
+    for name in all_names:
+        try:
+            doc_paths.add((root / name).resolve())
+        except OSError:
+            pass
+    blob, n, warnings, scan_missing = scan_finished(paths, doc_paths)
+    if scan_missing:
+        emit_errors(["成品路径读不到：%s" % "、".join(scan_missing)], as_json)
+        return 2
+    if n == 0:
+        emit_errors(["成品一份都没读到，先确认路径对不对"], as_json)
+        return 2
+    landing = config["landing"]
+    inf_set = set()
+    if landing["infeasible"]:
+        inf_set = infeasible_ids(texts[landing["infeasible"]["document"]],
+                                 landing["infeasible"])
+    forward, partial_warnings = reconcile_forward(
+        doc_texts, config, blob, status, inf_set)
+    warnings = warnings + partial_warnings
+    backward = reconcile_backward(doc_texts, config, blob)
+    anchors = []
+    if landing["anchors"]:
+        anchor_doc = landing["anchors"]["document"]
+        sources = [(name, text, False)
+                   for name, text in texts.items() if name != anchor_doc]
+        sources.append((anchor_doc, texts[anchor_doc], True))
+        sources.append(("成品", blob, False))
+        anchors = check_anchor_refs(anchor_doc, texts[anchor_doc], sources)
+    ok = not (forward or backward or anchors)
+    partial = status == "partial"
+    if as_json:
+        print(json.dumps({"ok": ok, "partial": partial, "forward": forward,
+                          "backward": backward, "anchors": anchors,
+                          "warnings": warnings}, ensure_ascii=False, indent=2))
+        return 0 if ok else 1
+    print("产出目录：%s" % root)
+    print("成品：读到 %d 份文件，共 %d 个字符\n" % (n, len(blob)))
+    if partial:
+        print("按部分落成查：成品里找不到的编号只算提示（「%s」）。\n"
+              % landing["partial_marker"])
+    for title, items in (("正向", forward), ("反向", backward), ("引用锚点", anchors)):
+        print("[%s]" % title)
+        if items:
+            for it in items:
+                print("  " + format_issue(it))
+        else:
+            print("  通过")
+    if warnings:
+        print("[提示]")
+        for w in warnings:
+            print("  " + format_issue(w))
+    print("\n共 %d 处错误，%d 处提示。" % (
+        len(forward) + len(backward) + len(anchors), len(warnings)))
+    if ok:
+        print("编号在两边对得上。")
+    return 0 if ok else 1
+
+
 def parse_args(sub, rest):
     configs, positional, as_json = [], [], False
     count, status = None, "landed"
@@ -938,7 +1302,10 @@ def main(argv=None):
         return cmd_check(args, config)
     if sub == "names":
         return cmd_names(args, config)
-    raise InputError("子命令还没实现：%s" % sub)
+    if sub == "reconcile":
+        return cmd_reconcile(args, config)
+    emit_errors(["不认识的子命令：%s" % sub], args["json"])
+    return 2
 
 
 if __name__ == "__main__":
