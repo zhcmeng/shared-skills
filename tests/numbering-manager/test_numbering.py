@@ -274,5 +274,166 @@ class IssueTests(unittest.TestCase):
             self.assertIn("TC-9", got["hint"])
 
 
+class CheckTests(unittest.TestCase):
+    def test_check_ok(self):
+        doc = "# 甲\n\n## TC-1 一\n\n## TC-2 二\n"
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"], "series": [{"prefix": "TC-"}]}
+            root, paths = make_setup(t, {"A.md": doc}, cfg)
+            rc, out = run(["check", str(root), "--config", paths[0], "--json"])
+            self.assertEqual(rc, 0)
+            got = json.loads(out)
+            self.assertTrue(got["ok"])
+            self.assertEqual(got["errors"], [])
+            self.assertEqual(got["warnings"], [])
+
+    def test_require_nonempty(self):
+        doc = "# 甲\n\n## TC-1 一\n"
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"],
+                   "series": [{"prefix": "TC-"}, {"prefix": "DATA-"}]}
+            root, paths = make_setup(t, {"A.md": doc}, cfg)
+            rc, out = run(["check", str(root), "--config", paths[0], "--json"])
+            self.assertEqual(rc, 1)
+            got = json.loads(out)
+            self.assertFalse(got["ok"])
+            self.assertEqual(len(got["errors"]), 1)
+            err = got["errors"][0]
+            self.assertEqual(set(err), {"series", "rule", "message", "where"})
+            self.assertEqual(err["series"], "DATA-")
+            self.assertEqual(err["rule"], "require_nonempty")
+
+    def test_duplicate_table_and_heading(self):
+        doc = (
+            "# 甲\n\n"
+            "## TM-1 第一个标题\n\n"
+            "## TM-1 第二个标题\n\n"
+            "**DUP-1 第一处加粗**\n\n"
+            "**DUP-1 第二处加粗**\n\n"
+            "| 唯一标识符 | 描述 |\n"
+            "|:---|:---|\n"
+            "| TC-1 | 一 |\n"
+            "| TC-1 | 二 |\n"
+        )
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"], "series": [
+                {"prefix": "TM-"},
+                {"prefix": "DUP-"},
+                {"prefix": "TC-", "define": {"table_columns": ["唯一标识符", "描述"]}},
+            ]}
+            root, paths = make_setup(t, {"A.md": doc}, cfg)
+            rc, out = run(["check", str(root), "--config", paths[0], "--json"])
+            self.assertEqual(rc, 1)
+            got = json.loads(out)
+            dup_series = sorted(e["series"] for e in got["errors"] if e["rule"] == "duplicate")
+            self.assertEqual(dup_series, ["TC-", "TM-"])
+            self.assertFalse(any(e["series"] == "DUP-" for e in got["errors"]))
+
+    def test_contiguous_for_dec_only(self):
+        doc = "# 甲\n\n## DEC-1 一\n\n## DEC-3 三\n\n## TC-1 一\n\n## TC-3 三\n"
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"], "series": [
+                {"prefix": "DEC-", "checks": {"contiguous": True}},
+                {"prefix": "TC-"},
+            ]}
+            root, paths = make_setup(t, {"A.md": doc}, cfg)
+            rc, out = run(["check", str(root), "--config", paths[0], "--json"])
+            self.assertEqual(rc, 1)
+            got = json.loads(out)
+            self.assertEqual(len(got["errors"]), 1)
+            err = got["errors"][0]
+            self.assertEqual(err["series"], "DEC-")
+            self.assertEqual(err["rule"], "contiguous")
+            self.assertIn("DEC-2", err["message"])
+
+    def test_dangling(self):
+        a = "# 甲\n\n## TC-1 一\n\n## TC-2 二\n\n## DATA-1 一\n"
+        b = "正文里引用 DATA-9。\n"
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"], "series": [
+                {"prefix": "TC-", "checks": {"dangling_documents": ["B.md"]}},
+                {"prefix": "DATA-", "checks": {"dangling_documents": ["B.md"]}},
+            ]}
+            root, paths = make_setup(t, {"A.md": a, "B.md": b}, cfg)
+            rc, out = run(["check", str(root), "--config", paths[0], "--json"])
+            self.assertEqual(rc, 1)
+            got = json.loads(out)
+            self.assertEqual(len(got["errors"]), 1)
+            err = got["errors"][0]
+            self.assertEqual(err["series"], "DATA-")
+            self.assertEqual(err["rule"], "dangling")
+            self.assertIn("DATA-9", err["message"])
+            self.assertEqual(err["where"], "B.md:1")
+
+    def test_format_zero_pad(self):
+        doc = "# 甲\n\n## TC-1 一\n\n## TC-01 补零\n\n正文说明：TC- 前缀要带上连字符。\n"
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"], "series": [
+                {"prefix": "TC-", "checks": {"duplicate": False}},
+            ]}
+            root, paths = make_setup(t, {"A.md": doc}, cfg)
+            rc, out = run(["check", str(root), "--config", paths[0], "--json"])
+            self.assertEqual(rc, 1)
+            got = json.loads(out)
+            self.assertEqual(len(got["errors"]), 1)
+            err = got["errors"][0]
+            self.assertEqual(err["rule"], "format")
+            self.assertEqual(err["series"], "TC-")
+            self.assertIn("TC-01", err["message"])
+            self.assertIn("TC-1", err["message"])
+            self.assertEqual(err["where"], "A.md:5")
+
+    def test_check_no_docs_exits_2(self):
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md", "B.md"], "series": [{"prefix": "TC-"}]}
+            root, paths = make_setup(t, {}, cfg)
+            rc, out = run(["check", str(root), "--config", paths[0], "--json"])
+            self.assertEqual(rc, 2)
+            got = json.loads(out)
+            self.assertFalse(got["ok"])
+            self.assertIn("一份文档都没读到", " ".join(got["errors"]))
+
+    def test_check_empty_documents_exits_2(self):
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"series": [{"prefix": "TC-"}]}
+            root, paths = make_setup(t, {}, cfg)
+            rc, out = run(["check", str(root), "--config", paths[0]])
+            self.assertEqual(rc, 2)
+            self.assertIn("一份文档都没读到", out)
+
+    def test_check_missing_dangling_doc_exits_2(self):
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"],
+                   "series": [{"prefix": "TC-", "checks": {"dangling_documents": ["B.md"]}}]}
+            root, paths = make_setup(t, {"A.md": "## TC-1 一\n"}, cfg)
+            rc, out = run(["check", str(root), "--config", paths[0], "--json"])
+            self.assertEqual(rc, 2)
+            got = json.loads(out)
+            self.assertIn("B.md", " ".join(got["errors"]))
+
+    def test_check_format_in_dangling_reference(self):
+        a = "## TC-1 一\n"
+        b = "见 TC-01。\n"
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"],
+                   "series": [{"prefix": "TC-", "checks": {"dangling_documents": ["B.md"]}}]}
+            root, paths = make_setup(t, {"A.md": a, "B.md": b}, cfg)
+            rc, out = run(["check", str(root), "--config", paths[0], "--json"])
+            self.assertEqual(rc, 1)
+            got = json.loads(out)
+            self.assertEqual([e["rule"] for e in got["errors"]], ["format"])
+            self.assertEqual(got["errors"][0]["where"], "B.md:1")
+
+    def test_check_human_output_summary(self):
+        doc = "## TC-1 一\n"
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"], "series": [{"prefix": "TC-"}, {"prefix": "DATA-"}]}
+            root, paths = make_setup(t, {"A.md": doc}, cfg)
+            rc, out = run(["check", str(root), "--config", paths[0]])
+            self.assertEqual(rc, 1)
+            self.assertIn("DATA-", out)
+            self.assertIn("1 个错误", out)
+
+
 if __name__ == "__main__":
     unittest.main()

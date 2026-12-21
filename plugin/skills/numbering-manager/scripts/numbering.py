@@ -459,6 +459,197 @@ def cmd_issue(args, config):
     return 0
 
 
+def is_zero_padded(digits):
+    return len(digits) > 1 and digits.startswith("0")
+
+
+def countable_places(texts, series):
+    """duplicate 数的定义处：table_columns 非空数表首格，为空数标题（加粗不数）。"""
+    prefix = series["prefix"]
+    p = re.escape(prefix)
+    cols = series["define"]["table_columns"]
+    out = {}
+    if cols:
+        for name, text in texts.items():
+            for head, body in tables(text):
+                if not all(c in head for c in cols):
+                    continue
+                for row in body:
+                    if not row:
+                        continue
+                    m = re.fullmatch(p + r"(\d+)", row[0])
+                    if m:
+                        out.setdefault(int(m.group(1)), []).append("%s 表首格" % name)
+    else:
+        for name, text in texts.items():
+            for lineno, line in enumerate(text.splitlines(), 1):
+                m = re.match(r"^#{1,6}\s+(.+)$", line)
+                if not m:
+                    continue
+                mm = re.search(p + r"(\d+)", m.group(1))
+                if mm:
+                    out.setdefault(int(mm.group(1)), []).append(_where(name, lineno))
+    return out
+
+
+def scan_references(texts, prefix):
+    """在给定文档里找引用，返回 {编号: [位置, ...]}（按出现顺序）。"""
+    pat = re.compile(re.escape(prefix) + r"(\d+)")
+    out = {}
+    for name, text in texts.items():
+        for lineno, line in enumerate(text.splitlines(), 1):
+            for m in pat.finditer(line):
+                out.setdefault(int(m.group(1)), []).append(_where(name, lineno))
+    return out
+
+
+def zero_pad_places(texts, ref_texts, series):
+    """定义处与 dangling_documents 引用里补了零的编号，返回 [(原文, 位置)]。"""
+    prefix = series["prefix"]
+    p = re.escape(prefix)
+    define = series["define"]
+    seen, out = set(), []
+
+    def add(digits, where):
+        if not is_zero_padded(digits):
+            return
+        key = (prefix + digits, where)
+        if key not in seen:
+            seen.add(key)
+            out.append(key)
+
+    if define["headings"]:
+        for name, text in texts.items():
+            for lineno, line in enumerate(text.splitlines(), 1):
+                m = re.match(r"^#{1,6}\s+(.+)$", line)
+                if not m:
+                    continue
+                for mm in re.finditer(p + r"(\d+)", m.group(1)):
+                    add(mm.group(1), _where(name, lineno))
+    if define["bold"]:
+        bold_re = re.compile(r"\*\*([^*\n]*?" + p + r"(\d+)[^*\n]*?)\*\*")
+        for name, text in texts.items():
+            for lineno, line in enumerate(text.splitlines(), 1):
+                for m in bold_re.finditer(line):
+                    add(m.group(2), _where(name, lineno))
+    cols = define["table_columns"]
+    for name, text in texts.items():
+        for head, body in tables(text):
+            if cols and not all(c in head for c in cols):
+                continue
+            for row in body:
+                if not row:
+                    continue
+                m = re.fullmatch(p + r"(\d+)", row[0])
+                if m:
+                    add(m.group(1), "%s 表首格" % name)
+    for name, text in ref_texts.items():
+        for lineno, line in enumerate(text.splitlines(), 1):
+            for mm in re.finditer(p + r"(\d+)", line):
+                add(mm.group(1), _where(name, lineno))
+    return out
+
+
+def make_issue(series, rule, message, where):
+    return {"series": series["prefix"] if series else None,
+            "rule": rule, "message": message, "where": where}
+
+
+def format_issue(issue):
+    head = "[%s] %s" % (issue["series"] if issue["series"] is not None else "-",
+                        issue["rule"])
+    tail = "（%s）" % issue["where"] if issue["where"] else ""
+    return "%s：%s%s" % (head, issue["message"], tail)
+
+
+def check_series(texts, ref_texts, series):
+    prefix = series["prefix"]
+    checks = series["checks"]
+    numbers = set(defined(texts, series))
+    own_refs = {n: ref_texts[n] for n in checks["dangling_documents"]}
+    issues = []
+    if checks["require_nonempty"] and not numbers:
+        issues.append(make_issue(series, "require_nonempty",
+                                 "系列 %s 一个编号都没有" % prefix, None))
+    if checks["duplicate"]:
+        places = countable_places(texts, series)
+        for n in sorted(places):
+            locs = places[n]
+            if len(locs) > 1:
+                issues.append(make_issue(
+                    series, "duplicate",
+                    "编号重复定义：%s%d 出现 %d 处" % (prefix, n, len(locs)),
+                    "、".join(locs)))
+    if checks["contiguous"] and numbers:
+        top = max(numbers)
+        missing = [i for i in range(1, top + 1) if i not in numbers]
+        extra = sorted(n for n in numbers if n < 1)
+        if missing or extra:
+            parts = []
+            if missing:
+                parts.append("缺号：%s" % "、".join("%s%d" % (prefix, n) for n in missing))
+            if extra:
+                parts.append("多出：%s" % "、".join("%s%d" % (prefix, n) for n in extra))
+            issues.append(make_issue(series, "contiguous",
+                                     "编号不是从 1 起连续（%s）" % "；".join(parts), None))
+    if own_refs:
+        refs = scan_references(own_refs, prefix)
+        for n in sorted(refs):
+            if n not in numbers:
+                issues.append(make_issue(
+                    series, "dangling",
+                    "引用了没有定义处的 %s%d" % (prefix, n),
+                    "、".join(refs[n])))
+    for raw, where in zero_pad_places(texts, own_refs, series):
+        digits = raw[len(prefix):]
+        issues.append(make_issue(
+            series, "format",
+            "编号补了零：%s，应为 %s（前缀+数字不补零）"
+            % (raw, prefix + str(int(digits))),
+            where))
+    return issues
+
+
+def cmd_check(args, config):
+    root = args["root"]
+    texts = read_documents(root, config["documents"])
+    if not texts:
+        if config["documents"]:
+            msg = "一份文档都没读到，列出的文档：%s" % "、".join(config["documents"])
+        else:
+            msg = "一份文档都没读到（配置里 documents 为空）"
+        emit_errors([msg], args["json"])
+        return 2
+    ref_names = []
+    for s in config["series"]:
+        for n in s["checks"]["dangling_documents"]:
+            if n not in ref_names:
+                ref_names.append(n)
+    missing = [n for n in ref_names if not (root / n).is_file()]
+    if missing:
+        emit_errors(["读不到差引用文档：%s" % "、".join(missing)], args["json"])
+        return 2
+    ref_texts = {}
+    for name in ref_names:
+        ref_texts[name] = (texts[name] if name in texts
+                           else (root / name).read_text(encoding="utf-8"))
+    errors, warnings = [], []
+    for s in config["series"]:
+        errors += check_series(texts, ref_texts, s)
+    ok = not errors
+    if args["json"]:
+        print(json.dumps({"ok": ok, "errors": errors, "warnings": warnings},
+                         ensure_ascii=False, indent=2))
+        return 0 if ok else 1
+    for e in errors:
+        print(format_issue(e))
+    for w in warnings:
+        print(format_issue(w))
+    print("校验%s：%d 个错误，%d 个提示" % ("通过" if ok else "不通过",
+                                            len(errors), len(warnings)))
+    return 0 if ok else 1
+
+
 def parse_args(sub, rest):
     configs, positional, as_json = [], [], False
     count, status = None, "landed"
@@ -542,6 +733,8 @@ def main(argv=None):
         return cmd_overview(args, config)
     if sub == "issue":
         return cmd_issue(args, config)
+    if sub == "check":
+        return cmd_check(args, config)
     raise InputError("子命令还没实现：%s" % sub)
 
 
