@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# PreToolUse hook：模型调用 skill-up 之前，核对本机 skill-up 的版本与 test-case-design
-# 声明的配套版本（见 skills/test-case-design/compat.env）。
+# PreToolUse hook：模型调用 skill-up 之前，核对本机 skill-up 的版本与安装的 skill-upper
+# 声明的配套版本（见 <配置目录>/skills/skill-upper/compat.env）。
 # 任何异常都静默退出——绝不阻塞会话，也不阻塞命令。
 #
 # 只用 bash 内建命令；不设 set -e 与 set -u（未定义变量会让脚本以非零码退出，hook 就不静默了）。
@@ -8,19 +8,6 @@
 #
 # 按 bash 3.2 兼容的写法写（macOS 自带的就是 3.2）：不用关联数组、mapfile、${var,,}，
 # 正则放变量里再比。但只在 bash 5.3 上实测过，没有在 3.2 上跑过。
-
-# 插件根：脚本住在 hooks/ 下，父目录就是插件根。
-# 不用 dirname（外部命令）：${0%/*} 取目录那一截，$0 里没有斜杠时是按名字调起的，取当前目录。
-# cmd.exe 批处理分支传进来的是反斜杠路径（run-hook.cmd 用 %HOOK_DIR%%~1 调 bash），
-# 那一截按反斜杠切——不切的话插件根会退成当前目录，声明文件就读不到了。
-# cd 失败就退回当前目录——宁可拿不到插件根，也不能带着错退出。
-case "$0" in
-    */*)   SCRIPT_DIR="${0%/*}" ;;
-    *'\'*) SCRIPT_DIR="${0%'\'*}" ;;
-    *)     SCRIPT_DIR="." ;;
-esac
-SCRIPT_DIR="$(cd "$SCRIPT_DIR" 2>/dev/null && pwd)" || SCRIPT_DIR="$(pwd)"
-PLUGIN_ROOT="$(cd "${SCRIPT_DIR}/.." 2>/dev/null && pwd)" || PLUGIN_ROOT=''
 
 # 配置目录：设了 CLAUDE_CONFIG_DIR 就是它，没设就是 ~/.claude；两个都没有则输出空。
 config_dir() {
@@ -282,33 +269,14 @@ skill_up_query_only() {
     [ "$found" -eq 1 ]
 }
 
-# compat_env_list <plugin_root>：把 <plugin_root>/skills/*/compat.env 里实际存在的文件
-# 按 skills/ 之后的相对路径打印成一个顿号分隔的名单；一份都没有就打印空串。
-compat_env_list() {
-    local root="$1" f out=''
-    [ -n "$root" ] || return 0
-    for f in "$root"/skills/*/compat.env; do
-        [ -f "$f" ] || continue
-        [ -n "$out" ] && out="$out、"
-        out="$out${f##*/skills/}"
-    done
-    printf '%s' "$out"
-}
-
-# declared_version <plugin_root>：读出唯一一份声明里的 skill_up_cli 值。
+# declared_version <技能目录>：读出 <技能目录>/compat.env 里的 skill_up_cli 值。
 #   返回 0：打印那个值（跳过 # 开头的行和空行，去掉行尾 CR 与外层引号）；
-#   返回 1：读不到——一份声明文件都没有、声明里没有这个键、或者值去掉引号后是空的；
-#   返回 2：找到多于一份声明文件。不挑，按「读不到声明」处理：按文件名取第一份会静默
-#           顶替掉另一份，而两处声明不一致时挑哪份都是错的。
+#   返回 1：读不到——compat.env 不是普通文件、文件里没有这个键、或者值去掉引号后是空的；
+#   返回 2：值的格式不对——不是「数字.数字.数字」（如 0.17.0，不带 v 前缀）。
 declared_version() {
-    local root="$1" f line val first=''
-    [ -n "$root" ] || return 1
-    for f in "$root"/skills/*/compat.env; do
-        [ -f "$f" ] || continue
-        [ -z "$first" ] || return 2
-        first="$f"
-    done
-    [ -n "$first" ] || return 1
+    local dir="$1" f line val re='^[0-9]+\.[0-9]+\.[0-9]+$'
+    f="$dir/compat.env"
+    [ -f "$f" ] || return 1
     # 末尾没有换行的最后一行 read 会返回非 0，那一行照样要算
     while IFS= read -r line || [ -n "$line" ]; do
         line="${line%$'\r'}"
@@ -322,11 +290,12 @@ declared_version() {
                 esac
                 # 空的、或者只是引号：等于没声明，走「读不到声明」
                 [ -n "$val" ] || return 1
+                [[ $val =~ $re ]] || return 2
                 printf '%s' "$val"
                 return 0
                 ;;
         esac
-    done < "$first"
+    done < "$f"
     return 1
 }
 
@@ -407,17 +376,17 @@ msg_missing_skill() {
 
 # msg_missing_cmd <声明版本>：PATH 里没有 skill-up 命令。
 msg_missing_cmd() {
-    printf '没找到 skill-up 命令（test-case-design 按 %s 写），这次没跑。\n装过的话，可能是 PATH 里没有 ~/.local/bin。\n安装：\nSKILL_UP_VERSION=%s curl -fsSL https://raw.githubusercontent.com/alibaba/skill-up/main/install.sh | bash\n' "$1" "$1"
+    printf '没找到 skill-up 命令（skill-upper 按 %s 写），这次没跑。\n装过的话，可能是 PATH 里没有 ~/.local/bin。\n安装：\nSKILL_UP_VERSION=%s curl -fsSL https://raw.githubusercontent.com/alibaba/skill-up/main/install.sh | bash\n' "$1" "$1"
 }
 
 # msg_missing_cmd_undeclared：PATH 里没有 skill-up 命令，同时声明也读不到。
 # 这时给不出版本号：照上面那条拼出来的是 `SKILL_UP_VERSION= curl …`，空版本会让安装脚本装最新版，
-# 装完照样跟 test-case-design 对不上。改给不带版本的安装命令，装哪个版本让人照文档里写的那一处。
+# 装完照样跟 skill-upper 对不上。改给不带版本的安装命令，装哪个版本让人照 skill-upper 里写的那一处。
 msg_missing_cmd_undeclared() {
     printf '%s\n' \
         '没找到 skill-up 命令，这次没跑。' \
         '装过的话，可能是 PATH 里没有 ~/.local/bin。' \
-        '另外读不到 test-case-design 声明的配套版本，装哪个版本请照 test-case-design 文档里写的锁定版本。' \
+        '另外读不到 skill-upper 声明的配套版本，装哪个版本请照 skill-upper 里写的配套版本。' \
         '安装：' \
         'curl -fsSL https://raw.githubusercontent.com/alibaba/skill-up/main/install.sh | bash'
 }
@@ -430,21 +399,24 @@ msg_bad_version() {
     printf 'skill-up --version 的输出认不出版本号：%s\n没法确认本机版本，这次没跑。\n' "$raw"
 }
 
-# msg_no_declaration：插件里读不到 test-case-design 声明的配套版本。
+# msg_no_declaration <技能目录>：安装的 skill-upper 里读不到配套版本声明。
 msg_no_declaration() {
-    printf '%s\n' \
-        '读不到 test-case-design 声明的配套版本（插件里 skills/test-case-design/compat.env 缺 skill_up_cli），没法确认本机版本，这次没跑。' \
-        '插件可能没装完整，重装或更新 shared-skills 插件后再跑。'
+    printf '读不到 skill-upper 的配套版本声明（%s/compat.env 缺可用的 skill_up_cli），没法确认本机版本，这次没跑。\n装好或更新 skill-upper 后再跑。\n' "$1"
+}
+
+# msg_bad_declaration <技能目录>：compat.env 里的 skill_up_cli 不是「数字.数字.数字」。
+msg_bad_declaration() {
+    printf '%s/compat.env 里的 skill_up_cli 不是「数字.数字.数字」形式（如 0.17.0），没法确认本机版本，这次没跑。\n照 skill-upper 自带的 compat.env 改对后再跑。\n' "$1"
 }
 
 # msg_outdated <本机版本> <声明版本>：本机比声明的旧。
 msg_outdated() {
-    printf 'skill-up 本机是 %s，test-case-design 按 %s 写，这次没跑。\n先升级再跑：\nSKILL_UP_VERSION=%s curl -fsSL https://raw.githubusercontent.com/alibaba/skill-up/main/install.sh | bash\n' "$1" "$2" "$2"
+    printf 'skill-up 本机是 %s，skill-upper 按 %s 写，这次没跑。\n先升级再跑：\nSKILL_UP_VERSION=%s curl -fsSL https://raw.githubusercontent.com/alibaba/skill-up/main/install.sh | bash\n' "$1" "$2" "$2"
 }
 
 # msg_newer <本机版本> <声明版本>：本机比声明的新，照跑但提一句。
 msg_newer() {
-    printf 'skill-up 本机是 %s，test-case-design 按 %s 写，这次照跑。\n文档里涉及运行时行为的结论可能对不上。\n' "$1" "$2"
+    printf 'skill-up 本机是 %s，skill-upper 按 %s 写，这次照跑。\n文档里涉及运行时行为的结论可能对不上。\n' "$1" "$2"
 }
 
 # main：读 stdin 的 PreToolUse JSON，认命令；认不出是 skill-up 调用就一个字都不写。
@@ -463,7 +435,7 @@ main() {
     # 每一个都得是纯查询才放行。
     skill_up_query_only "$cmd" && return 0
 
-    local skill_dir='' declared='' have_declared=0 decl_rc=0 ver_raw='' ver='' newer=0 i joined=''
+    local skill_dir='' skill_dir_ok=1 declared='' have_declared=0 decl_rc=0 ver_raw='' ver='' newer=0 i joined=''
     # 不用 local -a problems=()：那一行在 bash 3.2 下没验过，分开写两行各处都认。
     local problems
     problems=()
@@ -476,12 +448,13 @@ main() {
     else
         skill_dir='~/.claude/skills/skill-upper'
     fi
-    # 声明值先读：缺命令、版本旧两条文案里都要填它
-    declared="$(declared_version "$PLUGIN_ROOT")" || decl_rc=$?
-    [ "$decl_rc" -eq 0 ] && have_declared=1
-
-    # 1. 技能目录在不在
-    [ -d "$skill_dir" ] || problems+=("$(msg_missing_skill "$skill_dir")")
+    # 1. 技能目录在不在；在才读声明（缺的是安装本身，声明问题不叠加）
+    [ -d "$skill_dir" ] || skill_dir_ok=0
+    if [ "$skill_dir_ok" -eq 1 ]; then
+        declared="$(declared_version "$skill_dir")" || decl_rc=$?
+        [ "$decl_rc" -eq 0 ] && have_declared=1
+    fi
+    [ "$skill_dir_ok" -eq 1 ] || problems+=("$(msg_missing_skill "$skill_dir")")
     # 2. 命令在不在；在的话 3. 版本认不认得出
     #    命令在不在要单独判：skill_up_raw 的返回值分不开「命令没有」与「版本命令失败」，
     #    而这两种情况的文案不一样。
@@ -498,9 +471,14 @@ main() {
             problems+=("$(msg_bad_version "$ver_raw")")
         fi
     fi
-    # 4. 声明读不读得到；多于一份声明时把文件名列出来，别让人去猜是哪一处
-    [ "$have_declared" -eq 1 ] || problems+=("$(msg_no_declaration)")
-    [ "$decl_rc" -ne 2 ] || problems+=("找到多份声明文件（$(compat_env_list "$PLUGIN_ROOT")），不猜用哪一份。")
+    # 4. 声明读不读得到、格式对不对（技能目录在的时候才查）
+    if [ "$skill_dir_ok" -eq 1 ] && [ "$have_declared" -ne 1 ]; then
+        if [ "$decl_rc" -eq 2 ]; then
+            problems+=("$(msg_bad_declaration "$skill_dir")")
+        else
+            problems+=("$(msg_no_declaration "$skill_dir")")
+        fi
+    fi
     # 5. 版本比较
     if [ -n "$ver" ] && [ "$have_declared" -eq 1 ]; then
         case "$(version_cmp "$ver" "$declared")" in

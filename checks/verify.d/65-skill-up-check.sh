@@ -1,7 +1,8 @@
 # ── 调用 skill-up 前的版本检查 ─────────────────────────────────────
 # 脚本在临时目录的插件副本里跑：假 skill-up、假 HOME、只含假 skill-up 的 PATH。
+# 声明写在假 HOME 的 .claude/skills/skill-upper/compat.env；CLAUDE_CONFIG_DIR 的用例另放一份。
 # 断言不跟着开发机装没装 skill-up 变。
-# watch: plugin/hooks/skill-up-check plugin/hooks/hooks.json plugin/skills/test-case-design/compat.env checks/verify.d/65-skill-up-check.sh checks/module-env.sh plugin/hooks/run-hook.cmd
+# watch: plugin/hooks/skill-up-check plugin/hooks/hooks.json plugin/hooks/run-hook.cmd checks/verify.d/65-skill-up-check.sh checks/module-env.sh
 
 _mod_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=/dev/null
@@ -17,11 +18,13 @@ ev() { node -e 'process.stdout.write(JSON.stringify({hook_event_name:"PreToolUse
 
 # fixture <声明版本|缺> <技能目录: 在|缺>
 fixture() {
-    rm -rf "${fx:?}/plugin" "${fx:?}/bin" "${fx:?}/empty" "${fx:?}/home"
-    mkdir -p "$fx/plugin/hooks" "$fx/plugin/skills/test-case-design" "$fx/bin" "$fx/empty" "$fx/home/.claude/skills"
+    rm -rf "${fx:?}/plugin" "${fx:?}/bin" "${fx:?}/empty" "${fx:?}/home" "${fx:?}/config"
+    mkdir -p "$fx/plugin/hooks" "$fx/bin" "$fx/empty" "$fx/home/.claude/skills"
     cp "${HOOKS_DIR}/skill-up-check" "${HOOKS_DIR}/run-hook.cmd" "$fx/plugin/hooks/"
-    [ "$2" = "在" ] && mkdir -p "$fx/home/.claude/skills/skill-upper"
-    [ "$1" != "缺" ] && printf 'skill_up_cli=%s\n' "$1" > "$fx/plugin/skills/test-case-design/compat.env"
+    if [ "$2" = "在" ]; then
+        mkdir -p "$fx/home/.claude/skills/skill-upper"
+        [ "$1" != "缺" ] && printf 'skill_up_cli=%s\n' "$1" > "$fx/home/.claude/skills/skill-upper/compat.env"
+    fi
     # FAKE_SKILL_UP_TO_STDERR=1：把版本写到 stderr（有的 CLI 就是这么输出的）
     printf '#!%s\n[ -n "${FAKE_SKILL_UP_RC:-}" ] && exit "$FAKE_SKILL_UP_RC"\n[ "${FAKE_SKILL_UP_TO_STDERR:-}" = 1 ] && exec 1>&2\nprintf "%%s\\n" "${FAKE_SKILL_UP_OUT:-skill-up version 0.14.0}"\n' \
         "$bash_bin" > "$fx/bin/skill-up"
@@ -88,20 +91,10 @@ let s = ""; process.stdin.on("data", d => s += d).on("end", () => {
     return 0
 }
 
-# 声明文件在、值是三段数字。值本身对不对由下面的夹具断言（相等 / 旧 / 新 / 读不到）覆盖，
-# 这里只钉格式：钉字面值的话，声明跟着仓库里另外三处版本一起抬时，这条就成了噪声。
-# -E 必需：grep 默认是基本正则，+ 在那里面是字面加号而不是量词。
-grep -qE '^skill_up_cli=[0-9]+\.[0-9]+\.[0-9]+$' "${PLUGIN_DIR}/skills/test-case-design/compat.env" \
-    || fail "compat.env 里没有一行 skill_up_cli=数字.数字.数字"
-
 # 认命令：单测 skill_up_args（source 副本，stdin 给空，main 立刻返回）
 fixture 0.16.0 在
 # shellcheck source=/dev/null
 . "$fx/plugin/hooks/skill-up-check" </dev/null
-# source 之后 $0 还是本模块脚本，脚本自己算出来的 PLUGIN_ROOT 落在 checks/ 上，不是插件根。
-# 后面的断言谁也别拿它当插件根用（要的是 PLUGIN_DIR 与 $fx），直接清掉：误用会在 set -u
-# 下当场报错，而不是悄悄拿错路径。
-unset PLUGIN_ROOT
 name="认命令-普通"
 [ "$(skill_up_args 'skill-up run x')" = "$(printf 'run\nx')" ] || fail "$name"
 name="认命令-赋值前缀"
@@ -260,30 +253,26 @@ name="相等-版本带前后缀"; fixture 0.16.0 在; run_check "$(ev 'skill-up 
 # 两种情况都过，等于没验。
 name="声明带 CR-拦住"
 fixture 0.16.0 在
-printf 'skill_up_cli=0.16.0\r\n' > "$fx/plugin/skills/test-case-design/compat.env"
+printf 'skill_up_cli=0.16.0\r\n' > "$fx/home/.claude/skills/skill-upper/compat.env"
 run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'
 assert_out deny 0.14.0 0.16.0 'SKILL_UP_VERSION=0.16.0 curl'
 
-# 多于一份声明：不猜用哪一份，按「读不到声明」拦，理由里把两个文件名都列出来。
-# a-skill 排在 test-case-design 前面，原先按文件名取第一份会静默顶替。
-name="多份声明-拦住"
-fixture 0.16.0 在
-mkdir -p "$fx/plugin/skills/a-skill"
-printf 'skill_up_cli=0.15.0\n' > "$fx/plugin/skills/a-skill/compat.env"
-run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.15.0'
-assert_out deny 读不到 a-skill/compat.env test-case-design/compat.env
+# 声明格式不对：值不是三段数字，按「声明格式不对」拦，文案点名 compat.env 与合法形式。
+name="声明格式不对-字母";       fixture abc 在;      run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.16.0'; assert_out deny compat.env 数字.数字.数字
+name="声明格式不对-两段";       fixture 0.16 在;     run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.16.0'; assert_out deny compat.env 数字.数字.数字
+name="声明格式不对-带 v 前缀";  fixture v0.16.0 在;  run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.16.0'; assert_out deny compat.env 数字.数字.数字
 
 # 声明值是空的、或者只是引号：去掉引号后为空，按「读不到声明」拦。
 # 本机版本与假声明值相等，声明要是被当成读到了，这两条就一声不吭地放过去了。
 name="声明为空-拦住"
 fixture 0.16.0 在
-printf 'skill_up_cli=\n' > "$fx/plugin/skills/test-case-design/compat.env"
+printf 'skill_up_cli=\n' > "$fx/home/.claude/skills/skill-upper/compat.env"
 run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.16.0'
 assert_out deny 读不到 compat.env
 
 name="声明只有引号-拦住"
 fixture 0.16.0 在
-printf 'skill_up_cli=""\n' > "$fx/plugin/skills/test-case-design/compat.env"
+printf 'skill_up_cli=""\n' > "$fx/home/.claude/skills/skill-upper/compat.env"
 run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.16.0'
 assert_out deny 读不到 compat.env
 
@@ -313,7 +302,10 @@ name="版本认不出";   fixture 0.16.0 在; run_check "$(ev 'skill-up run x')"
 name="版本命令失败"; fixture 0.16.0 在; run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_RC=1; assert_out deny 认不出版本号
 name="声明缺";       fixture 缺 在;     run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.16.0'; assert_out deny compat.env
 name="技能目录缺";   fixture 0.16.0 缺; run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.16.0'; assert_out deny skill-upper codeload.github.com/alibaba/skill-up
-name="旧且技能目录缺"; fixture 0.16.0 缺; run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'; assert_out deny 0.14.0 skill-upper
+case "$out" in
+    *读不到*) fail "$name：技能目录缺时不该再报读不到声明" ;;
+esac
+name="旧且技能目录缺"; fixture 0.16.0 缺; run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0'; assert_out deny skill-upper codeload.github.com/alibaba/skill-up
 
 # 原始输出整段嵌进文案里没有长度上限：CLI 崩了吐几百行堆栈时，理由会没法读。
 # 截到前 200 个字符——理由里不该出现第 201 个字符起的那一串。
@@ -355,6 +347,29 @@ name="配置目录为空-拦住"
 fixture 0.16.0 在
 run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.16.0' HOME=
 assert_out deny '~/.claude/skills/skill-upper'
+
+# 声明在 CLAUDE_CONFIG_DIR 下：优先于 HOME 下的声明（HOME 下放 0.15.0 作对照）。
+name="CLAUDE_CONFIG_DIR-放行"
+fixture 0.15.0 在
+mkdir -p "$fx/config/skills/skill-upper"
+printf 'skill_up_cli=0.16.0\n' > "$fx/config/skills/skill-upper/compat.env"
+run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.16.0' "CLAUDE_CONFIG_DIR=$fx/config"
+assert_out empty
+
+name="CLAUDE_CONFIG_DIR-版本旧"
+fixture 0.15.0 在
+mkdir -p "$fx/config/skills/skill-upper"
+printf 'skill_up_cli=0.16.0\n' > "$fx/config/skills/skill-upper/compat.env"
+run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.14.0' "CLAUDE_CONFIG_DIR=$fx/config"
+assert_out deny 0.14.0 0.16.0
+
+# CLAUDE_CONFIG_DIR 下没有 skill-upper：报那里的安装提示，不退回 HOME 下那份。
+# 断言路径的相对部分：`$fx` 开头的路径经 node 时会被 MSYS 改写成盘符形式，对不上 hook 的输出；
+# 退回 HOME 的话输出里是 home/.claude/skills/skill-upper，不含 config/skills/skill-upper。
+name="CLAUDE_CONFIG_DIR-技能目录缺"
+fixture 0.16.0 在
+run_check "$(ev 'skill-up run x')" "$fx/bin" FAKE_SKILL_UP_OUT='skill-up version 0.16.0' "CLAUDE_CONFIG_DIR=$fx/config"
+assert_out deny config/skills/skill-upper skill-upper
 
 # 拦住这条路径的形状：退出码 0、输出是合法 JSON、hookSpecificOutput.permissionDecision 是 deny。
 # Claude Code 把这次拦截显示成 `PreToolUse:Bash hook error: <理由>`——那是它给 deny 打的标签，
