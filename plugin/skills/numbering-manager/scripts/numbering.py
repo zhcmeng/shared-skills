@@ -1,0 +1,505 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""通用编号管理：按调用方给的 JSON 配置，管文档与成品里的编号。
+
+用法：
+
+    python numbering.py overview <根目录> [--config <文件>]... [--json]
+    python numbering.py issue <根目录> <前缀> [--count N] [--config <文件>]... [--json]
+    python numbering.py names <根目录> [规程号] [--config <文件>]... [--json]
+    python numbering.py check <根目录> [--config <文件>]... [--json]
+    python numbering.py reconcile <根目录> [成品路径 ...] [--landing-status landed|partial|not-yet] [--config <文件>]... [--json]
+
+脚本不认识任何具体的编号系列：系列定义、文档集合、检查规则、落成侧规则全在配置里。
+配置按 --config 给出的顺序合并：documents 去重并集，series 按前缀判重，landing 只能有一份。
+
+退出码：0 正常；1 校验不通过或对账不一致；2 用法或输入错误；3 尚未落成。
+"""
+
+import json
+import re
+import sys
+from pathlib import Path
+
+SUBCOMMANDS = ("overview", "issue", "names", "check", "reconcile")
+
+TOP_KEYS = {"documents", "series", "landing"}
+SERIES_KEYS = {"prefix", "number_format", "define", "checks", "derive"}
+DEFINE_KEYS = {"headings", "bold", "table_columns"}
+CHECKS_KEYS = {"require_nonempty", "duplicate", "contiguous", "dangling_documents"}
+DERIVE_KEYS = {"template", "procedure_series", "order_field", "case_series", "name_field", "case_columns"}
+LANDING_KEYS = {"forward_series", "backward_series", "infeasible", "anchors", "partial_marker"}
+INFEASIBLE_KEYS = {"document", "id_column", "case_column", "series", "case_series", "marker"}
+ANCHORS_KEYS = {"document"}
+
+USAGE = """用法：
+    python numbering.py overview <根目录> [--config <文件>]... [--json]
+    python numbering.py issue <根目录> <前缀> [--count N] [--config <文件>]... [--json]
+    python numbering.py names <根目录> [规程号] [--config <文件>]... [--json]
+    python numbering.py check <根目录> [--config <文件>]... [--json]
+    python numbering.py reconcile <根目录> [成品路径 ...] [--landing-status landed|partial|not-yet] [--config <文件>]... [--json]
+
+--config 必给、可重复；配置由业务方给出，脚本不内置任何编号系列。"""
+
+
+class InputError(Exception):
+    """输入或配置错误：消息列出来，退出码 2。"""
+
+
+def prefer_utf8(stream):
+    """这一路输出被重定向走时，改成按 UTF-8 吐字节；真控制台不动。"""
+    if stream.isatty():
+        return
+    if (getattr(stream, "encoding", "") or "").lower().replace("-", "") == "utf8":
+        return
+    reconfigure = getattr(stream, "reconfigure", None)
+    if reconfigure is not None:
+        reconfigure(encoding="utf-8")
+
+
+def emit_errors(messages, as_json):
+    if as_json:
+        print(json.dumps({"ok": False, "errors": list(messages)}, ensure_ascii=False))
+    else:
+        for m in messages:
+            print(m)
+
+
+def emit_not_landed(messages, as_json):
+    if as_json:
+        print(json.dumps({"ok": False, "not_landed": True, "errors": list(messages)},
+                         ensure_ascii=False))
+    else:
+        for m in messages:
+            print(m)
+
+
+def _check_keys(obj, allowed, where, errors):
+    if not isinstance(obj, dict):
+        errors.append("%s 应该是对象" % where)
+        return False
+    for k in obj:
+        if k not in allowed:
+            errors.append("不认识的配置字段：%s（在 %s）" % (k, where))
+    return True
+
+
+def _list_of_str(value, where, errors):
+    if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+        errors.append("%s 应该是字符串数组" % where)
+        return []
+    return list(value)
+
+
+def _normalize_series(raw, errors):
+    if not isinstance(raw, dict):
+        errors.append("series 里每一项应该是对象")
+        return None
+    _check_keys(raw, SERIES_KEYS, "系列", errors)
+    prefix = raw.get("prefix")
+    if not isinstance(prefix, str) or not prefix:
+        errors.append("系列缺少 prefix")
+        return None
+    number_format = raw.get("number_format", "plain")
+    if number_format != "plain":
+        errors.append("不认识的 number_format：%s（系列 %s）" % (number_format, prefix))
+
+    define_raw = raw.get("define", {})
+    if isinstance(define_raw, dict):
+        _check_keys(define_raw, DEFINE_KEYS, "define（系列 %s）" % prefix, errors)
+    else:
+        errors.append("define 应该是对象（系列 %s）" % prefix)
+        define_raw = {}
+    define = {
+        "headings": bool(define_raw.get("headings", True)),
+        "bold": bool(define_raw.get("bold", True)),
+        "table_columns": _list_of_str(define_raw.get("table_columns", []),
+                                      "define.table_columns（系列 %s）" % prefix, errors),
+    }
+
+    checks_raw = raw.get("checks", {})
+    if isinstance(checks_raw, dict):
+        _check_keys(checks_raw, CHECKS_KEYS, "checks（系列 %s）" % prefix, errors)
+    else:
+        errors.append("checks 应该是对象（系列 %s）" % prefix)
+        checks_raw = {}
+    checks = {
+        "require_nonempty": bool(checks_raw.get("require_nonempty", True)),
+        "duplicate": bool(checks_raw.get("duplicate", True)),
+        "contiguous": bool(checks_raw.get("contiguous", False)),
+        "dangling_documents": _list_of_str(
+            checks_raw.get("dangling_documents", []),
+            "checks.dangling_documents（系列 %s）" % prefix, errors),
+    }
+
+    derive = raw.get("derive")
+    if derive is not None:
+        if not isinstance(derive, dict):
+            errors.append("derive 应该是对象（系列 %s）" % prefix)
+            derive = None
+        else:
+            _check_keys(derive, DERIVE_KEYS, "derive（系列 %s）" % prefix, errors)
+            missing = sorted(DERIVE_KEYS - set(derive))
+            if missing:
+                errors.append("derive 缺少字段：%s（系列 %s）"
+                              % ("、".join(missing), prefix))
+                derive = None
+            else:
+                derive = {
+                    "template": derive["template"],
+                    "procedure_series": derive["procedure_series"],
+                    "order_field": derive["order_field"],
+                    "case_series": derive["case_series"],
+                    "name_field": derive["name_field"],
+                    "case_columns": _list_of_str(
+                        derive["case_columns"],
+                        "derive.case_columns（系列 %s）" % prefix, errors),
+                }
+
+    return {"prefix": prefix, "number_format": "plain",
+            "define": define, "checks": checks, "derive": derive}
+
+
+def _default_landing():
+    return {
+        "forward_series": [],
+        "backward_series": [],
+        "infeasible": None,
+        "anchors": None,
+        "partial_marker": "还没落成",
+    }
+
+
+def _normalize_landing(raw, errors):
+    _check_keys(raw, LANDING_KEYS, "landing", errors)
+    landing = _default_landing()
+    landing["forward_series"] = _list_of_str(raw.get("forward_series", []),
+                                             "landing.forward_series", errors)
+    landing["backward_series"] = _list_of_str(raw.get("backward_series", []),
+                                              "landing.backward_series", errors)
+    if "partial_marker" in raw:
+        if isinstance(raw["partial_marker"], str):
+            landing["partial_marker"] = raw["partial_marker"]
+        else:
+            errors.append("landing.partial_marker 应该是字符串")
+
+    inf = raw.get("infeasible")
+    if inf is not None:
+        if not isinstance(inf, dict):
+            errors.append("landing.infeasible 应该是对象")
+        else:
+            _check_keys(inf, INFEASIBLE_KEYS, "landing.infeasible", errors)
+            missing = sorted(INFEASIBLE_KEYS - set(inf))
+            if missing:
+                errors.append("landing.infeasible 缺少字段：%s" % "、".join(missing))
+            else:
+                landing["infeasible"] = {k: inf[k] for k in INFEASIBLE_KEYS}
+
+    anc = raw.get("anchors")
+    if anc is not None:
+        if not isinstance(anc, dict):
+            errors.append("landing.anchors 应该是对象")
+        else:
+            _check_keys(anc, ANCHORS_KEYS, "landing.anchors", errors)
+            if "document" not in anc or not isinstance(anc["document"], str):
+                errors.append("landing.anchors 缺少字段：document")
+            else:
+                landing["anchors"] = {"document": anc["document"]}
+    return landing
+
+
+def load_config(paths):
+    """读并合并全部 --config 文件。出错抛 InputError（消息一行一条）。"""
+    if not paths:
+        raise InputError("要给 --config <文件>，至少一份")
+    docs, series_by_prefix, series_order = [], {}, []
+    landing = None
+    errors = []
+    for p in paths:
+        path = Path(p)
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError as exc:
+            errors.append("读不到配置文件：%s（%s）" % (p, exc))
+            continue
+        try:
+            raw = json.loads(text)
+        except json.JSONDecodeError as exc:
+            errors.append("配置不是合法 JSON：%s（%s）" % (p, exc))
+            continue
+        if not isinstance(raw, dict):
+            errors.append("配置顶层应该是对象：%s" % p)
+            continue
+        _check_keys(raw, TOP_KEYS, "顶层（%s）" % p, errors)
+        for name in _list_of_str(raw.get("documents", []), "documents（%s）" % p, errors):
+            if name not in docs:
+                docs.append(name)
+        raw_series = raw.get("series", [])
+        if not isinstance(raw_series, list):
+            errors.append("series 应该是数组（%s）" % p)
+            raw_series = []
+        for item in raw_series:
+            s = _normalize_series(item, errors)
+            if s is None:
+                continue
+            if s["prefix"] in series_by_prefix:
+                errors.append("系列重复定义：%s" % s["prefix"])
+                continue
+            series_by_prefix[s["prefix"]] = s
+            series_order.append(s["prefix"])
+        if "landing" in raw:
+            if landing is not None:
+                errors.append("landing 规则只能在所有配置里出现一次")
+            elif isinstance(raw["landing"], dict):
+                landing = _normalize_landing(raw["landing"], errors)
+            else:
+                errors.append("landing 应该是对象")
+
+    if errors:
+        raise InputError("\n".join(errors))
+
+    series = [series_by_prefix[p] for p in series_order]
+    if not series:
+        raise InputError("配置里没有任何系列定义")
+
+    if landing is None:
+        landing = _default_landing()
+
+    derive_series = [s for s in series if s["derive"] is not None]
+    if len(derive_series) > 1:
+        errors.append("derive 只能配在一个系列上")
+    for s in series:
+        if s["checks"]["duplicate"] and not s["define"]["headings"] \
+                and not s["define"]["table_columns"]:
+            errors.append("系列 %s 打开了 duplicate，但 define 没有可数的来源"
+                          "（headings 为假且 table_columns 为空）" % s["prefix"])
+    prefixes = set(series_by_prefix)
+    refs = []
+    for s in derive_series:
+        refs.append(s["derive"]["procedure_series"])
+        refs.append(s["derive"]["case_series"])
+    refs += landing["forward_series"] + landing["backward_series"]
+    if landing["infeasible"]:
+        refs.append(landing["infeasible"]["series"])
+        refs.append(landing["infeasible"]["case_series"])
+    for ref in refs:
+        if ref not in prefixes:
+            errors.append("引用了没有定义的系列前缀：%s" % ref)
+    if errors:
+        raise InputError("\n".join(errors))
+
+    return {"documents": docs, "series": series, "landing": landing}
+
+
+def read_documents(root, names):
+    """读 <root>/<名字>；缺的文件跳过。返回 {文件名: 正文}。"""
+    out = {}
+    for name in names:
+        path = root / name
+        if path.is_file():
+            out[name] = path.read_text(encoding="utf-8")
+    return out
+
+
+def split_row(line):
+    s = line.strip()
+    if s.startswith("|"):
+        s = s[1:]
+    if s.endswith("|") and not s.endswith("\\|"):
+        s = s[:-1]
+    return [c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", s)]
+
+
+def tables(text):
+    """切出 Markdown 表格，返回 [(表头, [数据行, ...]), ...]。"""
+    blocks, cur = [], []
+    for line in text.splitlines():
+        s = line.strip()
+        if s.startswith("|") and s.endswith("|") and len(s) > 1:
+            cur.append(s)
+        else:
+            if cur:
+                blocks.append(cur)
+            cur = []
+    if cur:
+        blocks.append(cur)
+    parsed = []
+    for block in blocks:
+        if len(block) < 2:
+            continue
+        rows = [split_row(r) for r in block]
+        if not all(re.fullmatch(r":?-{2,}:?", c) for c in rows[1]):
+            continue
+        parsed.append((rows[0], rows[2:]))
+    return parsed
+
+
+def _where(name, lineno):
+    return "%s:%d" % (name, lineno)
+
+
+def defined(texts, series):
+    """按系列的 define 认定义处。texts: {文件名: 正文}。返回 {编号: [位置, ...]}。"""
+    prefix = series["prefix"]
+    p = re.escape(prefix)
+    define = series["define"]
+    out = {}
+    if define["headings"]:
+        for name, text in texts.items():
+            for lineno, line in enumerate(text.splitlines(), 1):
+                m = re.match(r"^#{1,6}\s+(.+)$", line)
+                if not m:
+                    continue
+                mm = re.search(p + r"(\d+)", m.group(1))
+                if mm:
+                    out.setdefault(int(mm.group(1)), []).append(_where(name, lineno))
+    if define["bold"]:
+        bold_re = re.compile(r"\*\*([^*\n]*?" + p + r"(\d+)[^*\n]*?)\*\*")
+        for name, text in texts.items():
+            for lineno, line in enumerate(text.splitlines(), 1):
+                for m in bold_re.finditer(line):
+                    out.setdefault(int(m.group(2)), []).append(_where(name, lineno))
+    cols = define["table_columns"]
+    for name, text in texts.items():
+        for head, body in tables(text):
+            if cols and not all(c in head for c in cols):
+                continue
+            for row in body:
+                if not row:
+                    continue
+                m = re.fullmatch(p + r"(\d+)", row[0])
+                if m:
+                    out.setdefault(int(m.group(1)), []).append("%s 表首格" % name)
+    return out
+
+
+def referenced(texts, prefix):
+    """在给定的文档里出现的该前缀的编号集合。"""
+    pat = re.compile(re.escape(prefix) + r"(\d+)")
+    out = set()
+    for text in texts.values():
+        out |= {int(n) for n in pat.findall(text)}
+    return out
+
+
+def stray_hint(series, texts):
+    top = max(defined(texts, series), default=0)
+    seen = max(referenced(texts, series["prefix"]), default=0)
+    if seen <= top:
+        return None
+    return ("提示：文档里出现过 %s%d，但只有引用、没有定义处——多半是引用还没配上条目，"
+            "或者编号写错了。发号只按定义处算，下一个可用是 %s%d。"
+            % (series["prefix"], seen, series["prefix"], top + 1))
+
+
+def cmd_overview(args, config):
+    root = args["root"]
+    texts = read_documents(root, config["documents"])
+    rows = []
+    for s in config["series"]:
+        top = max(defined(texts, s), default=0)
+        rows.append({"prefix": s["prefix"], "max_defined": top, "next": top + 1,
+                     "hint": stray_hint(s, texts)})
+    if args["json"]:
+        print(json.dumps({"root": str(root), "series": rows}, ensure_ascii=False, indent=2))
+        return 0
+    print("产出目录：%s\n" % root)
+    if not texts:
+        print("目录里还没有配置列出的文档，各系列都从 1 起。\n")
+    print("| 前缀 | 已用到 | 下一个可用 |")
+    print("|:---|:---|:---|")
+    for row in rows:
+        used = "%s%d" % (row["prefix"], row["max_defined"]) if row["max_defined"] else "无"
+        print("| %s | %s | %s%d |" % (row["prefix"], used, row["prefix"], row["next"]))
+    for row in rows:
+        if row["hint"]:
+            print("\n" + row["hint"])
+    return 0
+
+
+def parse_args(sub, rest):
+    configs, positional, as_json = [], [], False
+    count, status = None, "landed"
+    i = 0
+    while i < len(rest):
+        a = rest[i]
+        if a == "--config":
+            if i + 1 >= len(rest):
+                raise InputError("--config 后面要跟文件路径")
+            configs.append(rest[i + 1])
+            i += 2
+            continue
+        if a == "--json":
+            as_json = True
+            i += 1
+            continue
+        if a == "--count":
+            if sub != "issue":
+                raise InputError("--count 只在 issue 子命令上用")
+            if i + 1 >= len(rest) or not rest[i + 1].isdigit() or int(rest[i + 1]) < 1:
+                raise InputError("--count 要是正整数")
+            count = int(rest[i + 1])
+            i += 2
+            continue
+        if a == "--landing-status":
+            if sub != "reconcile":
+                raise InputError("--landing-status 只在 reconcile 子命令上用")
+            if i + 1 >= len(rest) or rest[i + 1] not in ("landed", "partial", "not-yet"):
+                raise InputError("--landing-status 只能是 landed、partial、not-yet")
+            status = rest[i + 1]
+            i += 2
+            continue
+        if a.startswith("--"):
+            raise InputError("不认识的选项：%s" % a)
+        positional.append(a)
+        i += 1
+    if not positional:
+        raise InputError("缺少 <根目录>")
+    root = Path(positional[0])
+    if not root.is_dir():
+        raise InputError("读不到目录：%s" % root)
+    out = {"root": root, "configs": configs, "json": as_json}
+    if sub == "issue":
+        if len(positional) != 2:
+            raise InputError("issue 要 <根目录> <前缀>")
+        out["prefix"] = positional[1]
+        out["count"] = count or 1
+    elif sub == "names":
+        if len(positional) > 2:
+            raise InputError("names 最多接 <根目录> 与一个规程号")
+        out["procedure"] = positional[1] if len(positional) == 2 else None
+    elif sub == "reconcile":
+        out["paths"] = positional[1:]
+        out["status"] = status
+    else:
+        if len(positional) != 1:
+            raise InputError("%s 只接 <根目录>" % sub)
+    return out
+
+
+def main(argv=None):
+    prefer_utf8(sys.stdout)
+    prefer_utf8(sys.stderr)
+    if argv is None:
+        argv = sys.argv[1:]
+    if not argv or argv[0] not in SUBCOMMANDS:
+        print(USAGE)
+        return 2
+    sub = argv[0]
+    try:
+        args = parse_args(sub, argv[1:])
+    except InputError as exc:
+        emit_errors([str(exc)], "--json" in argv)
+        return 2
+    try:
+        config = load_config(args["configs"])
+    except InputError as exc:
+        emit_errors(str(exc).splitlines(), args["json"])
+        return 2
+    if sub == "overview":
+        return cmd_overview(args, config)
+    raise InputError("子命令还没实现：%s" % sub)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

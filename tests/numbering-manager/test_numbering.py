@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""numbering.py 自己的测试。
+
+    python tests/numbering-manager/test_numbering.py
+    bash tests/run.sh numbering-manager
+
+测试按子命令分段：配置合并与 overview、issue、check、names、reconcile。
+配置文件与文档都建在临时目录里，每个用例自己一份。
+"""
+
+import contextlib
+import importlib.util
+import io
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SCRIPT = HERE.parent.parent / "plugin" / "skills" / "numbering-manager" / "scripts" / "numbering.py"
+
+spec = importlib.util.spec_from_file_location("numbering", SCRIPT)
+numbering = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(numbering)
+
+
+def run(args):
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        rc = numbering.main(args)
+    return rc, out.getvalue()
+
+
+def make_setup(tmp, files, *configs):
+    """tmp 下建文档与配置文件，返回 (根目录, [配置路径...])。"""
+    root = Path(tmp)
+    for name, text in files.items():
+        (root / name).write_text(text, encoding="utf-8")
+    paths = []
+    for i, cfg in enumerate(configs):
+        p = root / ("numbering.%d.json" % i)
+        p.write_text(json.dumps(cfg, ensure_ascii=False), encoding="utf-8")
+        paths.append(str(p))
+    return root, paths
+
+
+DERIVE = {
+    "template": "tp{procedure:02d}-{position:02d}-TC-{case}-{name}",
+    "procedure_series": "TP-",
+    "order_field": "有序执行测试用例",
+    "case_series": "TC-",
+    "name_field": "英文名",
+    "case_columns": ["目标", "输入", "预期结果"],
+}
+
+
+class ConfigAndOverviewTests(unittest.TestCase):
+    def test_unknown_subcommand_exits_2(self):
+        rc, out = run(["nosuch", "."])
+        self.assertEqual(rc, 2)
+
+    def test_missing_config_exits_2(self):
+        with tempfile.TemporaryDirectory() as t:
+            root, _ = make_setup(t, {})
+            rc, out = run(["overview", str(root)])
+            self.assertEqual(rc, 2)
+            self.assertIn("--config", out)
+
+    def test_config_file_not_found_exits_2(self):
+        with tempfile.TemporaryDirectory() as t:
+            root, _ = make_setup(t, {})
+            rc, out = run(["overview", str(root), "--config", str(root / "nope.json")])
+            self.assertEqual(rc, 2)
+            self.assertIn("nope.json", out)
+
+    def test_overview_merges_two_configs(self):
+        with tempfile.TemporaryDirectory() as t:
+            docs = {"A.md": "# A\n\n## TM-1 甲\n\n**TM-2 乙**\n"}
+            cfg1 = {"documents": ["A.md"], "series": [{"prefix": "TM-"}]}
+            cfg2 = {"documents": ["A.md", "B.md"],
+                    "series": [{"prefix": "TC-", "number_format": "plain"}]}
+            root, paths = make_setup(t, docs, cfg1, cfg2)
+            rc, out = run(["overview", str(root), "--config", paths[0], "--config", paths[1], "--json"])
+            self.assertEqual(rc, 0)
+            got = json.loads(out)
+            self.assertEqual([s["prefix"] for s in got["series"]], ["TM-", "TC-"])
+            self.assertEqual(got["series"][0]["max_defined"], 2)
+            self.assertEqual(got["series"][0]["next"], 3)
+            self.assertEqual(got["series"][1]["next"], 1)
+
+    def test_duplicate_prefix_across_configs_exits_2(self):
+        with tempfile.TemporaryDirectory() as t:
+            cfg1 = {"series": [{"prefix": "TC-"}]}
+            cfg2 = {"series": [{"prefix": "TC-"}]}
+            root, paths = make_setup(t, {}, cfg1, cfg2)
+            rc, out = run(["overview", str(root), "--config", paths[0], "--config", paths[1]])
+            self.assertEqual(rc, 2)
+            self.assertIn("TC-", out)
+
+    def test_landing_in_both_configs_exits_2(self):
+        with tempfile.TemporaryDirectory() as t:
+            landing = {"forward_series": [], "backward_series": []}
+            cfg1 = {"series": [{"prefix": "TC-"}], "landing": landing}
+            cfg2 = {"landing": landing}
+            root, paths = make_setup(t, {}, cfg1, cfg2)
+            rc, out = run(["overview", str(root), "--config", paths[0], "--config", paths[1]])
+            self.assertEqual(rc, 2)
+            self.assertIn("landing", out)
+
+    def test_unknown_field_anywhere_exits_2(self):
+        cases = [
+            {"series": [{"prefix": "TC-"}], "bogus": 1},
+            {"series": [{"prefix": "TC-", "bogus": 1}]},
+            {"series": [{"prefix": "TC-", "define": {"bogus": 1}}]},
+            {"series": [{"prefix": "TC-", "checks": {"bogus": 1}}]},
+            {"series": [{"prefix": "TC-"}, {"prefix": "TP-", "derive": dict(DERIVE, bogus=1)}]},
+            {"series": [{"prefix": "TC-"}], "landing": {"bogus": 1}},
+            {"series": [{"prefix": "TC-"}], "landing": {"infeasible": {
+                "document": "A.md", "id_column": "a", "case_column": "b",
+                "series": "TC-", "case_series": "TC-", "marker": "m", "bogus": 1}}},
+            {"series": [{"prefix": "TC-"}], "landing": {"anchors": {"document": "I.md", "bogus": 1}}},
+        ]
+        for i, cfg in enumerate(cases):
+            with tempfile.TemporaryDirectory() as t:
+                root, paths = make_setup(t, {}, cfg)
+                rc, out = run(["overview", str(root), "--config", paths[0]])
+                self.assertEqual(rc, 2, "case %d: %s" % (i, out))
+                self.assertIn("bogus", out, "case %d" % i)
+
+    def test_no_series_after_merge_exits_2(self):
+        with tempfile.TemporaryDirectory() as t:
+            root, paths = make_setup(t, {}, {"landing": {"forward_series": []}})
+            rc, out = run(["overview", str(root), "--config", paths[0]])
+            self.assertEqual(rc, 2)
+            self.assertIn("没有任何系列定义", out)
+
+    def test_two_derive_series_exits_2(self):
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"series": [
+                {"prefix": "TC-", "derive": DERIVE},
+                {"prefix": "TP-", "derive": DERIVE},
+            ]}
+            root, paths = make_setup(t, {}, cfg)
+            rc, out = run(["overview", str(root), "--config", paths[0]])
+            self.assertEqual(rc, 2)
+            self.assertIn("derive", out)
+
+    def test_duplicate_without_source_exits_2(self):
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"series": [{"prefix": "TC-",
+                               "define": {"headings": False, "bold": True, "table_columns": []}}]}
+            root, paths = make_setup(t, {}, cfg)
+            rc, out = run(["overview", str(root), "--config", paths[0]])
+            self.assertEqual(rc, 2)
+
+    def test_prefix_reference_to_undefined_series_exits_2(self):
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"series": [{"prefix": "TC-"}],
+                   "landing": {"forward_series": ["XX-"]}}
+            root, paths = make_setup(t, {}, cfg)
+            rc, out = run(["overview", str(root), "--config", paths[0]])
+            self.assertEqual(rc, 2)
+            self.assertIn("XX-", out)
+
+    def test_define_three_ways_and_stray_hint(self):
+        doc = (
+            "# 甲\n\n"
+            "## TM-1 一号模型\n\n"
+            "**TM-2 二号模型**\n\n"
+            "| 唯一标识符 | 描述 |\n"
+            "|:---|:---|\n"
+            "| TC-1 | 用例一 |\n\n"
+            "正文引用 TC-5。\n"
+        )
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"],
+                   "series": [
+                       {"prefix": "TM-"},
+                       {"prefix": "TC-", "define": {"table_columns": ["唯一标识符", "描述"]}},
+                   ]}
+            root, paths = make_setup(t, {"A.md": doc}, cfg)
+            rc, out = run(["overview", str(root), "--config", paths[0], "--json"])
+            self.assertEqual(rc, 0)
+            got = json.loads(out)
+            tm, tc = got["series"]
+            self.assertEqual(tm["max_defined"], 2)
+            self.assertEqual(tm["next"], 3)
+            self.assertIsNone(tm["hint"])
+            self.assertEqual(tc["max_defined"], 1)
+            self.assertEqual(tc["next"], 2)
+            self.assertIsNotNone(tc["hint"])
+            self.assertIn("TC-5", tc["hint"])
+
+    def test_empty_documents_overview_from_one(self):
+        with tempfile.TemporaryDirectory() as t:
+            root, paths = make_setup(t, {}, {"series": [{"prefix": "TC-"}]})
+            rc, out = run(["overview", str(root), "--config", paths[0], "--json"])
+            self.assertEqual(rc, 0)
+            got = json.loads(out)
+            self.assertEqual(got["series"][0]["max_defined"], 0)
+            self.assertEqual(got["series"][0]["next"], 1)
+            self.assertIsNone(got["series"][0]["hint"])
+
+    def test_pipe_utf8(self):
+        with tempfile.TemporaryDirectory() as t:
+            root, paths = make_setup(t, {}, {"series": [{"prefix": "TC-"}]})
+            env = dict(os.environ, PYTHONIOENCODING="gbk")
+            env.pop("PYTHONUTF8", None)
+            proc = subprocess.run(
+                [sys.executable, str(SCRIPT), "overview", str(root),
+                 "--config", paths[0], "--json"],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            text = proc.stdout.decode("utf-8")
+            self.assertIn("TC-", text)
+
+
+if __name__ == "__main__":
+    unittest.main()
