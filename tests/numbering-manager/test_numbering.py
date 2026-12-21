@@ -219,5 +219,60 @@ class ConfigAndOverviewTests(unittest.TestCase):
             self.assertIn("TC-", text)
 
 
+class IssueTests(unittest.TestCase):
+    def test_issue_next_and_count(self):
+        doc = "# 甲\n\n## TC-1 一\n\n## TC-2 二\n\n## TC-3 三\n"
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"], "series": [{"prefix": "TC-"}]}
+            root, paths = make_setup(t, {"A.md": doc}, cfg)
+            rc, out = run(["issue", str(root), "TC-", "--count", "2",
+                           "--config", paths[0], "--json"])
+            self.assertEqual(rc, 0)
+            got = json.loads(out)
+            self.assertEqual(got["prefix"], "TC-")
+            self.assertEqual(got["numbers"], ["TC-4", "TC-5"])
+
+    def test_issue_missing_dash_exits_2(self):
+        doc = "# 甲\n\n## TC-1 一\n"
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"], "series": [{"prefix": "TC-"}]}
+            root, paths = make_setup(t, {"A.md": doc}, cfg)
+            rc, out = run(["issue", str(root), "TC", "--config", paths[0], "--json"])
+            self.assertEqual(rc, 2)
+            got = json.loads(out)
+            self.assertFalse(got["ok"])
+            self.assertIn("不发号", " ".join(got["errors"]))
+
+    def test_issue_unknown_prefix_default_define(self):
+        doc = "# 甲\n\n## Lid-1 一\n"
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"], "series": [{"prefix": "TC-"}]}
+            root, paths = make_setup(t, {"A.md": doc}, cfg)
+            rc, out = run(["issue", str(root), "Lid-", "--config", paths[0], "--json"])
+            self.assertEqual(rc, 0)
+            self.assertEqual(json.loads(out)["numbers"], ["Lid-2"])
+
+    def test_issue_regex_metachar_prefix(self):
+        doc = "# 甲\n\n## T.C-1 一\n\n## TXC-9 二\n"
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"], "series": [{"prefix": "T.C-"}]}
+            root, paths = make_setup(t, {"A.md": doc}, cfg)
+            rc, out = run(["issue", str(root), "T.C-", "--config", paths[0], "--json"])
+            self.assertEqual(rc, 0)
+            self.assertEqual(json.loads(out)["numbers"], ["T.C-2"])
+
+    def test_issue_stray_hint(self):
+        doc = "# 甲\n\n## TC-1 一\n\n## TC-2 二\n\n## TC-3 三\n\n正文提到 TC-9。\n"
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"], "series": [{"prefix": "TC-"}]}
+            root, paths = make_setup(t, {"A.md": doc}, cfg)
+            rc, out = run(["issue", str(root), "TC-", "--config", paths[0], "--json"])
+            self.assertEqual(rc, 0)
+            got = json.loads(out)
+            self.assertEqual(got["numbers"], ["TC-4"])
+            self.assertIsNotNone(got["hint"])
+            self.assertIn("TC-9", got["hint"])
+
+
 if __name__ == "__main__":
     unittest.main()

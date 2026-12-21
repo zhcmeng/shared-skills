@@ -417,6 +417,48 @@ def cmd_overview(args, config):
     return 0
 
 
+def find_series(config, prefix):
+    for s in config["series"]:
+        if s["prefix"] == prefix:
+            return s
+    return None
+
+
+def default_define_series(prefix):
+    """配置里没有这个前缀时，按标题、加粗标签、任何表首格认定义处。"""
+    return {"prefix": prefix,
+            "define": {"headings": True, "bold": True, "table_columns": []},
+            "checks": {"require_nonempty": False, "duplicate": False,
+                       "contiguous": False, "dangling_documents": []},
+            "derive": None}
+
+
+def cmd_issue(args, config):
+    root = args["root"]
+    prefix = args["prefix"]
+    texts = read_documents(root, config["documents"])
+    series = find_series(config, prefix)
+    if series is None:
+        if not prefix.endswith("-") and referenced(texts, prefix + "-"):
+            msg = ("提示：盘上用的是「%s-」这个前缀（%s-1 这样的写法）。你给的前缀是「%s」，"
+                   "是不是漏了结尾的 `-`？这次不发号。" % (prefix, prefix, prefix))
+            emit_errors([msg], args["json"])
+            return 2
+        series = default_define_series(prefix)
+    top = max(defined(texts, series), default=0)
+    numbers = ["%s%d" % (prefix, n) for n in range(top + 1, top + 1 + args["count"])]
+    hint = stray_hint(series, texts)
+    if args["json"]:
+        print(json.dumps({"prefix": prefix, "numbers": numbers, "hint": hint},
+                         ensure_ascii=False, indent=2))
+        return 0
+    for n in numbers:
+        print(n)
+    if hint:
+        print("\n" + hint)
+    return 0
+
+
 def parse_args(sub, rest):
     configs, positional, as_json = [], [], False
     count, status = None, "landed"
@@ -498,6 +540,8 @@ def main(argv=None):
         return 2
     if sub == "overview":
         return cmd_overview(args, config)
+    if sub == "issue":
+        return cmd_issue(args, config)
     raise InputError("子命令还没实现：%s" % sub)
 
 
