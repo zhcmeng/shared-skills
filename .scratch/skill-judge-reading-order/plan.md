@@ -106,7 +106,9 @@
 
 ---
 
-### 阶段 4：交付前复查与版本号
+### 阶段 4：交付前复查与版本号（已完成）
+
+> 完成记录：提交 6dd7b23；按改后的 skill-judge 判据复查 `plugin/skills/skill-judge/`，本次新引入的问题为 0，5 条旧问题仍在 `requirements.md` 范围外；`plugin.json` 与 `marketplace.json` 版本号均为 1.46.1；复查报告经用户确认。
 
 **类型**：其它
 
