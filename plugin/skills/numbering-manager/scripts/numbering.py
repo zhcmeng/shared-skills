@@ -4,11 +4,11 @@
 
 用法：
 
-    python numbering.py overview <根目录> [--config <文件>]... [--json]
-    python numbering.py issue <根目录> <前缀> [--count N] [--config <文件>]... [--json]
-    python numbering.py names <根目录> [规程号] [--config <文件>]... [--json]
-    python numbering.py check <根目录> [--config <文件>]... [--json]
-    python numbering.py reconcile <根目录> [成品路径 ...] [--landing-status landed|partial|not-yet] [--config <文件>]... [--json]
+    python numbering.py overview <根目录> --config <文件>... [--json]
+    python numbering.py issue <根目录> <前缀> [--count N] --config <文件>... [--json]
+    python numbering.py names <根目录> [规程号] --config <文件>... [--json]
+    python numbering.py check <根目录> --config <文件>... [--json]
+    python numbering.py reconcile <根目录> [成品路径 ...] [--landing-status landed|partial|not-yet] --config <文件>... [--json]
 
 脚本不认识任何具体的编号系列：系列定义、文档集合、检查规则、落成侧规则全在配置里。
 配置按 --config 给出的顺序合并：documents 去重并集，series 按前缀判重，landing 只能有一份。
@@ -34,11 +34,11 @@ INFEASIBLE_KEYS = {"document", "id_column", "case_column", "series", "case_serie
 ANCHORS_KEYS = {"document"}
 
 USAGE = """用法：
-    python numbering.py overview <根目录> [--config <文件>]... [--json]
-    python numbering.py issue <根目录> <前缀> [--count N] [--config <文件>]... [--json]
-    python numbering.py names <根目录> [规程号] [--config <文件>]... [--json]
-    python numbering.py check <根目录> [--config <文件>]... [--json]
-    python numbering.py reconcile <根目录> [成品路径 ...] [--landing-status landed|partial|not-yet] [--config <文件>]... [--json]
+    python numbering.py overview <根目录> --config <文件>... [--json]
+    python numbering.py issue <根目录> <前缀> [--count N] --config <文件>... [--json]
+    python numbering.py names <根目录> [规程号] --config <文件>... [--json]
+    python numbering.py check <根目录> --config <文件>... [--json]
+    python numbering.py reconcile <根目录> [成品路径 ...] [--landing-status landed|partial|not-yet] --config <文件>... [--json]
 
 --config 必给、可重复；配置由业务方给出，脚本不内置任何编号系列。"""
 
@@ -193,12 +193,12 @@ def _normalize_series(raw, errors):
             "checks.dangling_documents（系列 %s）" % prefix, errors),
     }
 
-    derive = raw.get("derive")
-    if derive is not None:
-        if not isinstance(derive, dict):
+    derive = None
+    if "derive" in raw:
+        if not isinstance(raw["derive"], dict):
             errors.append("derive 应该是对象（系列 %s）" % prefix)
-            derive = None
         else:
+            derive = raw["derive"]
             _check_keys(derive, DERIVE_KEYS, "derive（系列 %s）" % prefix, errors)
             missing = sorted(DERIVE_KEYS - set(derive))
             if missing:
@@ -245,13 +245,13 @@ def _normalize_landing(raw, errors):
     landing["backward_series"] = _list_of_str(raw.get("backward_series", []),
                                               "landing.backward_series", errors)
     if "partial_marker" in raw:
-        if isinstance(raw["partial_marker"], str):
+        if isinstance(raw["partial_marker"], str) and raw["partial_marker"]:
             landing["partial_marker"] = raw["partial_marker"]
         else:
-            errors.append("landing.partial_marker 应该是字符串")
+            errors.append("landing.partial_marker 应该是非空字符串")
 
-    inf = raw.get("infeasible")
-    if inf is not None:
+    if "infeasible" in raw:
+        inf = raw["infeasible"]
         if not isinstance(inf, dict):
             errors.append("landing.infeasible 应该是对象")
         else:
@@ -269,14 +269,16 @@ def _normalize_landing(raw, errors):
                 if not bad:
                     landing["infeasible"] = {k: inf[k] for k in INFEASIBLE_KEYS}
 
-    anc = raw.get("anchors")
-    if anc is not None:
+    if "anchors" in raw:
+        anc = raw["anchors"]
         if not isinstance(anc, dict):
             errors.append("landing.anchors 应该是对象")
         else:
             _check_keys(anc, ANCHORS_KEYS, "landing.anchors", errors)
-            if "document" not in anc or not isinstance(anc["document"], str):
+            if "document" not in anc:
                 errors.append("landing.anchors 缺少字段：document")
+            elif not isinstance(anc["document"], str) or not anc["document"]:
+                errors.append("landing.anchors.document 应该是非空字符串")
             else:
                 landing["anchors"] = {"document": anc["document"]}
     return landing
@@ -475,12 +477,13 @@ def referenced(texts, prefix):
 
 def stray_hint(series, texts):
     top = max(defined(texts, series), default=0)
-    seen = max(referenced(texts, series["prefix"]), default=0)
-    if seen <= top:
+    missing = sorted(referenced(texts, series["prefix"]) - set(defined(texts, series)))
+    if not missing:
         return None
-    return ("提示：文档里出现过 %s%d，但只有引用、没有定义处——多半是引用还没配上条目，"
+    names = "、".join("%s%d" % (series["prefix"], n) for n in missing)
+    return ("提示：文档里出现过 %s，但只有引用、没有定义处——多半是引用还没配上条目，"
             "或者编号写错了。发号只按定义处算，下一个可用是 %s%d。"
-            % (series["prefix"], seen, series["prefix"], top + 1))
+            % (names, series["prefix"], top + 1))
 
 
 def cmd_overview(args, config):
@@ -494,7 +497,7 @@ def cmd_overview(args, config):
     if args["json"]:
         print(json.dumps({"root": str(root), "series": rows}, ensure_ascii=False, indent=2))
         return 0
-    print("产出目录：%s\n" % root)
+    print("根目录：%s\n" % root)
     if not texts:
         print("目录里还没有配置列出的文档，各系列都从 1 起。\n")
     print("| 前缀 | 已用到 | 下一个可用 |")
@@ -675,7 +678,7 @@ def cmd_check(args, config):
                 ref_names.append(n)
     missing = [n for n in ref_names if not (root / n).is_file()]
     if missing:
-        emit_errors(["读不到差引用文档：%s" % "、".join(missing)], args["json"])
+        emit_errors(["读不到悬空引用文档：%s" % "、".join(missing)], args["json"])
         return 2
     ref_texts = read_documents(root, ref_names)
     errors, warnings = [], []
@@ -758,8 +761,9 @@ def case_name_map(texts, derive):
 
 
 def format_width(spec):
-    m = re.match(r"^0?(\d+)[dD]?$", spec)
-    return int(m.group(1)) if m else None
+    m = re.match(r"^(?:(.)?([<>=^]))?([+\- ])?(#)?(0)?(\d+)?([,_])?(\.\d+)?[bcdoxXn%]?$",
+                 spec)
+    return int(m.group(6)) if m and m.group(6) else None
 
 
 def fill_template(template, values):
@@ -915,7 +919,7 @@ def load_all_documents(root, config):
 
 def finished_pattern(prefix):
     """成品里认这个前缀的编号：分隔符写连字符或下划线都算，数字不补零。"""
-    base = prefix[:-1] if prefix.endswith("-") else prefix
+    base = prefix[:-1] if prefix.endswith(("-", "_")) else prefix
     return re.compile(re.escape(base) + r"[-_](?!0)(\d+)(?!\d)")
 
 
@@ -1197,7 +1201,7 @@ def cmd_reconcile(args, config):
                           "backward": backward, "anchors": anchors,
                           "warnings": warnings}, ensure_ascii=False, indent=2))
         return 0 if ok else 1
-    print("产出目录：%s" % root)
+    print("根目录：%s" % root)
     print("成品：读到 %d 份文件，共 %d 个字符\n" % (n, len(blob)))
     if partial:
         print("按部分落成查：成品里找不到的编号只算提示（「%s」）。\n"
@@ -1265,6 +1269,8 @@ def parse_args(sub, rest):
     if sub == "issue":
         if len(positional) != 2:
             raise InputError("issue 要 <根目录> <前缀>")
+        if not positional[1].strip():
+            raise InputError("issue 的 <前缀> 不能为空")
         out["prefix"] = positional[1]
         out["count"] = count or 1
     elif sub == "names":

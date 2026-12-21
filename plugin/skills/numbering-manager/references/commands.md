@@ -1,6 +1,6 @@
 # 命令说明
 
-脚本是 `scripts/numbering.py`，只有命令行接口。`--config <文件>` 必给，可重复；配置字段见 [config.md](config.md)。
+脚本是 `scripts/numbering.py`，只有命令行接口。`--config <文件>` 必给，可重复；配置字段见 [config.md](config.md)。示例里的 `scripts/numbering.py` 指本技能目录下的脚本；根目录、`--config` 与成品路径都按调用时的当前目录解析，建议写绝对路径，或先进入业务目录再用脚本的完整路径调用。
 
 ## 输入
 
@@ -17,11 +17,11 @@
 ## 五个子命令
 
 ```text
-python scripts/numbering.py overview <根目录> [--config <文件>]... [--json]
-python scripts/numbering.py issue <根目录> <前缀> [--count N] [--config <文件>]... [--json]
-python scripts/numbering.py names <根目录> [规程号] [--config <文件>]... [--json]
-python scripts/numbering.py check <根目录> [--config <文件>]... [--json]
-python scripts/numbering.py reconcile <根目录> [成品路径 ...] [--landing-status landed|partial|not-yet] [--config <文件>]... [--json]
+python scripts/numbering.py overview <根目录> --config <文件>... [--json]
+python scripts/numbering.py issue <根目录> <前缀> [--count N] --config <文件>... [--json]
+python scripts/numbering.py names <根目录> [规程号] --config <文件>... [--json]
+python scripts/numbering.py check <根目录> --config <文件>... [--json]
+python scripts/numbering.py reconcile <根目录> [成品路径 ...] [--landing-status landed|partial|not-yet] --config <文件>... [--json]
 ```
 
 ### overview
@@ -59,7 +59,7 @@ JSON 形状：`{"procedures": [{"procedure": 字符串, "names": [字符串]}]}`
 示例：
 
 ```text
-$ python scripts/numbering.py names 产出目录 --config numbering.json
+$ python scripts/numbering.py names 根目录 --config numbering.json
 AA-1：aa01-01-BB-6-first_case、aa01-02-BB-1-second_case
 ```
 
@@ -112,7 +112,7 @@ JSON 形状：`{"ok": 布尔, "partial": 布尔, "forward": [问题], "backward"
 |:---|:---|:---|
 | 0 | 正常 | 校验通过，或对账一致 |
 | 1 | 校验不通过 / 对账不一致 | `check` 发现重复、悬空、连号、形制、缺号；`reconcile` 正向、反向或锚点有问题（`partial` 时正向缺失只算提示，不算错） |
-| 2 | 用法或输入错误 | 参数不对、根目录不存在、配置缺失或不是合法 JSON、配置里有不认识的字段或字段类型不对、配置文件或文档不是 UTF-8、合并后没有任何系列定义、系列重复定义、`landing` 重复、`derive` 配在多个系列上、`duplicate` 打开但 `define` 没有可数的来源、前缀漏结尾分隔符、规程块里没有 `order_field` 栏或栏里没有用例编号、规程号或位次超位宽、引的用例查不到、英文名为空、引用的文档读不到、成品路径缺失或读不到、一份成品都没读到 |
+| 2 | 用法或输入错误 | 参数不对（含 `issue` 空前缀、`--count` 不是正整数、`--landing-status` 取值不对）、根目录不存在、配置缺失或不是合法 JSON、配置里有不认识的字段或字段类型不对（含字符串字段为空串、显式 `null`）、配置文件或文档不是 UTF-8、合并后没有任何系列定义、系列重复定义、`landing` 重复、`derive` 配在多个系列上、`duplicate` 打开但 `define` 没有可数的来源、前缀漏结尾分隔符、配置里没有配 `derive` 的系列、规程标题含编号但不是以编号起头、规程块里没有 `order_field` 栏或栏里没有用例编号、盘上没有指定的规程、一条规程都没有、规程号或位次或用例号超位宽、引的用例查不到、英文名为空、引用的文档读不到、成品路径缺失或读不到、一份成品都没读到 |
 | 3 | 尚未落成 | `reconcile` 的落成状态是 `not-yet`；不是错，调用方跳过 |
 
 ## 错误输出

@@ -14,7 +14,7 @@ description: "管理文档与成品里的编号时使用——按调用方给的
 
 ## 五个子命令
 
-从本技能目录下运行 `scripts/numbering.py`：
+脚本路径按本技能目录找（例如 `python <本技能目录>/scripts/numbering.py ...`）；`<根目录>` 与 `--config <配置>` 的路径都按调用时的当前目录解析，建议写绝对路径，或先进入业务目录再用脚本的完整路径调用。
 
 ```text
 python scripts/numbering.py overview <根目录> --config <配置> [--json]
@@ -34,9 +34,9 @@ python scripts/numbering.py reconcile <根目录> [成品路径 ...] [--landing-
 
 ## 配置由调用方给
 
-`--config <文件>` 必给，可重复多份，按给出的顺序合并：`documents` 去重并集，`series` 按前缀判重（同一前缀定义两次报错），`landing` 合计只能有一份。字段与缺省值见 [references/config.md](references/config.md)。
+`--config <文件>` 必给，可重复多份，按给出的顺序合并；字段、缺省值与合并规则见 [references/config.md](references/config.md)。
 
-配置由业务方提供（随产出目录放一份，或由调用方点名用哪一份）；本技能不带默认配置。没有配置、配置有未知字段或校验不过时，脚本直接返回退出码 2，不猜系列。
+配置由业务方提供（随根目录放一份，或由调用方点名用哪一份）；本技能不带默认配置。没有配置、配置有未知字段或校验不过时，脚本直接返回退出码 2，不猜系列。
 
 ## 输出与退出码
 

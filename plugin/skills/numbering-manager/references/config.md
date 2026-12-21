@@ -56,7 +56,7 @@
 | `name_field` | 字符串 | 用例表里取名字的栏名 |
 | `case_columns` | 字符串数组 | 用例表的表头要含齐这些栏名 |
 
-占位符的取值：`procedure` 是规程号（整数），`position` 是位次（整数，从 1 起），`case` 是用例号（整数，不带前缀），`name` 是用例表 `name_field` 栏的英文名。前缀要写在模板里就写成字面文本，例如 `aa{procedure:02d}-{position:02d}-BB-{case}-{name}`。数值占位符带 `:02d` 这类位宽说明时，数值超过位宽报「位宽装不下」，退出码 2。
+占位符的取值：`procedure` 是规程号（整数），`position` 是位次（整数，从 1 起），`case` 是用例号（整数，不带前缀），`name` 是用例表 `name_field` 栏的英文名。前缀要写在模板里就写成字面文本，例如 `aa{procedure:02d}-{position:02d}-BB-{case}-{name}`。数值占位符带位宽说明的格式说明（如 `:02d`、`:>2d`）时，数值超过位宽报「位宽装不下」，退出码 2。
 
 ## `landing` 对象
 
@@ -94,7 +94,7 @@
 ## 加载校验（退出码 2）
 
 - 没有 `--config`；配置文件读不到、不是合法 JSON 或不是 UTF-8。
-- 未知字段（顶层、系列、`define`、`checks`、`derive`、`landing`、`infeasible`、`anchors` 任一层级）；字段类型不对（布尔字段不是布尔、字符串字段不是非空字符串、数组字段不是字符串数组）。
+- 未知字段（顶层、系列、`define`、`checks`、`derive`、`landing`、`infeasible`、`anchors` 任一层级）；字段类型不对（布尔字段不是布尔、字符串字段不是非空字符串、数组字段不是字符串数组；显式写 `null` 也按类型不对处理，不当作缺省）。
 - 合并后 `series` 为空；系列重复定义；`landing` 出现两次；`derive` 配在多个系列上。
 - `duplicate` 打开但 `define` 没有可数的来源（`headings` 为假且 `table_columns` 为空）。
 - 前缀引用（`derive.procedure_series`、`derive.case_series`、`landing.forward_series`、`landing.backward_series`、`landing.infeasible.series`、`landing.infeasible.case_series`）在合并后的 `series` 里没有定义。

@@ -195,6 +195,43 @@ class ConfigAndOverviewTests(unittest.TestCase):
             self.assertIsNotNone(tc["hint"])
             self.assertIn("TC-5", tc["hint"])
 
+    def test_stray_hint_lists_undefined_below_top(self):
+        doc = "## TC-1 一\n\n## TC-3 三\n\n正文提到 TC-2 与 TC-5。\n"
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"], "series": [{"prefix": "TC-"}]}
+            root, paths = make_setup(t, {"A.md": doc}, cfg)
+            rc, out = run(["overview", str(root), "--config", paths[0], "--json"])
+            self.assertEqual(rc, 0)
+            hint = json.loads(out)["series"][0]["hint"]
+            self.assertIn("TC-2", hint)
+            self.assertIn("TC-5", hint)
+            self.assertNotIn("TC-1、", hint)
+
+    def test_explicit_null_series_and_landing_exit_2(self):
+        cases = [
+            {"series": [{"prefix": "TC-", "derive": None}]},
+            {"series": [{"prefix": "TC-"}], "landing": {"infeasible": None}},
+            {"series": [{"prefix": "TC-"}], "landing": {"anchors": None}},
+        ]
+        for cfg in cases:
+            with tempfile.TemporaryDirectory() as t:
+                root, paths = make_setup(t, {}, cfg)
+                rc, out = run(["overview", str(root), "--config", paths[0]])
+                self.assertEqual(rc, 2, (cfg, out))
+
+    def test_empty_landing_string_fields_exit_2(self):
+        cases = [
+            {"series": [{"prefix": "TC-"}],
+             "landing": {"partial_marker": ""}},
+            {"series": [{"prefix": "TC-"}],
+             "landing": {"anchors": {"document": ""}}},
+        ]
+        for cfg in cases:
+            with tempfile.TemporaryDirectory() as t:
+                root, paths = make_setup(t, {}, cfg)
+                rc, out = run(["overview", str(root), "--config", paths[0]])
+                self.assertEqual(rc, 2, (cfg, out))
+
     def test_empty_documents_overview_from_one(self):
         with tempfile.TemporaryDirectory() as t:
             root, paths = make_setup(t, {}, {"series": [{"prefix": "TC-"}]})
@@ -216,7 +253,7 @@ class ConfigAndOverviewTests(unittest.TestCase):
                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
             self.assertEqual(proc.returncode, 0, proc.stderr)
             text = proc.stdout.decode("utf-8")
-            self.assertIn("产出目录", text)
+            self.assertIn("根目录", text)
             self.assertIn("TC-", text)
 
     def test_pipe_utf8_json_error(self):
@@ -353,6 +390,14 @@ class IssueTests(unittest.TestCase):
             rc, out = run(["issue", str(root), "Lid+", "--config", paths[0], "--json"])
             self.assertEqual(rc, 0)
             self.assertEqual(json.loads(out)["numbers"], ["Lid+2"])
+
+    def test_issue_empty_prefix_exits_2(self):
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"], "series": [{"prefix": "TC-"}]}
+            root, paths = make_setup(t, {"A.md": "## TC-1 一\n"}, cfg)
+            rc, out = run(["issue", str(root), "", "--config", paths[0]])
+            self.assertEqual(rc, 2)
+            self.assertIn("前缀", out)
 
     def test_issue_stray_hint(self):
         doc = "# 甲\n\n## TC-1 一\n\n## TC-2 二\n\n## TC-3 三\n\n正文提到 TC-9。\n"
@@ -637,6 +682,24 @@ class NamesTests(unittest.TestCase):
             self.assertIn("位宽装不下", out)
             self.assertNotIn("tp01-", out)
 
+    def test_over_width_alignment_spec_exits_2(self):
+        with tempfile.TemporaryDirectory() as t:
+            proc_doc = ("# 测试规程\n\n## TP-10 很长\n\n"
+                        "**有序执行测试用例**：TC-1\n")
+            case_doc = (
+                "# 测试用例\n\n"
+                "| 唯一标识符 | 目标 | 输入 | 预期结果 | 英文名 |\n"
+                "|:---|:---|:---|:---|:---|\n"
+                "| TC-1 | 目标一 | 输入一 | 预期一 | first_case |\n"
+            )
+            bad = dict(DERIVE, template="tp{procedure:>1d}-{position:02d}-TC-{case}-{name}")
+            cfg = {"documents": ["A.md", "C.md"],
+                   "series": [{"prefix": "TP-"}, {"prefix": "TC-", "derive": bad}]}
+            root, paths = make_setup(t, {"A.md": proc_doc, "C.md": case_doc}, cfg)
+            rc, out = run(["names", str(root), "--config", paths[0]])
+            self.assertEqual(rc, 2)
+            self.assertIn("位宽装不下", out)
+
     def test_unknown_placeholder_in_template_exits_2(self):
         with tempfile.TemporaryDirectory() as t:
             bad = dict(DERIVE, template="tp{procedure:02d}-{bogus}-{name}")
@@ -736,6 +799,21 @@ class ReconcileTests(unittest.TestCase):
             self.assertEqual(got["backward"], [])
             self.assertEqual(got["anchors"], [])
             self.assertEqual(got["warnings"], [])
+
+    def test_underscore_prefix_finished_pattern(self):
+        doc = "## XX_1 一\n\n## XX_2 二\n"
+        with tempfile.TemporaryDirectory() as t:
+            cfg = {"documents": ["A.md"], "series": [{"prefix": "XX_"}],
+                   "landing": {"forward_series": ["XX_"],
+                               "backward_series": ["XX_"]}}
+            root, paths = make_setup(t, {"A.md": doc, "impl.txt": "XX_1 XX_2\n"},
+                                     cfg)
+            rc, out = run(["reconcile", str(root), str(root / "impl.txt"),
+                           "--config", paths[0], "--json"])
+            self.assertEqual(rc, 0, out)
+            got = json.loads(out)
+            self.assertEqual(got["forward"], [])
+            self.assertEqual(got["backward"], [])
 
     def test_forward_missing(self):
         doc = "## TC-1 一\n\n## TC-2 二\n"
