@@ -1,0 +1,79 @@
+{
+  "documents": [
+    "Test Model Specification.md",
+    "Test Case Specification.md",
+    "Test Procedure Specification.md",
+    "Test Data Requirements.md",
+    "Test Environment Requirements.md",
+    "Decision Basis.md"
+  ],
+  "series": [
+    {
+      "prefix": "TM-",
+      "checks": {"contiguous": false, "dangling_documents": []}
+    },
+    {
+      "prefix": "TCOV-",
+      "define": {
+        "headings": true,
+        "bold": true,
+        "table_columns": ["唯一标识符", "描述", "风险等级", "可追溯性"]
+      },
+      "checks": {"contiguous": false, "dangling_documents": []}
+    },
+    {
+      "prefix": "TC-",
+      "define": {
+        "headings": true,
+        "bold": true,
+        "table_columns": ["唯一标识符", "目标", "输入", "预期结果"]
+      },
+      "checks": {"contiguous": false, "dangling_documents": ["Test Procedure Specification.md"]}
+    },
+    {
+      "prefix": "TP-",
+      "checks": {"contiguous": false, "dangling_documents": []},
+      "derive": {
+        "template": "tp{procedure:02d}-{position:02d}-TC-{case}-{name}",
+        "procedure_series": "TP-",
+        "order_field": "有序执行测试用例",
+        "case_series": "TC-",
+        "name_field": "英文名",
+        "case_columns": ["唯一标识符", "目标", "输入", "预期结果"]
+      }
+    },
+    {
+      "prefix": "DATA-",
+      "define": {
+        "headings": true,
+        "bold": true,
+        "table_columns": ["唯一标识符", "描述", "重置需求"]
+      },
+      "checks": {
+        "contiguous": false,
+        "dangling_documents": ["Test Case Specification.md", "Test Procedure Specification.md"]
+      }
+    },
+    {
+      "prefix": "ENV-",
+      "define": {
+        "headings": true,
+        "bold": true,
+        "table_columns": ["唯一标识符", "测试环境项", "描述"]
+      },
+      "checks": {
+        "contiguous": false,
+        "dangling_documents": ["Test Case Specification.md", "Test Procedure Specification.md"]
+      }
+    },
+    {
+      "prefix": "DEC-",
+      "define": {
+        "headings": true,
+        "bold": true,
+        "table_columns": ["唯一标识符", "在哪一步", "决定", "考虑过的其他做法", "依据", "依据的来源"]
+      },
+      "checks": {"contiguous": true, "dangling_documents": []}
+    }
+  ]
+}
