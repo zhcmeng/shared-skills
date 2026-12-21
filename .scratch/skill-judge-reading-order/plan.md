@@ -13,7 +13,9 @@
 
 ## 阶段
 
-### 阶段 1：架构设计（不适用）
+### 阶段 1：架构设计（不适用）（已完成）
+
+> 完成记录：结论文档 [architecture-design.md](architecture-design.md) 正文只写「本层不适用」与依据，`Status: frozen`；用户已确认。提交 2e47358。
 
 **类型**：架构设计
 
@@ -39,7 +41,9 @@
 
 ---
 
-### 阶段 2：高层设计（不适用）
+### 阶段 2：高层设计（不适用）（已完成）
+
+> 完成记录：结论文档 [high-level-design.md](high-level-design.md) 正文只写「本层不适用」与依据，`Status: frozen`；用户已确认。提交 2e47358。
 
 **类型**：高层设计
 
@@ -65,7 +69,9 @@
 
 ---
 
-### 阶段 3：写入阅读顺序判据
+### 阶段 3：写入阅读顺序判据（已完成）
+
+> 完成记录：提交 5f94b7b；`plugin/skills/skill-judge/SKILL.md` 组 7「结构」条目并入阅读顺序判据；`check_links.py` 无坏链，`bash checks/verify.sh --changed` 通过。
 
 **类型**：开发
 
