@@ -123,17 +123,17 @@
 
 **改哪些文件**
 
-- `plugin/skills/test-case-design/`：`SKILL.md`、`references/流程.md`、`references/覆盖率与完成准则.md`、`references/技术选型与组合.md`、`references/文档模板.md`、`references/文档示例.md`、`references/异常处理.md`、`scripts/check_docs.py`、`README.md`；删 `references/实施方案规格说明.md`、`references/评测方案/`（整目录）、`references/harness/`、`scripts/issue_ids.py`、`scripts/check_landing.py`、`compat.env`。`references/技术/` 七份领域内容不改。
-- `C:\Study\skill-up\skills\skill-upper\`：`SKILL.md`、`references/landing.md` 与其它受影响的 references、`assets/`、`README.md`、`README.zh.md`；新增 `references/harness-claude-code.md`、迁入的方案说明（原 `references/评测方案/skill-up/方案说明.md`，改为本技能内部指向）、落地方案模板（原 `文档模板.md` 第十节与 `文档示例.md` 第七节的内容）、落地方案自检脚本（原 `check_docs.py` 第七份检查组）、`scripts/prepare-local.sh`、`compat.env`、方案相关的异常处理说明。
+- `plugin/skills/test-case-design/`：`SKILL.md`、`references/流程.md`、`references/覆盖率与完成准则.md`、`references/技术选型与组合.md`、`references/文档模板.md`、`references/文档示例.md`、`references/异常处理.md`、`scripts/check_docs.py`、`README.md`；新增 `numbering.json`（六份编号系列与派生模板，产出六份时写进产出目录）；删 `references/实施方案规格说明.md`、`references/评测方案/`（整目录）、`references/harness/`、`scripts/issue_ids.py`、`scripts/check_landing.py`、`compat.env`。`references/技术/` 七份领域内容不改。
+- `C:\Study\skill-up\skills\skill-upper\`：`SKILL.md`、`references/landing.md` 与其它受影响的 references、`assets/`、`README.md`、`README.zh.md`；新增 `references/harness-claude-code.md`、迁入的方案说明（原 `references/评测方案/skill-up/方案说明.md`，改为本技能内部指向）、落地方案模板（原 `文档模板.md` 第十节与 `文档示例.md` 第七节的内容）、落地方案自检脚本（原 `check_docs.py` 第七份检查组）、`scripts/prepare-local.sh`、`scripts/check_landing.py`、`compat.env`、落成侧编号配置 `numbering.json`、方案相关的异常处理说明。
 - 测试：`tests/test-case-design/test_check_docs.py`、`tests/test-case-design/test_example.py` 等；过程产物 `stages/stage-design-4.md`、`stages/stage-plan-4.md`。
 
 **关键实现点**
 
 - **`test-case-design` 只出六份测评方案**：description 与入口触发语按 01 票改（保留设计侧触发语，写明产出是六份测评方案文档，落成、跑测、按结果改技能用 `/skill-upper`）；主流程去掉第七份步骤与「用户点名出第七份」；异常处理只留通用的（方案/安装/`check_landing` 相关迁 `skill-upper`）；`文档模板.md` 删第十节、`文档示例.md` 删第七节、两句 harness 指引删掉；`README.md` 按 07 票清理。
 - **六份禁用词表精简**（用户 2026-12-21 定）：`SKILL.md` 的「六份里不许出现的东西」表删去 `skill-up`、`eval.yaml`、`case.yaml`、`graders/` 四个落地方式词，改为一条不举具体工具名的通用规则；保留 `WSL2`、`Docker`、`本机 Windows`（`Decision Basis.md` 不查）与 `LEAKED`（`references/`、`GB/T`、`TD1`～`TD4`）；`check_docs.py` 的 `SCHEME_WORDS_MIN` 与相关解析、测试跟着改；不在 `skill-upper` 侧补兜底检查。
-- **`check_docs.py`**：去掉第七份检查组；六份的契约检查保留，编号部分改调 `numbering-manager`（按阶段 3 定的 JSON 配置与子命令）。
+- **`check_docs.py`**：去掉第七份检查组；六份的契约检查保留，编号部分改调 `numbering-manager`（按阶段 3 定的 JSON 配置与子命令；用产出目录里的 `numbering.json`，缺配置报输入错误、不静默跳过编号检查；产出目录另有项目配置时自动追加为第二份）。`文档模板.md` 删第二节下的「落成约定」子节与第十节，`文档示例.md` 删第七节。
 - **`test-case-design` 第 6 步自检**：写明用独立子代理（新上下文、不继承主会话上下文、不用 fork）逐条复查判据、输入指代、无关动作，返回问题清单，主流程回第 4、5 步改；「手上已经有一组用例」入口承接带证据修改。
-- **`skill-upper` 接口**：`landing.md` 与 `SKILL.md` 点名 `shared-skills:test-case-design` 为六份测评方案产出者，按六个固定文件名读，产出目录由用户给或调用时指定，缺任何一份停下并提示先走 `test-case-design`；加「写落地方案」一步（读六份后、写配置前照迁入模板自己写）；落成后顺序为 `skill-up validate` → 落地方案自检 → 调 `numbering-manager` 对账（`skill-upper` 读成品落点表、传成品路径，结果写进落成结果）→ 回填成品落点表；不重跑 `check_docs`。
+- **`skill-upper` 接口**：`landing.md` 与 `SKILL.md` 点名 `shared-skills:test-case-design` 为六份测评方案产出者，按六个固定文件名读，产出目录由用户给或调用时指定，缺任何一份停下并提示先走 `test-case-design`；加「写落地方案」一步（读六份后、写配置前照迁入模板自己写）；落成后顺序为 `skill-up validate` → 落地方案自检 → 调 `numbering-manager` 对账（`skill-upper` 读成品落点表、传成品路径与落成状态，同时传产出目录的 `numbering.json` 与技能目录的落成侧 `numbering.json` 两份配置，结果写进落成结果）→ 回填成品落点表；不重跑 `check_docs`。迁入的落成约定（原文档模板第二节的子节）写进 `landing.md`：各类编号在成品里写在什么位置（`TM-` 写进分组说明、`TCOV-` 写进覆盖它的那条用例处、`TC-` 写进用例名字、`TP-` 写进分组说明、`DATA-` 写进取它的那处、`ENV-` 写进用到它的那处、`DEC-` 只在成品与产出有出入时写）、六类都要出现、一条覆盖项一个号、成品里的编号不重编、名字照英文名取、成品写出来后回填成品落点表并跑对账。
 - **落成偏差**：落地方案模板的「说明」块单列「落成偏差」一节（一行一条：编号或字段、设计的写法、落成的做法、为什么偏、代价）；「跑不了原样」不算偏差；`landing.md` 的 Record deviations 指向它；设计缺陷回 `test-case-design`，不记作偏差。
 - **跑测失败回灌**：`skill-upper` 写五类失败（被测技能缺陷、测评方案缺陷、落地方案或落成缺陷、执行与环境错误、不稳定）及去向；失败分析、设计缺陷回改、Step 8 改被测技能、落成、`test-case-design` 第 6 步自检五处用独立子代理，写明各自输入、边界与不走子代理的清单。
 - **资产迁移**：`prepare-local.sh` 迁 `skill-upper/scripts/`，命令以 `skill-upper` 技能根为基准，`test-case-design/references/评测方案/` 整个目录消失；`harness` 说明迁 `references/harness-claude-code.md`（只留设计规则，机制事实指向 `runtime-behavior.md` 的 Skill installation／User invocation）；原方案说明迁入 `skill-upper` references 并改内部指向；原「事实与后果」总表与两侧同步约定不再需要。
@@ -143,6 +143,7 @@
 **完成判据**
 
 - `test-case-design` 包内不再有迁走的文件，也不再出现 skill-up 相关的用法说明与指针（保留的检查只含具体环境名与来源泄露词）；`skill-upper` 的 `SKILL.md`、`landing.md` 写明边界、六个固定文件名与落地方案编写要求。
+- `test-case-design` 产出带 `numbering.json`，缺配置时 `check_docs.py` 报输入错误；`skill-upper` 的落成侧 `numbering.json` 与 `scripts/check_landing.py` 就位，对账传两份配置。
 - `bash tests/run.sh test-case-design` 通过（测试已按新边界改）；`check_links.py` 对两个包无坏链。
 - `skill-up validate --skill C:\Study\skill-up\skills\skill-upper`（按工具实际用法）与 `skill-upper` 的落地方案自检通过。
 - 两个 README 的分工段与文件结构跟改；`GLOSSARY.md` 的词与两侧文档用词一致。
@@ -170,8 +171,11 @@
 - `tests/test-case-design/`：`test_example.py` 的断言按新边界改（不再钉 `references/评测方案/` 与方案说明指向）；`test_check_landing.py`、`test_issue_ids.py` 随实现归 `tests/numbering-manager/`（对账测试归编号技能）；`test_check_docs.py` 跟着禁用词与编号调用改。
 - `tests/prepare-local/`：引用迁后 `skill-upper/scripts/prepare-local.sh` 与方案说明的路径，迁移后同步改引用或随之迁走。
 - `GLOSSARY.md`（如需补词）。
+- 安装副本 `~/.claude/skills/skill-upper/`：从 `C:\Study\skill-up\skills\skill-upper\` 同步阶段 4 改完的技能文件（安装器排除 `evals/`），供阶段 5 的 hook 验收与阶段 6 的跑测使用。
 
 **关键实现点**
+
+- 同步安装副本：按 skill-up 安装器的复制口径（排除 `evals/`）把源码目录复制到 `~/.claude/skills/skill-upper/`，`compat.env` 随之就位；真实 hook 验收读这一份，阶段 6 跑测用的 `/skill-upper` 也是这一份，避免验收还在用旧技能。
 
 - hook 只用 bash 内建命令、任何异常都静默退出、不阻塞会话的现有性质不变；读不到声明、声明格式不对、版本旧、技能目录缺时的 deny 行为与提示保持现有约定。
 - `65-skill-up-check.sh` 覆盖：声明在 `CLAUDE_CONFIG_DIR` 与 `HOME` 两种定位下都能找到；两种都缺时给出明确提示；版本不符与缺声明照样 deny。
@@ -182,6 +186,7 @@
 
 - `bash checks/verify.d/65-skill-up-check.sh`（或 `bash checks/verify.sh` 对应模块）通过；`bash checks/verify.d/90-test-case-design.sh` 通过。
 - `bash tests/run.sh test-case-design`、`bash tests/run.sh numbering-manager`、`bash tests/run.sh prepare-local`（若留本仓库）全部通过。
+- 安装副本 `~/.claude/skills/skill-upper/` 与源码一致（不含 `evals/`），真实 hook 读得到 `compat.env`。
 - `plugin/hooks/skill-up-check` 没有写死本机绝对路径。
 
 **结论来源**
@@ -208,7 +213,7 @@
 **关键实现点**
 
 - 用改后的 `shared-skills:test-case-design` 走正式设计，产出六份测评方案；设计文档经用户确认。
-- 由改后的 `/skill-upper` 读六份、写落地方案、落成、回填落点表、调编号技能对账、跑测；调试跑与三遍验收跑按 `run-discipline.md` 的纪律；跨技能接口只走对方公开的用法。
+- 由改后的 `/skill-upper` 读六份、写落地方案、落成、回填落点表、调编号技能对账、跑测；调试跑与三遍验收跑按 `run-discipline.md` 的纪律；跨技能接口只走对方公开的用法。阶段内每次改 `skill-upper` 源码后，按安装器口径同步到 `~/.claude/skills/skill-upper/`（排除 `evals/`），再继续跑测。
 - 新增或重写的用例至少覆盖新边界的关键行为：`test-case-design` 的 description／触发语与新入口、不产出第七份、六份通用稿不含工具词；`skill-upper` 固定文件名读六份、缺份停下、不直接建用例、落成偏差与设计缺陷的区分、独立子代理分派。
 - 编号技能本身的行为由阶段 3 的单元测试覆盖；测评阶段只验证它与两侧的调用关系。
 
@@ -234,7 +239,7 @@
 
 **改哪些文件**
 
-- 复查后的修复视审查结果改对应技能文件。
+- 复查后的修复视审查结果改对应技能文件；改到 `skill-upper` 时按安装器口径同步到 `~/.claude/skills/skill-upper/`（排除 `evals/`）。
 - `plugin/.claude-plugin/plugin.json`、`.claude-plugin/marketplace.json`（版本号 `1.45.21` → `1.46.0`，两处一致）。
 - 不新建产物文件（问题清单在对话里出）。
 
@@ -242,12 +247,14 @@
 
 - 按 skill-judge 的评估流程读三个技能包（含 `references/`、`assets/`、`scripts/`）并逐面检查；未整份读完的文件在结论里写明。
 - 新引入的问题必须修掉，修完重新复查；现状遗留问题按用户对清单的选择处理，未选的记入 `requirements.md` 的「范围外」。
+- 复查修复改到 `skill-upper` 后，再同步一次安装副本（排除 `evals/`）。
 - 版本号抬中间位（本批新增技能），两处一致。
 
 **完成判据**
 
 - 三个技能包的审查报告已出；本次新引入的问题为 0 或已修并复查通过。
 - 版本号两处一致并已抬到 `1.46.0`。
+- 安装副本 `~/.claude/skills/skill-upper/` 与源码一致（含阶段 6 的修改，不含 `evals/`）。
 - 用户确认。
 
 **结论来源**
