@@ -1,6 +1,6 @@
 ---
 name: coding-workflow
-description: "主持一个需求从需求到实施的完整开发流程，规定每一步调哪门技能、产物放在哪。mattpocock-skills:wayfinder 由用户自己输入，本技能不代替用户调用；六门编码指导技能各自的写法与判据不在这门里；缺输入向用户提问，未经用户明确批准不跳过任何环节。触发方式：/coding-workflow。"
+description: "当用户要按流程开发一个需求时使用；不适用于单点事实问答、资料检索整理、一次性命令、没有交付物的讨论。"
 disable-model-invocation: true
 argument-hint: "[需求描述]"
 ---
