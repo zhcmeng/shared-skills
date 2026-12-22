@@ -6,6 +6,8 @@ Label: wayfinder:map
 
 在 `plugin/skills/coding-workflow/SKILL.md` 的流程中增加术语与 ADR 的维护：四处调用 `mattpocock-skills:domain-modeling` 的调用点、写法与第 6 节约定定下，足以交给后续 coding-workflow 进入需求与实施。本轮只做决策，不改技能文件。
 
+后续追加：修掉交付前复查列出的 4 条旧 skill-judge 问题（description 缺 WHEN、禁令没写原因、第 5 节重复段落、「写 plan.md」引用职责清单要往后翻），作为阶段 4.1；不抬版本号。
+
 ## Notes
 
 - 用户 2026-12-21 澄清：`.scratch/coding-guidance-skills/issues/21-glossary-follow-domain-modeling.md` 里 2026-12-15 的决定针对术语表的**位置**（原计划把 `glossary.md` 放进 `.scratch/<effort>/` 产物树，位置不对），不是禁止 `coding-workflow` 处理术语、ADR。这次恢复流程里对 `mattpocock-skills:domain-modeling` 的调用与它不冲突。
@@ -24,6 +26,7 @@ Label: wayfinder:map
 - 环境事实：`evals/coding-workflow-rules/eval.yaml` 的 `skills:` 清单目前没有装 `mattpocock-skills:domain-modeling`；后续测评阶段若为四处调用加评测，需要把它加进清单。
 - 相关技能：`mattpocock-skills:domain-modeling`（`SKILL.md`、`GLOSSARY-FORMAT.md`、`ADR-FORMAT.md`）、`shared-skills:skill-judge`。相关文件：`plugin/skills/coding-workflow/SKILL.md`、`docs/agents/domain.md`。
 - 触发：用户要求把术语与 ADR 的维护加进 `coding-workflow` 流程。
+- 已确认前提（2026-12-22，用户）：把交付前复查列出的 4 条旧 skill-judge 问题并入本需求，新增阶段 4.1 修复；不抬版本号；修法见 [交付前复查 4 条旧问题的修法](issues/08-fix-old-review-issues.md)。
 
 ## Decisions so far
 
@@ -34,6 +37,7 @@ Label: wayfinder:map
 - [domain-modeling 缺失或不可读时怎么办](issues/05-domain-modeling-unavailable.md): 不为 `domain-modeling` 单写不可用规则；上游 `wayfinder` 已依赖同一个 `mattpocock-skills` 插件；通用规则见下。
 - [去掉 skill-judge 缺失或文件不可读的处理](issues/06-remove-skill-judge-unavailable.md): 删掉第 4 节第 9 条末尾关于 skill-judge 技能缺失或文件不可读的整段（`SKILL.md:112`）与交付前复查末尾的「判据读不到时按第 9 条末尾处理。」（`SKILL.md:130`）；不可用处理改由通用规则覆盖。
 - [skill 不可用时按统一表述](issues/07-unavailable-skill-generic-rule.md): 第 4 节总则末尾加一条通用规则「本流程用到的任一技能不可用（缺失或文件不可读）时，直说哪个技能不可用及原因，停止这一步，不静默跳过。」；适用于本流程用到的任一技能；不写逐技能的阻塞后果，不写补做。
+- [交付前复查 4 条旧问题的修法](issues/08-fix-old-review-issues.md): description 只补「什么时候用」与边界；删掉「不通过 Skill 工具发起开发阶段的设计流程与实施计划流程」「不产出 `stages/stage-design-1/2.md` 与对应实施计划」与「不新增停止条件」；三处技术检查的「不新增流程节点，不新增审查技能」补原因；第 5 节技术检查、状态、不适用的公共规则抽到第 5 节开头、各节引用并保留差异；架构层与高层层职责清单写到第 4 节「写 `plan.md`」一条，删掉第 5 节两条「职责清单」条目。
 
 ## Not yet specified
 
