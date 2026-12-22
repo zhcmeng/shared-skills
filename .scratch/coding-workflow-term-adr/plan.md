@@ -154,7 +154,7 @@
 
 ### 阶段 4.1：修复 4 条旧 skill-judge 问题（已完成）
 
-> 完成记录：提交 d64aac6、01913ba、7240d75；`plugin/skills/coding-workflow/SKILL.md` 按决策票《交付前复查 4 条旧问题的修法》改 description（只写什么时候用与边界）、第 4 节职责边界、第 5 节 `### 各阶段通用规则` 与三节条目；按 skill-judge 复查 4 条旧问题不再成立、新引入问题为 0；`check_links.py` 无坏链，`bash checks/verify.sh --changed` 通过；版本号保持 1.46.2。
+> 完成记录：提交 d64aac6、01913ba、7240d75；`plugin/skills/coding-workflow/SKILL.md` 按决策票《交付前复查 4 条旧问题的修法》改 description（只写什么时候用与边界）、第 4 节职责边界、第 5 节 `### 各阶段通用规则` 与三节条目；按 skill-judge 复查 4 条旧问题不再成立、新引入问题为 0；`check_links.py` 无坏链，`bash checks/verify.sh 95-coding-workflow-skill` 全部通过；版本号保持 1.46.2。
 
 **类型**：开发
 
