@@ -4,13 +4,15 @@
 
 在 `coding-workflow` 流程中增加术语与 ADR 的维护：四处通过 Skill 工具发起 `mattpocock-skills:domain-modeling`，同步第 3 节总流程图与第 6 节说明，修订旧记录两处，删掉 skill-judge 专有的不可用处理，改为第 4 节总则的一条通用不可用规则。
 
+另设阶段 4.1，修掉交付前复查列出的 4 条旧 skill-judge 问题，不抬版本号。
+
 ## 前提
 
 - 两份需求文档已就绪：[requirements.md](requirements.md)、[nonfunctional-requirements.md](nonfunctional-requirements.md)，Status 都是 `ready`。
-- wayfinder 地图没有待定决策：[map.md](map.md) 的「Not yet specified」为暂无；七张决策票全部 resolved：[四处调用点的写法、位置与顺序](issues/01-call-site-wording-and-order.md)、[第 3 节总流程图怎么标出四处调用点](issues/02-flow-diagram.md)、[第 6 节产物树外的说明与读侧约定怎么写](issues/03-section6-conventions.md)、[旧决定（issue 21 与旧地图）的修订文字](issues/04-old-decision-amendments.md)、[domain-modeling 缺失或不可读时怎么办](issues/05-domain-modeling-unavailable.md)、[去掉 skill-judge 缺失或文件不可读的处理](issues/06-remove-skill-judge-unavailable.md)、[skill 不可用时按统一表述](issues/07-unavailable-skill-generic-rule.md)。
-- 技能类需求：修改已有技能 `plugin/skills/coding-workflow/`；已按 `shared-skills:skill-judge` 判据核对现状出错问题清单 4 条，用户全部未挑中，记入 `requirements.md` 的范围外。
+- wayfinder 地图没有待定决策：[map.md](map.md) 的「Not yet specified」为暂无；八张决策票全部 resolved：[四处调用点的写法、位置与顺序](issues/01-call-site-wording-and-order.md)、[第 3 节总流程图怎么标出四处调用点](issues/02-flow-diagram.md)、[第 6 节产物树外的说明与读侧约定怎么写](issues/03-section6-conventions.md)、[旧决定（issue 21 与旧地图）的修订文字](issues/04-old-decision-amendments.md)、[domain-modeling 缺失或不可读时怎么办](issues/05-domain-modeling-unavailable.md)、[去掉 skill-judge 缺失或文件不可读的处理](issues/06-remove-skill-judge-unavailable.md)、[skill 不可用时按统一表述](issues/07-unavailable-skill-generic-rule.md)、[交付前复查 4 条旧问题的修法](issues/08-fix-old-review-issues.md)。
+- 技能类需求：修改已有技能 `plugin/skills/coding-workflow/`；已按 `shared-skills:skill-judge` 判据核对现状出问题清单 4 条，阶段 4.1 修这 4 条（见 `requirements.md` 范围内）。
 - 只改 `plugin/skills/coding-workflow/SKILL.md` 与旧记录两处；`docs/agents/domain.md`、常驻规则、`evals/coding-workflow-rules/`、`checks/verify.d/95-coding-workflow-skill.sh` 不改（见 `requirements.md` 的范围外）。
-- 插件版本号当前为 1.46.1（`plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 一致）；交付前抬最后一位到 1.46.2。
+- 插件版本号：阶段 4 已抬到 1.46.2（`plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 一致）；阶段 4.1 不抬版本号。
 - 验证入口：`bash checks/verify.sh --changed`；`python plugin/skills/skill-judge/scripts/check_links.py plugin/skills/coding-workflow`。
 
 ## 阶段
@@ -150,12 +152,46 @@
 
 ---
 
+### 阶段 4.1：修复 4 条旧 skill-judge 问题
+
+**类型**：开发
+
+**目的**
+
+修掉交付前复查列出的 4 条旧 skill-judge 问题（此前记在需求范围外）：description 补什么时候用与边界；删掉两条遗留描述与「不新增停止条件，」并给三处技术检查补原因；第 5 节公共规则抽到节首、各节引用并保留差异；职责清单提前到第 4 节「写 `plan.md`」一条。不抬版本号。
+
+**改哪些文件**
+
+- `plugin/skills/coding-workflow/SKILL.md`
+- `stages/stage-design-4.1.md`、`stages/stage-plan-4.1.md`（本阶段的设计文档与实施计划）
+
+**关键实现点**
+
+- 按开发阶段走：通过 Skill 工具发起 `superpowers:brainstorming`，配 `shared-skills:detailed-design`；设计文档经 builder check 与用户批准后，用 `superpowers:writing-plans` 写实施计划，计划确认后执行。
+- 按决策票《交付前复查 4 条旧问题的修法》（`issues/08-fix-old-review-issues.md`）改：description 只补「什么时候用」与边界；删 `SKILL.md:145`、`157` 末尾的两句遗留描述与 `SKILL.md:176` 的「不新增停止条件，」；三处技术检查补原因；技术检查、状态、不适用的公共规则放到第 5 节开头，三个阶段小节改为一句话指向公共段并保留差异；职责清单写到第 4 节「写 `plan.md`」一条，删掉第 5 节两条「职责清单」条目。
+- 改完按 `shared-skills:skill-judge` 判据复查：4 条旧问题不再成立，且没有新引入的问题。
+- 不抬版本号。
+
+**完成判据**
+
+- `stages/stage-design-4.1.md` 经 builder check 与用户批准；`stages/stage-plan-4.1.md` 经用户确认并执行。
+- 4 条旧问题按决策票 08 的 Answer 修掉；按 skill-judge 复查这 4 条不再成立，且新引入的问题为零。
+- `python plugin/skills/skill-judge/scripts/check_links.py plugin/skills/coding-workflow` 无坏链；`bash checks/verify.sh --changed` 通过。
+- 版本号保持 1.46.2 不变。
+- 用户确认表述与需求文档、决策票一致。
+
+**结论来源**
+
+[map.md](map.md) 与决策票 [交付前复查 4 条旧问题的修法](issues/08-fix-old-review-issues.md)；[requirements.md](requirements.md) 新增的范围。
+
+---
+
 ## 依赖关系
 
-阶段 1、2 不适用，不产出设计内容（只给结论文档冻结）；阶段 3 依赖阶段 1、2 的结论冻结；阶段 4 依赖阶段 3 完成。
+阶段 1、2 不适用，不产出设计内容（只给结论文档冻结）；阶段 3 依赖阶段 1、2 的结论冻结；阶段 4 依赖阶段 3 完成；阶段 4.1 依赖阶段 4 完成。
 
 本计划没有测评阶段：`requirements.md` 的范围外写明不改 `evals/coding-workflow-rules/` 与 `checks/verify.d/95-coding-workflow-skill.sh`；如要加测评阶段，需要先把那一条从范围外移进来。
 
 ## 范围外
 
-见 [requirements.md](requirements.md) 的范围外：4 条未挑中的 skill-judge 现状问题、`docs/agents/domain.md` 与常驻规则、`evals/coding-workflow-rules/`、`checks/verify.d/95-coding-workflow-skill.sh`、旧 effort 的其它历史字句、其它技能里的 `domain-modeling` 调用流程。
+见 [requirements.md](requirements.md) 的范围外：`docs/agents/domain.md` 与常驻规则、`evals/coding-workflow-rules/`、`checks/verify.d/95-coding-workflow-skill.sh`、旧 effort 的其它历史字句、其它技能里的 `domain-modeling` 调用流程。
