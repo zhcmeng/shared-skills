@@ -15,7 +15,9 @@
 
 ## 阶段
 
-### 阶段 1：架构设计（不适用）
+### 阶段 1：架构设计（不适用）（已完成）
+
+> 完成记录：结论文档 [architecture-design.md](architecture-design.md) 正文只写「本层不适用」与依据，`Status: frozen`；用户已确认。提交 6fd5ae6。
 
 **类型**：架构设计
 
@@ -42,7 +44,9 @@
 
 ---
 
-### 阶段 2：高层设计（不适用）
+### 阶段 2：高层设计（不适用）（已完成）
+
+> 完成记录：结论文档 [high-level-design.md](high-level-design.md) 正文只写「本层不适用」与依据，`Status: frozen`；用户已确认。提交 6fd5ae6。
 
 **类型**：高层设计
 
@@ -69,7 +73,9 @@
 
 ---
 
-### 阶段 3：改 coding-workflow 技能正文与旧记录
+### 阶段 3：改 coding-workflow 技能正文与旧记录（已完成）
+
+> 完成记录：提交 c76abfa、a3a1b45、09dcac9、fad9f8e、17c8f89；`plugin/skills/coding-workflow/SKILL.md` 按七张决策票改四处调用条目、第 3 节图、第 6 节说明、通用不可用规则并删两处 skill-judge 专有处理；旧记录两处已修订；`check_links.py` 无坏链，`bash checks/verify.sh --changed` 通过。
 
 **类型**：开发
 
