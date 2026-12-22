@@ -214,5 +214,6 @@ plan.md（阶段计划：按设计依赖拆成阶段；同时判断阶段 1、�
 - 本流程的设计文档与实施计划放上面的产物树位置，不放第三方技能的默认目录。
 - 技能类需求的问题清单在对话里出，不落盘；本次新引入的问题修掉，挑中的旧问题记入 `requirements.md` 的范围内，未挑中的旧问题记入范围外，不新建产物文件。
 - 测评设计文档不在本树内：六份按 `shared-skills:test-case-design` 的产出表，第七份按需；目录在发起该技能时由用户指定、没给就先问。
-- 读写 `.scratch/` 前读 `docs/agents/issue-tracker.md`，按它的约定建地图与决策 ticket。
+- 术语表与 ADR 不在本树内：由 `mattpocock-skills:domain-modeling` 维护，位置与格式按它的规则。
+- 读写 `.scratch/` 前读 `docs/agents/issue-tracker.md`，按它的约定建地图与决策 ticket；探索代码前读 `docs/agents/domain.md`，按两份文件的约定做。
 - 目录名与决策 ticket 文件名用英文小写连字符，正文用中文。
