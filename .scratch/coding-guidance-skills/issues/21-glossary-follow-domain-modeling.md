@@ -32,3 +32,5 @@ coding-workflow 完全不涉及术语表：
 - SKILL.md 产物表：删掉 `glossary.md` 行，或改成说明行；同时把技能名写全 `mattpocock-skills:domain-modeling`。
 
 ## Comments
+
+- 2026-12-21 修订（用户澄清）：2026-12-15 的修订针对的是术语表的位置（原计划把 `glossary.md` 放进 `.scratch/<effort>/` 的产物树，位置不对），不是禁止 `coding-workflow` 处理术语、ADR。上面「修订（2026-12-15，用户）」里「coding-workflow 完全不涉及术语表」「不再写什么时候调 `domain-modeling`」两句作废；其余（`glossary.md` 不进 `.scratch/<effort>/` 产物树、术语表由 `mattpocock-skills:domain-modeling` 维护、位置按它的规则）仍有效。`coding-workflow` 恢复在流程中调用 `domain-modeling`，见新地图 `.scratch/coding-workflow-term-adr/map.md`。
