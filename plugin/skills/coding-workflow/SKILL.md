@@ -40,6 +40,7 @@ mattpocock-skills:wayfinder（用户输入 /mattpocock-skills:wayfinder 发起�
    │                   交用户挑选；挑中的写入范围内，未挑中的写入范围外
    │    新增技能     → 设计或实施前按 shared-skills:skill-judge 的创建用法创建，
    │                   要定的方面照它的说明
+   │  术语与 ADR：两份需求文档写完后、判定完成条件前，通过 Skill 工具发起 mattpocock-skills:domain-modeling
    ▼
 plan.md（阶段计划：按设计依赖拆成阶段；同时判断阶段 1、阶段 2 是否适用）
    │
@@ -49,6 +50,7 @@ plan.md（阶段计划：按设计依赖拆成阶段；同时判断阶段 1、�
    │     适用：当前会话读 shared-skills:architecture-design 的模板与判据
    │             （按需读 shared-skills:language-idioms 的条目）
    │             → 写 architecture-design.md
+   │             → 通过 Skill 工具发起 mattpocock-skills:domain-modeling
    │             → builder check → 用户批准 → Status: frozen
    ├── 阶段 2：高层设计（全局）
    │     不适用：当前会话读 shared-skills:high-level-design 模板的「不适用模板」
@@ -56,11 +58,13 @@ plan.md（阶段计划：按设计依赖拆成阶段；同时判断阶段 1、�
    │     适用：当前会话读 shared-skills:high-level-design 的模板与判据
    │             （按需读 shared-skills:language-idioms 的条目）
    │             → 写 high-level-design.md
+   │             → 通过 Skill 工具发起 mattpocock-skills:domain-modeling
    │             → builder check → 用户批准 → Status: frozen
    ├── 各功能切片的开发阶段（编号见第 4 节写 plan.md 一条）
    │     superpowers:brainstorming + shared-skills:detailed-design
    │     （按需读 shared-skills:language-idioms 的条目）
    │     → 写 stages/stage-design-N.md
+   │     → 通过 Skill 工具发起 mattpocock-skills:domain-modeling
    │     → builder check → 用户批准
    │     → superpowers:writing-plans → 计划确认 → 执行
    │       （按 superpowers:executing-plans 或 superpowers:subagent-driven-development）
