@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>高层设计「数据流」栏新形态（原型）</title>
+<style>
+  :root {
+    --bg: #f4f4f1;
+    --card: #ffffff;
+    --ink: #1c1c1a;
+    --muted: #666660;
+    --line: #dddcd6;
+    --accent: #1f5f8b;
+    --accent-soft: #e8f1f7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 32px 20px 120px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    line-height: 1.7;
+  }
+  .page { max-width: 1100px; margin: 0 auto; }
+  .badge {
+    display: inline-block; font-size: 12px; letter-spacing: .06em;
+    color: var(--accent); background: var(--accent-soft);
+    border: 1px solid #c7dcea; border-radius: 999px; padding: 2px 10px;
+    margin-bottom: 10px;
+  }
+  h1 { font-size: 24px; margin: 0 0 8px; }
+  .question { color: var(--muted); margin: 0; max-width: 880px; }
+  .doc {
+    margin-top: 24px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 24px 28px 28px;
+  }
+  .doc h2 { font-size: 20px; margin: 0 0 4px; }
+  .doc h3 { font-size: 16px; margin: 22px 0 8px; }
+  .doc table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .doc th, .doc td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+  .doc th { background: #f7f7f4; font-weight: 600; }
+  .variant-head { display: flex; gap: 12px; align-items: baseline; margin-top: 22px; }
+  .variant-key {
+    font-weight: 700; color: var(--accent); background: var(--accent-soft);
+    border-radius: 6px; padding: 1px 9px; font-size: 15px;
+  }
+  .variant-head h3 { margin: 0; font-size: 17px; }
+  .variant-desc { color: var(--muted); margin: 2px 0 12px; font-size: 14px; }
+  .diagram-host {
+    border: 1px solid var(--line); border-radius: 8px; background: #fbfbf9;
+    padding: 14px; overflow-x: auto; min-height: 80px;
+  }
+  .diagram-host svg { max-width: none; height: auto; }
+  .diagram-host pre { margin: 0; font-size: 13px; white-space: pre; }
+  details.src { margin-top: 8px; font-size: 13px; color: var(--muted); }
+  details.src pre {
+    background: #f7f7f4; border: 1px solid var(--line); border-radius: 6px;
+    padding: 10px 12px; overflow-x: auto; font-size: 12.5px; white-space: pre;
+  }
+  .hint { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .steps { margin: 8px 0 0; padding-left: 22px; }
+  .steps > li { margin: 6px 0; }
+  .steps > li::marker { font-weight: 600; color: var(--accent); }
+  .step-name { font-weight: 600; margin-bottom: 2px; }
+  .step-fields { display: flex; flex-direction: column; gap: 1px; font-size: 14px; }
+  .step-fields span::before { content: ""; }
+  .steps.plain > li { line-height: 1.85; }
+  #switcher {
+    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 14px;
+    background: #1c1c1a; color: #fff; border-radius: 999px;
+    padding: 8px 18px; box-shadow: 0 6px 24px rgba(0, 0, 0, .28);
+    font-size: 14px; user-select: none; z-index: 10;
+  }
+  #switcher button {
+    background: none; border: none; color: #fff; font-size: 18px;
+    cursor: pointer; padding: 0 6px; line-height: 1;
+  }
+  #switcher button:hover { color: #9cc6e0; }
+  #switcher .label { min-width: 190px; text-align: center; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="page">
+  <span class="badge">原型 · 临时页面</span>
+  <h1>高层设计「数据流」栏的新形态</h1>
+  <p class="question">
+    已选定 B「多行展开式」：参与者标签写模块名与进程名（外部系统只写名字）；消息写步骤号. 消息名（核心参数）、一句话作用描述、协议或通道与同步或异步，不写接口名与接口提供方；时序图后是 1. 2. 3. 编号步骤文本（每步写发起方与输入、输出、去向），其余表保持表格。
+    A、C 是之前另外两种候选，可用底部切换条或键盘左右方向键对比，地址栏的 ?variant= 可分享。
+  </p>
+
+  <section class="doc">
+    <h2>数据流</h2>
+    <h3>触发条件</h3>
+    <table>
+      <thead><tr><th>场景</th><th>触发方式</th><th>触发方与触发动作或事件</th><th>触发前提</th></tr></thead>
+      <tbody>
+        <tr><td>拣货任务下发</td><td>事件</td><td>仓库管理系统推送拣货任务</td><td>仓库管理系统已生成拣货单</td></tr>
+      </tbody>
+    </table>
+
+    <div id="variant-head" class="variant-head">
+      <span class="variant-key" id="vkey">A</span>
+      <h3 id="vtitle"></h3>
+    </div>
+    <p class="variant-desc" id="vdesc"></p>
+
+    <p>拣货任务下发：</p>
+    <div class="diagram-host" id="diagramHost"></div>
+    <details class="src">
+      <summary>查看 Mermaid 源码</summary>
+      <pre id="srcBox"></pre>
+    </details>
+    <p class="hint">时序图只画成功路径，写存储的步骤 3 不画进图，所以图上消息的编号按步骤号标注，从 2 跳到 4。</p>
+
+    <h3>步骤</h3>
+    <div id="stepsHost"></div>
+
+    <h3>跨组件数据</h3>
+    <table>
+      <thead><tr><th>数据或消息</th><th>来源</th><th>去向</th><th>落盘存储</th></tr></thead>
+      <tbody>
+        <tr><td>PickTaskAssigned</td><td>订单接入</td><td>任务下发</td><td>任务库（tasks 表）</td></tr>
+      </tbody>
+    </table>
+  </section>
+</div>
+
+<div id="switcher" aria-label="原型变体切换">
+  <button id="prev" title="上一个变体（左方向键）">&#9664;</button>
+  <span class="label" id="swLabel"></span>
+  <button id="next" title="下一个变体（右方向键）">&#9654;</button>
+</div>
+
+<script>
+(function () {
+  var VARIANTS = {
+    A: {
+      title: '紧凑一行式',
+      desc: '图里每条消息一段文字，各项用分号串起来；步骤每步写成一行，用分号列出输入、输出、去向。',
+      mermaid: [
+        'sequenceDiagram',
+        '  participant 仓库管理系统 as 外部系统：仓库管理系统',
+        '  participant 订单接入 as 模块：订单接入（进程：应用服务器）',
+        '  participant 任务下发 as 模块：任务下发（进程：应用服务器）',
+        '  participant 手持终端 as 外部系统：手持终端',
+        '  仓库管理系统->>订单接入: 1. PickTask（task_id、sku、qty）；接口 PickTaskReceiver；接口提供方：订单接入；HTTP，同步',
+        '  订单接入->>任务下发: 2. PickTaskAssigned（task_id、assignee_id、path）；接口 TaskDispatch；接口提供方：任务下发；进程内调用，同步',
+        '  任务下发-->>手持终端: 4. 任务推送消息（task_id、path、推送版本号）；接口 TaskPush；接口提供方：任务下发；长连接推送，异步'
+      ].join('\n'),
+      steps: [
+        '<ol class="steps plain">',
+        '  <li>发起方：仓库管理系统；输入：拣货任务（task_id、sku、qty）；输出：PickTask（task_id、sku、qty）；去向：订单接入</li>',
+        '  <li>发起方：订单接入；输入：PickTask（task_id、sku、qty）；输出：PickTaskAssigned（task_id、assignee_id、path）；去向：任务下发</li>',
+        '  <li>发起方：任务下发；输入：PickTaskAssigned（task_id、assignee_id、path）；输出：任务记录（task_id、status、assignee_id、path、push_version）；去向：任务库</li>',
+        '  <li>发起方：任务下发；输入：任务记录（task_id、status、assignee_id、path、push_version）；输出：任务推送消息（task_id、path、推送版本号）；去向：手持终端</li>',
+        '</ol>'
+      ].join('\n')
+    },
+    B: {
+      title: '多行展开式',
+      desc: '图里的参与者和消息都换行分项；步骤每步先写发起方，再分行写输入、输出、去向。',
+      mermaid: [
+        'sequenceDiagram',
+        '  participant 仓库管理系统 as 外部系统：仓库管理系统',
+        '  participant 订单接入 as 模块：订单接入<br/>进程：应用服务器',
+        '  participant 任务下发 as 模块：任务下发<br/>进程：应用服务器',
+        '  participant 手持终端 as 外部系统：手持终端',
+        '  仓库管理系统->>订单接入: 1. PickTask（task_id、sku、qty）<br/>把仓库管理系统推来的拣货任务接入<br/>HTTP，同步',
+        '  订单接入->>任务下发: 2. PickTaskAssigned（task_id、assignee_id、path）<br/>把分配好执行人的拣货任务交给任务下发<br/>进程内调用，同步',
+        '  任务下发-->>手持终端: 4. 任务推送消息（task_id、path、推送版本号）<br/>把待执行任务推送到手持终端<br/>长连接推送，异步'
+      ].join('\n'),
+      steps: [
+        '<ol class="steps">',
+        '  <li><div class="step-name">仓库管理系统</div><div class="step-fields"><span>输入：拣货任务（task_id、sku、qty）</span><span>输出：PickTask（task_id、sku、qty）</span><span>去向：订单接入</span></div></li>',
+        '  <li><div class="step-name">订单接入</div><div class="step-fields"><span>输入：PickTask（task_id、sku、qty）</span><span>输出：PickTaskAssigned（task_id、assignee_id、path）</span><span>去向：任务下发</span></div></li>',
+        '  <li><div class="step-name">任务下发</div><div class="step-fields"><span>输入：PickTaskAssigned（task_id、assignee_id、path）</span><span>输出：任务记录（task_id、status、assignee_id、path、push_version）</span><span>去向：任务库</span></div></li>',
+        '  <li><div class="step-name">任务下发</div><div class="step-fields"><span>输入：任务记录（task_id、status、assignee_id、path、push_version）</span><span>输出：任务推送消息（task_id、path、推送版本号）</span><span>去向：手持终端</span></div></li>',
+        '</ol>'
+      ].join('\n')
+    },
+    C: {
+      title: '叙述式',
+      desc: '图里的消息用「向 X 获取接口 Y」写出接口与提供方，用竖线分隔各项；步骤每步写成一句顺口的句子。',
+      mermaid: [
+        'sequenceDiagram',
+        '  participant 仓库管理系统 as 外部系统：仓库管理系统',
+        '  participant 订单接入 as 模块：订单接入（进程：应用服务器）',
+        '  participant 任务下发 as 模块：任务下发（进程：应用服务器）',
+        '  participant 手持终端 as 外部系统：手持终端',
+        '  仓库管理系统->>订单接入: 1. PickTask（task_id、sku、qty）｜向订单接入获取接口 PickTaskReceiver｜HTTP，同步',
+        '  订单接入->>任务下发: 2. PickTaskAssigned（task_id、assignee_id、path）｜向任务下发获取接口 TaskDispatch｜进程内调用，同步',
+        '  任务下发-->>手持终端: 4. 任务推送消息（task_id、path、推送版本号）｜向任务下发获取接口 TaskPush｜长连接推送，异步'
+      ].join('\n'),
+      steps: [
+        '<ol class="steps plain">',
+        '  <li>仓库管理系统发起，输入拣货任务（task_id、sku、qty），产出 PickTask（task_id、sku、qty），去向订单接入。</li>',
+        '  <li>订单接入发起，输入 PickTask（task_id、sku、qty），产出 PickTaskAssigned（task_id、assignee_id、path），去向任务下发。</li>',
+        '  <li>任务下发发起，输入 PickTaskAssigned（task_id、assignee_id、path），产出任务记录（task_id、status、assignee_id、path、push_version），去向任务库。</li>',
+        '  <li>任务下发发起，输入任务记录（task_id、status、assignee_id、path、push_version），产出任务推送消息（task_id、path、推送版本号），去向手持终端。</li>',
+        '</ol>'
+      ].join('\n')
+    }
+  };
+
+  var KEYS = ['A', 'B', 'C'];
+  var current = 'A';
+
+  var headKey = document.getElementById('vkey');
+  var headTitle = document.getElementById('vtitle');
+  var headDesc = document.getElementById('vdesc');
+  var diagramHost = document.getElementById('diagramHost');
+  var srcBox = document.getElementById('srcBox');
+  var stepsHost = document.getElementById('stepsHost');
+  var swLabel = document.getElementById('swLabel');
+
+  function fromUrl() {
+    var q = new URLSearchParams(window.location.search).get('variant');
+    if (KEYS.indexOf(q) >= 0) return q;
+    return 'A';
+  }
+
+  function writeUrl() {
+    try {
+      var url = new URL(window.location.href);
+      url.searchParams.set('variant', current);
+      history.replaceState(null, '', url.toString());
+    } catch (e) {
+      // file:// 下报错就跳过，切换本身不受影响
+    }
+  }
+
+  var seq = 0;
+  function renderMermaid(v, host) {
+    if (!window.mermaid || !window.mermaid.render) {
+      host.innerHTML = '<pre>' + escapeHtml(v.mermaid) + '</pre>';
+      return;
+    }
+    var id = 'mermaid-svg-' + (++seq);
+    window.mermaid.render(id, v.mermaid).then(function (res) {
+      host.innerHTML = res.svg;
+    }).catch(function () {
+      host.innerHTML = '<pre>' + escapeHtml(v.mermaid) + '</pre>';
+    });
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function render(key) {
+    current = key;
+    var v = VARIANTS[key];
+    headKey.textContent = key;
+    headTitle.textContent = v.title;
+    headDesc.textContent = v.desc;
+    srcBox.textContent = v.mermaid;
+    stepsHost.innerHTML = v.steps;
+    swLabel.textContent = key + ' · ' + v.title;
+    diagramHost.innerHTML = '';
+    renderMermaid(v, diagramHost);
+    writeUrl();
+  }
+
+  function step(delta) {
+    var i = KEYS.indexOf(current);
+    render(KEYS[(i + delta + KEYS.length) % KEYS.length]);
+  }
+
+  document.getElementById('prev').addEventListener('click', function () { step(-1); });
+  document.getElementById('next').addEventListener('click', function () { step(1); });
+  document.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    if (e.key === 'ArrowLeft') step(-1);
+    if (e.key === 'ArrowRight') step(1);
+  });
+
+  // 加载 Mermaid（CDN 不可达时回退显示源码）
+  var ready = new Promise(function (resolve) {
+    var s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js';
+    s.onload = function () { resolve(true); };
+    s.onerror = function () { resolve(false); };
+    document.head.appendChild(s);
+  });
+
+  var initial = fromUrl();
+  var wait = Promise.race([
+    ready,
+    new Promise(function (resolve) { setTimeout(function () { resolve(false); }, 4000); })
+  ]);
+  wait.then(function () {
+    if (window.mermaid) {
+      window.mermaid.initialize({
+        startOnLoad: false,
+        theme: 'neutral',
+        sequence: { useMaxWidth: false, wrap: true, wrappingWidth: 320 }
+      });
+    }
+    render(initial);
+  });
+})();
+</script>
+</body>
+</html>

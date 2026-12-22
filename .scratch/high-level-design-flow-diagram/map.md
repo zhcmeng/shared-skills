@@ -2,7 +2,7 @@
 
 ## Destination
 
-`high-level-design` 技能产出的 `high-level-design.md` 按新形态写：「数据流」栏的 Mermaid 时序图补上进程名、模块名、接口提供方（向谁获取）等信息；时序图后的步骤说明改成 1. 2. 3. 编号文本；模板、判据与评测同步改到位，仓库检查通过、版本号抬起。
+`high-level-design` 技能产出的 `high-level-design.md` 按新形态写：「数据流」栏的 Mermaid 时序图补上参与者类别、进程名、模块名、步骤号、作用描述、协议或通道与同步异步；时序图后的步骤说明改成 1. 2. 3. 编号文本；模板、判据与评测同步改到位，仓库检查通过、版本号抬起。
 
 ## Notes
 
@@ -10,6 +10,7 @@
 - 交付前按仓库约定，把 `plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 的版本号一起抬最后一位，两处一致。
 - 相关技能：`shared-skills:high-level-design`、`shared-skills:requirements-doc`、`shared-skills:skill-judge`、`shared-skills:coding-workflow`。
 - 现状：模板「数据流」栏每个场景配一张 Mermaid 时序图（`sequenceDiagram`）和一张步骤表（列为步、发起方、输入、输出、去向）；时序图的参与方用 `architecture-design.md` 里的模块名与系统边界里的外部系统名。
+- 原型：[prototype/index.html](prototype/index.html)（B 多行展开式的定稿预览：时序图新形态与编号步骤文本）。
 
 ## Decisions so far
 
