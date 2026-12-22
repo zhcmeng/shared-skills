@@ -116,7 +116,9 @@
 
 ---
 
-### 阶段 4：交付前复查与版本号
+### 阶段 4：交付前复查与版本号（已完成）
+
+> 完成记录：提交 f483acf；按 skill-judge 判据复查 `plugin/skills/coding-workflow/`，本次新引入的问题为 0，4 条未挑中的旧问题仍在 `requirements.md` 范围外；`plugin.json` 与 `marketplace.json` 版本号均为 1.46.2；复查报告经用户确认。
 
 **类型**：其它
 
