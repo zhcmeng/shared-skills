@@ -12,7 +12,17 @@
 
 ### 判据 10 改后的「合格」（`plugin/skills/detailed-design/references/criteria.md`）
 
-> 按顺序写出步骤；每个分支写明判定条件；多个检查都要做时写明先查哪个后查哪个；每个循环写明终止条件和次数上限；复杂计算写明用什么算法、为什么选它；按算法的特点选取合适的形式给出（线段图、时间轴、流程图、时序图、表格或编号步骤等），用图或表时写明读法。只写「校验输入后处理」这类没有顺序的说法不合格。
+> 按顺序写出步骤；每个分支写明判定条件；多个检查都要做时写明先查哪个后查哪个；每个循环写明终止条件和次数上限；复杂计算写明用什么算法、为什么选它；按算法的特点选取合适的形式给出，用图或表时写明读法：
+>
+> | 算法的特点 | 合适的形式 |
+> |:---|:---|
+> | 按时间先后推进：等待、超时、重试间隔、阶段切换 | 时间轴 |
+> | 多个判断分叉出多条路径 | 流程图 |
+> | 多个参与者按先后顺序调用或发消息 | 时序图 |
+> | 条件分段、多条件对应结果 | 表格 |
+> | 按顺序执行、分支少 | 编号步骤 |
+>
+> 只写「校验输入后处理」这类没有顺序的说法不合格。
 
 ### 样例：拣货任务超时未确认时回收
 
@@ -21,9 +31,10 @@
 时间轴（形式一）：
 
 ```text
-0 秒          30 秒                    300 秒
- │              │                        │
-下发并推送    没回执，重推一次           没回执，回收：status 改回 pending
+       0 秒               30 秒                        300 秒
+         ●────────────────●───────────────────────────●──────────→
+         │                │                             │
+    下发并推送        未回执，重推一次               未回执，回收：status 改回 pending
 ```
 
 表格（形式二）：
@@ -55,7 +66,7 @@ flowchart TD
 
 ### 判据 7 改后的「合格」（`plugin/skills/high-level-design/references/criteria.md`）
 
-> 以表给出，列为存储、存什么、写方、读方、表与字段、表之间关系；每类持久化一行；每张数据库表另给字段表，列为字段、类型、主键、约束与说明；表之间的关系给 ER 图或写清哪张表的哪个字段引用哪张表的哪个字段；不写索引、调优、存储引擎内部参数这类实现细节。
+> 以表给出，列为存储、存什么、写方、读方、表与字段、表之间关系；每类持久化一行；每张数据库表按 MySQL 语法给出完整的建表 SQL（`CREATE TABLE` 语句，含字段、类型、主键、约束与索引）；表之间的关系给 ER 图或写清哪张表的哪个字段引用哪张表的哪个字段；不写调优、存储引擎内部参数这类实现细节。
 
 ### 样例
 
@@ -63,25 +74,36 @@ flowchart TD
 
 | 存储 | 存什么 | 写方 | 读方 | 表与字段 | 表之间关系 |
 |:---|:---|:---|:---|:---|:---|
-| 任务库（PostgreSQL） | 拣货任务与拣货结果 | 任务下发 | 任务下发、结果回传 | `tasks` 表、`pick_results` 表（字段见下） | `tasks` 表与 `pick_results` 表一对多 |
+| 任务库（MySQL） | 拣货任务与拣货结果 | 任务下发 | 任务下发、结果回传 | `tasks` 表、`pick_results` 表（建表 SQL 见下） | `tasks` 表与 `pick_results` 表一对多 |
 
-`tasks` 表（任务库）
+`tasks` 表（任务库）的建表 SQL：
 
-| 字段 | 类型 | 主键 | 约束与说明 |
-|:---|:---|:---|:---|
-| task_id | varchar(32) | 是 | 同一拣货单重复推送时沿用同一个 task_id |
-| status | varchar(16) | 否 | 必填；取值 pending、assigned、done |
-| assignee_id | varchar(32) | 否 | 分到执行人之前为空 |
-| path | varchar(256) | 否 | 拣货路径 |
-| push_version | int | 否 | 必填，默认 1；每次推送加一 |
+```sql
+CREATE TABLE tasks (
+  task_id       varchar(32)  NOT NULL,
+  status        varchar(16)  NOT NULL,
+  assignee_id   varchar(32),
+  path          varchar(256),
+  push_version  int          NOT NULL DEFAULT 1,
+  PRIMARY KEY (task_id),
+  KEY idx_tasks_status (status),
+  KEY idx_tasks_assignee (assignee_id),
+  CONSTRAINT chk_tasks_status CHECK (status IN ('pending', 'assigned', 'done'))
+);
+```
 
-`pick_results` 表（任务库）
+`pick_results` 表（任务库）的建表 SQL：
 
-| 字段 | 类型 | 主键 | 约束与说明 |
-|:---|:---|:---|:---|
-| result_id | varchar(32) | 是 | 每条拣货结果一个 |
-| task_id | varchar(32) | 否 | 必填；引用 `tasks.task_id` |
-| quantity | int | 否 | 实拣数量 |
+```sql
+CREATE TABLE pick_results (
+  result_id  varchar(32)  NOT NULL,
+  task_id    varchar(32)  NOT NULL,
+  quantity   int          NOT NULL,
+  PRIMARY KEY (result_id),
+  KEY idx_pick_results_task (task_id),
+  CONSTRAINT fk_pick_results_task FOREIGN KEY (task_id) REFERENCES tasks (task_id)
+);
+```
 
 表之间的关系：
 
