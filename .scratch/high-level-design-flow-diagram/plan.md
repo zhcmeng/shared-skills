@@ -52,7 +52,9 @@
 
 - `high-level-design.md` 按不适用模板写好，`Status: frozen`（用户确认后）。
 
-### 阶段 3：开发（high-level-design 技能按新形态改）
+### 阶段 3：开发（high-level-design 技能按新形态改）（已完成）
+
+> 完成记录：照 `stage-design-3.md`「改动后的全文」整份替换 `references/high-level-design-template.md` 与 `references/criteria.md`，改 `SKILL.md` 第 36 行一句，`plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 两处版本号 1.46.4 → 1.46.5；`python plugin/skills/skill-judge/scripts/check_links.py plugin/skills/high-level-design` 无坏链；`bash checks/verify.sh` 实跑 70-version-consistency、75-include-manifest、90-test-case-design 三个模块，全部通过；交付前按 `shared-skills:skill-judge` 复查，本次新引入 1 处问题（判据总则「关键字段」成了悬空引用）已改为「核心参数」并同步 `stage-design-3.md`，再复查没发现问题。
 
 **类型**：开发
 
