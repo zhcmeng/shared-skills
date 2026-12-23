@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>高层设计按场景组织（原型）</title>
+<style>
+  :root {
+    --bg: #f4f4f1;
+    --card: #ffffff;
+    --ink: #1c1c1a;
+    --muted: #666660;
+    --line: #dddcd6;
+    --accent: #1f5f8b;
+    --accent-soft: #e8f1f7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 32px 20px 120px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    line-height: 1.7;
+  }
+  .page { max-width: 1100px; margin: 0 auto; }
+  .badge {
+    display: inline-block; font-size: 12px; letter-spacing: .06em;
+    color: var(--accent); background: var(--accent-soft);
+    border: 1px solid #c7dcea; border-radius: 999px; padding: 2px 10px;
+    margin-bottom: 10px;
+  }
+  h1 { font-size: 24px; margin: 0 0 8px; }
+  .question { color: var(--muted); margin: 0; max-width: 880px; }
+  .doc {
+    margin-top: 24px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 24px 28px 28px;
+  }
+  .doc h2 { font-size: 20px; margin: 26px 0 4px; }
+  .doc h2:first-of-type { margin-top: 0; }
+  .doc h3 { font-size: 16px; margin: 22px 0 8px; }
+  .doc h4 { font-size: 14px; margin: 16px 0 6px; }
+  .doc table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .doc th, .doc td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+  .doc th { background: #f7f7f4; font-weight: 600; }
+  .diagram-host {
+    border: 1px solid var(--line); border-radius: 8px; background: #fbfbf9;
+    padding: 14px; overflow-x: auto; min-height: 80px;
+  }
+  .diagram-host svg { max-width: none; height: auto; }
+  .diagram-host pre { margin: 0; font-size: 13px; white-space: pre; }
+  details.src { margin-top: 8px; font-size: 13px; color: var(--muted); }
+  details.src pre {
+    background: #f7f7f4; border: 1px solid var(--line); border-radius: 6px;
+    padding: 10px 12px; overflow-x: auto; font-size: 12.5px; white-space: pre;
+  }
+  .hint { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .steps { margin: 8px 0 0; padding-left: 22px; }
+  .steps > li { margin: 6px 0; }
+  .steps > li::marker { font-weight: 600; color: var(--accent); }
+  .step-fields { display: flex; flex-direction: column; gap: 1px; font-size: 14px; }
+  .steps.plain > li { line-height: 1.85; }
+  .part-label { font-weight: 600; margin: 14px 0 4px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <span class="badge">原型 · 临时页面</span>
+  <h1>高层设计按场景组织（原型）</h1>
+  <p class="question">
+    与 <a href="index.html">index.html</a>（十栏结构）、<a href="dedup.html">dedup.html</a>（去重后十栏结构）对比。
+    结构：场景清单 → 场景 1 → 跨场景。场景 1 内按该场景展开：触发条件、数据流（时序图、步骤）、事务边界（含模式代价表）、失败与超时流转。
+    跨场景放无法按场景展开的三块：持久化、非功能约束的高层应对、跨阶段数据约束。
+    已按选项 1 删去「通信协议与消息」「跨组件数据」「成功流转」三张表（内容都被时序图、步骤与场景清单包含），落盘存储并入步骤 3 的规则句与持久化表。
+    时序图与步骤的写法同 index.html 的 D 变体，内容与 index.html 相同，只重排结构。
+  </p>
+
+  <section class="doc">
+    <p>Status: draft</p>
+
+    <h2>场景清单</h2>
+    <table>
+      <thead><tr><th>场景</th><th>起点</th><th>终点</th></tr></thead>
+      <tbody>
+        <tr><td>拣货任务下发</td><td>仓库管理系统推来拣货任务</td><td>拣货员在手持终端看到任务</td></tr>
+      </tbody>
+    </table>
+
+    <h2>场景 1：拣货任务下发</h2>
+
+    <h3>触发条件</h3>
+    <table>
+      <thead><tr><th>触发方式</th><th>触发方与触发动作或事件</th><th>触发前提</th></tr></thead>
+      <tbody>
+        <tr><td>事件</td><td>仓库管理系统推送拣货任务</td><td>仓库管理系统已生成拣货单</td></tr>
+      </tbody>
+    </table>
+
+    <h3>数据流</h3>
+    <p>拣货任务下发：</p>
+    <div class="diagram-host" id="diagramHost"></div>
+    <details class="src">
+      <summary>查看 Mermaid 源码</summary>
+      <pre id="srcBox"></pre>
+    </details>
+    <p class="hint">时序图只画成功路径，写存储的步骤 3 不画进图，所以图上消息的编号按步骤号标注，从 2 跳到 4。</p>
+
+    <p class="part-label">步骤</p>
+    <ol class="steps">
+      <li><div class="step-fields"><span>仓库管理系统在拣货单生成后推送拣货任务；同一拣货单重复推送时沿用同一个 task_id</span></div></li>
+      <li><div class="step-fields"><span>订单接入按 task_id 接收拣货任务，同一个 task_id 只接入一次</span></div></li>
+      <li><div class="step-fields"><span>任务下发把 PickTaskAssigned 写入任务库的 tasks 表，按 task_id 判重：</span><ol type="a" class="steps plain">
+        <li>已有同一 task_id 的记录就更新状态、执行人与路径</li>
+        <li>没有同一 task_id 的记录就新建</li>
+        <li>每次推送把 push_version 加一</li>
+      </ol></div></li>
+      <li><div class="step-fields"><span>任务下发只推送已分配执行人的任务；推送消息带 push_version，断线重连后据此判定是否重复推送</span></div></li>
+    </ol>
+
+    <h3>事务边界</h3>
+    <table>
+      <thead><tr><th>写操作</th><th>事务起止</th><th>一致性手段</th></tr></thead>
+      <tbody>
+        <tr><td>创建任务（步骤 3）</td><td>步骤 3 内</td><td>单存储事务；重试按 task_id 幂等</td></tr>
+      </tbody>
+    </table>
+    <h4>模式代价</h4>
+    <table>
+      <thead><tr><th>模式名</th><th>解决什么问题</th><th>代价</th><th>替代方案</th><th>什么时候该移除</th></tr></thead>
+      <tbody>
+        <tr><td>幂等</td><td>写任务库失败重试时已提交的记录回滚不掉，重试造成任务重复</td><td>写方要按 task_id 判重，多一次查询</td><td>不幂等，失败后靠对账清理重复任务</td><td>唯一约束覆盖全部写路径后移除</td></tr>
+      </tbody>
+    </table>
+
+    <h3>失败与超时流转</h3>
+    <table>
+      <thead><tr><th>步骤</th><th>失败后谁处理</th><th>已写数据怎么回滚或补偿</th><th>用户或调用方看到什么</th><th>超时动作</th><th>超时值与重试次数</th><th>出处</th></tr></thead>
+      <tbody>
+        <tr><td>步骤 3 写任务库失败</td><td>任务下发重试</td><td>未提交部分回滚，已提交部分按 task_id 判重</td><td>用户或调用方收到错误（code=WRITE_FAILED）</td><td>超时后重试</td><td>超时 3 秒，重试 3 次，间隔 1 秒</td><td>nonfunctional-requirements.md 的任务下发超时 3 秒与重试 3 次</td></tr>
+      </tbody>
+    </table>
+
+    <h2>跨场景</h2>
+
+    <h3>持久化</h3>
+    <table>
+      <thead><tr><th>存储</th><th>存什么</th><th>写方</th><th>读方</th><th>表与字段</th><th>表之间关系</th></tr></thead>
+      <tbody>
+        <tr><td>任务库（PostgreSQL）</td><td>拣货任务状态</td><td>任务下发</td><td>任务下发（写完读回校验）</td><td>tasks 表（task_id、status、assignee_id、path、push_version）</td><td>tasks 表与拣货结果表一对多（拣货结果表另列一行）</td></tr>
+      </tbody>
+    </table>
+
+    <h3>非功能约束的高层应对</h3>
+    <table>
+      <thead><tr><th>约束</th><th>应对手段或留给哪一层</th></tr></thead>
+      <tbody>
+        <tr><td>任务下发成功路径端到端延迟不超过 5 秒（写任务库单次超时 3 秒，失败重试路径见失败流转、不计入）</td><td>长连接推送，不轮询</td></tr>
+      </tbody>
+    </table>
+
+    <h3>跨阶段数据约束</h3>
+    <table>
+      <thead><tr><th>约束内容</th><th>原因</th><th>来源</th></tr></thead>
+      <tbody>
+        <tr><td>任务推送消息带 task_id 与推送版本号</td><td>断线重连后要判定是否重复推送</td><td>外部要求（手持终端接入规范）</td></tr>
+      </tbody>
+    </table>
+  </section>
+</div>
+
+<script>
+(function () {
+  var MERMAID = [
+    'sequenceDiagram',
+    '  participant 仓库管理系统 as 外部系统：仓库管理系统',
+    '  participant 订单接入 as 模块：订单接入<br/>进程：应用服务器',
+    '  participant 任务下发 as 模块：任务下发<br/>进程：应用服务器',
+    '  participant 手持终端 as 外部系统：手持终端',
+    '  仓库管理系统->>订单接入: 1. PickTask（task_id、sku、qty）<br/>把仓库管理系统推来的拣货任务接入<br/>HTTP，同步',
+    '  订单接入->>任务下发: 2. PickTaskAssigned（task_id、assignee_id、path）<br/>把分配好执行人的拣货任务交给任务下发<br/>进程内调用，同步',
+    '  任务下发-->>手持终端: 4. 任务推送消息（task_id、path、推送版本号）<br/>把待执行任务推送到手持终端<br/>长连接推送，异步'
+  ].join('\n');
+  var host = document.getElementById('diagramHost');
+  document.getElementById('srcBox').textContent = MERMAID;
+  function showFallback() {
+    host.innerHTML = '<pre>' + MERMAID.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</pre>';
+  }
+  var s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js';
+  s.onload = function () {
+    window.mermaid.initialize({
+      startOnLoad: false,
+      theme: 'neutral',
+      sequence: { useMaxWidth: false, wrap: true, wrappingWidth: 320 }
+    });
+    window.mermaid.render('mermaid-svg-1', MERMAID).then(function (res) {
+      host.innerHTML = res.svg;
+    }).catch(showFallback);
+  };
+  s.onerror = showFallback;
+  document.head.appendChild(s);
+  setTimeout(function () { if (!host.querySelector('svg')) showFallback(); }, 4000);
+})();
+</script>
+</body>
+</html>
