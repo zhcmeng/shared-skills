@@ -30,6 +30,7 @@
     "plugin/skills/language-idioms",
     "plugin/skills/md-export",
     "plugin/skills/nonfunctional-requirements",
+    "plugin/skills/numbering-manager",
     "plugin/skills/pdf-to-md",
     "plugin/skills/plain-language",
     "plugin/skills/requirements-doc",
