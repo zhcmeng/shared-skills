@@ -69,7 +69,9 @@ plan.md（阶段计划：按设计依赖排阶段，每个开发阶段一个功�
    │     → superpowers:writing-plans → 计划确认 → 执行
    │       （按 superpowers:executing-plans 或 superpowers:subagent-driven-development）
    ├── 测评阶段（有测评时）：shared-skills:test-case-design
-   │     → 用户确认设计文档 → /skill-upper 落成与跑测
+   │     → 用户确认设计文档
+   │     → 测试项是技能、规则等给模型使用的内容：/skill-upper 落成与跑测
+   │     → 其它测试项：不调用 /skill-upper
    └── 其它阶段（有其它类型时）：直接执行
          → 按 plan.md 的目的、改哪些文件、关键实现点、完成判据做
    │
@@ -188,7 +190,7 @@ plan.md（阶段计划：按设计依赖排阶段，每个开发阶段一个功�
 
 1. 按 `shared-skills:test-case-design` 设计；文件名与内容按它的产出表，调用时读该技能，不在本技能里重复。
 2. 设计文档的目录在发起该技能时定：用户指定，没给就先问。
-3. 设计文档经用户确认后由 `/skill-upper` 落成与跑测。
+3. 设计文档经用户确认后落成与跑测：测试项是技能、规则等给模型使用的内容时，由 `/skill-upper` 落成与跑测；其它测试项不调用 `/skill-upper`。
 4. 测评阶段不跑开发阶段的设计技能。
 
 ### 其它
