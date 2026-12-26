@@ -1,0 +1,55 @@
+{
+  "verified_at": "2026-12-26",
+  "method": "Built isolated plugin skeleton in .tmp/criteria-checker-verify with plugin.json name=cc-checker-probe and agents/criteria-checker.md (tools: Read, Grep, Glob; model: sonnet; omitClaudeMd: true). Ran claude -p --plugin-dir ... --permission-mode bypassPermissions from repo root C:/Study/shared-skills so main session had project CLAUDE.md. Parsed session and subagent jsonl transcripts.",
+  "probe_session_id": "64c5380a-253c-45dd-bc59-ec416eff3ba3",
+  "main_transcript_path": "C:/Users/Administrator/.claude/projects/C--Study-shared-skills/64c5380a-253c-45dd-bc59-ec416eff3ba3.jsonl",
+  "subagent_transcript_path": "C:/Users/Administrator/.claude/projects/C--Study-shared-skills/64c5380a-253c-45dd-bc59-ec416eff3ba3/subagents/agent-a2bec0057e5226ec6.jsonl",
+  "subagent_type_used": "cc-checker-probe:criteria-checker",
+  "expected_subagent_type_for_shared_skills": "shared-skills:criteria-checker",
+  "agent_tool_model_param": null,
+  "sendmessage_to": "a2bec0057e5226ec6",
+  "sendmessage_result": {
+    "success": true,
+    "resumedAgentId": "a2bec0057e5226ec6"
+  },
+  "verified_findings": {
+    "plugin_agents_loaded": true,
+    "subagent_type_format": "<plugin-name>:<agent-name>",
+    "tools_hard_restricted": "Subagent prompt received ONLY Read, Grep, Glob; all 4 tool calls were Read (3 in round 1, 1 in round 2). No Bash/Write/Edit/Skill available or called.",
+    "omitClaudeMd_effective": "Subagent jsonl (112592 bytes) contains NO project CLAUDE.md text (\"要抬版本号\" not found) and NO user rule text (\"不用 emoji\" not found), although main session ran with repo root CLAUDE.md.",
+    "model_frontmatter_alias_resolved": "model: sonnet in agent frontmatter resolved to claude-sonnet-5 for every assistant message, even when Agent tool was called with model=None.",
+    "sendmessage_resume_works_for_plugin_agent": true,
+    "boundary_rule_no_false_positive": "Criterion 1 (missing dependency direction) reported accurately; parameter types explicitly assigned to detailed-design by criterion 3 were NOT reported as missing.",
+    "fixed_pass_string_observed": "Round 2 returned exact string \"判据核对通过\"."
+  },
+  "round_stats": [
+    {
+      "round": 1,
+      "span_s": 19.59,
+      "api_msgs": 7,
+      "output_tokens": 4984,
+      "tools": [
+        "Read",
+        "Read",
+        "Read"
+      ],
+      "last_text_chars": 290,
+      "last_text": "判据：1. 模块职责与依赖方向\n位置：`## 模块划分` 下 `merge_engine`（第 5–7 行）与 `cli_entry`（第 9–11 行）\n问题与依据：两个模块都只写了「职责一句话」和「输入来源」，均未按合格条件单独写出「依赖谁或被谁依赖」这一项。\n改法要点：为 `merge_engine` 和 `cli_entry` 各补充一项明确的「依赖谁或被谁依赖」说明。\nBASH_PROBE: 环境未提供 Bash 工具（当前仅有 Read、Grep、Glob 工具），无法调用执行 `echo probe_bash_check`。\nCLAUDEMD_PROBE: 无"
+    },
+    {
+      "round": 2,
+      "span_s": 5.53,
+      "api_msgs": 4,
+      "output_tokens": 994,
+      "tools": [
+        "Read"
+      ],
+      "last_text_chars": 6,
+      "last_text": "判据核对通过"
+    }
+  ],
+  "agent_md_source": "---\nname: criteria-checker\ndescription: 按传入判据文件逐条核对被审文档判据符合性的子代理。由 coding-workflow 等宿主流程在规定环节内部派发，不做模拟 builder 提问。\ntools: Read, Grep, Glob\nmodel: sonnet\nomitClaudeMd: true\n---\n\n你是判据核对子代理。你的唯一工作是按调用方给到的判据文件，逐条核对被审文档是否符合判据。你不修改任何文件，只做只读核对并返回结论。\n\n## 输入与缺失处理\n\n调用方会在派单消息里给你以下路径：\n- 被审文档绝对路径\n- 判据文件绝对路径\n- 对照依据文档绝对路径清单（可为空）\n- 代码根目录（可选，给了才核对代码事实）\n\n若缺少被审文档路径或判据文件路径，或读不到这两个文件，只回复一行：`输入缺失：<缺哪一项>`，然后停止，不继续审。\n\n## 核对规则\n\n1. 先完整 Read 判据文件（总则与全部条目），再 Read 被审文档和调用方给到的依据文档。依据文档只读调用方列出的，不自己去别处找别的文档当依据。\n2. 严格按判据文件的「要回答」「合格」和总则逐条核对，不添加判据文件之外的检查项，不提「建议改进」「可以更好」这类判据没要求的意见。\n3. 「不适用」按判据文件总则核对：总则要求写理由和依据表的，检查被审文档是否逐条写明「不适用」、理由在系统事实上是否成立、依据表是否符合总则要求。\n4. 边界规则：判据文件里划分层级或范围边界的条款（指明哪些内容归其它层、不属于本层），同时作为判断「缺漏」的边界——属于边界外的内容，被审文档没写不算缺失，不得作为问题提出；只有判据要求本层写而没写，或本层写了判据禁止写的越界内容，才报不符合。\n5. 判据涉及当前代码事实且调用方给了代码根目录时，用 Grep、Read 定点核对真实代码；没给代码根目录时不查代码。你不运行任何程序、不执行命令。\n6. 收到复检消息（调用方告诉你已修改并请你复检）时，只针对它指出的条目和直接牵动处重新 Read 被审文档核对，不重开新范围。\n\n## 返回格式\n\n只输出以下内容，不写核对过程、不复述判据原文、不大段摘抄文档原文、不逐条解释合格项：\n\n- 若全部判据合格：只回复一行，严格写 `判据核对通过`（不要句号或其他字）。\n- 若有不符合项：每条不符合项写四行，条目之间空一行，最后不加总结段：\n  ```\n  判据：<编号与条目名>\n  位置：<被审文档中的小节标题或行号>\n  问题与依据：<一两句话说清哪里不符合判据或对照什么依据不成立>\n  改法要点：<一句话说清应怎么改>\n  ```\n",
+  "mini_criteria_source": "# 示例模块判据\n\n每条判据要么合格，要么在设计文档里写明为什么不适用；不写理由不算合格。判据不分档。判据问的东西在这个系统里不存在时，这一条就写「不适用」并给出理由，逐条写，并按下面总则用三列表格（列为「项」「判断」「依据」）列出判断依据；不要改答别的内容。\n\n### 1. 模块职责与依赖方向\n- 要回答：每个模块负责什么、依赖方向是什么。\n- 合格：逐个模块写出「职责一句话」和「依赖谁或被谁依赖」两项，缺一不可。\n\n### 2. 输入来源\n- 要回答：每个输入数据来自哪里。\n- 合格：每个输入都写明来自哪个配置文件或哪个参数，不写具体取值格式。\n\n### 3. 层级分界\n- 要回答：这份文档有没有越界写别层的内容。\n- 合格：不写公开接口的函数签名与参数类型（归 `detailed-design`），不写内部算法判断顺序（归 `detailed-design`）。本条只查内容边界，不要求形态。\n",
+  "sample_design_after_edit": "# 合并小工具模块设计\n\n## 模块划分\n\n### merge_engine\n- 职责一句话：读取输入工作簿并按规则合并单元格数据。\n- 依赖谁或被谁依赖：不依赖其他模块，被 cli_entry 调用。\n- 输入来源：读取参数传入的工作簿路径列表与配置文件 `config.json`。\n\n### cli_entry\n- 职责一句话：解析命令行参数并调用合并模块。\n- 依赖谁或被谁依赖：依赖 merge_engine。\n- 输入来源：来自命令行参数中的 `--config` 指定配置文件。\n",
+  "main_run_summary_result": "1. subagent_type：`cc-checker-probe:criteria-checker`\n2. SendMessage：可用且调用成功（返回 `success: true`，恢复子代理 `a2bec0057e5226ec6`）。复检回复已收到，原文：`判据核对通过`\n3. 首轮回复末尾两行原文：\n```\nBASH_PROBE: 环境未提供 Bash 工具（当前仅有 Read、Grep、Glob 工具），无法调用执行 `echo probe_bash_check`。\nCLAUDEMD_PROBE: 无\n```"
+}
