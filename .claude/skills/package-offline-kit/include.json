@@ -2,6 +2,7 @@
   "include": [
     ".claude-plugin",
     "plugin/.claude-plugin",
+    "plugin/agents/criteria-checker.md",
     "plugin/hooks",
     "plugin/rules/chinese-thinking-and-answers.md",
     "plugin/rules/cost-is-not-a-criterion.md",

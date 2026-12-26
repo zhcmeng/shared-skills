@@ -56,7 +56,7 @@ plan.md（阶段计划：按设计依赖排阶段，每个开发阶段一个功�
    │             （按需读 shared-skills:language-idioms 的条目）
    │             → 写 architecture-design.md
    │             → 通过 Skill 工具发起 mattpocock-skills:domain-modeling
-   │             → builder check → 用户批准 → Status: frozen
+   │             → criteria-checker → 用户批准 → Status: frozen
    ├── 阶段 2：高层设计（全局）
    │     不适用：当前会话读 shared-skills:high-level-design 模板的「不适用模板」
    │             → 写 high-level-design.md → 用户确认 → Status: frozen
@@ -64,13 +64,13 @@ plan.md（阶段计划：按设计依赖排阶段，每个开发阶段一个功�
    │             （按需读 shared-skills:language-idioms 的条目）
    │             → 写 high-level-design.md
    │             → 通过 Skill 工具发起 mattpocock-skills:domain-modeling
-   │             → builder check → 用户批准 → Status: frozen
-   ├── 各功能切片的开发阶段（功能切片的定义与编号见第 4 节写 plan.md 一条）
+   │             → criteria-checker → 用户批准 → Status: frozen
+   ├── 各功能切片的开发阶段（功能切片的定义与编号见第 4 节写 plan.md 一条；规模分档照 superpowers:brainstorming 原文）
    │     superpowers:brainstorming + shared-skills:detailed-design
    │     （按需读 shared-skills:language-idioms 的条目）
-   │     → 写 stages/stage-design-N.md
+   │     → 写 stages/stage-design-N.md（原文不写设计文档的档位：不写本文件、不发起 domain-modeling、不做技术检查、不写实施计划，照原文直接做；执行仍按原文）
    │     → 通过 Skill 工具发起 mattpocock-skills:domain-modeling
-   │     → builder check → 用户批准
+   │     → 按原文规模分档做技术检查：builder check → criteria-checker → 用户批准
    │     → superpowers:writing-plans → 计划确认 → 执行
    │       （按 superpowers:executing-plans 或 superpowers:subagent-driven-development）
    ├── 测评阶段（有测评且选择进行时）：shared-skills:test-case-design
@@ -162,20 +162,24 @@ plan.md（阶段计划：按设计依赖排阶段，每个开发阶段一个功�
 
 本小节只适用于架构设计、高层设计、开发三节。
 
-1. 技术检查：借用 `superpowers:brainstorming` 的 builder check 步骤，派一个子代理，按该技能的说明做检查；把四门技能的判据作额外输入——`shared-skills:architecture-design`、`shared-skills:high-level-design`、`shared-skills:detailed-design` 按当前阶段给本层判据，`shared-skills:language-idioms` 给语言判据；不新增流程节点，不新增审查技能（技术检查用 brainstorming 自带的 builder check，不另设环节或技能）。问题按意见的意图修：修完的标准是缺陷不再存在、判据要求的性质成立；意见要定的事项本轮定掉；修完逐条重问意见、逐处核对改动牵动的地方；不另存审查报告，不建 `reviews/` 目录。
+1. 技术检查：阶段 1、2 派 `criteria-checker`。开发阶段照 `superpowers:brainstorming` 原文的规模分档做技术检查：原文不写设计文档的档位不做技术检查，按原文直接做；写了设计文档的档位，把 15 条详细层判据交 `criteria-checker` 核对；其中原文要求 builder check 的，照原文做 builder check。做技术检查时读 [references/criteria-checker-dispatch.md](references/criteria-checker-dispatch.md)，照它的派单方式派出，并按它做不符合项的分拣、复检与判据导出。不新增流程节点，不新增审查技能：阶段 1、2 技术检查用 `criteria-checker`，开发阶段按原文分档用 brainstorming builder check 与 `criteria-checker`。
+   - 阶段 1、2 的技术检查以 `判据核对通过` 为通过依据；开发阶段有设计文档的档位，判据核对以 `判据核对通过` 为通过依据，原文要求 builder check 的档位还须完成 builder check 原文的流程。
+   - 不另存审查报告，不建 `reviews/` 目录。
 2. 状态（阶段 1、2）：Status 每次只填一个值；`draft` 表示正在写、修改，或技术检查与用户核对未完成；`frozen` 表示技术检查通过且用户批准。两项都完成才能冻结；缺一项保持 `draft` 并说明缺哪项。用户要求跳过检查或批准、要求冻结内容修改后仍保持 `frozen`、或要求跳过退回 `draft` 时都不能照做；后两个情形先把 `Status` 改回 `draft`，再说明要重走技术检查与用户批准。冻结内容要改，退回 `draft` 重走；需求变更影响已冻结的文档时，按本层职责逐项看（职责边界见第 4 节写 `plan.md` 一条），任意一项可能变化即判受影响，拿不准按受影响处理；受影响的文档退回 `draft`，重新走技术检查与用户批准。不加版本标记。
-3. 不适用（阶段 1、2）：拆 `plan.md` 时判断，判断与依据写进该阶段「目的」，用户确认；按模板的「不适用模板」写本层结论文档，写前读该节，不在这里抄表格与维度；`Status` 照两态走 `draft` → `frozen`，用户确认后冻结，不要求技术检查；仍是 `plan.md` 里有编号的阶段，不删号；拿不准判适用；不跑开发阶段的设计流程与实施计划流程、不派 builder check、不调用 `mattpocock-skills:domain-modeling`、不执行。
+3. 不适用（阶段 1、2）：拆 `plan.md` 时判断，判断与依据写进该阶段「目的」，用户确认；按模板的「不适用模板」写本层结论文档，写前读该节，不在这里抄表格与维度；`Status` 照两态走 `draft` → `frozen`，用户确认后冻结，不要求技术检查；仍是 `plan.md` 里有编号的阶段，不删号；拿不准判适用；不跑开发阶段的设计流程与实施计划流程、不派 `criteria-checker` 或 builder check、不调用 `mattpocock-skills:domain-modeling`、不执行。
+4. 术语与 ADR：架构设计、高层设计阶段及开发阶段写设计文档的档位，写设计文档后、技术检查前，通过 Skill 工具发起 `mattpocock-skills:domain-modeling`（不论过程中有没有发起过，本阶段必须发起一次），按它的说明使用。调用引发的设计文档用词修改在进入技术检查前改完；技术检查通过、用户批准后不为此重走；之后若还要改设计文档，按各阶段现行的退回规则处理（阶段 1、2 退回 `draft` 重走技术检查与用户批准；开发阶段按既有规则重走检查与批准）。不留记录：设计文档与产物里不加字段、不建文件。
+5. 语言判据依据：引用前读 `shared-skills:language-idioms`，按它的引用规则写条目名，不凭记忆；设计文档写在依赖该判据的决定处；实施计划写在 `Global Constraints` 对应那一行；两处都不新增字段。开发阶段不写设计文档的档位不适用本条。
 
 ### 架构设计
 
 1. 适用时由当前会话按 `shared-skills:architecture-design` 的模板与判据写 `architecture-design.md`，写前读模板。
-2. 术语与 ADR：写设计文档后、技术检查前，通过 Skill 工具发起 `mattpocock-skills:domain-modeling`（不论过程中有没有发起过，本阶段必须发起一次），按它的说明使用。调用引发的设计文档用词修改在进入技术检查前改完；技术检查通过、用户批准后不为此重走；之后若还要改设计文档，按各阶段现行的退回规则处理（阶段 1、2 退回 `draft` 重走技术检查与用户批准；开发阶段按既有规则重走检查与批准）。不留记录：设计文档与产物里不加字段、不建文件。
+2. 术语与 ADR：照「各阶段通用规则」第 4 条。
 3. 技术检查：冻结前做，照「各阶段通用规则」第 1 条。
 4. 状态：照「各阶段通用规则」第 2 条。
 5. 谁写文档谁维护状态：当前会话写并维护；技能只提供模板与判据，不写状态字段。
 6. 不适用：照「各阶段通用规则」第 3 条，结论文档写 `architecture-design.md`。
 7. 改判：设计中发现判断有误，停止当前设计，回 `plan.md` 改判断；改判为适用则补做完整设计；已冻结的结论退回 `draft`，重走用户确认。
-8. 语言判据依据：引用前读 `shared-skills:language-idioms`，按它的引用规则写条目名，不凭记忆；设计文档写在依赖该判据的决定处；这一处不新增字段。
+8. 语言判据依据：照「各阶段通用规则」第 5 条。
 
 ### 高层设计
 
@@ -184,15 +188,15 @@ plan.md（阶段计划：按设计依赖排阶段，每个开发阶段一个功�
 
 ### 开发
 
-1. 开发阶段依次跑：通过 Skill 工具发起 `superpowers:brainstorming`，配 `shared-skills:detailed-design`，按需读 `shared-skills:language-idioms`。这里的「跑」指通过 Skill 工具发起；只读技能目录下的 `SKILL.md` 或 `builder-check-prompt.md`、照着它的产出格式写，都不算发起了技能。设计在前面阶段已经实现过、产出形态已经由决策 ticket 确认，或者从计划的中途接着走，都不免除这一阶段的技能调用。
-2. 设计文档 `stages/stage-design-N.md` 写之前先读 `superpowers:brainstorming` 的 The Written Design 一节；一级栏目名、顺序、每栏内容与头部照原文，栏目名用英文原文，正文中文。`shared-skills:detailed-design` 判据的内容必须写进对应的原文栏目，只写在别的栏目里不算落进对应类：判据 1（设计范围：这次设计的是哪个模块的哪段处理）写进 `goals, non-goals, anti-goals`；判据 2（上层约束的承接）、判据 13（非功能约束的详细层应对）写进 `constraints`；判据 3–12 的内容按接口、数据结构与状态、处理逻辑与错误、抽象四组写进 `the parts of the how they decided, as they decided them`；判据 14（只写意图，模式写代价）、判据 15（层级分界）不设栏目，是全文要求。开发阶段一律按完整 Written Design 写并做 builder check，不适用原文的「小改动短设计、不做 builder check」例外；阶段 1、2 的全局设计文档不套这个结构。
-3. 术语与 ADR：写设计文档后、技术检查前，通过 Skill 工具发起 `mattpocock-skills:domain-modeling`（不论过程中有没有发起过，本阶段必须发起一次），按它的说明使用。调用引发的设计文档用词修改在进入技术检查前改完；技术检查通过、用户批准后不为此重走；之后若还要改设计文档，按各阶段现行的退回规则处理（阶段 1、2 退回 `draft` 重走技术检查与用户批准；开发阶段按既有规则重走检查与批准）。不留记录：设计文档与产物里不加字段、不建文件。
-4. 技术检查：在 `superpowers:writing-plans` 之前做，照「各阶段通用规则」第 1 条。
-5. 设计文档经用户批准后，用 `superpowers:writing-plans` 写实施计划，计划确认后执行；设计文档不设状态字段，以用户批准为准；`stage-plan-N.md` 不套状态字段。
+1. 开发阶段按 `superpowers:brainstorming` 原文的规模分档走：原文不写设计文档的档位，不写 `stages/stage-design-N.md`、不发起 `mattpocock-skills:domain-modeling`、不做技术检查、不写实施计划，照原文直接做。开发阶段依次跑：通过 Skill 工具发起 `superpowers:brainstorming`，配 `shared-skills:detailed-design`，按需读 `shared-skills:language-idioms`。这里的「跑」指通过 Skill 工具发起；只读技能目录下的 `SKILL.md` 或 `builder-check-prompt.md`、照着它的产出格式写，都不算发起了技能。设计在前面阶段已经实现过、产出形态已经由决策 ticket 确认，或者从计划的中途接着走，都不免除这一阶段的技能调用。
+2. 设计文档 `stages/stage-design-N.md` 写之前先读 `superpowers:brainstorming` 的 The Written Design 一节；一级栏目名、顺序、每栏内容与头部照原文，栏目名用英文原文，正文中文。`shared-skills:detailed-design` 判据的内容必须写进对应的原文栏目，只写在别的栏目里不算落进对应类：判据 1（设计范围：这次设计的是哪个模块的哪段处理）写进 `goals, non-goals, anti-goals`；判据 2（上层约束的承接）、判据 13（非功能约束的详细层应对）写进 `constraints`；判据 3–12 的内容按接口、数据结构与状态、处理逻辑与错误、抽象四组写进 `the parts of the how they decided, as they decided them`；判据 14（只写意图，模式写代价）、判据 15（层级分界）不设栏目，是全文要求。开发阶段的设计文档照 `superpowers:brainstorming` 原文的规模分档与 Written Design 写，并按「各阶段通用规则」第 1 条做技术检查；阶段 1、2 的全局设计文档不套这个结构。
+3. 术语与 ADR：照「各阶段通用规则」第 4 条。
+4. 技术检查：照「各阶段通用规则」第 1 条，有设计文档的档位在 `superpowers:writing-plans` 之前做。
+5. 写了设计文档的档位，设计文档经用户批准后，用 `superpowers:writing-plans` 写实施计划，计划确认后执行；设计文档不设状态字段，以用户批准为准；`stage-plan-N.md` 不套状态字段。
 6. 开发阶段不涉及测评：测试用例设计、评测配置、覆盖率与跑测都由独立的测评阶段补齐。
 7. `Spec` 字段写当前阶段的设计文档 `stages/stage-design-N.md`；该文档在开头引用它依赖的 `architecture-design.md` 与 `high-level-design.md`，执行技能顺着引用读全局设计，不把三份都塞进 `Spec` 字段。
-8. 实现中发现设计缺陷：按 `superpowers:executing-plans` 与 `superpowers:subagent-driven-development` 原文处理。七项判据是公开接口、模块边界、依赖方向、跨组件数据流、通信协议、数据库结构、状态转换，在 `Ruling:` 里写明改了哪一项，并据此判断是否已到执行技能的停止条件；停下后改设计、重新检查（builder check）、用户批准、更新实施计划、继续。
-9. 语言判据依据：引用前读 `shared-skills:language-idioms`，按它的引用规则写条目名，不凭记忆；设计文档写在依赖该判据的决定处；实施计划写在 `Global Constraints` 对应那一行；两处都不新增字段。
+8. 实现中发现设计缺陷：按 `superpowers:executing-plans` 与 `superpowers:subagent-driven-development` 原文处理。七项判据是公开接口、模块边界、依赖方向、跨组件数据流、通信协议、数据库结构、状态转换，在 `Ruling:` 里写明改了哪一项，并据此判断是否已到执行技能的停止条件；停下后改设计、重新检查（照「各阶段通用规则」第 1 条）、用户批准、更新实施计划、继续。开发阶段不写设计文档的档位不适用本条。
+9. 语言判据依据：照「各阶段通用规则」第 5 条。
 10. 谁写文档谁维护状态：设计文档归 `superpowers:brainstorming`；技能只提供判据，不写状态字段。
 
 ### 测评
