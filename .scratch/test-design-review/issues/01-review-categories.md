@@ -1,7 +1,7 @@
 # 独立复查的检查类别归属
 
 Type: grilling
-Status: open
+Status: claimed
 
 ## Question
 
@@ -10,6 +10,15 @@ Status: open
 处理前先读本图 [map.md](../map.md) 的 `Notes`、`../context/eval-assets.md` 第 1、4、5 节，以及 `../context/prompts-and-rules.md` B 节（第 111–127 行原文）和 C 组样本 1～3（三次实测完整派单）。本票是 HITL（grilling）决策票：按 `grilling` 规范分轮提问、每问给推荐答案、与用户确认，模型不能替用户拍板。
 
 已核实的补充事实（来自已解决的票 [test-case-design 现有脚本核对能力盘点](06-script-coverage-research.md)）：今天子代理花大量 Bash 手工核对的禁用词（`WSL2`/`Docker`/`本机 Windows`/`references/`/`GB/T`/`TD1`～`TD4`）、英文名基本形制、`DATA`/`ENV`/`TC` 引用悬空、`DEC` 连号、覆盖率自检表内 N/T/算式、对应表编号存在性，**大部分已被 `check_docs.py` 现有检查覆盖（栏 A）**，属于子代理在做重复劳动（只有非 BMP/FE0F 等少数项脚本未查）。讨论各类归属时，应把「脚本已经能判的机械核对」与「需要模型语义判断的复查」分开看。
+
+### 票 07 已定的前提（2026-12-27 补）
+
+票 [独立复查的承载形态](07-reviewer-agent-form.md) 已 resolved：四段复查正文改写为判据文件 `test-case-design/references/review-criteria.md`，第 6 步派 `criteria-checker` 按该判据文件核对六份测评方案。本票下面说的「交给独立子代理」即「写进该判据文件交给 `criteria-checker`」；判据文件里的条目边界（如「只数命令行参数、文本原样抄在引号里的用例不必过这一条」）按 `criteria-checker` 的通用规则作为边界条款由它自己判。
+
+### 已确认的子决策（逐轮与用户确认）
+
+1. **三类口径全量保留（用户回 A 确认）**：四段正文（第 117、119、121、123 行）全部改写进 `references/review-criteria.md` 判据文件，原文的豁免条款写成条目的边界条件；不做主流程预筛、不缩减类别。迁移时四段内容一条不漏；`SKILL.md` 第 117–123 行删去，第 115 行与第 57 行第 6 行改为指向新文件并写明派 `criteria-checker`；四段正文全 plugin 只有新文件这一处（已核实原文只在 `test-case-design/SKILL.md` 出现，其余 references 无相同内容；「判据落在哪一层」两个取值的定义仍在 `references/文档模板.md` 第四节，新文件引用它、不抄定义）。
+2. Q2 已问、待用户回答：依据核对 / 预期结果与源码行为一致性归谁（推荐 C：保留，允许只读源码，不执行被测程序）。
 
 ### 需要定的子问题
 

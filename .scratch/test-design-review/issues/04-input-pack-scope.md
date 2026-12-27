@@ -2,7 +2,7 @@
 
 Type: grilling
 Status: open
-Blocked by: 01, 03
+Blocked by: 01, 03, 07
 
 ## Question
 
@@ -43,6 +43,6 @@ Blocked by: 01, 03
    - 候选 A（最严、最快）：只准用只读文本工具（`Read`、`Grep`、`Glob`），**禁用 Bash**，从工具层面杜绝它跑 `python` 临时对账脚本、`subprocess` 实测被测程序、翻 `site-packages`；需要全文搜残留词时主流程已经在票 03 做掉了。
    - 候选 B：允许 `Bash` 但 prompt 明写「只准执行 `grep`/`sed`/`find` 等只读文本检索，禁止运行 `python`/`node` 等解释器脚本，禁止执行被测程序，禁止读写临时验证文件，禁止读第三方库源码」。注意实测证明单靠文字禁令有被突破或打擦边球的先例，候选 B 的约束力弱于候选 A。
    - 候选 C：维持现状只读宽松限制。
-   - 请用户选定一种（注：在 Claude Code Agent 工具层面能否在派单时限定子代理可用工具白名单受当前 Agent 工具 schema 限制——本环境 `Agent` 工具参数只有 `description`/`prompt`/`subagent_type`/`model` 等，无 `tools` 白名单参数；若选候选 A「禁用 Bash」，需要在 prompt 与第 6 步规则里明写，或讨论是否可用特定 `subagent_type` 实现硬约束。这一点要如实告知用户，不能把写规则当成工具层硬拦截。）
+   - 请用户选定一种（2026-12-27 补注：姊妹图 `builder-check-review` 已实测插件自定义 agent（`plugin/agents/criteria-checker.md`）的 frontmatter `tools: Read, Grep, Glob` 硬锁生效——子代理可调工具列表里没有 Bash、无法调用；`omitClaudeMd: true` 也让子代理读不到项目 `CLAUDE.md` 与用户规则。若票 [独立复查的承载形态](07-reviewer-agent-form.md) 定为自定义 agent 承载，候选 A 可由 `tools` 硬锁实现，不必只靠 prompt 文字禁令；若维持 prompt 派通用子代理，仍受下面原注所述限制：`Agent` 工具参数只有 `description`/`prompt`/`subagent_type`/`model` 等，无 `tools` 白名单参数，选候选 A 只能在 prompt 与第 6 步规则里明写，不能把写规则当成工具层硬拦截。）
 
 4. **给子代理写「不要做什么」的防发散条款**：结合上面选定结果，列出必须写进第 6 步派单模板的 3～6 条硬边界（例如：不做 `git diff` 自行找范围、不逐份 Read 未列入变更清单的旧条目、不查脚本已覆盖的机械项、不重算覆盖率、不回读技能源码——今天有子代理用 `find` 去搜 `test-case-design` 技能安装目录本身，浪费了好几轮）。

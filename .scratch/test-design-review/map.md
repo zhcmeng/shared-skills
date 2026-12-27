@@ -19,6 +19,12 @@
   - 思考档位 `effort` 默认即为 `max`（用户明确「默认都是 max，不需要操心 max」），作为既定环境边界，任何票都不讨论调整 `effort`。
   - 本仓库 `CLAUDE.md` 硬约束：主工作目录始终停在 `main` 分支（要开分支另开 `git worktree`）；`plugin/` 下文件会打包分发，草稿/设计稿/临时文件只放 `.scratch/`；技能自包含（`test-case-design/SKILL.md` 自己要写清它执行时要遵守的规则，不能只写在 `coding-workflow` 里就算完）；修改原有内容后版本号最后一位在 `plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 两处同步抬（新增功能抬中间位）；每门技能对应的 `evals/<技能>/` 测评方案与测试项、以及 `tests/test-case-design/` 脚本单测按实际改动同步；推送前跑 `bash checks/verify.sh`。
 
+- **姊妹图 builder-check-review 已落地（2026-12-26～27，提交 `b96fd7d`、`617bb21`，产物在 `.scratch/builder-check-review/` 与 `.scratch/criteria-checker-code-check/`）与本图可复用的先例**：
+  - 落地物：插件自定义 agent `plugin/agents/criteria-checker.md`（frontmatter `tools: Read, Grep, Glob`、`model: sonnet`、`omitClaudeMd: true`，宿主以 `subagent_type: "shared-skills:criteria-checker"` 派发，派单消息只给路径参数）、`plugin/skills/coding-workflow/references/criteria-checker-dispatch.md`（派单、不符合项分拣、判据导出）；`coding-workflow` 阶段 1/2 技术检查改用 `criteria-checker`，开发阶段 builder check 照 `superpowers:brainstorming` 原文并按规模分档；三份设计技能删「只取问题清单」入口、判据核对改交 `criteria-checker`；`include.json` 加 `plugin/agents/criteria-checker.md`；版本 1.46.7 → 1.46.9。后来那张小图把第 4 项输入改为「核对资料目录」并移除了复检。
+  - 已实测的机制事实（`.scratch/builder-check-review/context/criteria-checker-verify.json`）：插件自定义 agent 可按 `subagent_type: "shared-skills:<name>"` 派发；frontmatter `tools` 硬锁生效（Bash 不在可调工具列表里、无法调用）；`omitClaudeMd: true` 生效（子代理读不到项目 CLAUDE.md 与用户规则）；`model: sonnet` 固定在 frontmatter，调用方不传 `model` 时实跑 `claude-sonnet-5`（`CLAUDE_CODE_SUBAGENT_MODEL=haiku` 未影响）。别名到后端的映射因机器的代理路由而异。
+  - 可复用的思路：①把检查执行体做成插件自定义 agent，能力与调用分开——判定规则与返回格式落 agent 正文，触发、传参、分拣、改后动作落宿主正文；②固定输出契约并写禁令（不写核对过程、不复述判据原文、不大段摘抄、不逐条给合格项写理由、不加合格总结）；③检查子代理只派一次、不复检，不符合项由主模型逐条核实、不盲改，误报或越层不改并交代依据，能按判据和依据定的事项本轮定掉，再交用户批准；④那次用户明确「本次修改不要动测评」。
+  - 本图因此新增票 [独立复查的承载形态](issues/07-reviewer-agent-form.md)，票 02（model 参数）、04（工具边界）、05（输出契约与改后流程）改为等它定案；三张票正文已各补一段先例事实。
+
 ### 必读资产（全部统计、原文与脚本已保存在本目录 `context/` 下）
 
 - [完整统计报告](context/stats-report.md)：全天三桶时间、各会话概览、5 个 `coding-workflow` 会话 36 个阶段区间明细、全部子代理角色汇总（含 54 个子代理全量对账与早期前缀匹配误差勘误）、四类评审横向汇总与逐个子代理明细。
@@ -42,11 +48,12 @@
 ## Decisions so far
 
 - [test-case-design 现有脚本核对能力盘点](issues/06-script-coverage-research.md)：查明 `check_docs.py` 与 `numbering.py` 已覆盖禁用词、英文名基本形制、编号悬空、DEC 连号、覆盖率表内 N/T 算式与对应表编号存在性等（今天子代理大量重复手工核对）；非 BMP/FE0F、脚本批目录名等未查，且存在 `mentioned` 漏排误判等 5 个实测漏洞；「旧条目删改报错」只是编号集合近似保护；四段正文的候选行可机械预筛后交子代理只审候选（完整源码证据见 [调研报告](context/research-06-script-coverage.md)）。
+- [独立复查的承载形态](issues/07-reviewer-agent-form.md)：复用现有 `criteria-checker`；四段复查正文改写为 `test-case-design/references/review-criteria.md` 判据文件（唯一来源，`SKILL.md` 第 117–123 行删去），第 6 步派 `criteria-checker` 传入六份测评方案路径与判据文件；返回沿用 4 行块与 `判据核对通过`；`criteria-checker.md` 只泛化输入参数第 1、2 项措辞。
 
 ## Not yet specified
 
 - **新旧规则对照试跑（prototype）的样本与判据**：独立复查契约定稿后，是否用今天存量测评方案目录（例如 `C:\Study\work\evals\xlsx-merge\test-case-design\` 的某次增量提交版本，或仓库内 `evals/test-case-design/test-case-design/`）做一轮「旧规则派单 vs 新规则派单」的对照试跑，比较墙钟、token、工具轮次与真实问题检出是否倒退？试跑样本、评判「该查出的问题没漏」的基准清单怎么定，要等票 [独立复查的检查类别归属](issues/01-review-categories.md)、[机械对账与脚本核对剥离方案](issues/03-script-automation.md) 与产出契约票定案后，才能判断是否需要立 `prototype` 票。
-- **改动后自身测评回归与测评方案同步的范围**：第 6 步独立复查在本技能自己的测评方案里被列为三项高风险之一（`DEC-3`、`DEC-4`、`DEC-11`），源文档里 `TCOV-11`、`TCOV-37`～`TCOV-43`、`TCOV-92` 与规则条款绑定，但现有 `cases/*.yaml` 尚未为这些 `TCOV` 落成直接测试项（见 `context/eval-assets.md` 第 4、5 节）。规则改完后，是只同步更新六份测评方案源文档里的相关 `TCOV`/`TC` 条目，还是顺手把其中关键场景落成新的 `cases/*.yaml` 回归测试项并跑一轮 `test-case-design` 自身测评？具体落成哪些用例、跑多大回归范围，待检查类别与产出契约确定后再判断是否成票（或直接作为交接给 `coding-workflow` 测评阶段的任务输入）。
+- **改动后自身测评回归与测评方案同步的范围**：第 6 步独立复查在本技能自己的测评方案里被列为三项高风险之一（`DEC-3`、`DEC-4`、`DEC-11`），源文档里 `TCOV-11`、`TCOV-37`～`TCOV-43`、`TCOV-92` 与规则条款绑定，但现有 `cases/*.yaml` 尚未为这些 `TCOV` 落成直接测试项（见 `context/eval-assets.md` 第 4、5 节）。规则改完后，是只同步更新六份测评方案源文档里的相关 `TCOV`/`TC` 条目，还是顺手把其中关键场景落成新的 `cases/*.yaml` 回归测试项并跑一轮 `test-case-design` 自身测评？具体落成哪些用例、跑多大回归范围，待检查类别与产出契约确定后再判断是否成票（或直接作为交接给 `coding-workflow` 测评阶段的任务输入）。（2026-12-27 补：姊妹图 `builder-check-review` 那次用户已明确「本次修改不要动测评」，并记入其 `Out of scope`；本图是否照此处理，待用户定。）
 
 ## Out of scope
 

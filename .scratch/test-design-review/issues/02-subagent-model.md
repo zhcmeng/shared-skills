@@ -2,6 +2,7 @@
 
 Type: grilling
 Status: open
+Blocked by: 07
 
 ## Question
 
@@ -25,6 +26,11 @@ Status: open
   - 未传 `model`（`None`）时，本例 builder check（7 个）与独立复查（2 个）实跑全部继承主模型 `deepseek-flash`。
   - `model: "haiku"`（A1 组派 1 次）与 `model: "fable"`（A2 组派 1 次）各自组内恰有 1 个实例实跑模型为 `deepseek-flash`——本机 `settings.json` 配了本地代理 `127.0.0.1:15721` 与默认模型映射，非 `sonnet` 别名落到哪个后端受代理路由配置影响，跨机器/跨环境不保证一致。
   - `Agent` 工具的 `model` 可选值为 `sonnet`、`opus`、`haiku`、`fable` 或省略；`Agent` 工具**没有** `effort` 参数（本图已排除调整思考档位议题）。
+
+### 姊妹图先例（2026-12-27 补）
+
+- 姊妹图 `builder-check-review` 已落地 `criteria-checker` 插件自定义 agent：`model: sonnet` 固定在 frontmatter（`plugin/agents/criteria-checker.md`），派单规则是不传 `model` 参数、只有用户当次明确指定别的模型时才在 `Agent` 调用里显式传 `model` 覆盖（`plugin/skills/coding-workflow/references/criteria-checker-dispatch.md` 第 8 行）；实测调用方不传 `model` 时子代理实跑 `claude-sonnet-5`，`CLAUDE_CODE_SUBAGENT_MODEL=haiku` 未影响它。
+- 若票 [独立复查的承载形态](07-reviewer-agent-form.md) 定为插件自定义 agent 或复用 `criteria-checker`，本票第 1、3 问默认走这条先例路线：`model` 值写在 agent 的 frontmatter，派单不传 `model`；本票要定的就是 frontmatter 里固定哪个别名、要不要照先例写「用户当次明确指定才覆盖」那句。若维持 prompt 派通用子代理（承载形态选 C），则按下面原三问讨论。
 
 ### 需要定的子问题
 
