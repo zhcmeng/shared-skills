@@ -47,6 +47,7 @@ no-commit-attribution.md
 no-non-bmp.md
 no-time-estimates.md
 powershell-from-bash.md
+prototypes-exhaustive-cases.md
 search-artifacts.md
 shell-commands.md
 superpowers.md

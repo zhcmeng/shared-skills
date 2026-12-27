@@ -16,6 +16,7 @@
     "plugin/rules/no-non-bmp.md",
     "plugin/rules/no-time-estimates.md",
     "plugin/rules/powershell-from-bash.md",
+    "plugin/rules/prototypes-exhaustive-cases.md",
     "plugin/rules/search-artifacts.md",
     "plugin/rules/shell-commands.md",
     "plugin/rules/superpowers.md",
