@@ -31,7 +31,7 @@ description: 当要定跨组件、跨模块的完整场景数据流、通信协�
 
 - **完整高层设计**：读 [references/criteria.md](references/criteria.md)，逐条回答「要回答」，按「合格」自检；整理文档时读模板，按栏目写；判据交 `criteria-checker` 核对（见下）。照已有草稿按判据做检查、按模板整理已有答案，也走这个入口，只是不检查前置。逐条回答「要回答」时，事实以已有的依据为准：需求文档、非功能约束文档、架构文档与宿主给的其它材料里写到的、主持设计时从人那里问来并确认的，都算依据；还没有依据的不补、不猜，也不把估计或推断写成已知事实，答案要用到时标明是假设或推断并写明缺什么。标假设只用于答案要用到、但不是判据本身要回答的那类事实；判据要回答的事实本身缺了（缺触发方、缺参与组件、缺协议、缺约束数字这类）时不停在这里：从头做完整高层设计时写明缺什么，缺的是需求层的回需求环节补齐，缺的是架构层的照「与其它技能的分界」一节处理；照已有草稿做检查、按模板整理已有答案时，写明缺什么，不替需求或架构补东西。判据的「合格」、判据不适用时的写法、模式代价表与别层内容的处理，按 [references/criteria.md](references/criteria.md) 的总则和 [references/high-level-design-template.md](references/high-level-design-template.md) 的说明执行。
 
-派 `criteria-checker` 核对判据：被审文档 `high-level-design.md`，判据文件 `references/criteria.md`，依据文档 `requirements.md`、`nonfunctional-requirements.md`、`architecture-design.md`。派单方式、不符合项的分拣、复检与判据导出照 `shared-skills:coding-workflow` 的「各阶段通用规则」第 1 条。
+派 `criteria-checker` 核对判据：被审文档 `high-level-design.md`，判据文件 `references/criteria.md`，依据文档 `requirements.md`、`nonfunctional-requirements.md`、`architecture-design.md`。派单方式、不符合项的分拣与判据导出照 `shared-skills:coding-workflow` 的「各阶段通用规则」第 1 条。
 
 ## 判据与模板路径
 

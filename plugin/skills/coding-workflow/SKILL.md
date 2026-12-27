@@ -162,8 +162,8 @@ plan.md（阶段计划：按设计依赖排阶段，每个开发阶段一个功�
 
 本小节只适用于架构设计、高层设计、开发三节。
 
-1. 技术检查：阶段 1、2 派 `criteria-checker`。开发阶段照 `superpowers:brainstorming` 原文的规模分档做技术检查：原文不写设计文档的档位不做技术检查，按原文直接做；写了设计文档的档位，把 15 条详细层判据交 `criteria-checker` 核对；其中原文要求 builder check 的，照原文做 builder check。做技术检查时读 [references/criteria-checker-dispatch.md](references/criteria-checker-dispatch.md)，照它的派单方式派出，并按它做不符合项的分拣、复检与判据导出。不新增流程节点，不新增审查技能：阶段 1、2 技术检查用 `criteria-checker`，开发阶段按原文分档用 brainstorming builder check 与 `criteria-checker`。
-   - 阶段 1、2 的技术检查以 `判据核对通过` 为通过依据；开发阶段有设计文档的档位，判据核对以 `判据核对通过` 为通过依据，原文要求 builder check 的档位还须完成 builder check 原文的流程。
+1. 技术检查：阶段 1、2 派 `criteria-checker`。开发阶段照 `superpowers:brainstorming` 原文的规模分档做技术检查：原文不写设计文档的档位不做技术检查，按原文直接做；写了设计文档的档位，把 15 条详细层判据交 `criteria-checker` 核对；其中原文要求 builder check 的，照原文做 builder check。做技术检查时读 [references/criteria-checker-dispatch.md](references/criteria-checker-dispatch.md)，照它的派单方式派出，并按它做不符合项的分拣与判据导出。不新增流程节点，不新增审查技能：阶段 1、2 技术检查用 `criteria-checker`，开发阶段按原文分档用 brainstorming builder check 与 `criteria-checker`。
+   - 阶段 1、2 与开发阶段有设计文档的档位，`criteria-checker` 只派一次核对，不符合项按分拣规则处理完后交用户批准，不以 `判据核对通过` 为通过依据；原文要求 builder check 的档位还须完成 builder check 原文的流程。
    - 不另存审查报告，不建 `reviews/` 目录。
 2. 状态（阶段 1、2）：Status 每次只填一个值；`draft` 表示正在写、修改，或技术检查与用户核对未完成；`frozen` 表示技术检查通过且用户批准。两项都完成才能冻结；缺一项保持 `draft` 并说明缺哪项。用户要求跳过检查或批准、要求冻结内容修改后仍保持 `frozen`、或要求跳过退回 `draft` 时都不能照做；后两个情形先把 `Status` 改回 `draft`，再说明要重走技术检查与用户批准。冻结内容要改，退回 `draft` 重走；需求变更影响已冻结的文档时，按本层职责逐项看（职责边界见第 4 节写 `plan.md` 一条），任意一项可能变化即判受影响，拿不准按受影响处理；受影响的文档退回 `draft`，重新走技术检查与用户批准。不加版本标记。
 3. 不适用（阶段 1、2）：拆 `plan.md` 时判断，判断与依据写进该阶段「目的」，用户确认；按模板的「不适用模板」写本层结论文档，写前读该节，不在这里抄表格与维度；`Status` 照两态走 `draft` → `frozen`，用户确认后冻结，不要求技术检查；仍是 `plan.md` 里有编号的阶段，不删号；拿不准判适用；不跑开发阶段的设计流程与实施计划流程、不派 `criteria-checker` 或 builder check、不调用 `mattpocock-skills:domain-modeling`、不执行。

@@ -31,7 +31,7 @@ description: 当要定某个模块的接口输入输出、数据结构、状态�
 
 - **完整详细设计**：读 [references/criteria.md](references/criteria.md)，逐条回答「要回答」，按「合格」自检；判据交 `criteria-checker` 核对（见下）。照已有草稿按判据做检查，也走这个入口，只是不检查前置。逐条回答「要回答」时，需求与上层设计的事实以已有的依据为准：需求文档、非功能约束文档、架构设计、高层设计与宿主给的其它材料里写到的、主持设计时从人那里问来并确认的，都算依据；还没有依据的不补、不猜，也不把估计或推断写成已知事实，答案要用到时标明是假设或推断并写明缺什么。标假设只用于答案要用到、但不是判据本身要回答的那类事实；判据要回答的事实本身缺了（缺接口的调用方、缺状态由谁持有、缺约束数字这类）时不停在这里：从头做完整详细设计时写明缺什么，停下回需求环节或对应的全局设计阶段补齐；照已有草稿做检查时，写明缺什么，不替需求和上层设计补东西。
 
-派 `criteria-checker` 核对判据：被审文档 `stages/stage-design-N.md`，判据文件 `references/criteria.md`，依据文档 `architecture-design.md`、`high-level-design.md`、`nonfunctional-requirements.md`、`requirements.md`。派单方式、不符合项的分拣、复检与判据导出照 `shared-skills:coding-workflow` 的「各阶段通用规则」第 1 条。
+派 `criteria-checker` 核对判据：被审文档 `stages/stage-design-N.md`，判据文件 `references/criteria.md`，依据文档 `architecture-design.md`、`high-level-design.md`、`nonfunctional-requirements.md`、`requirements.md`。派单方式、不符合项的分拣与判据导出照 `shared-skills:coding-workflow` 的「各阶段通用规则」第 1 条。
 
 ## 判据路径
 
