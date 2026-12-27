@@ -18,7 +18,9 @@ Status: claimed
 ### 已确认的子决策（逐轮与用户确认）
 
 1. **三类口径全量保留（用户回 A 确认）**：四段正文（第 117、119、121、123 行）全部改写进 `references/review-criteria.md` 判据文件，原文的豁免条款写成条目的边界条件；不做主流程预筛、不缩减类别。迁移时四段内容一条不漏；`SKILL.md` 第 117–123 行删去，第 115 行与第 57 行第 6 行改为指向新文件并写明派 `criteria-checker`；四段正文全 plugin 只有新文件这一处（已核实原文只在 `test-case-design/SKILL.md` 出现，其余 references 无相同内容；「判据落在哪一层」两个取值的定义仍在 `references/文档模板.md` 第四节，新文件引用它、不抄定义）。
-2. Q2 已问、待用户回答：依据核对 / 预期结果与源码行为一致性归谁（推荐 C：保留，允许只读源码，不执行被测程序）。
+2. **依据核对归独立复查子代理（Q2 按 C 定）**：把「依据核对」写进 `references/review-criteria.md` 判据文件，交 `criteria-checker` 执行——子代理拿测试依据（尺子）与测试对象/源码（事实参照）对照测评方案检查预期结果等事实；允许只读源码（Read/Grep/Glob），不执行被测程序（`criteria-checker` 无 Bash，机制上做不到）。测试依据只认需求文档、设计文档之类的规格文档（`requirements.md`、`nonfunctional-requirements.md`、`architecture-design.md`、`high-level-design.md`、`stages/stage-design-N.md`，及用户直接给的规格文本、被测技能自身的 `SKILL.md`）；README 不算（用户已定），配置、源码、既有测试资产、实施计划、wayfinder 决策记录、`GLOSSARY.md`/ADR、历史跑测产物、第三方库材料也不算测试依据；源码与测试依据冲突时以测试依据为准。
+
+3. **跨文档一致性（Q3）**：语义层两项保留给独立子代理：①「TC 预期能否判对应 TCOV」（测试覆盖有效性）；②「DEC 的描述与实际文档一致、新旧口径不矛盾」。第 1 项不能完全迁到脚本（判「TC 预期能不能判 TCOV」须读自然语言语义，属调研报告栏 C；脚本预筛归票 03）。脚本已覆盖的（票 06 栏 A：A1–A13，`check_docs.py` 与 `numbering.py check`/`names` 能查的）不再交独立子代理复核；做法（用户定）：`criteria-checker` 放开 Bash，子代理自行运行 `check_docs.py --rules` 获取脚本规则、运行 `check_docs.py <产出目录>` 看结果，语义一致性只做语义判断、不做这些机械项，不把栏 A 清单静态写进判据文件。范围不由主模型派单指定（用户定：运动员不能影响裁判）；待定：全量查还是子代理自行 `git diff` 取变更范围。主流程在派单前先跑 `python scripts/check_docs.py <产出目录>`（其内部调 `numbering.py check`/`names`），有报错先按第 4/5 步改清零再派子代理（用户确认）。
 
 ### 需要定的子问题
 
