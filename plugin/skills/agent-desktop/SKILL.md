@@ -1,6 +1,6 @@
 ---
 name: agent-desktop
-description: "在 Windows 上安装、接入或使用 agent-desktop 操控桌面程序时使用——装命令行工具与 MCP、做第一次只读验证、按 snapshot 的 ref 点击和输入、排查连不上或读不到界面元素。触发词：agent-desktop、操控 Windows 桌面、桌面自动化、操作窗口、点按钮、输入文字、读取界面、UIA、无障碍树。不用于：浏览器网页自动化（用 Playwright 一类工具）、macOS 与 Linux 的桌面操作、需要直接执行命令或改注册表的高权限桌面代理（那是 Windows-MCP 一类工具）。"
+description: "在 Windows 上安装、接入或使用 agent-desktop 操控桌面程序（操作窗口、点按钮、输入文字、读取界面），或排查连不上、读不到界面元素时使用。不用于：浏览器网页自动化（用 Playwright 一类工具）、macOS 与 Linux 的桌面操作、需要直接执行命令或改注册表的高权限桌面代理（那是 Windows-MCP 一类工具）。"
 ---
 
 # agent-desktop（Windows）

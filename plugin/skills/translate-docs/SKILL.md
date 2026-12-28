@@ -1,6 +1,6 @@
 ---
 name: translate-docs
-description: 当用户要求把英文文档翻译成中文、生成 `-中文版` 后缀的中文版文件、或要求「一比一翻译 / 完整翻译 / 中文化」某个英文 Markdown 文件（尤其 SKILL.md、技术文档）时使用。触发词：翻译、中文化、中文版、zh-CN、translate、一比一。
+description: 当用户要求把英文文档翻译成中文、生成 `-中文版` 后缀的中文版文件，或要求「一比一翻译 / 完整翻译 / 中文化」某个英文 Markdown 文件（尤其 SKILL.md、技术文档）时使用。
 context: fork
 background: false
 argument-hint: <文件路径 | 目录 | skill 名> [输出目录]

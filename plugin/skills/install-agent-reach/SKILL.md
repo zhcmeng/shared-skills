@@ -1,6 +1,6 @@
 ---
 name: install-agent-reach
-description: "安装 agent-reach 命令行工具时用：先用 uv 装本体，再跑 setup 把技能副本放进 ~/.claude/skills/。已经装过只报版本，不重复下载。触发方式：/install-agent-reach。"
+description: "安装 agent-reach 命令行工具时使用（/install-agent-reach）。"
 disable-model-invocation: true
 ---
 

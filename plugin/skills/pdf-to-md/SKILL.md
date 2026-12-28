@@ -1,6 +1,6 @@
 ---
 name: pdf-to-md
-description: "把 PDF 转成 Markdown 写到磁盘时使用——本地脚本带 AI Studio token 调云端解析接口，正文里的图片一并下载到本地并改写成相对路径。支持单个文件、整个目录批量，以及 PDF 的公网网址；--doc-type 按文档类型选模型（financial 用 PaddleOCR-VL-1.8，research 用 PP-StructureV3）。另带一条体检命令，查这台机器现在能不能转。触发词：PDF 转 Markdown、pdf to markdown、解析 PDF、PDF 提取正文、扫描件转文字、PDF 转文本、PDF 转换体检。不用于：把 Markdown 导出成 PDF（那是 md-export 的活）、把网页抓成 Markdown。"
+description: "把 PDF 转成 Markdown 时使用。不用于：把 Markdown 导出成 PDF（那是 md-export 的活）、把网页抓成 Markdown。"
 argument-hint: "<PDF 路径 / 目录 / PDF 网址…> --output <输出根目录> [--doc-type research|financial]"
 ---
 

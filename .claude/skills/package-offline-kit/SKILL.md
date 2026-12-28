@@ -1,6 +1,6 @@
 ---
 name: package-offline-kit
-description: '把本仓库的 shared-skills 插件打成离线安装包（shared-skills.zip），放进指定目录；不给目录就放 C:\Study\offline-kit\skills。用户说「打包插件」「做个离线安装包」「更新 offline-kit 里的包」「给另一台机器装插件」时用。'
+description: '用户要把本仓库的 shared-skills 插件打成离线安装包时使用（如说「打包插件」「做个离线安装包」「更新 offline-kit 里的包」「给另一台机器装插件」）。'
 argument-hint: '[输出目录；不给就用默认目录]'
 ---
 

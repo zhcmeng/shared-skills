@@ -1,6 +1,6 @@
 ---
 name: download-md-images
-description: "Markdown 里的图片还指向远程网址、要存到本地时使用——下载到 md 同目录的 images/ 下并改写为相对路径，正文的 ![](http…) 与 HTML img 标签两种引用都认；多文件批量按目录去重，同一张图只下一次。触发词：图片下载、图片本地化、download images、image download、defuddle 后处理。不用于：把网页抓成 Markdown（那是 defuddle 的活）、把 Markdown 导出成 PDF（用 md-export）。"
+description: "Markdown 里的图片还指向远程网址、要存到本地时使用。不用于：把网页抓成 Markdown（那是 defuddle 的活）、把 Markdown 导出成 PDF（用 md-export）。"
 argument-hint: "<md 文件路径…> 或 <网页 URL>"
 ---
 
