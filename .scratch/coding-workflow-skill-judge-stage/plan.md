@@ -60,7 +60,7 @@
 
 ### 阶段 3：skill-judge 后置阶段规则与派发提示词（已完成）
 
-> 2026-12-28 按 `stages/stage-plan-3.md` 执行完 8 个任务，改动在工作区、未提交（主目录停在 main，未获 commit 指示）。结果：`plugin/skills/coding-workflow/SKILL.md` 按设计改好（第 12 行、第 3 节总流程图、需求环节第 9 条与第 10 条、「写 `plan.md`」段三处、删「交付前复查」、第 5 节新增 `### skill-judge` 段、「其它」段、第 6 节产物列表）；`references/plan.md` 第 11 行类型骨架六类；新增 `references/skill-judge-dispatch.md`；两处版本号 1.46.15；旧表述 grep 0 命中，`bash checks/verify.sh` 全部通过、`check_links.py` 无坏链；最终审查 Critical 0、Important 0、Minor 1 条（复审轮数上限缺需求出处）；用户 2026-12-28 定删掉上限、回到「循环直到没有问题」，SKILL.md、派发文件、设计文档与计划已同步改。
+> 2026-12-28 按 `stages/stage-plan-3.md` 执行完 8 个任务，改动随阶段 4 的本地提交 `0a4e6e9` 一并提交。结果：`plugin/skills/coding-workflow/SKILL.md` 按设计改好（第 12 行、第 3 节总流程图、需求环节第 9 条与第 10 条、「写 `plan.md`」段三处、删「交付前复查」、第 5 节新增 `### skill-judge` 段、「其它」段、第 6 节产物列表）；`references/plan.md` 第 11 行类型骨架六类；新增 `references/skill-judge-dispatch.md`；两处版本号 1.46.15；旧表述 grep 0 命中，`bash checks/verify.sh` 全部通过、`check_links.py` 无坏链；最终审查 Critical 0、Important 0、Minor 1 条（复审轮数上限缺需求出处）；用户 2026-12-28 定删掉上限、回到「循环直到没有问题」，SKILL.md、派发文件、设计文档与计划已同步改。
 
 **类型**：开发
 
@@ -106,7 +106,9 @@
 
 `.scratch/coding-workflow-skill-judge-stage/requirements.md`、`map.md` 与四张票的 `## Answer`
 
-### 阶段 4：每阶段提交版本的通用规则
+### 阶段 4：每阶段提交版本的通用规则（已完成）
+
+> 2026-12-28 按 `stages/stage-plan-4.md` 执行完 2 个任务，本地提交 `0a4e6e9`（随后已按用户要求推送到 GitHub）。结果：`plugin/skills/coding-workflow/SKILL.md` 第 4 节总则第 101 行新增「每个阶段处理完后做一次本地 `git commit`」一段；`bash checks/verify.sh` 全部通过、`check_links.py` 无坏链；最终审查 Critical 0、Important 0、Minor 2 条（`plan.md` 阶段 4 完成记录缺失且阶段 3「未提交」描述过时；`stage-plan-4.md` 两处计划文案不准确），均已订正。
 
 **类型**：开发
 

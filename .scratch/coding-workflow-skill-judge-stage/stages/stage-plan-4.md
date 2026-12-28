@@ -22,7 +22,7 @@
 ## Review Focus
 
 - 新段插在第 4 节总则第 99 行段（「本流程用到的任一技能不可用……」）之后、`mattpocock-skills:wayfinder` 小节标题之前，前后各空一行；不要插到第 3 节总流程图或其它段落。
-- 新段是一整段普通段落，不带列表或编号；插入后 `**总则**` 下共四段，`mattpocock-skills:wayfinder` 小节标题仍紧跟其后。
+- 新段是一整段普通段落，不带列表或编号；插入后 `**总则**` 下共三段（原两段加新段），`mattpocock-skills:wayfinder` 小节标题仍紧跟其后。
 - 不改两处版本号（仍 1.46.15）、不改阶段类型与 `references/plan.md` 骨架。
 - 提交只包含 `git status --short` 列出的阶段 3 与本阶段文件，不带入其它目录的改动；提交信息不加 AI 署名。
 - 提交后 `git status --short` 无剩余改动（`.superpowers/` 等被忽略的除外）。
@@ -122,7 +122,7 @@ Expected: 输出一条 commit 结果（`[main ...] docs(coding-workflow): skill-
 - [ ] **Step 4: 核对提交范围与工作区**
 
 Run: `git -C C:/Study/shared-skills show --stat HEAD`
-Expected: 列出 Step 2 的全部路径（含 `.scratch/coding-workflow-skill-judge-stage/` 下的需求、计划、设计与实施计划、map、issues）；不出现 `.superpowers/` 或其它目录
+Expected: 列出 Step 2 的全部路径（含 `.scratch/coding-workflow-skill-judge-stage/` 下的需求、计划、设计与实施计划）；`map.md`、`issues/` 已在更早的 `1b00feb` 入库、本次提交未改动，故不在清单里；不出现 `.superpowers/` 或其它目录
 
 Run: `git -C C:/Study/shared-skills status --short`
 Expected: 无输出
