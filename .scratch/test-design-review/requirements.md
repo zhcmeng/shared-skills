@@ -8,12 +8,12 @@ ready
 
 | 项 | 内容 |
 |:---|:---|
-| 独立复查判据文件 | 新建 `plugin/skills/test-case-design/references/review-criteria.md`：把 `SKILL.md` 第 117–123 行四段正文（三类口径：判据逐条、输入指代、无关动作）全量改写为 `criteria-checker` 认得的判据文件形制（总则 + 编号条目「要回答／合格」），原文的豁免条款写成条目的边界条件，一条不漏。<br>判据唯一来源：这些判据与下面新增的判据条目全包只在 `review-criteria.md` 写一份；`SKILL.md`、`references/文档模板.md` 等别处需要提到时只写指向它的句子，不复述内容。`references/文档模板.md` 第四节第 116–119 行里与四段判据重复的文字一并删去、改为指向 `review-criteria.md`，只保留栏目填写规则与「判据落在哪一层」两个取值的定义。<br>新增判据条目：① 依据核对——预期结果与测试依据及源码行为一致，只读源码、禁止执行被测程序；② 两类语义一致性——TC 预期结果能否判它声称覆盖的 TCOV、DEC 理由与用例改法自洽且新旧条目口径不矛盾，限定本次变更条目；③ 覆盖率独立重算——数 T、按各技术 T 算式核、数 N、算 C，与「覆盖率自检」表对照。<br>总则写一句「机械项由主流程脚本负责，不属本判据范围」，旧口径残留扫描由主流程做。<br>覆盖率重算结果段格式：每门选定的技术一行 `技术（档位）｜覆盖项编号｜T｜N｜C`；无不符合项也要给出。 |
+| 独立复查判据文件 | 新建 `plugin/skills/test-case-design/references/review-criteria.md`：把 `SKILL.md` 第 117–123 行四段正文（三类口径：判据逐条、输入指代、无关动作）全量改写为 `criteria-checker` 认得的判据文件形制（总则 + 编号条目「要回答／合格」），原文的豁免条款写成条目的边界条件，一条不漏。<br>判据唯一来源：这些判据与下面新增的判据条目全包只在 `review-criteria.md` 写一份；`SKILL.md`、`references/文档模板.md` 等别处需要提到时只写指向它的句子，不复述内容。`references/文档模板.md` 第四节第 116–119 行里与四段判据重复的文字一并删去、改为指向 `review-criteria.md`，只保留栏目填写规则与「判据落在哪一层」两个取值的定义。<br>新增判据条目：① 依据核对——预期结果与测试依据及源码行为一致，只读源码、禁止执行被测程序；② 两类语义一致性——TC 预期结果能否判它声称覆盖的 TCOV、DEC 理由与用例改法自洽且新旧条目口径不矛盾，限定本次变更条目；③ 覆盖率独立重算——数 T、按各技术 T 算式核、数 N、算 C，与「覆盖率自检」表对照，并按第四节口径核对 C 是否达到该门（档）完成准则要求（要求值取「测试策略摘要」中该门声明的覆盖率，未写明数值按 100%；低于要求且对应表有未按不可行结清的留空覆盖项时报不符合、指出缺口覆盖项与补用例/不可行处理改法；`覆盖率与完成准则.md` 第三节资料表不作判错依据；达标判定由子代理做、主流程不重算不自判，用户在阶段 4 设计缺口拍板中确认）。<br>总则写一句「机械项由主流程脚本负责，不属本判据范围」，旧口径残留扫描由主流程做。<br>覆盖率重算结果段格式：每门选定的技术一行 `技术（档位）｜覆盖项编号｜T｜N｜C`；无不符合项也要给出。 |
 | `test-case-design/SKILL.md` 第 6 步 | 第 57 行主流程表第 6 行、第 113 行、第 115 行按新做法改写；第 117–123 行四段正文删去，不在 `SKILL.md` 留第二份；第 115 行与第 57 行改为指向 `references/review-criteria.md`，写明派 `criteria-checker`（`Agent` 工具，`subagent_type: "shared-skills:criteria-checker"`，传六份测评方案路径与判据文件路径）。<br>写明派单 `model` 规则：不传 `model`（由 `criteria-checker` frontmatter 的 `model: sonnet` 固定），只有用户当次明确指定别的模型时才在 `Agent` 调用里显式传 `model`；注明别名映射随机器而异。<br>写明输入包 8 项、派单模板 5 条防发散硬边界、主流程逐条核实不盲改与误报不逐条记 DEC、改后回归与条件复检、第 6 步完成判据与简短汇报。 |
 | 提交规则 | `test-case-design/SKILL.md` 增加提交规则：第 6 步独立复查前，主流程把本次改动 `git commit` 一次（基线＝上一次提交），再用 `git diff` 生成变更材料；范围由客观的 `git diff` 得出，不凭记忆划范围。非 git 仓库不考虑。 |
 | 审查范围与输入包 | 增量范围＝`git diff` 命中的本轮新增或改动条目 + 其直接引用的旧条目（引用编号从变更条目正文机械提取）；「新旧矛盾仍要报」收窄为核查本轮条目时顺带发现直接冲突才报；首轮全量（从零写六份）全部条目算本次变更，派 1 个 `criteria-checker` 查六份、不拆多个子代理。<br>输入包 8 项：六份测评方案路径；判据文件 `references/review-criteria.md`；`references/文档模板.md` 第四节与 `references/覆盖率与完成准则.md` 第二节的绝对路径；测试依据文档清单；被测源码路径（核对资料目录）；变更条目清单（编号 + 文件 + 行号区间）+ diff 文本 + 引用旧条目编号清单；预筛候选清单；机械项边界（`review-criteria.md` 总则一句 + 主流程跑 `python scripts/check_docs.py --rules` 保存的输出文件路径）。<br>形式：一律路径 + 行号区间／编号清单，子代理带 `offset`/`limit` 定点读；临时材料放产出目录外，主流程清理；不给机械检查结果摘要、旧口径关键词、全量旧 DATA/ENV 列表、技能源码、git 历史。 |
 | 工具与权限 | 子代理只用 `Read`、`Grep`、`Glob`，无 Bash、无 Write：由 `criteria-checker` frontmatter 的 `tools: Read, Grep, Glob` 硬锁实现，不另加机制；结果直接回复，不写文件。 |
-| 机械检查并入 `check_docs.py` | 栏 B 硬检查 13 项（B5～B15、B18、B19；B10 按宽口径：填了就按格式与 TC 英文名核对，空着不报错）与窄检查 2 项（B17、B20：命中固定句式才判）并入 `check_docs.py` 默认检查，沿用「六份缺一即跳过跨文档项」的机制，不另加开关；新增检查同步写进 `print_rules()`／`--rules` 输出。 |
+| 机械检查并入 `check_docs.py` | 栏 B 硬检查 13 项（B5～B15、B18、B19；B10 按宽口径：填了就按格式与 TC 英文名核对，空着不报错）与窄检查 2 项（B17、B20：命中固定句式才判）并入 `check_docs.py` 默认检查，沿用「六份缺一即跳过跨文档项」的机制，不另加开关；新增检查同步写进 `print_rules()`／`--rules` 输出。<br>另为配合第 6 步「先机械核对零错、子代理算后由主流程写入」的串行顺序（用户在阶段 4 设计缺口拍板中选方案 A）：「覆盖率自检」块在、表在且表头齐全但暂无数据行时不报错；块缺失、表缺失或表头缺栏仍报错；填入数据行后六栏非空与 T/N/覆盖率自洽检查照旧生效。 |
 | 新增独立只读脚本 | 在 `plugin/skills/test-case-design/scripts/` 下新增 `review_prep.py`（只读、自包含、Python 标准库、显式 UTF-8、不输出非 BMP 与 `U+FE0F`、报错带文档名与条目编号）：三个子命令 `prefilter`（候选预筛 B1～B4、B16；外加栏 C 的 C10 字面值预筛、C2、C8 对照视图；只输出候选文本，不报错、不改退码）、`scan-legacy`（旧口径残留扫描，关键词由主流程以 `--keyword` 传入，报命中位置）、`diff`（读 `git diff` 输出变更条目清单、未归入条目的变更、引用旧条目编号清单与 diff 文本）。只在第 6 步由主流程调用，不参与退码、不进第 7 步门禁。 |
 | 第 6 步完整校验流程 | 串行：第 4/5 步改完 → 提交一次 → 机械核对（现有检查 + 硬检查 + 窄检查）到零错 → 旧口径残留扫描 → 变更材料（`git diff` 清单与 diff 文本）→ 候选预筛 → 派 `criteria-checker`。<br>返回处理：主流程逐条核实、不盲改；属实且违反判据的按「改法要点」或等价改法回第 4 步或第 5 步改并更新盘上文档，补了哪些、剔了哪些、凭什么记进决策依据；误报或越层的不改并向用户说明依据，不逐条记 DEC（只有第 117／123 段规定的「保留理由」必须记 DEC）；把子代理算出的 N、T、C 写进「覆盖率自检」表，主流程不再做覆盖率自检。<br>改后：重跑机械核对确认无回归；条件复检——改动触及覆盖关系（TC/TCOV 增删或对应表变了）或本轮按清单改、增 TC 超过 10 条时，再派 1 次 `criteria-checker`（窄范围：本轮改动条目 + 覆盖率重算），至多一次；小修不复检。<br>收尾：第 6 步完成判据——不符合项逐条处理完、该追加的 DEC 已追加且连号、覆盖率自检表已写入、改后机械核对零错、触发复检的已完成；第 6→7 步之间不停顿，第 7 步沿用同一次 `check_docs.py` 结果（其间若又改文档则第 7 步重跑到零错）；第 6 步结束向用户简短汇报（报几条、采纳几条、未采纳几条及一句理由、机械检查结果、覆盖率结果；0 条一句话带过）。 |
 | `criteria-checker.md` 调整 | 输入参数第 1、2 项措辞泛化：第 1 项改「被审文档（一份或多份）」，第 2 项改「判据文件（一份或多份，由调用方指定）」，删去设计层专有说明（本层 `criteria.md`、`language-idioms` 等，说明留在 `criteria-checker-dispatch.md`）；「返回格式」节加通用规则：判据文件要求返回计算结果段时，按该判据文件的格式附在末尾（4 行块之后／`判据核对通过` 之后），判据文件没写就不输出。判定规则、形制分支、返回格式其余不动。 |
@@ -29,7 +29,7 @@ ready
 |:---|:---|
 | 非 git 仓库 | 不考虑这种情况，不定义降级写法。 |
 | 测评 | 本次不进行测评：不设测评阶段，不做测试设计、落成与跑测。 |
-| 测评方案与测试资产同步 | `evals/test-case-design/` 的同步（`TCOV-11`、`TCOV-37`～`TCOV-43`、`TCOV-92` 及相关 `TC`）、`cases/*.yaml` 新增或修改、`tests/` 单测、存量 `numbering.json` 拷贝、新旧规则对照试跑，均归测评阶段，本次不做。 |
+| 测评方案与测试资产同步 | `evals/test-case-design/` 的同步（`TCOV-11`、`TCOV-37`～`TCOV-43`、`TCOV-92` 及相关 `TC`）、`cases/*.yaml` 新增或修改、`tests/` 单测（仓库脚本自测 `tests/test-case-design/test_check_docs.py` 为配合本次 `check_coverage` 空表放行新增用例除外）、存量 `numbering.json` 拷贝、新旧规则对照试跑，均归测评阶段，本次不做。 |
 | skill-judge 旧问题 | 现状核对出的问题清单未挑选（用户选「先跳过」）：`test-case-design` 3 条（规则多处重复、`check_docs.py` 栏位常量与文档模板双份、单次实测叙事）、`coding-workflow` 3 条（description 过糊、流程图与正文重复、测评项名不一致），只记录不修。 |
 | 通用稿泄露落地方式名 | C12 不脚本化，仍靠人看。 |
 | 产出形态 | 不改六份测评方案的产物形态、份数，不取消测评方案。 |
@@ -98,7 +98,7 @@ flowchart TD
 | `plugin/skills/test-case-design/references/review-criteria.md`（新建） | 判据文件唯一来源（总则 + 编号条目「要回答／合格」）；四段口径全量迁入并保留边界条款；新增依据核对、两类语义一致性、覆盖率重算条目与结果段格式；总则一句写明机械项由脚本负责、旧口径残留扫描由主流程做。 |
 | `plugin/skills/test-case-design/references/覆盖率与完成准则.md` | 第四节中主流程自检的表述改为「子代理算、主流程写入」；其余口径不动。 |
 | `plugin/skills/test-case-design/references/文档模板.md` | 第四节第 116–119 行的字段说明里与四段判据重复的内容删去，改为指向 `references/review-criteria.md`；保留栏目填写规则与「判据落在哪一层」两个取值的定义；其余不动。 |
-| `plugin/skills/test-case-design/scripts/check_docs.py` | 并入硬检查 13 项与窄检查 2 项到默认检查；同步写入 `print_rules()`／`--rules`；沿用「六份缺一即跳过跨文档项」机制，不另加开关；不改现有检查的语义与退出码语义。 |
+| `plugin/skills/test-case-design/scripts/check_docs.py` | 并入硬检查 13 项与窄检查 2 项到默认检查；同步写入 `print_rules()`／`--rules`；沿用「六份缺一即跳过跨文档项」机制，不另加开关；不改现有其它检查的语义与退出码语义。`check_coverage` 只把「块在、表在、表头齐但 0 行数据」从报错改为放行（记通过项），块缺失、表缺失或表头缺栏仍报错，填入数据行后原有检查全部保留（方案 A，用户拍板）。 |
 | `plugin/skills/test-case-design/numbering.json` | B5：七个系列的 `checks.dangling_documents` 补入六份文档文件名，其余 `contiguous`、`define`、`derive`、`documents` 不动。 |
 | `plugin/skills/numbering-manager/scripts/numbering.py` | B9：只改 `ordered_refs` 在提取 `TC-\d+` 前剥离成对圆括号说明，与 `check_docs.py` 用同一规则；不改函数签名、其它子命令、退出码与配置 schema。 |
 | `plugin/skills/test-case-design/scripts/review_prep.py`（新建） | 只读独立脚本，提供 `prefilter`、`scan-legacy`、`diff` 三个子命令；复用 `check_docs.py` 的解析函数，候选预筛只出文本，不报错、不改退码；只在第 6 步由主流程调用，不参与退码、不进第 7 步门禁；自包含（不引用 `.scratch` 或本机绝对路径）、只读、显式 UTF-8、不输出非 BMP 与 `U+FE0F` 字符、报错带文档名与条目编号。 |
@@ -141,7 +141,7 @@ flowchart TD
 | 判据文件 | `references/review-criteria.md` 存在且为 `criteria-checker` 认可的判据文件形制；含原四段全量条目（边界条款保留）、依据核对（只读源码、不执行被测程序）、两类语义一致性（限变更条目）、覆盖率重算条目与结果段格式 `技术（档位）｜覆盖项编号｜T｜N｜C`、总则机械项声明。 |
 | 判据无重复 | 全包检索四段判据与新增判据条目：只在 `references/review-criteria.md` 写一份；`SKILL.md`、`references/文档模板.md`、`references/覆盖率与完成准则.md` 需要处只写指向它的句子，没有复述。 |
 | 覆盖率口径同步 | `references/覆盖率与完成准则.md` 第四节「子代理算、主流程写入」表述已改。 |
-| 机械检查新增 | `check_docs.py` 默认检查新增硬检查 13 项与窄检查 2 项，`--rules` 输出同步；对现有合格样本（`evals/test-case-design/` 的六份方案）跑 `check_docs.py` 仍退 0、无新增误报；六份缺一时仍沿用跳过跨文档项的机制。 |
+| 机械检查新增 | `check_docs.py` 默认检查新增硬检查 13 项与窄检查 2 项，`--rules` 输出同步；对现有合格样本（`evals/test-case-design/` 的六份方案）跑 `check_docs.py` 仍退 0、无新增误报；六份缺一时仍沿用跳过跨文档项的机制；「覆盖率自检」块与表头在但 0 行数据时 `check_docs.py` 不报错，填入数据行后原有自洽与空栏检查照旧生效，`tests/test-case-design/test_check_docs.py` 同步新增对应用例。 |
 | 独立只读脚本 | 新增 `scripts/review_prep.py`；三个子命令 `prefilter`（候选预筛文本，不报错、不改退码）、`scan-legacy --keyword`（按关键词报旧口径残留位置）、`diff`（输出变更条目清单、未归入条目的变更、引用旧条目编号清单与 diff 文本）；只在第 6 步调用，不改变第 7 步门禁退出码；无绝对路径与 `.scratch` 依赖、显式 UTF-8、无非 BMP／`U+FE0F` 输出。 |
 | `criteria-checker.md` | 输入参数第 1、2 项措辞已泛化、返回格式节已加通用结果段规则；`tools`、`model` 与其余判定规则未变。 |
 | coding-workflow | `SKILL.md` 流程图第 77 行与「测评」段第 3 条已取消「用户确认设计文档」，其它批准点与测评分流条款未动。 |

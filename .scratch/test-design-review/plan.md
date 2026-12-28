@@ -102,14 +102,18 @@
 - `plugin/skills/coding-workflow/SKILL.md`
 - `plugin/.claude-plugin/plugin.json`
 - `.claude-plugin/marketplace.json`
+- `plugin/skills/test-case-design/scripts/check_docs.py`（仅 `check_coverage` 空表放行一处，用户选定方案 A 后加入）
+- `tests/test-case-design/test_check_docs.py`（同步新增空表放行用例）
 
 **关键实现点**
 
-- `review-criteria.md`：按 `criteria-checker` 判据文件形制（总则 + 编号条目「要回答／合格」）写入原四段全量条目（豁免／边界条款保留）、依据核对（只读源码、禁执行被测程序）、两类语义一致性（限本次变更条目）、覆盖率独立重算条目与结果段格式（每门技术一行 `技术（档位）｜覆盖项编号｜T｜N｜C`，无不符合项也给）；总则写明机械项由主流程脚本负责、旧口径残留扫描由主流程做。
+- `review-criteria.md`：按 `criteria-checker` 判据文件形制（总则 + 编号条目「要回答／合格」）写入原四段全量条目（豁免／边界条款保留）、依据核对（只读源码、禁执行被测程序）、两类语义一致性（限本次变更条目）、覆盖率独立重算与完成准则达标判定（由子代理判并出不符合项，主流程只写表与按缺口回改）及结果段格式（每门技术一行 `技术（档位）｜覆盖项编号｜T｜N｜C`，无不符合项也给）；总则写明机械项由主流程脚本负责、旧口径残留扫描由主流程做。
 - `SKILL.md` 第 6 步：改写第 57 行第 6 行、113、115 行，删去 117–123 行并指向 `review-criteria.md`；写明派 `criteria-checker`（`Agent` 工具，`subagent_type: "shared-skills:criteria-checker"`，传六份路径与判据文件路径）、`model` 规则（不传，用户当次明确指定才覆盖，注明别名映射随机器而异）；补提交规则、输入包 8 项、5 条防发散硬边界、核实分拣、改后回归与条件复检、第 6 步完成判据与简短汇报；覆盖率不再由主流程自检；引用阶段 3 定下的脚本命令、参数与输出格式。
 - `文档模板.md` 第四节第 116–119 行删去与四段判据重复的文字、改为指向 `review-criteria.md`，保留栏目填写规则与「判据落在哪一层」两个取值定义；`覆盖率与完成准则.md` 第四节改为「子代理算、主流程写入」。
 - `criteria-checker.md`：输入参数第 1、2 项措辞泛化、删去设计层专有说明；返回格式节加「判据文件要求计算结果段时按格式附末尾」的通用规则；`tools`、`model` 与其余判定规则不改。
 - `coding-workflow/SKILL.md` 流程图第 77 行与「测评」段第 3 条取消「用户确认设计文档」；其它批准点与测评分流条款不动。
+- `check_docs.py` 的 `check_coverage`：只在块在、表在、表头齐而 `body` 为空时记通过项并返回，块缺失、表缺失或表头缺栏仍报错，填入数据行后原有检查不动；`test_check_docs.py` 的 `CASES` 同步新增一条空表放行用例。
+- 第 6 步提交与 `diff` 基线：第一次提交前先记基线提交号 `B0`（`git rev-parse HEAD`），再作普通本地提交；第 6 步内回第 4/5 步修改后再作普通本地提交（不 `--amend`），`review_prep.py diff` 显式传 `--base <B0> --head HEAD`。
 - 交付前按 `CLAUDE.md` 在两处同步抬版本号最后一位。
 - 按流程走 `superpowers:brainstorming` + `shared-skills:detailed-design` 写阶段设计文档、技术检查、`superpowers:writing-plans` 写实施计划。
 
@@ -117,6 +121,7 @@
 
 - `review-criteria.md` 形制正确、条目齐全（四段 + 三组新增 + 结果段格式 + 总则机械项声明）；全包检索四段判据只在 `review-criteria.md` 一份，`SKILL.md`、`文档模板.md`、`覆盖率与完成准则.md` 只有指向句、无复述。
 - `SKILL.md` 第 6 步新规则齐全（派单、`model`、输入包、硬边界、核实分拣、改后回归、复检、完成判据、汇报、提交规则）且与阶段 3 脚本命令一致；`criteria-checker.md` 两处调整完成且 `tools`、`model` 未变；`coding-workflow/SKILL.md` 只改两处停顿点文字。
+- `check_coverage` 对「块与表头齐、0 行数据」放行且对已填数据行严检不变，`test_check_docs.py` 全部通过，`check_docs.py` 对现有合格样本仍退 0。
 - 版本号在 `plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 两处一致并已抬最后一位。
 
 ## 依赖关系
