@@ -727,12 +727,12 @@ def find_procedures(texts, proc_prefix):
 
 
 def _strip_order_parens(content: str) -> str:
-    """去掉成对括号及其中的内容（从最内层逐层剥），不配对的括号原样保留。
+    """去掉成对且不跨行的圆括号及其中的内容（从最内层逐层剥），不配对或跨行的括号原样保留。
 
     与 plugin/skills/test-case-design/scripts/check_docs.py 的
     _strip_order_parens 同一规则，改动须同步。
     """
-    pattern = re.compile(r"[（(][^（）()]*[）)]")
+    pattern = re.compile(r"\([^()\n]*\)|（[^（）\n]*）")
     limit = len(content) // 2 + 1
     for _ in range(limit):
         stripped = pattern.sub("", content)

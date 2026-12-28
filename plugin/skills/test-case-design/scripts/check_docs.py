@@ -1115,6 +1115,8 @@ def check_coverage(text, rep):
     核的是机械项——T 等于那一栏列出来的条数、N 等于这些编号在对应表里非空的条数、
     覆盖率栏的算式算得对、引的编号都有定义处。T 该是几（那要拿各技术的算式核模型，
     模型是自由格式）、完成准则要求抄得对不对（那是散文），脚本核不了。
+    「覆盖率自检」块与表头在但一行数据都没有时先记通过项放行（第 6 步先机械核对，
+    覆盖率由独立复查子代理重算后再由主流程写入）；填入数据行后照常严核。
     """
     block = coverage_block(text)
     if block is None:
@@ -1127,7 +1129,7 @@ def check_coverage(text, rep):
                 % (COVER_HEAD, " | ".join(COVER_COLS)))
         return
     if not body:
-        rep.err(CASE_DOC, "「%s」表一行都没有——一门选定的技术一行" % COVER_HEAD)
+        rep.ok("覆盖率自检表暂无数据行（待第 6 步重算后写入）")
         return
 
     defined_cov = defined(tables(text), text, COV_COLS, "TCOV-")
@@ -1231,12 +1233,12 @@ ORDER_ROW = re.compile(r"^\|\s*" + PROC_ORDER_FIELD + r"\s*\|\s*([^|]*?)\s*\|\s*
 
 
 def _strip_order_parens(content: str) -> str:
-    """去掉成对括号及其中的内容（从最内层逐层剥），不配对的括号原样保留。
+    """去掉成对且不跨行的圆括号及其中的内容（从最内层逐层剥），不配对或跨行的括号原样保留。
 
     与 plugin/skills/numbering-manager/scripts/numbering.py 的
     _strip_order_parens 同一规则，改动须同步。
     """
-    pattern = re.compile(r"[（(][^（）()]*[）)]")
+    pattern = re.compile(r"\([^()\n]*\)|（[^（）\n]*）")
     limit = len(content) // 2 + 1
     for _ in range(limit):
         stripped = pattern.sub("", content)
