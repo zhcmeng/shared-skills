@@ -186,6 +186,12 @@ BATCH_MODEL = """| 批次 | 规程 | 执行器 | 落到哪 | 用例目录名 | �
 |:---|:---|:---|:---|:---|:---|
 | 模型批 | TP-1 | 子代理 | `evals/demo/cases/` | tp01-01-TC-1-verify_a | 判据要读一轮模型的行为 |"""
 
+
+def eval_batch_tweak(batch_text):
+    """批次表换成评测批时，同时把 TP-1 块的执行器改成子代理（B11 要两处一致）。"""
+    return [(PROC, "**执行器**：脚本。", "**执行器**：子代理。"),
+            (PROC, BATCH_SCRIPT, batch_text)]
+
 # 「覆盖率自检」那一块的表行原文（基线里就这一行：一门技术，两条覆盖项都已被
 # TC-1 覆盖）。下面那些例拿它改坏一处。
 COVER_ROW = "| 等价类划分 | TCOV-1～TCOV-2 | 2 | 2 | 2÷2＝100% | 100% |"
@@ -525,25 +531,25 @@ CASES = [
     # 评测工具按目录名的字母序跑，名字排成什么顺序就跑成什么顺序——两段位次各两位，
     # 字母序才等于「先规程号、再规程内位次」。
     ("落成评测用例的行填了「用例目录名」，与编号技能派生的名字对得上",
-     (PROC, BATCH_SCRIPT, BATCH_MODEL), (), 0, "与编号技能派生的名字逐项对得上"),
+     eval_batch_tweak(BATCH_MODEL), (), 0, "与编号技能派生的名字逐项对得上"),
     ("目录名少一段（没写英文名那段）",
-     (PROC, BATCH_SCRIPT, BATCH_MODEL.replace("tp01-01-TC-1-verify_a", "tp01-01-TC-1")),
+     eval_batch_tweak(BATCH_MODEL.replace("tp01-01-TC-1-verify_a", "tp01-01-TC-1")),
      (), 1, "对不上"),
     ("目录名里规程号那段位数不够",
-     (PROC, BATCH_SCRIPT, BATCH_MODEL.replace("tp01-01-", "tp1-01-")), (), 1, "对不上"),
+     eval_batch_tweak(BATCH_MODEL.replace("tp01-01-", "tp1-01-")), (), 1, "对不上"),
     ("位次与「有序执行测试用例」栏对不上",
-     (PROC, BATCH_SCRIPT, BATCH_MODEL.replace("tp01-01-", "tp01-02-")), (), 1, "对不上"),
+     eval_batch_tweak(BATCH_MODEL.replace("tp01-01-", "tp01-02-")), (), 1, "对不上"),
     ("第一段的规程号不是本行「规程」栏那条",
-     (PROC, BATCH_SCRIPT, BATCH_MODEL.replace("tp01-01-", "tp02-01-")),
+     eval_batch_tweak(BATCH_MODEL.replace("tp01-01-", "tp02-01-")),
      (), 1, "对不上"),
     ("第三段的用例号没有定义处",
-     (PROC, BATCH_SCRIPT, BATCH_MODEL.replace("TC-1-verify_a", "TC-9-verify_a")),
+     eval_batch_tweak(BATCH_MODEL.replace("TC-1-verify_a", "TC-9-verify_a")),
      (), 1, "对不上"),
     ("第四段的英文名与用例表里那一栏不一致",
-     (PROC, BATCH_SCRIPT, BATCH_MODEL.replace("TC-1-verify_a", "TC-1-verify_b")),
+     eval_batch_tweak(BATCH_MODEL.replace("TC-1-verify_a", "TC-1-verify_b")),
      (), 1, "对不上"),
     ("落成评测用例的那一行整栏空着",
-     (PROC, BATCH_SCRIPT, BATCH_MODEL.replace("| tp01-01-TC-1-verify_a |", "|  |")),
+     eval_batch_tweak(BATCH_MODEL.replace("| tp01-01-TC-1-verify_a |", "|  |")),
      (), 1, "「用例目录名」栏是空的"),
 
     # 第四块「覆盖率自检」：一行一门选定的技术，记 T、N、C 与完成准则要求。

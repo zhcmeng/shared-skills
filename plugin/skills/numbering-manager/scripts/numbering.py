@@ -726,6 +726,22 @@ def find_procedures(texts, proc_prefix):
     return procs, errors
 
 
+def _strip_order_parens(content: str) -> str:
+    """去掉成对括号及其中的内容（从最内层逐层剥），不配对的括号原样保留。
+
+    与 plugin/skills/test-case-design/scripts/check_docs.py 的
+    _strip_order_parens 同一规则，改动须同步。
+    """
+    pattern = re.compile(r"[（(][^（）()]*[）)]")
+    limit = len(content) // 2 + 1
+    for _ in range(limit):
+        stripped = pattern.sub("", content)
+        if stripped == content:
+            break
+        content = stripped
+    return content
+
+
 def ordered_refs(block_text, order_field, case_prefix):
     """规程块里 order_field 栏引用的用例号数字，按栏里的先后顺序。"""
     field = re.escape(order_field)
@@ -733,6 +749,7 @@ def ordered_refs(block_text, order_field, case_prefix):
     row = re.compile(r"^\|\s*" + field + r"\s*\|\s*([^|]*?)\s*\|\s*$", re.M)
     found = bold.findall(block_text) + row.findall(block_text)
     content = found[0] if found else ""
+    content = _strip_order_parens(content)
     return re.findall(re.escape(case_prefix) + r"(\d+)", content)
 
 

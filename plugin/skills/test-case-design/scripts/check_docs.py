@@ -128,7 +128,7 @@ CHANGES = ("只读", "会写")
 BATCH_HEAD = "各批落到哪"
 BATCH_COLS = ["批次", "规程", "落到哪"]
 
-# 同一张表里落成评测用例的那几行，另起一栏按执行顺序列该规程用例的目录名。
+# 同一张表里评测批行与填了目录名的脚本批行，按执行顺序列该规程用例的目录名。
 # 评测工具按目录名的字母序跑（`--case` 接的也是目录名），名字排成什么顺序就跑成
 # 什么顺序——两段位次各定两位，字母序才等于「先规程号、再规程内位次」。
 # 落成可跑测试的行（「执行器」栏是「脚本」）这一栏空着。
@@ -150,12 +150,26 @@ NAME_COL = "英文名"
 NAME_RE = re.compile(r"[a-z][a-z0-9_]*")
 # 名字里不许拿编号起头：下游拼标识符时自己会带编号，带了就成 tcov_1_tcov_1_…
 NAME_IS_ID = re.compile(r"(tm|tcov|tc|tp|data|env|dec)_?\d")
+# 名字中段或末尾也不许带内置编号（`merge_tcov_12`、`foo_tc_1`）：前面要么是开头、
+# 要么是下划线，`metadata_2`、`csv2` 这类普通词不命中。起点那一路仍由 NAME_IS_ID 报。
+_NAME_IS_ID_MID = re.compile(r"(?:^|_)(tm|tcov|tc|tp|data|env|dec)_?\d")
 # 评测用例的目录名：tp<规程号两位>-<规程内执行位次两位>-TC-<用例编号>-<英文名>。
 # 用例编号那段不补零（`[1-9]\d*` 挡掉 `TC-01`），英文名那段与条目上那一栏合同一个形制。
 CASE_DIR_RE = re.compile(r"^tp(\d{2})-(\d{2})-TC-([1-9]\d*)-(" + NAME_RE.pattern + r")$")
 # 模型与规程不写成宽表：模型用加粗字段，规程写在两列表里。两种写法都认。
-NAME_BOLD = re.compile(r"^\*\*" + NAME_COL + r"\*\*[：:]\s*(.*?)\s*$", re.M)
+# 加粗字段前面允许带列表前缀（- / * / +），产出里常把字段写成列表项。
+NAME_BOLD = re.compile(r"^\s*(?:[-*+]\s+)?\*\*" + NAME_COL + r"\*\*[：:]\s*(.*?)\s*$", re.M)
 NAME_ROW = re.compile(r"^\|\s*" + NAME_COL + r"\s*\|\s*([^|]*?)\s*\|\s*$", re.M)
+
+# 模型与规程标题块里逐块核的栏（文档模板第二、五节，B14）；英文名单独归 B7 查，
+# 不在这两张表里。没有标题块或只有加粗定义的旧写法退回全篇粗查时，用带英文名的表。
+_MODEL_FIELDS = ["唯一标识符", "目标", "风险等级", "测试策略摘要", "测试模型"]
+_MODEL_FIELDS_FALLBACK = ["唯一标识符", NAME_COL, "目标", "风险等级",
+                          "测试策略摘要", "测试模型"]
+_PROC_FIELDS = ["唯一标识符", "目标", "启动", "有序执行测试用例",
+                "与其他规程的关系", "停止与结束"]
+_PROC_FIELDS_FALLBACK = ["唯一标识符", NAME_COL, "目标", "启动", "有序执行测试用例",
+                         "与其他规程的关系", "停止与结束"]
 
 # 这几个从「容易写成」一栏里解析出来，但不能按字面禁：
 #   「测试用例」「测试数据」本身是技能要求的术语（测试用例规格说明、测试数据需求）；
@@ -286,8 +300,11 @@ def ids_from_text(text, prefix):
         n = re.search(prefix + r"(\d+)", m.group(1))
         if n:
             out.setdefault(int(n.group(1)), "标题")
-    for m in re.finditer(r"\*\*([^*\n]*?" + prefix + r"(\d+)[^*\n]*?)\*\*", text):
-        out.setdefault(int(m.group(2)), "加粗标签「%s」" % m.group(1).strip())
+    for m in re.finditer(r"\*\*([^*\n]+?)\*\*", text):
+        n = re.search(prefix + r"(\d+)", m.group(1))
+        if n:
+            out.setdefault(int(n.group(1)),
+                           "加粗标签「%s」" % m.group(1).strip())
     return out
 
 
@@ -325,6 +342,27 @@ def check_name(value, rep, where, who):
     if NAME_IS_ID.match(value):
         rep.err(where, "%s 的「英文名」以编号起头：%s——编号由下游自己拼，"
                        "这一栏只写名字本身" % (who, value))
+    elif _NAME_IS_ID_MID.search(value):
+        rep.err(where, "%s 的「英文名」中段或末尾带编号：%s——编号由下游自己拼，"
+                       "这一栏只写名字本身" % (who, value))
+
+
+def _check_block_name(block, prefix, doc, noun, measure, rep):
+    """模型/规程每个标题块的「英文名」：恰一个非空值，形制照 check_name。
+
+    缺失或空值报 `模型缺栏目：英文名（TM-n）`／`规程缺栏目：英文名（TP-n）`；
+    一块多个值报 `…的「英文名」写了 N 个`。缺失、空值与多个值只在这里报一次，
+    B14 的字段清单不含英文名。
+    """
+    bid = block["id"]
+    values = [v for v in field_values(block["text"], NAME_COL) if v]
+    if not values:
+        rep.err(doc, "%s缺栏目：%s（%s%d）" % (noun, NAME_COL, prefix, bid))
+    elif len(values) > 1:
+        rep.err(doc, "%s%d 的「%s」写了 %d 个——每%s%s都要有一个"
+                % (prefix, bid, NAME_COL, len(values), measure, noun))
+    else:
+        check_name(values[0], rep, doc, "%s%d" % (prefix, bid))
 
 
 def check_name_col(head, body, rep, where, label):
@@ -373,19 +411,106 @@ def field_values(text, label):
     粗查表——文末「各批落到哪」那张表的表头里有「执行器」三字，粗查会被它蒙混
     过去：一条规程都没填，也会判成「栏在」。
     """
-    bold = re.compile(r"^\*\*" + label + r"\*\*[：:]\s*(.*?)\s*$", re.M)
+    bold = re.compile(r"^\s*(?:[-*+]\s+)?\*\*" + label + r"\*\*[：:]\s*(.*?)\s*$", re.M)
     row = re.compile(r"^\|\s*" + label + r"\s*\|\s*([^|]*?)\s*\|\s*$", re.M)
     return [m.strip() for m in bold.findall(text) + row.findall(text)]
 
 
+_BOLD_DEF_LINE_RE = re.compile(r"^\s*(?:[-+]\s+)?\*\*([^*\n]+)\*\*(.*)$")
+
+
+def _bold_def_id(line, prefix):
+    """独立成行的加粗定义：返回编号，否则 None（B6 与加粗条目切块共用）。
+
+    整行只有一个加粗段，加粗内容以 `PREFIX-数字` 起头且数字后接结尾或空白；
+    冒号收尾只认裸编号（`**DATA-1**：`），带标题还以冒号收尾的按正文标签忽略。
+    """
+    m = _BOLD_DEF_LINE_RE.fullmatch(line)
+    if not m:
+        return None
+    content, tail = m.group(1), m.group(2).strip()
+    if tail not in ("", "：", ":"):
+        return None
+    lm = re.match(r"^" + re.escape(prefix) + r"(\d+)(?:$|\s)", content)
+    if not lm:
+        return None
+    if tail and lm.end() != len(content):
+        return None
+    return int(lm.group(1))
+
+
+def _bold_def_entries(text, prefix):
+    """独立成行加粗定义的条目区域：延续到下一个标题或下一个加粗定义前一行。"""
+    lines = text.splitlines()
+    marks = []
+    for idx, line in enumerate(lines):
+        if re.match(r"^#{1,6}\s+", line):
+            marks.append(("heading", idx, None))
+            continue
+        bid = _bold_def_id(line, prefix)
+        if bid is not None:
+            marks.append(("bold", idx, bid))
+    out = []
+    for pos, (kind, idx, bid) in enumerate(marks):
+        if kind != "bold":
+            continue
+        next_idx = marks[pos + 1][1] if pos + 1 < len(marks) else len(lines)
+        out.append({
+            "id": bid,
+            "start": idx + 1,
+            "end": next_idx,
+            "text": "\n".join(lines[idx:next_idx]),
+        })
+    return out
+
+
+def _check_bold_def_names(text, prefix, doc, noun, measure, leftover, rep):
+    """混合布局里只有加粗定义的编号：逐条按加粗条目切块查英文名。
+
+    返回 (已按条目查过的编号集合, 这些条目里出现过的名字值集合)。
+    """
+    covered = set()
+    checked_values = set()
+    for entry in _bold_def_entries(text, prefix):
+        if entry["id"] not in leftover:
+            continue
+        _check_block_name(entry, prefix, doc, noun, measure, rep)
+        covered.add(entry["id"])
+        checked_values.update(field_values(entry["text"], NAME_COL))
+    return covered, checked_values
+
+
 def referenced(text, prefix):
-    """一份文档里出现的某个前缀的编号集合——出现过就算，不区分它在哪一栏。"""
-    return {int(n) for n in re.findall(re.escape(prefix) + r"(\d+)", text)}
+    """一份文档里出现的某个前缀的编号集合——出现过就算，不区分它在哪一栏。
+
+    区间写法也算：`DATA-6 至 DATA-14`、`DATA-6～DATA-14`、`DATA-6~DATA-14`
+    把中间的编号一并算作出现。起点不大于终点且跨度不超过 COVER_SPAN_MAX 时展开；
+    写反了或超长的只保留正则已经抓到的端点，不报错。
+    """
+    p = re.escape(prefix)
+    out = {int(n) for n in re.findall(p + r"(\d+)", text)}
+    for m in re.finditer(p + r"(\d+)\s*(?:至|[～~])\s*" + p + r"(\d+)", text):
+        a, b = int(m.group(1)), int(m.group(2))
+        if a <= b and b - a <= COVER_SPAN_MAX:
+            out.update(range(a, b + 1))
+    return out
 
 
 def brief(nums, prefix, limit=10):
     shown = "、".join("%s%d" % (prefix, n) for n in nums[:limit])
     return shown + ("…" if len(nums) > limit else "")
+
+
+def safe_text(text: str) -> str:
+    """把非 BMP 字符与 U+FE0F 变体选择符换成 <U+XXXX> 记号。
+
+    码点大于 0xFFFF 的字符（emoji 等）与 U+FE0F 在按 UTF-16 码元处理文本的地方
+    会被算成两个码元：长度算多、截断到一半、显示成方框。输出里一律换成 ASCII
+    记号（大写十六进制，至少 4 位），不回显原字符。
+    """
+    return "".join("<U+%04X>" % ord(c)
+                   if ord(c) > 0xFFFF or ord(c) == 0xFE0F else c
+                   for c in text)
 
 
 class Report:
@@ -395,14 +520,14 @@ class Report:
 
     def err(self, where, msg):
         self.errors += 1
-        print("  [错误] %s：%s" % (where, msg))
+        print("  [错误] %s：%s" % (safe_text(where), safe_text(msg)))
 
     def warn(self, where, msg):
         self.warns += 1
-        print("  [提示] %s：%s" % (where, msg))
+        print("  [提示] %s：%s" % (safe_text(where), safe_text(msg)))
 
     def ok(self, msg):
-        print("  [通过] %s" % msg)
+        print("  [通过] %s" % safe_text(msg))
 
 
 def json_or_none(text):
@@ -438,13 +563,13 @@ def numbering_check(root, configs, rep):
     data = json_or_none(proc.stdout)
     if proc.returncode == 0:
         if not isinstance(data, dict) or not isinstance(data.get("errors"), list):
-            print(proc.stdout.rstrip() or "编号技能 check 的输出不是 JSON")
+            print(safe_text(proc.stdout.rstrip()) or "编号技能 check 的输出不是 JSON")
             return 2
         rep.ok(NUMBERING_OK)
         return None
     if proc.returncode == 1:
         if not isinstance(data, dict) or not isinstance(data.get("errors"), list):
-            print(proc.stdout.rstrip() or "编号技能 check 的输出不是 JSON")
+            print(safe_text(proc.stdout.rstrip()) or "编号技能 check 的输出不是 JSON")
             return 2
         for e in data["errors"]:
             if isinstance(e, dict):
@@ -454,9 +579,10 @@ def numbering_check(root, configs, rep):
     if isinstance(data, dict) and isinstance(data.get("errors"), list) \
             and all(isinstance(x, str) for x in data["errors"]):
         for line in data["errors"]:
-            print(line)
+            print(safe_text(line))
     else:
-        print(proc.stdout.rstrip() or proc.stderr.rstrip() or "编号技能 check 跑不起来")
+        print(safe_text(proc.stdout.rstrip() or proc.stderr.rstrip())
+              or "编号技能 check 跑不起来")
     return 2
 
 
@@ -466,14 +592,14 @@ def numbering_names(root, configs):
     data = json_or_none(proc.stdout)
     if proc.returncode == 0:
         if not isinstance(data, dict) or not isinstance(data.get("procedures"), list):
-            print(proc.stdout.rstrip() or "编号技能 names 的输出不是 JSON")
+            print(safe_text(proc.stdout.rstrip()) or "编号技能 names 的输出不是 JSON")
             return None, None, True
         names_map = {}
         for item in data["procedures"]:
             label = item.get("procedure", "")
             m = re.search(r"(\d+)$", label)
             if not m:
-                print("编号技能 names 返回的规程号读不出数字：%s" % label)
+                print("编号技能 names 返回的规程号读不出数字：%s" % safe_text(label))
                 return None, None, True
             names_map[int(m.group(1))] = list(item.get("names", []))
         return names_map, None, False
@@ -481,9 +607,10 @@ def numbering_names(root, configs):
         if isinstance(data, dict) and isinstance(data.get("errors"), list) \
                 and all(isinstance(x, str) for x in data["errors"]):
             return None, list(data["errors"]), False
-        print(proc.stdout.rstrip() or "编号技能 names 的输出不是 JSON")
+        print(safe_text(proc.stdout.rstrip()) or "编号技能 names 的输出不是 JSON")
         return None, None, True
-    print(proc.stdout.rstrip() or proc.stderr.rstrip() or "编号技能 names 跑不起来")
+    print(safe_text(proc.stdout.rstrip() or proc.stderr.rstrip())
+          or "编号技能 names 跑不起来")
     return None, None, True
 
 
@@ -494,18 +621,46 @@ def check_model(text, rep):
     if tms:
         rep.ok("模型共 %d 个，都有定义处：%s" % (len(tms), brief(sorted(tms), "TM-")))
 
-    fields = ["唯一标识符", "英文名", "目标", "风险等级", "测试策略摘要", "测试模型"]
-    missing = [f for f in fields if ("**%s**" % f) not in text and ("| %s |" % f) not in text]
-    if missing:
-        rep.err(MODEL_DOC, "模型缺栏目：%s" % "、".join(missing))
+    blocks = doc_blocks(text, "TM-")
+    if blocks:
+        # B14/B7：按块查字段与英文名（同号块各查各的）；有标题块时不再全篇粗查。
+        for b in blocks:
+            _check_block_name(b, "TM-", MODEL_DOC, "模型", "个", rep)
+            for label in _MODEL_FIELDS:
+                if not any(field_values(b["text"], label)):
+                    rep.err(MODEL_DOC, "模型缺栏目：%s（TM-%d）" % (label, b["id"]))
+        # 有定义却没有标题块（只有加粗定义）的 TM：保留原有全篇粗查，并逐条按
+        # 加粗定义切块查英文名（标题块里的英文名已在上面逐块查过，不重复报）。
+        missing_ids = set(tms) - {b["id"] for b in blocks}
+        if missing_ids:
+            covered, entry_names = _check_bold_def_names(
+                text, "TM-", MODEL_DOC, "模型", "个", missing_ids, rep)
+            missing = [f for f in _MODEL_FIELDS_FALLBACK
+                       if not (f == NAME_COL and missing_ids <= covered)
+                       and ("**%s**" % f) not in text
+                       and ("| %s |" % f) not in text]
+            if missing:
+                rep.err(MODEL_DOC, "模型缺栏目：%s" % "、".join(missing))
+            block_names = set()
+            for b in blocks:
+                block_names.update(field_values(b["text"], NAME_COL))
+            for value in dict.fromkeys(name_fields(text)):
+                if value not in block_names and value not in entry_names:
+                    check_name(value, rep, MODEL_DOC, "模型")
+    else:
+        # 没有标题块的旧写法：维持原有全篇字段查法与英文名数量对账
+        missing = [f for f in _MODEL_FIELDS_FALLBACK
+                   if ("**%s**" % f) not in text and ("| %s |" % f) not in text]
+        if missing:
+            rep.err(MODEL_DOC, "模型缺栏目：%s" % "、".join(missing))
 
-    # 一个模型一个英文名，只看数量对不对得上；哪一行配哪个模型由人看
-    names = name_fields(text)
-    if names and len(names) != len(tms):
-        rep.err(MODEL_DOC, "%d 个模型，英文名写了 %d 个——每个模型都要有一个"
-                % (len(tms), len(names)))
-    for value in names:
-        check_name(value, rep, MODEL_DOC, "模型")
+        # 一个模型一个英文名，只看数量对不对得上；哪一行配哪个模型由人看
+        names = name_fields(text)
+        if names and len(names) != len(tms):
+            rep.err(MODEL_DOC, "%d 个模型，英文名写了 %d 个——每个模型都要有一个"
+                    % (len(tms), len(names)))
+        for value in names:
+            check_name(value, rep, MODEL_DOC, "模型")
 
     head, body = pick(parsed, TRACE_COLS)
     if head is None:
@@ -585,8 +740,12 @@ def check_case(text, rep, tms):
             if not trace:
                 rep.err(CASE_DOC, "覆盖项 %s 的「可追溯性」是空的" % row[0])
                 continue
+            trace_tms = re.findall(r"TM-(\d+)", trace)
+            if not trace_tms:
+                rep.err(CASE_DOC, "覆盖项 %s 的「可追溯性」没写 TM- 编号"
+                                  "——这一栏至少填模型编号" % row[0])
             if tms is not None:
-                for n in re.findall(r"TM-(\d+)", trace):
+                for n in trace_tms:
                     if int(n) not in tms:
                         rep.err(CASE_DOC, "覆盖项 %s 追溯到 TM-%s，模型文档里没有这个模型"
                                 % (row[0], n))
@@ -755,13 +914,71 @@ def expand_cover_ids(cell):
     return nums, bad
 
 
+def _executor_kind(value):
+    """「执行器」栏的取值认出的三值之一（允许后面带括号说明）；认不出返回 None。"""
+    for word in EXECUTORS:
+        if value.startswith(word):
+            return word
+    return None
+
+
+def _check_dirs_for_row(row, head, names_map, rep):
+    """一行「用例目录名」栏的核对（评测批与脚本批共用）。
+
+    这一行的「规程」栏不是恰好一条 TP 时返回不报——批次表行级检查已经在
+    「执行器」栏存在时报过（避免同一行两条错）；目录名清单要与编号技能派生的
+    名字逐项全等。空值、重复、缺少、排序、条数五类差异的诊断文字沿用既有格式。
+    """
+    pi = head.index("规程")
+    di = head.index(CASE_DIR_COL) if CASE_DIR_COL in head else None
+    proc = row[pi] if pi < len(row) else ""
+    tps = sorted({int(n) for n in re.findall(r"TP-(\d+)", proc)})
+    if len(tps) != 1:
+        return
+    n = tps[0]
+    cell = row[di] if di is not None and di < len(row) else ""
+    if not cell.strip():
+        rep.err(PROC_DOC, "「%s」表里 TP-%d 那一行的「%s」栏是空的——落成评测用例的"
+                          "行要按执行顺序把该规程全部用例的目录名列全，顿号隔开"
+                % (BATCH_HEAD, n, CASE_DIR_COL))
+        return
+    want = names_map.get(n)
+    if want is None:
+        rep.warn(PROC_DOC, "编号技能没给出 TP-%d 的派生名字（这条规程没排用例？），"
+                           "「%s」栏这一行没查" % (n, CASE_DIR_COL))
+        return
+    tokens = [x.strip() for x in re.split(r"[、,，]", cell) if x.strip()]
+    if tokens == want:
+        rep.ok("TP-%d 的目录名清单 %d 条，与编号技能派生的名字逐项对得上"
+               % (n, len(want)))
+        return
+    problems = []
+    dup = sorted({t for t in tokens if tokens.count(t) > 1})
+    if dup:
+        problems.append("目录名清单里重复了：%s" % "、".join(dup))
+    missing = [x for x in want if x not in tokens]
+    if missing:
+        problems.append("目录名清单里少：%s" % "、".join(missing))
+    extra = [x for x in tokens if x not in want]
+    if extra:
+        problems.append("目录名清单里多出：%s" % "、".join(extra))
+    for pos, (got, exp) in enumerate(zip(tokens, want), 1):
+        if got != exp:
+            problems.append("第 %d 个对不上：写的是 %s，应为 %s" % (pos, got, exp))
+    if not problems:
+        problems.append("条数对不上：写了 %d 条，应为 %d 条" % (len(tokens), len(want)))
+    rep.err(PROC_DOC, "TP-%d 的「%s」栏与编号技能派生的名字对不上——%s"
+            % (n, CASE_DIR_COL, "；".join(problems)))
+
+
 def check_case_dirs(head, body, rep, names_map):
-    """「各批落到哪」表里落成评测用例的那几行：「用例目录名」栏与编号技能派生的名字对得上。
+    """「各批落到哪」表里评测批行与填了目录名的脚本批行：「用例目录名」栏与派生的名字对得上。
 
     判哪一行是评测批，看「执行器」栏（文档模板第五节：那一栏里的「控制器」与
     「子代理」都归落成评测用例的那一批）。落成可跑测试的行（执行器是「脚本」）
-    这一栏不查；表里一行评测批都没有时不要求有这一栏——缺栏不报错。
+    这一栏按模板空着，空着不报；写了的照样与派生的名字逐项对（B10）。
 
+    「规程」栏的条数问题由 check_batches 的 B11 行级检查负责，这里不重复报。
     表里没有「执行器」栏时判不出哪几行是评测批，整块跳过，不猜——报一个「查过了」
     反而更坏。但跳过要留一句话：末尾照打「机械项全过」，不吭声的话读的人会以为这
     一栏查过了。所以跳过时走提示通道说一声，不加错。
@@ -775,69 +992,42 @@ def check_case_dirs(head, body, rep, names_map):
         rep.warn(PROC_DOC, "「%s」表里没有「执行器」栏，看不出哪几行落成评测用例——"
                            "「%s」这一栏这次没查" % (BATCH_HEAD, CASE_DIR_COL))
         return
-    ei, pi = head.index("执行器"), head.index("规程")
+    ei = head.index("执行器")
     di = head.index(CASE_DIR_COL) if CASE_DIR_COL in head else None
     for row in body:
         val = row[ei] if ei < len(row) else ""
-        if not val.startswith(EVAL_EXECUTORS):
+        if val.startswith(EVAL_EXECUTORS):
+            _check_dirs_for_row(row, head, names_map, rep)
+            continue
+        if val.startswith("脚本"):
+            cell = row[di] if di is not None and di < len(row) else ""
+            if cell.strip():
+                _check_dirs_for_row(row, head, names_map, rep)
+            continue
+        if not val.startswith(EXECUTORS):
             # 取值不在给定的几个里（写错字那种）也查不了，同样留一句话：
             # 「脚本」是正常的不查，别的都得说一声。
-            if not val.startswith(EXECUTORS):
-                rep.warn(PROC_DOC, "「%s」表里这一行的「执行器」栏是「%s」，不在给定的"
-                                   "几个里——这一行的「%s」栏没查"
-                        % (BATCH_HEAD, val, CASE_DIR_COL))
-            continue
-        proc = row[pi] if pi < len(row) else ""
-        tps = sorted({int(n) for n in re.findall(r"TP-(\d+)", proc)})
-        if len(tps) != 1:
-            rep.err(PROC_DOC, "「%s」表里落成评测用例的行要一条规程一行——这一行的"
-                              "「规程」栏写的是「%s」。一条规程一行，才看得出这一串"
-                              "目录名属于哪条规程" % (BATCH_HEAD, proc))
-            continue
-        n = tps[0]
-        cell = row[di] if di is not None and di < len(row) else ""
-        if not cell.strip():
-            rep.err(PROC_DOC, "「%s」表里 TP-%d 那一行的「%s」栏是空的——落成评测用例的"
-                              "行要按执行顺序把该规程全部用例的目录名列全，顿号隔开"
-                    % (BATCH_HEAD, n, CASE_DIR_COL))
-            continue
-        want = names_map.get(n)
-        if want is None:
-            rep.warn(PROC_DOC, "编号技能没给出 TP-%d 的派生名字（这条规程没排用例？），"
-                               "「%s」栏这一行没查" % (n, CASE_DIR_COL))
-            continue
-        tokens = [x.strip() for x in re.split(r"[、,，]", cell) if x.strip()]
-        if tokens == want:
-            rep.ok("TP-%d 的目录名清单 %d 条，与编号技能派生的名字逐项对得上"
-                   % (n, len(want)))
-            continue
-        problems = []
-        dup = sorted({t for t in tokens if tokens.count(t) > 1})
-        if dup:
-            problems.append("目录名清单里重复了：%s" % "、".join(dup))
-        missing = [x for x in want if x not in tokens]
-        if missing:
-            problems.append("目录名清单里少：%s" % "、".join(missing))
-        extra = [x for x in tokens if x not in want]
-        if extra:
-            problems.append("目录名清单里多出：%s" % "、".join(extra))
-        for pos, (got, exp) in enumerate(zip(tokens, want), 1):
-            if got != exp:
-                problems.append("第 %d 个对不上：写的是 %s，应为 %s" % (pos, got, exp))
-        if not problems:
-            problems.append("条数对不上：写了 %d 条，应为 %d 条" % (len(tokens), len(want)))
-        rep.err(PROC_DOC, "TP-%d 的「%s」栏与编号技能派生的名字对不上——%s"
-                % (n, CASE_DIR_COL, "；".join(problems)))
+            rep.warn(PROC_DOC, "「%s」表里这一行的「执行器」栏是「%s」，不在给定的"
+                               "几个里——这一行的「%s」栏没查"
+                    % (BATCH_HEAD, val, CASE_DIR_COL))
 
 
-def check_batches(text, rep, tps, names_map):
-    """「各批落到哪」那一块：在不在；表里列出的规程是不是全部规程。
+def check_batches(text, rep, tps, names_map, executors=None):
+    """「各批落到哪」那一块：在不在；表里列出的规程是不是全部规程；表头有「执行器」
+    栏时逐行查 B11 的几项。
 
     只管机械项——分得对不对（判据落在哪、分界有没有劈开一条规程）是判断，
     脚本报不了。这里只保证「每条规程都被表列到」与「表里没有不存在的号」，
     有了这两条，人看那张表时才不至于漏看半套。
 
+    有「执行器」栏时（B11）：一行恰好一个 TP（同号重复写两次按两个号计数）、
+    同一 TP 不占多行、不跨脚本批与评测批、「落到哪」栏非空、行执行器与规程块里
+    的「执行器」一致。没有「执行器」栏时分不出批，整块跳过，只做原有列全与
+    存在性检查。
+
     names_map 从编号技能 names 取来，「用例目录名」那一栏靠它逐项对。
+    executors 是 check_proc 从各 TP 块读出的 {规程号: 执行器值}；缺省（None）或
+    某条规程没有合法取值时跳过一致性检查。
     """
     block = batch_block(text)
     if block is None:
@@ -871,6 +1061,51 @@ def check_batches(text, rep, tps, names_map):
                 % (BATCH_HEAD, brief(extra, "TP-")))
     if not missing and not extra:
         rep.ok("「%s」那张表把 %d 条规程都列到了" % (BATCH_HEAD, len(tps)))
+    if "执行器" in head:
+        ei = head.index("执行器")
+        li = head.index("落到哪")
+        tp_rows = {}
+        buckets = {}
+        for idx, row in enumerate(body, 1):
+            if len(row) <= i or not row[i]:
+                continue
+            proc = row[i]
+            row_tps = [int(n) for n in re.findall(r"TP-(\d+)", proc)]
+            if len(row_tps) != 1:
+                rep.err(PROC_DOC, "「%s」表里这一行的「规程」栏要一条规程一行——"
+                                  "这一行写的是「%s」" % (BATCH_HEAD, proc))
+            uniq = sorted(set(row_tps))
+            for tp in uniq:
+                tp_rows.setdefault(tp, []).append(idx)
+            val = row[ei] if ei < len(row) else ""
+            kind = _executor_kind(val)
+            if kind is not None:
+                bucket = "脚本" if kind == "脚本" else "评测"
+                for tp in uniq:
+                    buckets.setdefault(tp, set()).add(bucket)
+            dest = row[li] if li < len(row) else ""
+            if not dest.strip():
+                for tp in uniq:
+                    rep.err(PROC_DOC, "「%s」表里 TP-%d 那一行的「落到哪」栏是空的"
+                            % (BATCH_HEAD, tp))
+            for tp in uniq:
+                block_val = executors.get(tp) if executors else None
+                block_kind = _executor_kind(block_val) if block_val else None
+                if kind is not None and block_kind is not None \
+                        and block_kind != kind:
+                    rep.err(PROC_DOC, "TP-%d 在规程块里的「执行器」是「%s」，"
+                                      "「各批落到哪」表里写的是「%s」——两处对不上"
+                            % (tp, block_val, val))
+        for tp in sorted(tp_rows):
+            if len(tp_rows[tp]) > 1:
+                rep.err(PROC_DOC, "「%s」表里 TP-%d 出现在多行（第 %s 行）"
+                                  "——一条规程只在一行"
+                        % (BATCH_HEAD, tp,
+                           "、".join(str(x) for x in tp_rows[tp])))
+        for tp in sorted(buckets):
+            if len(buckets[tp]) > 1:
+                rep.err(PROC_DOC, "TP-%d 同时排在脚本批与评测批——分界要落在规程边界上"
+                        % tp)
     check_case_dirs(head, body, rep, names_map)
 
 
@@ -995,13 +1230,30 @@ ORDER_BOLD = re.compile(r"^\*\*" + PROC_ORDER_FIELD + r"\*\*[：:]\s*(.*?)\s*$",
 ORDER_ROW = re.compile(r"^\|\s*" + PROC_ORDER_FIELD + r"\s*\|\s*([^|]*?)\s*\|\s*$", re.M)
 
 
+def _strip_order_parens(content: str) -> str:
+    """去掉成对括号及其中的内容（从最内层逐层剥），不配对的括号原样保留。
+
+    与 plugin/skills/numbering-manager/scripts/numbering.py 的
+    _strip_order_parens 同一规则，改动须同步。
+    """
+    pattern = re.compile(r"[（(][^（）()]*[）)]")
+    limit = len(content) // 2 + 1
+    for _ in range(limit):
+        stripped = pattern.sub("", content)
+        if stripped == content:
+            break
+        content = stripped
+    return content
+
+
 def proc_cases(text):
     """测试规程规格说明：每条规程排了哪些用例。返回 (order, mentioned, bad_head)。
 
     - `order`：{规程号: [用例号，按「有序执行测试用例」栏里的先后]}。位次按这一栏
       数，不按编号大小——按前置与后置条件排出来的次序与编号序本来就可以不一样。
     - `mentioned`：所有规程块里出现过的用例号，含「启动」「停止与结束」那几栏里
-      顺带提到的。「每条用例都被某条规程排到」那条检查用它，判法照旧。
+      顺带提到的。保留在返回值里供兼容；「每条用例都被某条规程排到」改用 `order`
+      （见 B8），不再拿「提到过」当「排进去」。
     - `bad_head`：标题没以编号起头、但标题里带着编号的那几块（「一、TP-1 主干」
       这种）。这时「一条也没排到」是这个格式问题造成的，得说准是哪一处。
 
@@ -1021,60 +1273,315 @@ def proc_cases(text):
             continue
         mentioned |= {int(n) for n in re.findall(r"TC-(\d+)", block)}
         found = ORDER_BOLD.findall(block) + ORDER_ROW.findall(block)
+        content = _strip_order_parens(found[0] if found else "")
         order[int(m.group(1))] = [int(n) for n in
-                                  re.findall(r"TC-(\d+)", found[0] if found else "")]
+                                  re.findall(r"TC-(\d+)", content)]
     return order, mentioned, bad_head
 
 
-def check_proc(text, rep, tcs, names_map, layers=None):
+def _check_proc_subheadings(text: str, rep: Report) -> None:
+    """B18：TP 标题之后、下一个同级或更高级标题之前，不许出现更深一级的标题。
+
+    按任意标题切块（proc_cases 与编号技能的 find_procedures 都这样切）会把这条
+    规程的「有序执行测试用例」栏截断：子标题一出现，块就在那里断了。这里把它报成
+    机械错误。每个 TP 报第一条即止；没有 TP 标题或没有子标题时无输出。
+    """
+    heads = []
+    for lineno, line in enumerate(text.splitlines(), 1):
+        m = re.match(r"^(#{1,6})\s+(.*?)\s*$", line)
+        if m:
+            heads.append((lineno, len(m.group(1)), m.group(2)))
+    for i, (_lineno, level, title) in enumerate(heads):
+        m = re.match(r"TP-(\d+)", title)
+        if not m:
+            continue
+        for sub_line, sub_level, sub_title in heads[i + 1:]:
+            if sub_level <= level:
+                break
+            rep.err(PROC_DOC, "TP-%d 里出现更深一级的子标题「%s」（第 %d 行）——"
+                              "按任意标题切块会把这条规程的「有序执行测试用例」"
+                              "栏截断；把子标题移到规程块外或改成非标题写法"
+                    % (int(m.group(1)), sub_title, sub_line))
+            break
+
+
+_PROC_COUNT_SENTENCE = re.compile(
+    r"本文件把\s*(\d+)\s*条测试用例编排成\s*(\d+)\s*条测试规程")
+
+
+def _check_proc_count_sentence(text, tps, case_count, rep):
+    """B17：开头段里的固定计数句「本文件把 a 条测试用例编排成 b 条测试规程」。
+
+    只在命中固定句式、且拿得到用例总数（case_count 非 None）时比对数字；
+    未命中、拿不到或数字相等都静默跳过，不提示、不报错。
+    """
+    if case_count is None:
+        return
+    parts = sections(text)
+    lead = parts[0][1] if parts and parts[0][0] is None else ""
+    m = _PROC_COUNT_SENTENCE.search(lead)
+    if not m:
+        return
+    said_cases, said_tps = int(m.group(1)), int(m.group(2))
+    actual_tps = len(tps)
+    if said_cases != case_count or said_tps != actual_tps:
+        rep.err(PROC_DOC, "开头计数句写「%s」，实际定义了 %d 条测试用例、%d 条测试规程"
+                % (m.group(0), case_count, actual_tps))
+
+
+# doc_entries 按文档名认这个文档有哪些条目系列：(prefix, 表头必须含齐的栏)
+# 栏为 None 的用 doc_blocks 按标题切块（模型与规程不写成宽表）。
+_ENTRY_SERIES = {
+    MODEL_DOC: (("TM-", None),),
+    PROC_DOC: (("TP-", None),),
+    CASE_DOC: (("TCOV-", COV_COLS), ("TC-", CASE_COLS)),
+    DATA_DOC: (("DATA-", DATA_COLS),),
+    ENV_DOC: (("ENV-", ENV_COLS),),
+    DECISION_DOC: (("DEC-", DEC_COLS),),
+}
+
+# B6 重复定义检查按这个系列顺序查：表头必须含齐的定义栏；空列表表示「用全部表」
+# （TM-/TP- 与既有 defined 的口径一致，按全部表认表首格）。
+_DEF_SERIES = (
+    ("TM-", []),
+    ("TCOV-", COV_COLS),
+    ("TC-", CASE_COLS),
+    ("TP-", []),
+    ("DATA-", DATA_COLS),
+    ("ENV-", ENV_COLS),
+    ("DEC-", DEC_COLS),
+)
+
+
+def doc_blocks(text: str, prefix: str) -> list[dict]:
+    """标题以 prefix 加数字起头的块，按行号升序；同号块保留多条。
+
+    块从标题行到下一个任意级别标题前一行（或文件末）。字段：id（编号）、
+    title（标题文字，不含 #）、level（# 个数）、start（标题行号，1 起）、
+    end（块末行号，含）、text（start 到 end 的原始文本，含标题行）。
+    标题以 prefix 后紧跟数字起头才收；没以编号起头的标题不算块。
+    """
+    lines = text.splitlines()
+    heads = []
+    for lineno, line in enumerate(lines, 1):
+        m = re.match(r"^(#{1,6})\s+(.*?)\s*$", line)
+        if m:
+            heads.append((lineno, len(m.group(1)), m.group(2)))
+    blocks = []
+    for i, (lineno, level, title) in enumerate(heads):
+        m = re.match(re.escape(prefix) + r"(\d+)", title)
+        if not m:
+            continue
+        end = heads[i + 1][0] - 1 if i + 1 < len(heads) else len(lines)
+        blocks.append({
+            "id": int(m.group(1)),
+            "title": title,
+            "level": level,
+            "start": lineno,
+            "end": end,
+            "text": "\n".join(lines[lineno - 1:end]),
+        })
+    return blocks
+
+
+def _table_entry_rows(text, prefix, cols):
+    """表头含齐 cols 的表里，首格恰好是 prefix 加数字的数据行：(编号, 行号, 原文)。"""
+    out = []
+    blocks, cur = [], []
+    for lineno, raw in enumerate(text.splitlines(), 1):
+        s = raw.strip()
+        if s.startswith("|") and s.endswith("|") and len(s) > 1:
+            cur.append((lineno, raw, s))
+        else:
+            if cur:
+                blocks.append(cur)
+            cur = []
+    if cur:
+        blocks.append(cur)
+    for block in blocks:
+        if len(block) < 2:
+            continue
+        rows = [split_row(item[2]) for item in block]
+        if not all(re.fullmatch(r":?-{2,}:?", c) for c in rows[1]):
+            continue
+        head = rows[0]
+        if not all(c in head for c in cols):
+            continue
+        for idx in range(2, len(block)):
+            lineno, raw, _ = block[idx]
+            row = rows[idx]
+            if not row:
+                continue
+            m = re.fullmatch(re.escape(prefix) + r"(\d+)", row[0])
+            if m:
+                out.append((int(m.group(1)), lineno, raw))
+    return out
+
+
+def _entry_sort_key(entry):
+    return (entry["start"], entry["end"])
+
+
+def doc_entries(text: str, filename: str) -> list[dict]:
+    """该文档的全部条目区域，按行号升序。
+
+    字段：file（传入的 filename）、prefix、id、start、end、text。表格类条目
+    （TCOV-、TC-、DATA-、ENV-、DEC-）取数据行：start=end=该行行号，text 为该行
+    原文；模型/规程条目（TM-、TP-）取 doc_blocks 的每个块。同号重复给出多条。
+    """
+    out = []
+    for prefix, cols in _ENTRY_SERIES.get(filename, ()):
+        if cols is None:
+            for b in doc_blocks(text, prefix):
+                out.append({
+                    "file": filename,
+                    "prefix": prefix,
+                    "id": b["id"],
+                    "start": b["start"],
+                    "end": b["end"],
+                    "text": b["text"],
+                })
+            continue
+        for num, lineno, raw in _table_entry_rows(text, prefix, cols):
+            out.append({
+                "file": filename,
+                "prefix": prefix,
+                "id": num,
+                "start": lineno,
+                "end": lineno,
+                "text": raw,
+            })
+    out.sort(key=_entry_sort_key)
+    return out
+
+
+def check_proc(text, rep, tcs, names_map, layers=None, case_count=None):
     """测试规程规格说明：栏齐；用例排得进去也排得全。
 
     names_map：编号技能 names 派生的 {规程号: [目录名, ...]}，转给 check_batches 对
     「用例目录名」那一栏。
     layers：从测试用例规格说明取来的 {用例号: 「判据落在哪一层」栏的值}，用来与
     「执行器」栏对——两栏分处两份文档，却是同一件事的两面，见 EXECUTOR_LAYER 那一段。
+    case_count：用例总数，供 B17 窄检查用，缺省跳过。
     """
+    _check_proc_subheadings(text, rep)
     parsed = tables(text)
 
     tps = defined(parsed, text, [], "TP-")
     if tps:
         rep.ok("规程共 %d 个，都有定义处：%s" % (len(tps), brief(sorted(tps), "TP-")))
+    _check_proc_count_sentence(text, tps, case_count, rep)
 
-    fields = ["唯一标识符", "英文名", "目标", "启动", "有序执行测试用例",
-              "与其他规程的关系", "停止与结束"]
-    missing = [f for f in fields if ("**%s**" % f) not in text and ("| %s |" % f) not in text]
-    if missing:
-        rep.err(PROC_DOC, "规程缺栏目：%s" % "、".join(missing))
-
-    # 规程自己的英文名，与 names_map（用例的目录名）不是一回事，名字错开
-    proc_names = name_fields(text)
-    if proc_names and len(proc_names) != len(tps):
-        rep.err(PROC_DOC, "%d 条规程，英文名写了 %d 个——每条规程都要有一个"
-                % (len(tps), len(proc_names)))
-    for value in proc_names:
-        check_name(value, rep, PROC_DOC, "规程")
-
+    blocks = doc_blocks(text, "TP-")
+    executor_map = {}
     executors = None
-    for label, allowed in (("执行器", EXECUTORS), ("改动文件", CHANGES)):
-        values = field_values(text, label)
-        if len(values) != len(tps):
-            rep.err(PROC_DOC, "%d 条规程，「%s」栏写了 %d 个——每条规程都要有这一栏"
-                    % (len(tps), label, len(values)))
-            continue
-        surplus = [v for v in values if not v.startswith(allowed)]
-        for value in surplus:
-            rep.err(PROC_DOC, "「%s」栏的取值不在给定的几个里：%s——只能是 %s"
-                    % (label, value, "、".join(allowed)))
-        if not surplus:
-            rep.ok("「%s」栏 %d 条规程都填了" % (label, len(values)))
-            if label == "执行器":
-                executors = values
+    if blocks:
+        # B14/B7：按块查字段、执行器、改动文件与英文名（同号块各查各的）
+        for b in blocks:
+            _check_block_name(b, "TP-", PROC_DOC, "规程", "条", rep)
+            for label in _PROC_FIELDS:
+                if not any(field_values(b["text"], label)):
+                    rep.err(PROC_DOC, "规程缺栏目：%s（TP-%d）" % (label, b["id"]))
+        bad_exec = set()
+        for label, allowed in (("执行器", EXECUTORS), ("改动文件", CHANGES)):
+            all_ok = True
+            for b in blocks:
+                values = field_values(b["text"], label)
+                filled = [v for v in values if v]
+                if len(filled) != 1:
+                    rep.err(PROC_DOC, "%d 条规程，「%s」栏写了 %d 个（TP-%d）——"
+                                       "每条规程都要有这一栏"
+                            % (len(tps), label, len(filled), b["id"]))
+                    all_ok = False
+                    if label == "执行器":
+                        bad_exec.add(b["id"])
+                    continue
+                value = filled[0]
+                if not value.startswith(allowed):
+                    rep.err(PROC_DOC, "「%s」栏的取值不在给定的几个里：%s"
+                                       "——只能是 %s（TP-%d）"
+                            % (label, value, "、".join(allowed), b["id"]))
+                    all_ok = False
+                    if label == "执行器":
+                        bad_exec.add(b["id"])
+                    continue
+                if label == "执行器":
+                    if b["id"] in executor_map and executor_map[b["id"]] != value:
+                        bad_exec.add(b["id"])
+                    else:
+                        executor_map[b["id"]] = value
+            if all_ok:
+                rep.ok("「%s」栏 %d 条规程都填了" % (label, len(tps)))
+        # 同号多块里只要有一块执行器缺失或非法，这条 TP 就不进 executor_map：
+        # 层次检查与批次表一致性检查跳过它，不拿另一块的值顶替。
+        for bad in bad_exec:
+            executor_map.pop(bad, None)
+        # 有定义却没有标题块（只有加粗定义）的 TP：保留原有全篇粗查，并逐条按
+        # 加粗定义切块查英文名（标题块里的英文名已在上面逐块查过，不重复报）。
+        missing_ids = set(tps) - {b["id"] for b in blocks}
+        if missing_ids:
+            covered, entry_names = _check_bold_def_names(
+                text, "TP-", PROC_DOC, "规程", "条", missing_ids, rep)
+            missing = [f for f in _PROC_FIELDS_FALLBACK
+                       if not (f == NAME_COL and missing_ids <= covered)
+                       and ("**%s**" % f) not in text
+                       and ("| %s |" % f) not in text]
+            if missing:
+                rep.err(PROC_DOC, "规程缺栏目：%s" % "、".join(missing))
+            block_names = set()
+            for b in blocks:
+                block_names.update(field_values(b["text"], NAME_COL))
+            for value in dict.fromkeys(name_fields(text)):
+                if value not in block_names and value not in entry_names:
+                    check_name(value, rep, PROC_DOC, "规程")
+    else:
+        # 没有标题块的旧写法：维持原有全篇字段查法、英文名数量对账与执行器检查
+        missing = [f for f in _PROC_FIELDS_FALLBACK
+                   if ("**%s**" % f) not in text and ("| %s |" % f) not in text]
+        if missing:
+            rep.err(PROC_DOC, "规程缺栏目：%s" % "、".join(missing))
+
+        # 规程自己的英文名，与 names_map（用例的目录名）不是一回事，名字错开
+        proc_names = name_fields(text)
+        if proc_names and len(proc_names) != len(tps):
+            rep.err(PROC_DOC, "%d 条规程，英文名写了 %d 个——每条规程都要有一个"
+                    % (len(tps), len(proc_names)))
+        for value in proc_names:
+            check_name(value, rep, PROC_DOC, "规程")
+
+        for label, allowed in (("执行器", EXECUTORS), ("改动文件", CHANGES)):
+            values = field_values(text, label)
+            if len(values) != len(tps):
+                rep.err(PROC_DOC, "%d 条规程，「%s」栏写了 %d 个——每条规程都要有这一栏"
+                        % (len(tps), label, len(values)))
+                continue
+            surplus = [v for v in values if not v.startswith(allowed)]
+            for value in surplus:
+                rep.err(PROC_DOC, "「%s」栏的取值不在给定的几个里：%s——只能是 %s"
+                        % (label, value, "、".join(allowed)))
+            if not surplus:
+                rep.ok("「%s」栏 %d 条规程都填了" % (label, len(values)))
+                if label == "执行器":
+                    executors = values
 
     if not tps:
         return
     # 切块这件事只留一份实现（proc_cases）：用例覆盖与 layers 对执行器都用它。
-    order, scheduled, bad_head = proc_cases(text)
-    check_batches(text, rep, set(tps), names_map)
+    order, _mentioned, bad_head = proc_cases(text)
+    # B8：排了哪些以「有序执行测试用例」栏为准（B9 已在 proc_cases 里剔除括号说明），
+    # 块里别处顺带提到的（mentioned）不算排进去；同一条规程里重复列的另报。
+    scheduled = {tc for lst in order.values() for tc in lst}
+    for tp in sorted(order):
+        counts = {}
+        for tc in order[tp]:
+            counts[tc] = counts.get(tc, 0) + 1
+        dup = sorted(tc for tc, k in counts.items() if k > 1)
+        if dup:
+            rep.err(PROC_DOC, "TP-%d 的「%s」栏里重复列了用例：%s"
+                    % (tp, PROC_ORDER_FIELD,
+                       "、".join("TC-%d（出现 %d 次）" % (tc, counts[tc])
+                                for tc in dup)))
+    check_batches(text, rep, set(tps), names_map, executors=executor_map)
 
     # 「执行器」栏与用例那一栏「判据落在哪一层」对不对得上（见 EXECUTOR_LAYER）。
     # 两栏分处两份文档，说的却是同一件事的两面，而分批正是按这两栏分的：错了会把
@@ -1084,8 +1591,14 @@ def check_proc(text, rep, tcs, names_map, layers=None):
     # 「它跑起来一路做了什么」。反过来不查：控制器排的用例里混着「落在输出上」是常事
     # （一条用例被两条规程各排一次，两条的执行器可以不一样），且按分批的规矩，
     # 控制器与子代理本来就整条归评测用例那一批。
-    if layers and executors:
-        for tp, value in zip(sorted(tps), executors):
+    if layers:
+        if blocks:
+            pairs = [(tp, executor_map[tp]) for tp in sorted(executor_map)]
+        elif executors:
+            pairs = list(zip(sorted(tps), executors))
+        else:
+            pairs = []
+        for tp, value in pairs:
             if not value.startswith("脚本"):
                 continue
             off = [tc for tc in order.get(tp, [])
@@ -1206,10 +1719,138 @@ def check_decision_blocks(text, rep):
                             % ("、".join(bad), USER_SRC, MODEL_HEAD, USER_HEAD))
 
 
-def check_decision(text, rep):
+_DEC_SOURCES = ("技能定的", "从测试项推的", USER_SRC)
+_STEP_RE = re.compile(r"第 [0-6] 步")
+_DEC_RANGE_COUNT_BEFORE = re.compile(
+    r"共\s*(\d+)\s*条(?:测试)?用例[^。；;\n]*?TC-(\d+)\s*至\s*TC-(\d+)")
+_DEC_RANGE_COUNT_AFTER = re.compile(
+    r"TC-(\d+)\s*至\s*TC-(\d+)\s*共\s*(\d+)\s*条")
+_DEC_RANGE_DATA_AFTER = re.compile(
+    r"DATA-(\d+)\s*至\s*DATA-(\d+)\s*共\s*(\d+)\s*条")
+_DEC_ORDER_ANCHOR = re.compile(r"顺序为[：:]")
+_DEC_ORDER_ONE = re.compile(r"TC-(\d+)")
+_DEC_ORDER_RANGE = re.compile(r"TC-(\d+)\s*(?:至|[～~])\s*TC-(\d+)")
+_DEC_ORDER_GROUP_FULL = re.compile(r"^([^（）()]*)（([^（）()]*)）$")
+_DEC_ORDER_GROUP_HALF = re.compile(r"^([^（）()]*)\(([^（）()]*)\)$")
+
+
+def _check_one_decision_range(dec_id, prefix, a, b, n, rep):
+    if a > b or b - a > COVER_SPAN_MAX:
+        return
+    actual = b - a + 1
+    if actual != n:
+        rep.err(DECISION_DOC,
+                "%s 的「决定」里写的区间 %s-%d 至 %s-%d 实际有 %d 条，不是 %d 条"
+                % (dec_id, prefix, a, prefix, b, actual, n))
+
+
+def _check_decision_ranges(dec_id, cell, rep):
+    """B20 第 1 条：「决定」格里的「区间 + 共 N 条」句式自洽（窄检查）。
+
+    命中固定句式才查：a ≤ b 且跨度不超过 COVER_SPAN_MAX 时要求 b-a+1 == N；
+    反向或超长跳过本条；未命中不报。
+    """
+    for m in _DEC_RANGE_COUNT_BEFORE.finditer(cell):
+        _check_one_decision_range(dec_id, "TC", int(m.group(2)), int(m.group(3)),
+                                  int(m.group(1)), rep)
+    for m in _DEC_RANGE_COUNT_AFTER.finditer(cell):
+        _check_one_decision_range(dec_id, "TC", int(m.group(1)), int(m.group(2)),
+                                  int(m.group(3)), rep)
+    for m in _DEC_RANGE_DATA_AFTER.finditer(cell):
+        _check_one_decision_range(dec_id, "DATA", int(m.group(1)), int(m.group(2)),
+                                  int(m.group(3)), rep)
+
+
+def _parse_decision_order(tail):
+    """把「顺序为：」后的子串按严格窄语法解析成 TC 序列；不合语法返回 None。
+
+    语法：以 `→` 切成若干组，每组是「可选组标题 + 恰好一对括号（全角或半角）」，
+    括号内以 `、`、`,`、`，` 分隔列表项，每项整体是 `TC-n` 或 `TC-a 至/～/~ TC-b`。
+    括号外还写 TC 编号、括号内混非列表文字、组内两组括号、区间反向或超长、
+    有空组或空列表项，都算不合语法。
+    """
+    seq = []
+    for group in tail.split("→"):
+        g = group.strip()
+        m = _DEC_ORDER_GROUP_FULL.fullmatch(g) or _DEC_ORDER_GROUP_HALF.fullmatch(g)
+        if not m:
+            return None
+        title, inner = m.group(1), m.group(2)
+        if "TC-" in title or not inner.strip():
+            return None
+        for item in re.split(r"[、,，]", inner):
+            s = item.strip()
+            if not s:
+                return None
+            mr = _DEC_ORDER_RANGE.fullmatch(s)
+            if mr:
+                a, b = int(mr.group(1)), int(mr.group(2))
+                if a > b or b - a > COVER_SPAN_MAX:
+                    return None
+                seq.extend(range(a, b + 1))
+                continue
+            mo = _DEC_ORDER_ONE.fullmatch(s)
+            if not mo:
+                return None
+            seq.append(int(mo.group(1)))
+    return seq
+
+
+def _check_decision_order(dec_id, cell, proc_order, rep):
+    """B20 第 2 条：「决定」格「顺序为：」清单与 TP「有序执行测试用例」逐项比。
+
+    没有锚点、同格不是恰好一个 TP 编号、该 TP 不在 proc_order 里、或顺序清单
+    不合严格窄语法时，整条静默跳过。
+    """
+    anchor = _DEC_ORDER_ANCHOR.search(cell)
+    if not anchor or proc_order is None:
+        return
+    tps = re.findall(r"TP-(\d+)", cell)
+    if len(tps) != 1:
+        return
+    tp = int(tps[0])
+    if tp not in proc_order:
+        return
+    tail = cell[anchor.end():].rstrip()
+    if tail.endswith("。"):
+        tail = tail[:-1].rstrip()
+    if not tail:
+        return
+    seq = _parse_decision_order(tail)
+    if seq is None:
+        return
+    tp_seq = proc_order[tp]
+    if seq == tp_seq:
+        return
+    common = min(len(seq), len(tp_seq))
+    for i in range(common):
+        if seq[i] != tp_seq[i]:
+            rep.err(DECISION_DOC,
+                    "%s 的「决定」里「顺序为」列的 TC 序列与 TP-%d 的"
+                    "「有序执行测试用例」不一致：第 %d 项写的是 `TC-%d`，"
+                    "规程栏是 `TC-%d`"
+                    % (dec_id, tp, i + 1, seq[i], tp_seq[i]))
+            return
+    if len(seq) < len(tp_seq):
+        rep.err(DECISION_DOC,
+                "%s 的「决定」里「顺序为」列的 TC 序列与 TP-%d 的"
+                "「有序执行测试用例」不一致：规程栏多出 %s，「决定」里没写"
+                % (dec_id, tp,
+                   "、".join("TC-%d" % n for n in tp_seq[len(seq):])))
+    else:
+        rep.err(DECISION_DOC,
+                "%s 的「决定」里「顺序为」列的 TC 序列与 TP-%d 的"
+                "「有序执行测试用例」不一致：「决定」里多出 %s，规程栏没有"
+                % (dec_id, tp,
+                   "、".join("TC-%d" % n for n in seq[len(tp_seq):])))
+
+
+def check_decision(text, rep, proc_order=None):
     """决策依据文档：分两块写，一条决策一行，栏目齐、不留空。
 
     编号连续与否归编号技能查（DEC- 系列配了 contiguous）；这里管栏目与两块。
+    proc_order：从测试规程规格说明的 proc_cases 取来的 {规程号: [用例号顺序]}，
+    只供 B20 的「顺序为：」窄检查，缺省跳过。
     """
     parsed = tables(text)
     nums = defined(parsed, text, DEC_COLS, "DEC-")
@@ -1225,11 +1866,35 @@ def check_decision(text, rep):
         if extra:
             rep.err(DECISION_DOC, "多出模板没有的栏：%s" % "、".join(extra))
         rows += len(body)
+        step_i = head.index("在哪一步")
+        source_i = head.index("依据的来源")
+        decision_i = head.index("决定")
         for row in body:
             if len(row) < len(DEC_COLS):
                 rep.err(DECISION_DOC, "有一行栏数不够：%s" % " | ".join(row))
-            elif not all(row[:len(DEC_COLS)]):
+                continue
+            if not all(row[:len(DEC_COLS)]):
                 rep.err(DECISION_DOC, "有一行有空栏：%s" % " | ".join(row))
+            dec_id = row[0]
+            if not dec_id:
+                continue
+            # B15：依据的来源三值枚举、在哪一步的步数形制；空栏既报既有空栏错，
+            # 也按本项判不过枚举/形制。
+            step = row[step_i] if step_i < len(row) else ""
+            if not _STEP_RE.fullmatch(step):
+                rep.err(DECISION_DOC,
+                        "%s 的「在哪一步」写的是「%s」——应写成「第 N 步」"
+                        "（N 为 0 到 6）" % (dec_id, step))
+            source = row[source_i] if source_i < len(row) else ""
+            if source not in _DEC_SOURCES:
+                rep.err(DECISION_DOC,
+                        "%s 的「依据的来源」栏写的是「%s」——只能是 %s"
+                        % (dec_id, source, " / ".join(_DEC_SOURCES)))
+            # B20：只在「决定」格扫固定句式与「顺序为：」清单
+            cell = row[decision_i] if decision_i < len(row) else ""
+            if cell:
+                _check_decision_ranges(dec_id, cell, rep)
+                _check_decision_order(dec_id, cell, proc_order, rep)
     if rows != len(nums):
         rep.err(DECISION_DOC, "表里 %d 行，编号有 %d 个，对不上" % (rows, len(nums)))
 
@@ -1274,6 +1939,126 @@ def check_sections(texts, rep):
                            "（模板说这份分四块写；多出来的算不算多造，自己定）" % "、".join(extra))
 
 
+def _check_chars(texts: dict[str, str], rep: Report) -> None:
+    """B19：非 BMP 字符与 U+FE0F 变体选择符，按 (文件, 行号) 每行报一条。
+
+    报错只列 U+XXXX 码点记号，不回显原字符（原字符本身就是这类字符）。
+    """
+    for name in DOCS:
+        text = texts.get(name)
+        if text is None:
+            continue
+        for lineno, line in enumerate(text.splitlines(), 1):
+            marks = []
+            for c in line:
+                if ord(c) > 0xFFFF or ord(c) == 0xFE0F:
+                    mark = "U+%04X" % ord(c)
+                    if mark not in marks:
+                        marks.append(mark)
+            if marks:
+                rep.err("%s:%d" % (name, lineno),
+                        "文档里有非 BMP 字符或 U+FE0F 变体选择符（码点：%s）"
+                        "——请删掉或换成 BMP 内的符号" % "、".join(marks))
+
+
+def _check_duplicate_defs(texts: dict[str, str], rep: Report) -> None:
+    """B6：同一系列同一编号跨标题、加粗、表首格重复定义。
+
+    加粗定义只认独立成行的写法：整行（允许 `-`/`+` 列表前缀）只有一个加粗段，
+    段后只能有空白（或加粗内容就是裸编号时带一个冒号），加粗内容以 `PREFIX-数字`
+    起头且数字后是结尾或空白（如 `**TM-1 标题**`、`**DATA-1**`）。正文行内加粗、
+    表格单元格里的强调、`**DATA-n**：正文` 与 `**DATA-n 的正文**：` 这类正文标签、
+    内容含顿号或多个编号的加粗都不算定义容器。
+    同一标题块内「一个标题 + 恰好一个同号加粗」算一处正常写法；同块内两个及
+    以上加粗、或标题与多个加粗并存算重复。表首格每行是独立容器，不并入标题块。
+    """
+    doc_order = {name: i for i, name in enumerate(DOCS)}
+    for prefix, cols in _DEF_SERIES:
+        p = re.escape(prefix)
+        events = {}
+        for name in DOCS:
+            text = texts.get(name)
+            if text is None:
+                continue
+            cur_head = None
+            for lineno, line in enumerate(text.splitlines(), 1):
+                hm = re.match(r"^#{1,6}\s+(.+)$", line)
+                if hm:
+                    cur_head = lineno
+                    mm = re.search(p + r"(\d+)", hm.group(1))
+                    if mm:
+                        ev = events.setdefault(int(mm.group(1)),
+                                               {"blocks": {}, "tables": []})
+                        grp = ev["blocks"].setdefault((name, lineno),
+                                                      {"标题": [], "加粗": []})
+                        grp["标题"].append(lineno)
+                bid = _bold_def_id(line, prefix)
+                if bid is not None:
+                    ev = events.setdefault(bid, {"blocks": {}, "tables": []})
+                    grp = ev["blocks"].setdefault((name, cur_head),
+                                                  {"标题": [], "加粗": []})
+                    grp["加粗"].append(lineno)
+            for num, lineno, _ in _table_entry_rows(text, prefix, cols):
+                ev = events.setdefault(num, {"blocks": {}, "tables": []})
+                ev["tables"].append((name, lineno))
+
+        for num in sorted(events):
+            ev = events[num]
+            places = []
+            for (name, _head), grp in ev["blocks"].items():
+                hs, bs = grp["标题"], grp["加粗"]
+                if len(hs) == 1 and len(bs) == 1:
+                    places.append((name, hs[0], "标题"))
+                else:
+                    for lineno in hs:
+                        places.append((name, lineno, "标题"))
+                    for lineno in bs:
+                        places.append((name, lineno, "加粗"))
+            for name, lineno in ev["tables"]:
+                places.append((name, lineno, "表首格"))
+            if len(places) > 1:
+                ranked = sorted((doc_order.get(f, len(DOCS)), f, l, kind)
+                                for f, l, kind in places)
+                locs = "、".join("%s:%d（%s）" % (f, l, kind)
+                                for _, f, l, kind in ranked)
+                rep.err(ranked[0][1], "编号重复定义：%s%d 出现 %d 处（%s）"
+                        % (prefix, num, len(ranked), locs))
+
+
+def _check_name_unique(texts: dict[str, str], rep: Report) -> None:
+    """B7：同一类条目的英文名不许重复；跨类不比较（TCOV 与 TC 可以同名）。
+
+    TM/TP 取各自标题块的英文名字段，TCOV/TC/DATA/ENV 取各自宽表的「英文名」栏。
+    """
+    for name in DOCS:
+        text = texts.get(name)
+        if text is None or name == DECISION_DOC:
+            continue
+        for prefix, cols in _ENTRY_SERIES.get(name, ()):
+            category = prefix[:-1]
+            seen = {}
+            if cols is None:
+                for b in doc_blocks(text, prefix):
+                    for value in field_values(b["text"], NAME_COL):
+                        if value:
+                            seen.setdefault(value, []).append("%s%d" % (prefix, b["id"]))
+            else:
+                for head, body in pick_all(tables(text), cols):
+                    if NAME_COL not in head:
+                        continue
+                    i = head.index(NAME_COL)
+                    for row in body:
+                        if not row or i >= len(row):
+                            continue
+                        value = row[i].strip()
+                        if value:
+                            seen.setdefault(value, []).append(row[0] or "?")
+            for value, ids in seen.items():
+                if len(ids) > 1:
+                    rep.err(name, "英文名「%s」在 %s 里重复：%s"
+                            % (value, category, "、".join(ids)))
+
+
 def prefer_utf8(stream):
     """这一路输出被重定向走时，改成按 UTF-8 吐字节；真控制台不动。
 
@@ -1309,7 +2094,7 @@ def print_rules():
     if len(banned) < 5 or len(scheme) < SCHEME_WORDS_MIN:
         print("没能从 SKILL.md 的两张词表解析出禁用词（只拿到 %d 个与 %d 个）。"
               % (len(banned), len(scheme)))
-        print("多半是那两张表的写法变了，去 %s 看一眼。" % SKILL_MD)
+        print("多半是那两张表的写法变了，去 %s 看一眼。" % safe_text(str(SKILL_MD)))
         return 2
     env = [w for w in scheme if w in ENV_WORDS]
 
@@ -1323,11 +2108,12 @@ def print_rules():
 
     print("【禁用词】两张表都从 SKILL.md 现解析——改表就是改判据")
     print("  一、「必须照写的几个词」表右列，六份里出现即报错，%d 个：" % len(banned))
-    print("     " + "、".join(banned))
+    print("     " + safe_text("、".join(banned)))
     print("  二、「六份里不许出现的东西」表左列（具体环境名），除 %s 外查五份，%d 个：%s"
-          % (DECISION_DOC, len(scheme), "、".join(scheme)))
+          % (DECISION_DOC, len(scheme), safe_text("、".join(scheme))))
     print("     （那一份记的是过程，照实写环境名不算违规）")
-    print("  三、技能点名不许带出产出的，%d 个：%s" % (len(LEAKED), "、".join(LEAKED)))
+    print("  三、技能点名不许带出产出的，%d 个：%s"
+          % (len(LEAKED), safe_text("、".join(LEAKED))))
     print("  四、通用规则（不是机械检查项，靠人看）：六份通用稿不认任何落地方式——")
     print("     不写落地方式的名字、它自己的配置文件名、它给判据留的目录名。\n")
 
@@ -1382,6 +2168,58 @@ def print_rules():
     print("  决策依据分两块：「%s」（可以直接改）与「%s」（只增不改）；「依据的来源」栏"
           "填「%s」的那几条归前一块\n" % (USER_HEAD, MODEL_HEAD, USER_SRC))
 
+    print("【第 6 步机械检查新增】硬检查命中即报错；窄检查只在命中固定句式时判，"
+          "未命中跳过")
+    print("  B5 悬空引用：编号技能按产出目录 numbering.json 的 dangling_documents，"
+          "在 %d 份文档全文查 %s 的悬空引用（六份齐全时才跑编号检查）"
+          % (len(DOCS), "、".join(p for p, _ in _DEF_SERIES)))
+    print("  B6 重复定义：%s 按标题、加粗、表首格三类定义容器逐一查；"
+          "加粗只认独立成行、以编号打头的加粗定义（如 **TM-1 标题**、**DATA-1**），"
+          "行内加粗、表格里的强调与「**编号**：正文」式正文标签不算；"
+          "同一编号出现两处及以上报错（同一标题块内一个标题配一个同号加粗算一处）"
+          % "、".join(p for p, _ in _DEF_SERIES))
+    print("  B7 英文名：逐块查模型/规程的「%s」字段（认 %s 与 %s 两种写法）；"
+          "缺字段、空值、一块写了多个都报错；名字须匹配 %s，不许拿编号起头，"
+          "中段或末尾也不许带内置编号；同一类条目里英文名不许重复；"
+          "没有标题块时退回全篇英文名数量对账，有标题块但另有加粗定义编号时"
+          "逐条按加粗条目查英文名"
+          % (NAME_COL, NAME_BOLD.pattern, NAME_ROW.pattern, NAME_RE.pattern))
+    print("  B8 漏排与重复排：每条用例必须至少排进一条规程的「%s」栏（按这一栏算，"
+          "正文里提到过不算）；同一规程的这一栏里同一用例重复列报错"
+          % PROC_ORDER_FIELD)
+    print("  B9 位次污染：「%s」栏先剥掉成对的圆括号说明（全角、半角都认），"
+          "括号里面的 TC 编号不算位次；与编号技能的 ordered_refs 同一规则"
+          % PROC_ORDER_FIELD)
+    print("  B10 脚本批的「%s」栏：执行器以「%s」起头的行，这一栏空着不报；"
+          "填了就与编号技能派生的名字逐项核对（与评测批同一套比对）"
+          % (CASE_DIR_COL, EXECUTORS[0]))
+    print("  B11 「%s」表有「执行器」栏时逐行查：「规程」栏恰一条规程、同一 TP 不占多行、"
+          "同一 TP 不同时排在脚本批与评测批、「落到哪」栏非空、行与规程块的"
+          "「执行器」一致（任一边认不出合法取值就跳过这条）" % BATCH_HEAD)
+    print("  B12 覆盖项的「可追溯性」栏非空时必须至少含一个 TM- 编号")
+    print("  B13 区间引用：PREFIX-a 至/～/~ PREFIX-b 且跨度不超过 %d 时，中间编号一并"
+          "算作已引用（用于 DATA/ENV 孤儿提示）；反向或超长不展开" % COVER_SPAN_MAX)
+    print("  B14 逐块字段：模型按 TM 标题块查 %s；"
+          "规程按 TP 标题块查 %s；规程每块「执行器」恰一个且以 %s 之一开头，"
+          "「改动文件」恰一个且以 %s 之一开头；执行器与用例层次按块配对；"
+          "没有标题块时退回全篇粗查字段"
+          % ("、".join(_MODEL_FIELDS), "、".join(_PROC_FIELDS),
+             " / ".join(EXECUTORS), " / ".join(CHANGES)))
+    print("  B15 决策依据：「依据的来源」只能是 %s；「在哪一步」必须匹配 %s"
+          % (" / ".join(_DEC_SOURCES), _STEP_RE.pattern))
+    print("  B17 窄检查：开头段命中固定句式 %s 时比对两个数字"
+          "（a 对用例总数、b 对规程数），不等报错；未命中、拿不到用例总数"
+          "或数字相符时跳过" % _PROC_COUNT_SENTENCE.pattern)
+    print("  B18 规程子标题：TP 标题之后、下一个同级或更高级标题之前出现更深一级的"
+          "子标题报错——按任意标题切块会把「%s」栏截断" % PROC_ORDER_FIELD)
+    print("  B19 字符：文档里有码点 > U+FFFF（emoji 等）或 U+FE0F 变体选择符时报错，"
+          "只列 U+XXXX 码点记号、不回显原字符")
+    print("  B20 窄检查（DEC「决定」格）：命中「TC-a 至 TC-b 共 N 条」等句式时要求 "
+          "b-a+1 = N（a≤b 且跨度 ≤ %d 才查）；命中「顺序为：」且同格恰一个 TP、"
+          "该 TP 排在规程里时，按各组括号内 TC 列表项展开的序列要与该 TP 的「%s」"
+          "栏逐项一致；未命中、拿不到规程顺序或语法不合跳过\n"
+          % (COVER_SPAN_MAX, PROC_ORDER_FIELD))
+
     print("【退出码】0 全过；1 有错；2 用法不对、读不到文件、缺编号配置或找不到编号技能脚本。")
     print("【其余判据】编号怎么编、各栏怎么填：references/文档模板.md")
     print("【这里不管】模型建得对不对、覆盖项取全没有、用例导得够不够——那是人看的。")
@@ -1400,34 +2238,35 @@ def main():
         return 2
     root = Path(sys.argv[1])
     if not root.is_dir():
-        print("读不到目录：%s" % root)
+        print("读不到目录：%s" % safe_text(str(root)))
         return 2
 
     banned = banned_words()
     if len(banned) < 5:
         print("没能从 SKILL.md 的「必须照写的几个词」表解析出禁用词（只拿到 %d 个）。" % len(banned))
-        print("多半是那张表的写法变了，去 %s 看一眼。" % SKILL_MD)
+        print("多半是那张表的写法变了，去 %s 看一眼。" % safe_text(str(SKILL_MD)))
         return 2
 
     scheme = scheme_words()
     if len(scheme) < SCHEME_WORDS_MIN:
         print("没能从 SKILL.md 的「六份里不许出现的东西」表解析出禁用词（只拿到 %d 个）。" % len(scheme))
-        print("多半是那张表的写法变了，去 %s 看一眼。" % SKILL_MD)
+        print("多半是那张表的写法变了，去 %s 看一眼。" % safe_text(str(SKILL_MD)))
         return 2
 
     numbering_json = root / "numbering.json"
     if not numbering_json.is_file():
         print("读不到编号配置：%s——把本技能目录下的 numbering.json 原样复制进产出目录"
-              "（项目另有编号惯例时另放 numbering.project.json）" % numbering_json)
+              "（项目另有编号惯例时另放 numbering.project.json）"
+              % safe_text(str(numbering_json)))
         return 2
     configs = configs_for(root)
     if not NUMBERING.is_file():
         print("找不到编号技能脚本：%s——同插件的 numbering-manager 没装全，重装后再跑"
-              % NUMBERING)
+              % safe_text(str(NUMBERING)))
         return 2
 
     rep = Report()
-    print("检查目录：%s\n" % root)
+    print("检查目录：%s\n" % safe_text(str(root)))
 
     texts, missing = {}, []
     for name in DOCS:
@@ -1438,7 +2277,7 @@ def main():
         try:
             texts[name] = p.read_text(encoding="utf-8")
         except (UnicodeDecodeError, OSError):
-            print("读不了文档（不是 UTF-8 或读不到）：%s" % name)
+            print("读不了文档（不是 UTF-8 或读不到）：%s" % safe_text(name))
             return 2
     for name in missing:
         rep.err(name, "缺这份文档")
@@ -1461,6 +2300,10 @@ def main():
     tcs = defined(tables(texts.get(CASE_DOC, "")), texts.get(CASE_DOC, ""), CASE_COLS, "TC-")
     tc_layers = case_layers(tables(texts.get(CASE_DOC, "")))
 
+    # 全局检查放在逐份检查之前：B19 字符扫描 → B6 重复定义
+    _check_chars(texts, rep)
+    _check_duplicate_defs(texts, rep)
+
     tms = None
     if MODEL_DOC in texts:
         print("[%s]" % MODEL_DOC)
@@ -1474,7 +2317,8 @@ def main():
 
     if PROC_DOC in texts:
         print("\n[%s]" % PROC_DOC)
-        check_proc(texts[PROC_DOC], rep, set(tcs), names_map, tc_layers)
+        check_proc(texts[PROC_DOC], rep, set(tcs), names_map, tc_layers,
+                   case_count=len(tcs) if CASE_DOC in texts else None)
         if names_errors:
             for e in names_errors:
                 rep.err(PROC_DOC, e)
@@ -1495,7 +2339,11 @@ def main():
 
     if DECISION_DOC in texts:
         print("\n[%s]" % DECISION_DOC)
-        check_decision(texts[DECISION_DOC], rep)
+        check_decision(texts[DECISION_DOC], rep,
+                       proc_order=proc_cases(texts[PROC_DOC])[0]
+                       if PROC_DOC in texts else None)
+
+    _check_name_unique(texts, rep)
 
     print("\n[禁用词与出处]")
     check_words(texts, rep, banned, scheme)
