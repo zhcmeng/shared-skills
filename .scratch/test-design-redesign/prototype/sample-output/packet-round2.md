@@ -1,12 +1,150 @@
 # 独立复查审查包
 
-## 1. 范围说明
-- 模式：增量
+## 1. 版本区间与提交统计（SDD 式审查包）
+- 区间：`3d0ef397..b89eb537`（模式：增量；BASE/FIX_BASE = 3d0ef397，HEAD = b89eb537）
 - 变更条目数：3；删除条目数：0；直接引用旧条目数：4；策略摘要变更：否
 - 变更条目编号：TC-2、TC-8、DEC-5
 - 直接引用旧条目编号：TCOV-2、TCOV-5、DATA-1、ENV-1
 - 删除条目编号：（无）
 - 审查范围边界：只审第 3 节变更条目与第 4 节直接引用旧条目（新旧矛盾顺带发现直接冲突才报）；判据第 5 条依据核对需要查源码时，只查这些条目对应的行为，不自行扩大到整篇方案或其他模块；覆盖率已由脚本计算（见第 5 节），不重算。
+
+### 1.1 区间提交列表（git log --oneline）
+```
+b89eb53 送审版本 rev-2：按首轮复查回改（删 TC-2 附带判据、补 TC-8、记 DEC-5）
+```
+
+### 1.2 变更统计（git diff --stat，六份 JSON 源）
+```
+Decision Basis.json          | 12 ++++++++++++
+ Test Case Specification.json | 25 ++++++++++++++++++++++---
+ 2 files changed, 34 insertions(+), 3 deletions(-)
+```
+
+### 1.3 原始差异（git diff -U10，六份 JSON 源）
+```diff
+diff --git a/Decision Basis.json b/Decision Basis.json
+index 7c9cf00..33b5b0c 100644
+--- a/Decision Basis.json	
++++ b/Decision Basis.json	
+@@ -40,13 +40,25 @@
+       "decision": "规程由 2 批调整为 3 批，新增报告与冲突测试独立成批",
+       "alternatives": [
+         "并入 TP-1",
+         "新增独立 TP-3"
+       ],
+       "reason": "新增测试文件需要独立落点清单与明确执行顺序",
+       "item_refs": [
+         "TP-3"
+       ],
+       "supersedes": "DEC-3"
++    },
++    {
++      "id": "DEC-5",
++      "decision": "删除 TC-2 预期中的「终端打印 merge failed 提示」附带判据",
++      "alternatives": [
++        "保留并记理由",
++        "删除"
++      ],
++      "reason": "模块职责是合并冲突时抛异常，打印提示并非每次必做，留着会导致测试随环境时过时不过",
++      "item_refs": [
++        "TC-2"
++      ]
+     }
+   ]
+ }
+diff --git a/Test Case Specification.json b/Test Case Specification.json
+index dca3f7c..f922ea8 100644
+--- a/Test Case Specification.json	
++++ b/Test Case Specification.json	
+@@ -104,22 +104,21 @@
+       "env_refs": [
+         "ENV-1"
+       ]
+     },
+     {
+       "id": "TC-2",
+       "name": "merge_conflict",
+       "title": "同键异值拒绝",
+       "input": "left={'a':1}, right={'a':2}",
+       "expected": [
+-        "抛出 MergeError 且消息含冲突键 a",
+-        "终端打印 merge failed 提示"
++        "抛出 MergeError 且消息含冲突键 a"
+       ],
+       "criteria_layer": "要读执行过程",
+       "tcov_refs": [
+         "TCOV-2"
+       ],
+       "data_refs": [
+         "DATA-1"
+       ],
+       "env_refs": [
+         "ENV-1"
+@@ -212,20 +211,39 @@
+       "criteria_layer": "落在输出上",
+       "tcov_refs": [
+         "TCOV-3"
+       ],
+       "data_refs": [
+         "DATA-1"
+       ],
+       "env_refs": [
+         "ENV-1"
+       ]
++    },
++    {
++      "id": "TC-8",
++      "name": "summary_empty",
++      "title": "空行汇总输出占位文本",
++      "input": "rows=[]",
++      "expected": [
++        "format_summary([]) 返回值等于 '(empty)'"
++      ],
++      "criteria_layer": "落在输出上",
++      "tcov_refs": [
++        "TCOV-5"
++      ],
++      "data_refs": [
++        "DATA-1"
++      ],
++      "env_refs": [
++        "ENV-1"
++      ]
+     }
+   ],
+   "coverage_map": [
+     {
+       "tcov": "TCOV-1",
+       "tc_refs": [
+         "TC-1"
+       ],
+       "status": "covered"
+     },
+@@ -252,21 +270,22 @@
+       "status": "covered"
+     },
+     {
+       "tcov": "TCOV-6",
+       "tc_refs": [],
+       "status": "infeasible"
+     },
+     {
+       "tcov": "TCOV-5",
+       "tc_refs": [
+-        "TC-5"
++        "TC-5",
++        "TC-8"
+       ],
+       "status": "covered"
+     }
+   ],
+   "coverage_check": [
+     {
+       "technique": "等价类划分",
+       "tcov_ids": "TCOV-1～TCOV-5",
+       "T": 5,
+       "N": 5,
+```
 
 ## 2. 审查判据（内嵌全文，临时材料）
 ## 总则
@@ -171,7 +309,7 @@
 
 已算覆盖率（脚本结果）：
 
-- 等价类划分｜TCOV-1～TCOV-5｜5｜5｜100%｜要求 100%｜达标
+- 等价类划分｜TCOV-1～TCOV-5｜5｜5｜100%｜要求 100%（固定）｜达标
 
 ## 6. 测试策略摘要（全局区段）
 
@@ -181,9 +319,6 @@
     "等价类划分"
   ],
   "risk_level": "中",
-  "completion_criteria": {
-    "等价类划分": 100
-  },
   "scope_exclusions": [
     {
       "kind": "source",
@@ -205,5 +340,6 @@
 ## 7. 模板取值要点（替代整读模板文件）
 
 - criteria_layer 取值只有两种：`落在输出上`（判产物/回复内容）与 `要读执行过程`（判执行过程动作）。
-- 覆盖项 infeasible=true 表示已判不可行并须在描述里写明原因，对应表该行 status 写 infeasible 且 tc_refs 为空。
-- 覆盖率数值已由脚本独立算好并写入 coverage_check，本次复查不重算覆盖率。
+- 覆盖项 infeasible=true 表示已判不可行并须在 infeasible_reason 写明原因，对应表该行 status 写 infeasible 且 tc_refs 为空；T 已剔除不可行项。
+- 覆盖率由脚本按 N == T（完成准则固定 100%）判好并写入 coverage_check，本次复查不重算覆盖率。
+- DEC 模型决策块旧条目只增不改由 check --base 用 git 基线检查，本次复查不重核旧 DEC 原文。

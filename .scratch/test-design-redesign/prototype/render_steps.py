@@ -60,6 +60,8 @@ map_t5 = [r for r in final_spec["case"]["coverage_map"] if r["tcov"] == "TCOV-5"
 final_case_md = (SPEC / "Test Case Specification.md").read_text(encoding="utf-8")
 git_log = subprocess.run(["git", "-C", str(PROJ), "log", "--oneline", "--stat", "-4"],
                          capture_output=True, text=True, encoding="utf-8").stdout.strip()
+spec_git_log = subprocess.run(["git", "-C", str(SPEC), "log", "--oneline"],
+                              capture_output=True, text=True, encoding="utf-8").stdout.strip()
 
 SIM_RETURN = (
     "判据：1. 执行过程层用例的附带动作\n"
@@ -125,16 +127,24 @@ def build_steps() -> list[dict]:
               "这一步命令的真实输出与退出码，末尾给出下一步。"),
             UL([
                 "全部数字、退出码、命令输出、文件内容由 .scratch/test-design-redesign/prototype/proto.py 与 build_demo.py 在沙盒里真实运行产生；"
-                "只有两处子代理返回文本是模拟的（第 12 步的 3 个 4 行块、第 16 步的「判据核对通过」），页面标黄。",
-                "方案产出目录 sandbox/design-out 故意放在 git 仓库之外：整个第 6 步复查与范围对账不依赖 git、不产生任何提交。",
+                "只有两处子代理返回文本是模拟的（第 13 步的 3 个 4 行块、第 15 步的「判据核对通过」），页面标黄。",
+                "方案产出目录 sandbox/design-out 是独立 git 仓库：第 0 步打一个空提交作为进入第 6 步前的 HEAD（BASE）；"
+                "第 6 步每轮送审前本地提交送审版本（rev-1、rev-2）；审查包按 BASE..HEAD / FIX_BASE..HEAD 的提交列表、diff --stat、diff -U10 生成；"
+                "DEC 只增不改用 check --base BASE 拿 git 里的旧文件比。",
                 "每一步底部的「下一步」是页内锚点链接，也可用开头的目录跳转。",
             ]),
-            H("已定前提（本轮对话与 wayfinder Q1=B）"),
+            H("已定前提（本轮对话 + 票 07 的结论）"),
             UL([
                 "目的地：测评方案载体格式 + 第 6 步独立复查 + 测试范围对账 + 落成对账，一起重设计，决策定完再交接 coding-workflow。",
                 "移除「用户直接改文档」规则：Decision Basis 的「用户决策块可直接改」删掉，方案全部由模型驱动修改；"
-                "JSON 里的 user_decisions 是「模型按用户输入记录」。",
-                "第 6 步与范围对账不依赖 git、不需要任何 git 提交。",
+                "JSON 里的 user_decisions 是「模型按用户输入记录」；用户决策、模型决策两块都保留。",
+                "机械判定分界线：不依赖读懂语义、能用固定规则对同一份文档每次得出同一结论的检查归脚本；收不进规则的留语义判据（票 07 Q1）。",
+                "完成准则固定 100%，覆盖率整块归脚本：按技术算 T（扣不可行项）、N，判 N == T；C 只作显示；判据 7 与子代理的覆盖率结果段协议删掉（票 07 Q2/Q3）。",
+                "一个入口：check 默认跑结构/编号 + 范围对账 + 覆盖率 + DEC 只增不改 + 不可行项结构，退出码 0 通过 / 1 有不符合项 / 2 输入或参数错；--rules 一并列出全部规则；不可行项理由是否成立留语义判据（票 07 Q7/Q8）。",
+                "第 6 步版本链照 superpowers:subagent-driven-development 放 test-case-design 自身：主控记 BASE；每轮送审前把当前六份做本地提交（送审版本）；"
+                "审查包用 BASE..HEAD（初次）与 FIX_BASE..HEAD（复检，FIX_BASE = 上一轮审查看到的 HEAD），全量用起始..HEAD；"
+                "DEC 模型决策旧条只增不改（1 起连号保留），由 check --base BASE 拿 git show BASE:./Decision Basis.json 的旧条与当前比（票 07 Q4/Q5/Q6）。",
+                "coding-workflow 配套改（已定未落盘）：SKILL.md:98 只规定每个阶段结束时做一次本地提交，删「阶段内不提交」；:147 阶段完成引用块记提交区间（起点..最后一笔）。",
             ]),
             H("目录（按顺序读）"),
             P("见页首目录；每一步都有编号锚点。"),
@@ -142,13 +152,14 @@ def build_steps() -> list[dict]:
 
     # 1
     add("第 0 步：开工输入与范围基线", "流程第 0 步：开工输入 + 范围基线", "模型 + 脚本 scope_init",
-        ["scope-baseline.json（常驻，脚本写一次、之后只读）"],
+        ["scope-baseline.json（常驻，脚本写一次、之后只读）", "方案目录的初始空提交（第 6 步记作 BASE）"],
         [
             H("做什么"),
-            P("第 0 步仍向用户要两样：测试依据（requirements.md）与风险信息；完成准则由模型自定（默认全覆盖 100%）；产出目录没给就问。"
-              "不同之处是加了一个脚本动作：开工时把「被测范围全集」枚举出来写进 scope-baseline.json——这是后面范围对账的锚点。"
+            P("第 0 步仍向用户要两样：测试依据（requirements.md）与风险信息；产出目录没给就问。"
+              "脚本动作有两处：一是把「被测范围全集」枚举出来写进 scope-baseline.json——后面范围对账的锚点；"
               "源码侧有三种候选口径，脚本把三种口径的清单都写进文件，主线选用 dir-all（完全不依赖 git）：源码目录全部 .py（不含 __init__.py）"
-              "与测试目录全部 test_*.py（目录 glob，三口径共用）。"),
+              "与测试目录全部 test_*.py（目录 glob，三口径共用）。二是方案目录 design-out 是独立 git 仓库，开工先打一个空提交，作为进入第 6 步前的 HEAD"
+              "（第 9 步记作 BASE，供第 6 步的版本链与 DEC 旧条比对用）。"),
             H("产物内容：scope-baseline.json（真实文件全文）"),
             PRE(jtext(scope_base)),
             H("源码全集三口径对照（Q2 待拍板，都是本原型真实枚举结果）"),
@@ -160,7 +171,7 @@ def build_steps() -> list[dict]:
                  "不依赖；本原型里 src/report.py 不会被发现（重现漏测）"],
             ]),
             NOTE("推荐 dir-all + 测试目录全集：完全去 git、不会漏，本需求没改的老文件（legacy_helper.py）也要写非空排除理由，"
-                 "理由成为可审清单（第 8 步会看到空理由被硬拦）。若被测源码目录很大、老文件极多，可选 git-range 只读区间 diff。"
+                 "理由成为可审清单（第 9 步会看到空理由被硬拦）。若被测源码目录很大、老文件极多，可选 git-range 只读区间 diff。"
                  "测试文件全集 = " + str(len(scope_base["test_files"])) + " 个：" + "、".join(scope_base["test_files"]) + "。"),
             H("沙盒 proj 的 git 历史（只给 git-range 口径提供对照数据）"),
             P("下面 4 个提交里夹带了 README、.scratch 计划、docs 说明文件；git-range 用 -- src 路径过滤，只看源码目录。"
@@ -173,15 +184,17 @@ def build_steps() -> list[dict]:
         ["Test Model Specification.json → strategy_summary（常驻）"],
         [
             H("做什么"),
-            P("按依据从七门技术里选技术与档位、定怎么组合、建什么模型、做到什么程度（完成准则 + 风险等级），每个决定写清依据，"
-              "全部落进 strategy_summary。完成准则与范围排除口径都在这里，后面的覆盖率计算与范围对账都读它。"),
+            P("按依据从七门技术里选技术与档位、定怎么组合、建什么模型、定风险等级，每个决定写清依据，全部落进 strategy_summary。"
+              "完成准则固定 100%（票 07 Q2 已删「项目测试计划可低于 100%」分支），不再作为可配字段写进策略摘要；"
+              "脚本按常量 100% 判 N == T，范围排除口径也在这里供范围对账读。"),
             H("产物内容：Test Model Specification.json → strategy_summary（初始版全文）"),
             PRE(jtext(init_spec["model"]["strategy_summary"])),
             UL([
-                "techniques：决定覆盖率按哪门技术算（脚本 coverage 用）。",
-                "completion_criteria：该门完成准则要求的覆盖率（未写的技术按 100%）。",
+                "techniques：决定覆盖率按哪门技术算（脚本 check 里算 T、N 用）。",
+                "risk_level、basis_docs：风险等级与测试依据清单。",
+                "完成准则固定 100%：不是字段，脚本按常量判 N == T；有档位的三门照旧选档。",
                 "scope_exclusions：范围排除清单（kind=source/test，必须带非空 reason 才算豁免）。"
-                "本原型故意把 src/util_log.py 的 reason 留空：第 8 步范围对账会拦它。",
+                "本原型故意把 src/util_log.py 的 reason 留空：第 9 步 check 的范围对账会拦它。",
                 "JSON 键名用英文 snake_case、值写中文；字段名固定后脚本按键取值，不受全半角与写法变体影响。",
             ]),
         ])
@@ -203,11 +216,13 @@ def build_steps() -> list[dict]:
         [
             H("做什么"),
             P("从模型导出测试覆盖项。每个 TCOV 带 technique（算覆盖率时按它归组）、model_refs（追溯到模型）与 source_files"
-              "（它对应的源码文件——范围对账的源码侧依据）。判不可行的项 infeasible=true 且描述里写原因。"),
+              "（它对应的源码文件——范围对账的源码侧依据）。判不可行的项 infeasible=true 且在 infeasible_reason 里写明原因："
+              "脚本查结构（原因非空、对应表写 infeasible 且无 TC 编号、T 剔除不可行项），理由成不成立留语义判据。"),
             H("产物内容：coverage_items（初始版全文）"),
             PRE(jtext(init_spec["case"]["coverage_items"])),
             NOTE("旧方案里覆盖项只有模型追溯、没有源码文件关联；新增 source_files 字段是范围对账能硬查「源码文件有没有建覆盖项」的前提。"
-                 "本原型初始漏了 src/report.py（没有以它为 source_files 的 TCOV），第 8 步范围对账会报出来。"),
+                 "本原型初始漏了 src/report.py（没有以它为 source_files 的 TCOV），第 9 步 check 会报出来；"
+                 "TCOV-6 是预置的不可行项（原因已写，对应表 infeasible、无 TC），不计入覆盖率分母 T。"),
         ])
 
     # 5
@@ -224,8 +239,8 @@ def build_steps() -> list[dict]:
             UL([
                 "expected 拆成数组：每条判据一条，判据层（criteria_layer）只允许「落在输出上」「要读执行过程」两个值，机械检查会查。",
                 "引用只从规定字段解析（tcov_refs / data_refs / env_refs）：脚本只认字段，正文里写「参见 TC-99」不会被误算成必须连带审的引用旧条目。",
-                "TC-2 初始 expected 里埋了一句附带判据「终端打印 merge failed 提示」（判据 1 的典型问题），第 12 步首轮复查会指出它。",
-                "coverage_map 初始把 TCOV-3 留空：第 10 步覆盖率脚本算出来是 80%，报缺口 TCOV-3，主流程回第 4 步补用例。",
+                "TC-2 初始 expected 里埋了一句附带判据「终端打印 merge failed 提示」（判据 1 的典型问题），第 13 步首轮复查会指出它。",
+                "coverage_map 初始把 TCOV-3 留空：第 9 步第一次 check 算覆盖率 3/4=75%、第 10 步补范围后 4/5=80%，都报缺口 TCOV-3；第 11 步补 TC-7 后达标。",
             ]),
         ])
 
@@ -241,7 +256,7 @@ def build_steps() -> list[dict]:
             H("产物内容：data_items 与 env_items（初始版全文）"),
             PRE(jtext({"data_items": init_spec["data"]["data_items"], "env_items": init_spec["env"]["env_items"]})),
             NOTE("初始 TP 的 test_files 只列了 4 个旧测试文件（test_merge_core、test_validate、test_util、test_legacy_helper），"
-                 "漏了本需求新增的 tests/test_report.py 与 tests/test_merge_conflict.py——第 8 步范围对账会抓出这两条。"),
+                 "漏了本需求新增的 tests/test_report.py 与 tests/test_merge_conflict.py——第 9 步 check 的范围对账会抓出这两条。"),
         ])
 
     # 7
@@ -249,7 +264,7 @@ def build_steps() -> list[dict]:
         ["Decision Basis.json（常驻）；六个同名 .md 渲染视图（常驻）"],
         [
             H("做什么"),
-            P("决策依据分两块：user_decisions（模型按用户输入记录，用户不再直接改文档）；model_decisions（只增不改，推翻旧条目用新条目加 "
+            P("决策依据分两块：user_decisions（模型按用户输入记录）；model_decisions（只增不改，推翻旧条目用新条目加 "
               "supersedes 字段订正，旧条目原文保留）。同时脚本 render 把六份 JSON 渲染成同名 .md 视图"
               "（文件头标注「脚本生成，勿手改」），供人阅读、也兼容按旧文件名的 Markdown 读方案的下游（skill-upper 按六个英文文件名读全文）。"),
             H("产物内容：Decision Basis.json（初始版全文）"),
@@ -257,25 +272,39 @@ def build_steps() -> list[dict]:
             H("产物内容：渲染出的 Test Model Specification.md（真实文件开头）"),
             PRE("\n".join((SPEC / "Test Model Specification.md").read_text(encoding="utf-8").splitlines()[:22]) + "\n..."),
             UL([
-                "DEC 1 起连号由 check 查；「只增不改」可以用已审快照做硬检查（旧 DEC 被改时告警），JSON 下比在 Markdown 表格里比对容易。",
-                "旧规则「用户决策块可直接改」和相应说明、测试断言一起删除。",
-                "渲染视图若按旧模板表头与栏目输出，check_docs.py、numbering.py、skill-upper 这些只读 Markdown 的下游可以不动（设计阶段定映射）。",
+                "DEC 1 起连号由 check 查；模型决策块只增不改由 check --base BASE 查：用 git show BASE:./Decision Basis.json 的模型决策旧条与当前比，"
+                "旧编号缺报 DEC-DEL-001、旧条内容变报 DEC-MOD-001（栏内去首尾空白后逐字比）；新增编号与用户决策块改动放行；"
+                "BASE 中无该文件或目录不在 git 仓库时跳过并打印说明。",
+                "旧规则「用户决策块可直接改」和相应说明、测试断言一起删除；「用户决策」「模型决策」两块与「用户给的」来源保留。",
+                "渲染视图若按旧模板表头与栏目输出，只读 Markdown 的下游可以不动（设计阶段定映射）。",
             ]),
         ])
 
     # 8
-    add("范围对账（硬门禁）", "范围对账（第 5 步后、进第 6 步前的硬门禁）", "脚本 scope-check + 模型回改",
-        ["scope-report.json（临时）"],
+    add("第 6 步（一）：记 BASE + 合并 check", "流程第 6 步（一）：记 BASE + 合并机械检查 check", "主控（记 BASE）+ 脚本 check",
+        ["check 报告（stdout）；退出码"],
         [
             H("做什么"),
-            P("脚本读 scope-baseline.json 与六份 JSON：源码全集（5 个文件）每个文件必须出现在某 TCOV 的 source_files 里，"
-              "或在 scope_exclusions 写了非空 reason；测试文件全集（6 个）每个文件必须出现在某 TP 的 test_files 里，或写了非空 reason。"
-              "不依赖 git，只比文件清单。"),
-            H("第一次跑：漏了 4 处（退出码 1）"),
-            PRE(rec["S1"]["cmd"] + "\n\n" + rec["S1"]["out"]),
-            NOTE("这 4 条正好是现实问题 3 的形态：新增测试文件没进规程、新源码文件没建覆盖项、排除理由空。"
-                 "旧流程里覆盖率算 100% 也发现不了它们（覆盖率的 T 只数方案自己的 TCOV）。"),
-            H("回第 3–5 步回改：新增/修改的条目（真实 JSON）"),
+            P("进入第 6 步先由主控记 BASE = git rev-parse HEAD（design-out 此时 HEAD 是第 0 步打的空提交，尚无六份方案）。"
+              "随后跑 check：一个入口默认跑全部机械检查——结构/编号（编号唯一、DEC 1 起连号、引用闭合、对应表一一对应、不可行项结构与原因、判据层取值）、"
+              "范围对账（读 scope-baseline.json）、覆盖率判定（按技术算 T、N，完成准则固定 100% 判 N == T，达标时写 coverage_check）、"
+              "DEC 只增不改（--base BASE 拿 git 旧文件比）。退出码 0 通过 / 1 有不符合项 / 2 输入或参数错。"),
+            H("第一次跑：不通过（退出码 1）"),
+            PRE(rec["S1"]["cmd"] + "\n\n退出码：" + str(rec["S1"]["rc"]) + "\n" + rec["S1"]["out"]),
+            NOTE("这一轮同时给出范围对账 4 处、覆盖率 3/4=75% 未达标（缺口 TCOV-3）；DEC 旧条比对因 BASE 是空提交（首次产出）跳过并打印说明。"
+                 "退出码非 0 不能提交送审版本。"),
+            H("--rules：一个入口列出全部规则"),
+            PRE(rec["R1"]["cmd"] + "\n\n退出码：" + str(rec["R1"]["rc"]) + "\n" + rec["R1"]["out"]),
+            NOTE("规则码与 check 输出是同一份常量；退出码 0/1/2 的约定写在规则清单末尾。"),
+        ])
+
+    # 9
+    add("第 6 步（二）：补范围重跑 check", "流程第 6 步（二）：回第 3–5 步补范围，重跑 check", "模型（改 JSON）+ 脚本（check）",
+        ["Test Case Specification.json、Test Procedure Specification.json、Test Model Specification.json、Decision Basis.json（更新）"],
+        [
+            H("做什么"),
+            P("按 check 报出的 4 处范围缺口回第 3–5 步补覆盖项、补规程落点、写明非空排除理由；顺带用 DEC-4 订正 DEC-3（只增不改）。"),
+            H("回改的条目（真实 JSON）"),
             PRE(jtext({
                 "TCOV-5（新增，关联 src/report.py）": tcov5,
                 "TC-5（新增）": tc5,
@@ -284,67 +313,52 @@ def build_steps() -> list[dict]:
                 "scope_exclusions 的 util_log 项（补齐理由）": util_excl,
                 "DEC-4（新增，订正 DEC-3）": dec4,
             })),
-            H("第二次跑：通过（退出码 0）；紧接着 check 也退 0"),
-            PRE(rec["S2"]["cmd"] + "\n\n" + rec["S2"]["out"]),
-            NOTE("退出码 1 时不能进第 6 步：回第 3–5 步补覆盖项、补规程落点或写明非空排除理由后再跑。"),
-        ])
-
-    # 9
-    add("第 6 步（一）：机械检查", "流程第 6 步（一）：机械检查 check", "脚本 check",
-        ["scope-report.json（临时）、退出码"],
-        [
-            H("做什么"),
-            P("check 直接读六份 JSON 做机械检查：编号唯一、DEC 1 起连号、字段引用闭合（引用的编号必须存在；只认引用字段）、"
-              "对应表与覆盖项一一对应、infeasible 与对应表状态一致、criteria_layer 取值合法、已写入的覆盖率表数值自洽。"),
-            H("运行：通过（命令行子进程实跑，退出码 0）"),
-            PRE(rec["C1"]["cmd"] + "\n\n退出码：" + str(rec["C1"]["rc"]) + "\n" + rec["C1"]["out"]),
-            H("负例：引用字段写不存在的编号（临时副本上演示）"),
-            P("副本里把 TC-1 的 data_refs 改成 [\"DATA-99\"]，再跑 check："),
-            PRE(rec["C10"]["cmd"] + "\n\n退出码：" + str(rec["C10"]["rc"]) + "\n" + rec["C10"]["out"]),
-            NOTE("机械检查退 1 时流程停下回改，不生成审查包、不派子代理。"),
+            H("第二次跑：范围对账通过；覆盖率 4/5=80% 未达标（退出码 1）"),
+            PRE(rec["S2"]["cmd"] + "\n\n退出码：" + str(rec["S2"]["rc"]) + "\n" + rec["S2"]["out"]),
+            NOTE("TCOV-6 已判不可行并写了原因，不计入分母 T，所以 T=5（TCOV-1～TCOV-5）、N=4、覆盖率 80%，缺口 TCOV-3。"
+                 "check 退 1，仍不能提交送审版本。"),
         ])
 
     # 10
-    add("第 6 步（二）：覆盖率脚本算", "流程第 6 步（二）：覆盖率由脚本算、写表、报缺口", "脚本 coverage + 模型回第 4 步补用例",
+    add("第 6 步（三）：补 TC-7 通过并写表", "流程第 6 步（三）：补 TC-7，check 通过并写覆盖率表", "模型 + 脚本 check",
         ["Test Case Specification.json → coverage_check（脚本写）"],
         [
             H("做什么"),
-            P("覆盖率不再由子代理重算：脚本从 coverage_items 按 technique 数分母 T（剔除 infeasible）、从 coverage_map 数 N"
-              "（tc_refs 非空），算 C 并与 strategy_summary.completion_criteria 的要求比。未达标时不写表、退出码 1、报出缺口 TCOV 编号；"
-              "达标才把结果写进 coverage_check 并退 0。"),
-            H("第一次跑：未达标（退出码 1，表保持空）"),
-            PRE(rec["C2"]["cmd"] + "\n\n退出码：" + str(rec["C2"]["rc"]) + "\n" + rec["C2"]["out"]),
+            P("覆盖率整块归脚本：从 coverage_items 按 technique 数分母 T（剔除 infeasible）、从 coverage_map 数 N（tc_refs 非空），"
+              "完成准则固定 100%，判 N == T；C＝N÷T 只作显示。未达标不写表、退 1 报缺口 TCOV 编号；达标才把结果写进 coverage_check 并退 0。"),
             H("回第 4 步补 TC-7 并更新对应表"),
             PRE(jtext({"TC-7（新增）": tc7, "coverage_map 的 TCOV-3 行（修改后）": map_t3})),
-            H("第二次跑：达标并写表（退出码 0）"),
-            PRE(rec["C3"]["cmd"] + "\n\n退出码：" + str(rec["C3"]["rc"]) + "\n" + rec["C3"]["out"]),
+            H("第三次跑：通过并写表（退出码 0）"),
+            PRE(rec["C1"]["cmd"] + "\n\n退出码：" + str(rec["C1"]["rc"]) + "\n" + rec["C1"]["out"]),
             H("写入 JSON 的 coverage_check"),
-            PRE(rec["C3"]["artifacts"][0]["content"]),
+            PRE(rec["C1"]["artifacts"][0]["content"]),
             H("同一份结果渲染到 Test Case Specification.md 的「覆盖率自检」表"),
-            PRE(rec["C3"]["artifacts"][1]["content"]),
-            NOTE("子代理不再读覆盖项清单/对应表/策略摘要三块去重算，也没有结果段格式校验和补派名额。"
-                 "覆盖率数字只证明「方案自己的覆盖项都被用例覆盖」，管不到「该建覆盖项的没建」——那归第 8 步的范围对账。"),
+            PRE(rec["C1"]["artifacts"][1]["content"]),
+            NOTE("判据 7 与子代理的覆盖率结果段、格式检查、补派名额全删：子代理不再读覆盖项清单/对应表/策略摘要去重算覆盖率。"
+                 "覆盖率数字只证明「方案自己的覆盖项都被用例覆盖」，管不到「该建覆盖项的没建」——那归 check 里的范围对账。"),
         ])
 
     # 11
-    add("第 6 步（三）：首轮审查包", "流程第 6 步（三）：生成首轮自包含审查包", "脚本 packet",
-        ["packet.md（临时）、packet-hashes.json（送审版哈希，临时）"],
+    add("第 6 步（四）：提交 rev-1 + 首轮审查包", "流程第 6 步（四）：提交送审版本 rev-1，生成首轮审查包（BASE..REV-1）", "主控 + 脚本 packet",
+        ["送审版本 rev-1（本地提交）；packet-round1.md（临时）"],
         [
             H("做什么"),
-            P("当前没有已审快照（review-snapshot.json 不存在）→ 首轮全量模式。packet 解析六份 JSON 的全部条目"
-              "（TM/TCOV/TC/TP/DATA/ENV/DEC + 策略摘要），按条目算内容哈希（键排序 JSON 的 sha256 前 16 位），"
-              "生成自包含 packet.md：范围说明 + 判据全文（临时内嵌）+ 全部变更条目全文 + 直接引用旧条目全文 + 相关对应表片段 + 已算覆盖率 + "
-              "策略摘要 + 模板取值要点。同时把送审版哈希写进 packet-hashes.json，等收到有效返回后再确认成已审。"),
-            H("运行输出"),
-            PRE(rec["C4"]["cmd"] + "\n\n退出码：" + str(rec["C4"]["rc"]) + "\n" + rec["C4"]["out"]),
-            H("产物内容：packet-round1.md（开头到第一个变更条目，节选；全文 546 行见 sandbox/packet-round1.md）"),
-            PRE(rec["C4"]["artifacts"][0]["content"]),
-            NOTE("对比现行：不再给六份文档路径 + 行号区间 + diff.txt（近 2000 行）+ prefilter.txt（800 行）+ 模板路径；"
-                 "子代理只拿这一个包路径 + 源码目录。判据全文内嵌在包里，模板取值要点直接写进第 7 节，不用再读 292 行模板。"),
+            P("照 superpowers:subagent-driven-development 的做法：每轮送审前把当前六份做一次本地提交（送审版本 rev-1）；"
+              "主控再用脚本按 BASE..REV-1 生成自包含审查包 packet.md。BASE 里没有六份方案 ⇒ 首轮全量模式。"
+              "包的开头按 SDD 式审查包放区间提交列表（git log）、diff --stat、diff -U10；后面放审查判据全文（临时内嵌）、变更条目全文、"
+              "直接引用旧条目全文、相关对应表片段、已算覆盖率、策略摘要、模板取值要点。审查包只按已提交的版本区间生成，工作区有未提交改动会拒绝。"),
+            H("提交送审版本 rev-1"),
+            PRE(rec["C2"]["cmd"] + "\n\n" + rec["C2"]["out"]),
+            H("生成首轮审查包（运行输出）"),
+            PRE(rec["C3"]["cmd"] + "\n\n退出码：" + str(rec["C3"]["rc"]) + "\n" + rec["C3"]["out"]),
+            H("产物内容：packet-round1.md（开头到第 1 个变更条目，diff 正文省略；全文见 sandbox/packet-round1.md）"),
+            PRE(rec["C3"]["artifacts"][0]["content"]),
+            NOTE("对比现行：不再给六份文档路径 + 行号区间 + 旧 diff.txt（近 2000 行）+ prefilter.txt（800 行）+ 模板路径；"
+                 "子代理只拿这一个包路径 + 源码目录。包内条目全文与引用旧条目是原型形态（票 03/11 可继续定）；区间与提交统计按票 07 Q6 的 git 版本链生成。"),
         ])
 
     # 12
-    add("第 6 步（四）：派子代理与分拣", "流程第 6 步（四）：派 1 个只读子代理、返回与核实分拣", "模型（派单与分拣）+ 子代理（返回）",
+    add("第 6 步（五）：派子代理与分拣", "流程第 6 步（五）：派 1 个只读子代理、返回与核实分拣", "模型（派单与分拣）+ 子代理（返回）",
         ["子代理返回的 4 行块（对话内）、分拣表（对话内）"],
         [
             H("怎么做"),
@@ -366,25 +380,8 @@ def build_steps() -> list[dict]:
         ])
 
     # 13
-    add("第 6 步（五）：确认已审快照", "流程第 6 步（五）：确认已审快照（送审版）", "脚本 snapshot-apply",
-        ["review-snapshot.json（常驻）"],
-        [
-            H("做什么"),
-            P("收到有效返回后、回改之前执行 snapshot-apply：核对当前文档的条目哈希与 packet-hashes.json（送审版）完全一致，"
-              "一致才把送审版写进 review-snapshot.json。若打包后又改过文档（还没送审），拒绝并把涉及条目标出来——"
-              "防止「改了没送审却记成已审」。"),
-            H("负例：打包后偷改 TC-1 的 title 再确认（临时副本上演示，退出码 1）"),
-            PRE(rec["C5"]["cmd"] + "\n\n退出码：" + str(rec["C5"]["rc"]) + "\n" + rec["C5"]["out"]),
-            H("主线确认（退出码 0）"),
-            PRE(rec["C6"]["cmd"] + "\n\n退出码：" + str(rec["C6"]["rc"]) + "\n" + rec["C6"]["out"]),
-            H("产物内容：review-snapshot.json 节选"),
-            PRE(rec["C6"]["artifacts"][0]["content"]),
-            NOTE("快照放产出目录里跨轮次、跨会话有效；哈希按字段规范化 JSON 算，与表格排版、文件行的顺序、提交动作都无关。"),
-        ])
-
-    # 14
-    add("第 6 步（六）：回改与重跑", "流程第 6 步（六）：主流程回改，重跑三项检查", "模型（改 JSON）+ 脚本（检查）",
-        ["Test Case Specification.json、Decision Basis.json（更新）"],
+    add("第 6 步（六）：回改、rev-2 与复检包", "流程第 6 步（六）：回改、重跑 check、提交 rev-2、生成复检包（FIX_BASE..HEAD）", "模型（改 JSON）+ 主控 + 脚本",
+        ["送审版本 rev-2（本地提交）；packet-round2.md（临时）"],
         [
             H("回改的条目（真实 JSON）"),
             PRE(jtext({
@@ -393,52 +390,69 @@ def build_steps() -> list[dict]:
                 "coverage_map 的 TCOV-5 行（修改后）": map_t5,
                 "DEC-5（新增，记录删除附带判据）": dec5,
             })),
-            P("第 2 块（误报）不改文档、不记 DEC，只在第 16 步的汇报里写明未采纳理由。"),
-            H("重跑：check（0）→ scope-check（0）→ coverage --write（0）→ 生成复检增量包"),
-            PRE(rec["C7"]["cmd"] + "\n\n退出码：" + str(rec["C7"]["rc"]) + "\n" + rec["C7"]["out"]),
+            P("第 2 块（误报）不改文档、不记 DEC，只在第 15 步的汇报里写明未采纳理由。"),
+            H("重跑 check（--base BASE）并提交送审版本 rev-2"),
+            PRE(rec["C4"]["cmd"] + "\n\n退出码：" + str(rec["C4"]["rc"]) + "\n" + rec["C4"]["out"]),
+            H("生成复检包（FIX_BASE=REV-1..HEAD=REV-2）"),
+            PRE(rec["C5"]["cmd"] + "\n\n退出码：" + str(rec["C5"]["rc"]) + "\n" + rec["C5"]["out"]),
+            H("产物内容：packet-round2.md 全文（复检增量包，全部内容）"),
+            PRE(rec["C5"]["artifacts"][0]["content"]),
+            NOTE("复检基线 FIX_BASE = 上一轮审查看到的 HEAD（REV-1）。复检包区间 REV-1..REV-2，只含本轮回改的 3 条变更（TC-2、TC-8、DEC-5）"
+                 "与 4 条直接引用旧条目（TCOV-2、TCOV-5、DATA-1、ENV-1）。触发规则：原型按「回改后提交 rev-2 就出增量复检包」；"
+                 "现行「触及覆盖关系或改增 TC 超 10 条」阈值留不留，待票 03/10 定。"),
         ])
 
-    # 15
-    add("第 6 步（七）：复检增量包", "流程第 6 步（七）：复检增量包（只含新改条目）", "脚本 packet",
-        ["packet-round2.md（临时）"],
-        [
-            H("做了什么"),
-            P("回改触及覆盖关系（新增 TC-8、改对应表 TCOV-5 行），再跑 packet：快照还是首轮送审版，因此未审变更只有上轮回改的 3 条"
-              "（TC-2、TC-8、DEC-5），加上它们直接引用的旧条目 4 条（TCOV-2、TCOV-5、DATA-1、ENV-1）。"
-              "首轮 546 行 / 8554 字符，复检包 209 行 / 3806 字符。"),
-            H("产物内容：packet-round2.md 全文（全部内容，可直接看增量包长什么样）"),
-            PRE(rec["C7"]["artifacts"][0]["content"]),
-            NOTE("复检包仍自带判据、对应表片段、已算覆盖率与策略摘要，子代理一次 Read 就够。"
-                 "触发规则：原型按「只要有未审变更就出增量包」（包小、成本低）；现行「触及覆盖关系或改增 TC 超 10 条」的阈值留不留，待拍板。"),
-        ])
-
-    # 16
-    add("第 6 步（八）：复检返回、收尾", "流程第 6 步（八）：复检返回、确认快照、收尾汇报；零变更分支", "脚本 + 模型",
-        ["review-snapshot.json（更新）、最终 JSON 与渲染视图"],
+    # 14
+    add("第 6 步（七）：复检返回、终检与汇报", "流程第 6 步（七）：复检返回、终检与汇报；零变更分支", "脚本 + 模型",
+        ["最终 JSON 与渲染视图；第 6 步完成汇报"],
         [
             H("复检返回（模拟文本）"),
             SIM("模拟复检返回：一行「判据核对通过」。"),
-            H("确认快照、终检、汇报（真实输出）"),
-            PRE(rec["C8"]["cmd"] + "\n\n退出码：" + str(rec["C8"]["rc"]) + "\n" + rec["C8"]["out"]),
-            H("零变更分支：条目改过又改回，哈希不变，不派子代理"),
-            P("把 TC-4 的 input 临时改成别的值写盘，再改回原值写盘，然后 packet："),
-            PRE(rec["C9"]["cmd"] + "\n\n退出码：" + str(rec["C9"]["rc"]) + "\n" + rec["C9"]["out"]),
+            H("终检与汇报（真实输出）"),
+            PRE(rec["C6"]["cmd"] + "\n\n退出码：" + str(rec["C6"]["rc"]) + "\n" + rec["C6"]["out"]),
+            NOTE("最终 check 仍传 --base BASE（固定为进入第 6 步前的 HEAD，BASE 是空提交所以 DEC 旧条比对跳过）。"
+                 "第 6 步在方案目录共做 2 次本地送审提交（rev-1、rev-2）；之后不改文档，不再重跑。"),
+            H("零变更分支：条目改过又改回、工作区干净且无新提交，审查包判空变更"),
+            P("把 TC-4 的 input 临时改成别的值写盘，再改回原值写盘；工作区相对 rev-2 干净，以 rev-2 为起点生成审查包："),
+            PRE(rec["C10"]["cmd"] + "\n\n退出码：" + str(rec["C10"]["rc"]) + "\n" + rec["C10"]["out"]),
             H("产物内容：packet-round3.md 全文"),
-            PRE(rec["C9"]["artifacts"][0]["content"]),
+            PRE(rec["C10"]["artifacts"][0]["content"]),
+            NOTE("已审版本 rev-2 之后没有新提交，审查包判空变更，不派子代理。"),
         ])
 
-    # 17
-    add("第 7 步：终检与渲染", "流程第 7 步：终检与渲染视图", "脚本 check / scope-check / render",
+    # 15
+    add("第 6 步（八）：门禁负例", "流程第 6 步（八）：机械门禁与送审前置条件的负例（临时副本上演示，不改主线）", "脚本 + 模型",
+        ["各负例的 stdout 与退出码"],
+        [
+            H("做什么"),
+            P("在临时副本上分别演示四种失败：DEC 旧条被改（只增不改）、引用字段写不存在的编号、不可行项原因为空、工作区有未提交改动就生成审查包。"),
+            H("负例 1：旧模型决策 DEC-2 的理由被改（--base REV-1）"),
+            PRE(rec["C7"]["cmd"] + "\n\n退出码：" + str(rec["C7"]["rc"]) + "\n" + rec["C7"]["out"]),
+            NOTE("BASE 固定取上一版（REV-1）；副本里把改过 DEC-2 的提交再提交一次也不移动 BASE，旧条被改仍被查出 DEC-MOD-001；"
+                 "同批新增的 DEC-5、DEC-6 不报（只增不改允许新增与订正条目，历史靠 git 提交记录看）。"),
+            H("负例 2：引用字段写了不存在的编号 DATA-99"),
+            PRE(rec["C8"]["cmd"] + "\n\n退出码：" + str(rec["C8"]["rc"]) + "\n" + rec["C8"]["out"]),
+            NOTE("引用只从规定字段解析；正文里写「参见 TC-99 的例子」不会被误算成必须连带审的引用旧条目。"),
+            H("负例 3：不可行项写了 infeasible=true 但原因为空"),
+            PRE(rec["C9"]["cmd"] + "\n\n退出码：" + str(rec["C9"]["rc"]) + "\n" + rec["C9"]["out"]),
+            NOTE("机械只查不可行项结构；理由成不成立、剔除是否补记 DEC 留给语义判据（票 09 定措辞）。"),
+            H("负例 4：改完文档没提交送审版本就生成审查包"),
+            PRE(rec["C11"]["cmd"] + "\n\n退出码：" + str(rec["C11"]["rc"]) + "\n" + rec["C11"]["out"]),
+            NOTE("审查包只按已提交的版本区间生成；工作区脏时先提交送审版本（rev-n），再生成包。"),
+        ])
+
+    # 16
+    add("第 7 步：终检与渲染", "流程第 7 步：终检与渲染视图", "脚本 check / render",
         ["六份同名 .md 渲染视图（最终）"],
         [
             H("做什么"),
-            P("终检 = check 与 scope-check 退 0（第 6 步最后一次结果沿用，其间不再改文档）；render 把六份 Markdown 视图刷新到最新。"
+            P("终检 = check --base BASE 退 0（第 6 步最后一次结果沿用，其间不再改文档）；render 把六份 Markdown 视图刷新到最新。"
               "下面是最终渲染出的 Test Case Specification.md（脚本从 JSON 生成，文件头注释勿手改）。"),
             H("产物内容：Test Case Specification.md（全文）"),
             PRE(final_case_md),
         ])
 
-    # 18
+    # 17
     add("落成对账", "测评阶段落成环节：落成对账（不在 test-case-design 内，归 coding-workflow）", "模型（landing-map、补测试）+ 脚本 landing-check",
         ["landing-map.json（常驻）", "测试文件更新"],
         [
@@ -464,7 +478,7 @@ def build_steps() -> list[dict]:
             PRE(rec["L2"]["cmd"] + "\n\n退出码：" + str(rec["L2"]["rc"]) + "\n" + rec["L2"]["out"]),
         ])
 
-    # 19
+    # 18
     add("收束：待拍板与对照", "收束：待拍板项、与现行方案对照、git 出现在哪", "—", [],
         [
             H("待拍板项"),
@@ -472,37 +486,43 @@ def build_steps() -> list[dict]:
                 ["Q2 源码全集口径", "dir-all（原型主线）；git-range 只读 / basis 点名作为对照", "选哪个口径"],
                 ["JSON 键名", "英文 snake_case 字段名，值中文", "是否需要中文字段名"],
                 ["Markdown 渲染视图", "保留，同名 .md 由脚本渲染、头注勿手改", "是否保留；渲染是否严格按旧模板表头（供 skill-upper 等下游）"],
-                ["快照与基线存放", "放产出目录（常驻）", "是否随产出提交 / 放临时目录退回全量"],
+                ["基础文件存放", "scope-baseline.json 放产出目录常驻，随送审提交进版本链", "是否放临时目录 / 是否随产出提交"],
                 ["numbering.json 是否沿用", "原型未接（check 直接查连号/唯一）", "沿用（numbering-manager 改读 JSON）或由新检查取代"],
-                ["复检触发", "回改后有未审变更就出增量包（209 行）", "是否保留「触及覆盖关系或 >10 条」的阈值"],
+                ["复检触发", "回改后提交 rev-2 就出增量复检包（本轮 345 行）", "是否保留「触及覆盖关系或 >10 条」的阈值"],
+                ["审查包内容", "SDD 式 commits/stat/diff -U10 + 自包含的判据与条目全文（首轮 1076 行，复检 345 行）", "自包含条目正文是否保留、首轮包要不要更小（票 03/11 定）"],
                 ["行覆盖口径", "原型用 AST 语句行近似 + sys.settrace", "正式建议 coverage.py 或 trace 模块"],
             ]),
             H("与现行方案（1.46.19 第 6 步）对照"),
             TABLE(["维度", "现行方案", "本原型"], [
                 ["载体", "六份手写 Markdown 表格 + 叙述", "六个 JSON 源（键英文、值中文）+ 脚本渲染同名 .md 视图"],
-                ["增量范围", "固定 B0 的 git diff 截六份文档（多轮退化全量）", "条目内容哈希 vs 已审快照；与提交、路径、跨几次提交无关"],
-                ["子代理输入", "8 项路径 + 行号区间 + diff.txt（约 1900 行）+ prefilter.txt（约 800 行）", "单个自包含 packet.md；复检包只含新改条目与直接引用旧条目"],
-                ["覆盖率", "子代理每轮读三块全量重算 + 结果段格式校验 + 补派名额", "脚本 coverage 算、写表、报缺口；未达标不写表退 1"],
-                ["复检", "条件复检至多一次，固定 B0 基线下实际还是全量", "回改后重跑 packet，增量包 209 行 vs 首轮 546 行"],
-                ["测试范围", "只有方案自己的 TCOV，覆盖率 100% 不保证代码/测试全覆盖", "范围基线对账：源码文件 ↔ TCOV.source_files / 非空排除理由；测试文件 ↔ TP.test_files / 非空理由"],
+                ["增量范围", "固定 B0 的 git diff 截六份文档（多轮退化全量）", "SDD 式 git 版本链：主控记 BASE，每轮送审前提交送审版本，审查包按 BASE..HEAD / FIX_BASE..HEAD（FIX_BASE = 上一轮审查看到的 HEAD）"],
+                ["子代理输入", "8 项路径 + 行号区间 + diff.txt（约 1900 行）+ prefilter.txt（约 800 行）", "单个自包含 packet.md，开头带 SDD 式提交列表、stat、diff -U10；复检包只含本轮回改条目与直接引用旧条目"],
+                ["覆盖率", "子代理每轮读三块全量重算 + 结果段格式校验 + 补派名额 + 判据 7", "check 单入口脚本算 T、N，完成准则固定 100% 判 N == T，写表报缺口；判据 7 与结果段协议删除"],
+                ["复检", "条件复检至多一次，固定 B0 基线下实际还是全量", "回改后提交 rev-2，复检包取 FIX_BASE..HEAD 的变更条目与引用旧条目（345 行 vs 首轮 1076 行）"],
+                ["测试范围", "只有方案自己的 TCOV，覆盖率 100% 不保证代码/测试全覆盖", "范围对账并入 check 每次全量跑：源码文件 ↔ TCOV.source_files / 非空排除理由；测试文件 ↔ TP.test_files / 非空理由"],
+                ["不可行项", "无判据核理由", "结构归脚本（原因非空、对应表 infeasible 无 TC、T 剔除）；理由成立留语义判据"],
                 ["落成", "模型自建第 9 步，完成 = unittest 全绿", "落成对账：TC→方法映射与断言检查 + 全量跑测 + 源码行覆盖未命中清单"],
                 ["入口", "「手上已经有一组用例」旁路入口（被绕过且绕过补模型/覆盖项）", "取消旁路，一条主流程；已有方案继承编号、增量修订"],
-                ["用户直改", "Decision Basis 用户决策块用户可直接改", "移除；全部模型驱动修改；DEC 订正用 supersedes 字段"],
-                ["git", "第 6 步要求普通提交、定 B0、非 git 仓库不做第 6 步", "第 6 步与范围对账零 git 依赖、零提交；源码全集默认目录全量"],
+                ["用户直改", "Decision Basis 用户决策块用户可直接改", "移除；全部模型驱动修改；DEC 订正用 supersedes 字段；两块都保留"],
+                ["DEC 只增不改", "规则写了但没有代码检查", "check --base BASE 用 git show BASE:./Decision Basis.json 比模型决策旧条；旧条被删/被改报错，新增与用户决策块改动放行"],
+                ["git", "第 6 步要求普通提交、固定 B0、非 git 仓库不做第 6 步", "第 6 步照 SDD 式版本链在方案目录做送审本地提交（BASE、REV-n、FIX_BASE）；范围对账源码全集仍按票 04（dir-all 不依赖 git）"],
             ]),
             H("git 在本方案里出现在哪"),
             UL([
-                "第 6 步复查与范围对账：0 次 git 命令、0 次提交；方案目录在 git 仓库外（sandbox/design-out）跑通全程。",
-                "唯一候选用途是「源码全集 = git-range 只读区间 diff」（git diff 起点..HEAD --name-only -- src），只读、不提交；"
-                "选 dir-all 则完全无 git。",
+                "第 6 步版本链（票 07 Q6）：方案目录 sandbox/design-out 是独立 git 仓库；第 0 步打一个空提交作为进入第 6 步前的 HEAD（BASE）；"
+                "每轮送审前主控把当前六份做一次本地提交（rev-1、rev-2）；审查包从 BASE..REV-1（首轮）与 REV-1..REV-2（复检）取提交列表、diff --stat、diff -U10；"
+                "DEC 只增不改用 check --base BASE 拿 git show BASE:./Decision Basis.json 的旧模型决策与当前比（第 16 步负例演示旧条被改报 DEC-MOD-001）。",
+                "方案目录的提交历史（第 6 步完成后，共 3 个提交：空 base、rev-1、rev-2）：",
+                "源码全集口径仍是候选（票 04）：git-range 只读一次 git diff 起点..HEAD --name-only -- src，只读、不提交；主线 dir-all 不用它。",
                 "落成对账的行覆盖证据用 sys.settrace + unittest 子进程，不用 git。",
             ]),
+            PRE(spec_git_log),
             H("原型文件位置"),
             UL([
                 "HTML 页：.scratch/test-design-redesign/prototype/prototype.html（本文件）",
                 "Markdown 版：.scratch/test-design-redesign/prototype/prototype.md（同内容）",
-                "原型脚本：.scratch/test-design-redesign/prototype/proto.py（范围对账/check/coverage/packet/snapshot/landing-check）与 build_demo.py（场景）",
-                "沙盒：.scratch/test-design-redesign/prototype/sandbox/design-out（方案产出目录，git 仓库外）与 sandbox/proj（被测示例项目）",
+                "原型脚本：.scratch/test-design-redesign/prototype/proto.py（check_docs 单入口含结构/范围对账/覆盖率/DEC、packet_run 按 git 版本链生成审查包、landing_check、render_all_markdown）与 build_demo.py（搭沙盒与跑 16 个场景）",
+                "沙盒：.scratch/test-design-redesign/prototype/sandbox/design-out（方案产出目录，独立 git 仓库，含 base/rev-1/rev-2 提交）与 sandbox/proj（被测示例项目）",
                 "场景记录原文：.scratch/test-design-redesign/prototype/records.json",
             ]),
         ])
@@ -587,7 +607,7 @@ def render_html(steps: list[dict]) -> str:
     P.append("<h1>原型：按步骤看测评方案 JSON 源 + 第 6 步复查 + 范围对账 + 落成对账</h1>")
     P.append("<p>从上往下按编号读：每步先写做什么、谁动手、产物，再给产物真实内容和这一步的运行输出与退出码，末尾是「下一步」链接。"
              "全部数字、退出码、命令输出、文件内容由 <code>.scratch/test-design-redesign/prototype/proto.py</code> 与 <code>build_demo.py</code> 在沙盒里真实运行产生；"
-             "只有两处子代理返回文本是模拟的（标黄）。方案目录 <code>sandbox/design-out</code> 故意放在 git 仓库之外。</p>")
+             "只有两处子代理返回文本是模拟的（标黄）。方案目录 <code>sandbox/design-out</code> 是独立 git 仓库，第 6 步版本链的 BASE、送审版本提交与审查包区间都在它里面跑。</p>")
     P.append("<h4>目录</h4><ol class='toc'>")
     for s in steps:
         P.append(f"<li><a href='#step-{s['num']}'>{esc(s['title'])}</a></li>")
@@ -611,7 +631,8 @@ def render_html(steps: list[dict]) -> str:
 def render_md(steps: list[dict]) -> str:
     L = ["# 原型：按步骤看测评方案 JSON 源 + 第 6 步复查 + 范围对账 + 落成对账\n",
          "> 从上往下按编号读：每步先写做什么、谁动手、产物，再给产物真实内容和运行输出与退出码。全部数字、退出码、命令输出、文件内容由 "
-         "`proto.py` 与 `build_demo.py` 在沙盒里真实运行产生；只有两处子代理返回文本为模拟（标 [模拟]）。方案目录 `sandbox/design-out` 在 git 仓库之外。\n",
+         "`proto.py` 与 `build_demo.py` 在沙盒里真实运行产生；只有两处子代理返回文本为模拟（标 [模拟]）。"
+         "方案目录 `sandbox/design-out` 是独立 git 仓库，第 6 步版本链的 BASE、送审版本提交与审查包区间都在它里面跑。\n",
          "## 目录\n"]
     for s in steps:
         L.append(f"{s['num']}. {s['title']}")

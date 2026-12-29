@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""搭建沙盒与方案产物，按场景实跑 proto.py，生成静态原型页面（HTML 与 Markdown）。"""
+"""搭建沙盒与方案产物，按场景实跑 proto.py，生成场景记录 records.json（页面由 render_steps.py 生成）。"""
 from __future__ import annotations
 
-import html
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -15,10 +15,9 @@ import proto  # noqa: E402
 
 SB = BASE / "sandbox"
 PROJ = SB / "proj"
-SPEC = SB / "design-out"  # 故意放在 PROJ 的 git 仓库之外，证明方案目录不需要 git
+SPEC = SB / "design-out"  # 独立 git 仓库：第 6 步版本链（BASE、送审版本提交、审查包区间）用
 
 RECORDS: list[dict] = []
-SECTIONS: list[tuple[str, str]] = []  # (标题, markdown 片段) 备用
 
 
 def git(*args: str) -> str:
@@ -29,9 +28,25 @@ def git(*args: str) -> str:
     return p.stdout.strip()
 
 
+def git_spec(*args: str) -> str:
+    p = subprocess.run(
+        ["git", "-C", str(SPEC), *args],
+        capture_output=True, text=True, encoding="utf-8", check=True,
+    )
+    return p.stdout.strip()
+
+
+def git_at(path: Path, *args: str) -> str:
+    p = subprocess.run(
+        ["git", "-C", str(path), *args],
+        capture_output=True, text=True, encoding="utf-8", check=True,
+    )
+    return p.stdout.strip()
+
+
 def run_cli(args: list[str]) -> tuple[int, str, str]:
     cmd = [sys.executable, str(BASE / "proto.py"), *args]
-    p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", env={**__import__("os").environ, "PYTHONIOENCODING": "utf-8"})
+    p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", env={**os.environ, "PYTHONIOENCODING": "utf-8"})
     shown = "python proto.py " + " ".join(a.replace(str(BASE), "<原型目录>") for a in args)
     return p.returncode, p.stdout.strip(), shown
 
@@ -224,9 +239,15 @@ runner_path.write_text(
 )
 
 # ---------------------------------------------------------------------------
-# 2. 第 0 步：范围基线（主线用 dir-all，完全不依赖 git；三口径都列出）
+# 2. 第 0 步：范围基线（主线用 dir-all）；方案目录是独立 git 仓库，先打空提交作为第 6 步前的 HEAD
 # ---------------------------------------------------------------------------
 SPEC.mkdir(parents=True)
+git_spec("init")
+git_spec("config", "user.name", "proto")
+git_spec("config", "user.email", "proto@example.com")
+git_spec("commit", "--allow-empty", "-m", "base: 进入第 6 步前的 HEAD（尚无六份方案）")
+base_doc_sha = git_spec("rev-parse", "HEAD")
+BASE_ARG = base_doc_sha[:8]
 base = proto.scope_init(SPEC, PROJ, mode="dir-all", scope_start=base_sha, basis_extra=["src/merge_core.py"])
 
 git_log_out = git("log", "--oneline", "--stat", "-4")
@@ -237,7 +258,6 @@ git_log_out = git("log", "--oneline", "--stat", "-4")
 strategy = {
     "techniques": ["等价类划分"],
     "risk_level": "中",
-    "completion_criteria": {"等价类划分": 100},
     "scope_exclusions": [
         {"kind": "source", "path": "src/legacy_helper.py",
          "reason": "本需求未改动的历史命名辅助函数，不属于本轮验收对象，且已有 test_legacy_helper.py 自测"},
@@ -271,6 +291,10 @@ proto.save_spec_part(SPEC, "case", {
         {"id": "TCOV-4", "name": "missing_key_false", "description": "validate_keys 对缺少指定 key 的行返回 False",
          "technique": "等价类划分", "level": "高", "infeasible": False, "model_refs": ["TM-2"],
          "source_files": ["src/validate.py"]},
+        {"id": "TCOV-6", "name": "huge_input_memory", "description": "超大输入行数触发内存溢出保护分支",
+         "technique": "等价类划分", "level": "低", "infeasible": True,
+         "infeasible_reason": "需要构造 10^9 行输入才能触发，验收环境 8GB 内存无法构造，判不可行",
+         "model_refs": ["TM-2"], "source_files": []},
     ],
     "test_cases": [
         {"id": "TC-1", "name": "merge_basic_new_key", "title": "右侧新键合并", "input": "left={'a':1}, right={'b':2}",
@@ -291,6 +315,7 @@ proto.save_spec_part(SPEC, "case", {
         {"tcov": "TCOV-2", "tc_refs": ["TC-2"], "status": "covered"},
         {"tcov": "TCOV-3", "tc_refs": [], "status": "open"},
         {"tcov": "TCOV-4", "tc_refs": ["TC-4"], "status": "covered"},
+        {"tcov": "TCOV-6", "tc_refs": [], "status": "infeasible"},
     ],
     "coverage_check": [],
 })
@@ -345,16 +370,17 @@ for _k, _a in artifact_pre.items():
     (init_dir / proto.SPEC_FILES[_k]).write_text(_a["content"], encoding="utf-8")
 
 # ---------------------------------------------------------------------------
-# 范围对账：S1 漏 → S2 补 → 通过
+# 第 6 步（一）：进入第 6 步记 BASE；check 单入口第一次跑（初版方案）
 # ---------------------------------------------------------------------------
-rc, out = proto.scope_check(SPEC)
-record("S1", "范围对账（第 5 步后、进第 6 步前的硬门禁）", "初次方案漏 2 个新测试文件、漏 report.py 源码关联，且 util_log 排除理由为空",
-       "初始方案 JSON（test_files 只列了 4 个旧测试文件；TCOV 只关联 merge_core/validate；util_log 排除理由留空）",
-       "proto.py scope-check <方案目录>", rc, out,
-       note="这些漏项全是脚本按目录枚举全集后比出来的，不依赖 git，也不靠模型自己意识到漏了。退出码 1 时不能进第 6 步。",
-       artifacts=[art(SPEC / "scope-report.json")])
+check_cmd = f"proto.py check <方案目录> --base {BASE_ARG}"
+rc_s1, out_s1 = proto.check_docs(SPEC, BASE_ARG)
+record("S1", "机械检查 check（单入口：结构 + 范围对账 + 覆盖率 + DEC）",
+       "进入第 6 步先记 BASE（初始空提交），第一次 check：结构通过，范围对账 4 处，覆盖率 3/4=75% 未达标",
+       "初始方案 JSON（TCOV 只到 TCOV-4 与不可行 TCOV-6；test_files 只列 4 个旧测试文件；util_log 排除理由留空）",
+       check_cmd, rc_s1, out_s1,
+       note="退出码 1 时不能提交送审版本、不能进独立复查。BASE 是进入第 6 步前 design-out 的 HEAD（尚无六份方案，DEC 旧条比对跳过）。")
 
-# 模型补范围（改 JSON）
+# 模型回第 3–5 步补范围（改 JSON）
 case = proto.read_json(SPEC / proto.SPEC_FILES["case"])
 case["coverage_items"].append({
     "id": "TCOV-5", "name": "summary_lines", "description": "format_summary 对非空行输出逐行 row: 前缀文本",
@@ -396,28 +422,17 @@ dec["model_decisions"].append({
 })
 proto.save_spec_part(SPEC, "dec", dec)
 
-rc_s2, out_s2 = proto.scope_check(SPEC)
-rc_s2b, out_s2b = proto.check_docs(SPEC)
-proto.render_all_markdown(SPEC)
-record("S2", "范围对账（第 5 步后、进第 6 步前的硬门禁）", "回第 3–5 步补齐覆盖项、TC、规程落点与非空排除理由后，范围对账与机械检查都通过",
+rc_s2, out_s2 = proto.check_docs(SPEC, BASE_ARG)
+record("S2", "机械检查 check（单入口：结构 + 范围对账 + 覆盖率 + DEC）",
+       "回第 3–5 步补齐范围后重跑 check：结构、范围对账通过；仍卡在覆盖率 4/5=80%（缺口 TCOV-3）",
        "加 TCOV-5/TC-5、TC-6、TP-3（test_files 补 2 个新测试文件）、填全 util_log 排除理由、追加 DEC-4（supersedes DEC-3）",
-       "proto.py scope-check <方案目录>\npython proto.py check <方案目录>", rc_s2 if (rc_s2 or rc_s2b) else 0,
-       out_s2 + "\n\n---\n\n" + out_s2b,
-       note="DEC-4 用 supersedes 字段订正 DEC-3，DEC-3 原文保留不动（只增不改用结构化字段表达，不靠在正文里写说明）。",
-       artifacts=[art(SPEC / proto.SPEC_FILES["dec"], label="Decision Basis.json（含 supersedes 示例）")])
+       check_cmd, rc_s2, out_s2,
+       note="DEC-4 用 supersedes 字段订正 DEC-3，DEC-3 原文保留不动（只增不改）。不可行项 TCOV-6 不计入分母 T。")
 
-# ---------------------------------------------------------------------------
-# 第 6 步：机械检查 → 覆盖率脚本算（未达标补用例）→ 审查包 → 子代理 → 快照 → 复检
-# ---------------------------------------------------------------------------
-rc_cli, out_cli, cmd_cli = run_cli(["check", str(SPEC)])
-record("C1", "第 6 步：独立复查", "进第 6 步先跑机械检查（命令行子进程实跑，验证退出码）",
-       "S2 后的六份 JSON 源（方案目录在 git 仓库之外）", cmd_cli, rc_cli, out_cli,
-       note="check 检查编号唯一与 DEC 连号、字段引用闭合（只认引用字段，不扫正文）、对应表一一对应、不可行项状态、判据层取值、覆盖率表自洽。")
-
-rc_cov1, out_cov1 = proto.coverage_run(SPEC, write=True)
-record("C2", "第 6 步：独立复查", "覆盖率由脚本算：TCOV-3 对应表留空导致未达 100%，脚本拒绝写表并报出缺口编号",
-       "coverage_check 初始为空；TCOV-3 在对应表 tc_refs 为 []", "proto.py coverage --write <方案目录>",
-       rc_cov1, out_cov1, note="覆盖率不再由子代理算。未达标时表保持空表，主流程拿缺口 TCOV-3 回第 4 步补用例。")
+rc_rules, out_rules, cmd_rules = run_cli(["check", "--rules"])
+record("R1", "机械检查 check 的规则清单", "一个入口的全部规则由 --rules 列出",
+       "不读方案目录，只列 check 默认跑的全部规则与退出码约定", cmd_rules, rc_rules, out_rules,
+       note="规则码与 check 输出、--rules 输出是同一份常量。")
 
 # 补 TC-7 覆盖 TCOV-3
 case = proto.read_json(SPEC / proto.SPEC_FILES["case"])
@@ -431,69 +446,63 @@ for r in case["coverage_map"]:
         r["tc_refs"] = ["TC-3", "TC-7"]
         r["status"] = "covered"
 proto.save_spec_part(SPEC, "case", case)
-rc_cov2, out_cov2 = proto.coverage_run(SPEC, write=True)
+rc_c1, out_c1 = proto.check_docs(SPEC, BASE_ARG)
 proto.render_all_markdown(SPEC)
+case_after = proto.read_json(SPEC / proto.SPEC_FILES["case"])
 case_md_text = (SPEC / "Test Case Specification.md").read_text(encoding="utf-8")
 cov_md_part = case_md_text[case_md_text.index("## 覆盖率自检"):]
-record("C3", "第 6 步：独立复查", "补 TC-7 后重跑覆盖率，5/5 达标并自动写入 JSON 与渲染 Markdown 视图",
+record("C1", "第 6 步：检查通过并写覆盖率表",
+       "补 TC-7 后重跑 check：全部通过（rc 0），覆盖率 5/5=100% 自动写入 JSON 并渲染 Markdown 视图",
        "新增 TC-7（tcov_refs=['TCOV-3']），对应表 TCOV-3 填 ['TC-3', 'TC-7']",
-       "proto.py coverage --write <方案目录>", rc_cov2, out_cov2,
+       check_cmd, rc_c1, out_c1,
        artifacts=[
            {"label": "Test Case Specification.json → coverage_check 片段",
-            "content": json.dumps(case["coverage_check"], ensure_ascii=False, indent=2)},
+            "content": json.dumps(case_after["coverage_check"], ensure_ascii=False, indent=2)},
            {"label": "渲染出的 Test Case Specification.md → 覆盖率自检表（脚本生成）", "content": cov_md_part.strip()},
        ])
 
+# ---------------------------------------------------------------------------
+# 第 6 步（二）：提交送审版本 rev-1，生成首轮审查包（BASE..REV-1）
+# ---------------------------------------------------------------------------
+git_spec("add", "-A")
+git_spec("commit", "-m", "送审版本 rev-1：首轮方案（范围补齐、覆盖率 100%）")
+rev1 = git_spec("rev-parse", "HEAD")
+commit1_out = (
+    f"BASE（进入第 6 步前的 HEAD，空提交）= {BASE_ARG}\n"
+    f"git add -A && git commit -m '送审版本 rev-1：首轮方案（范围补齐、覆盖率 100%）'\n"
+    f"REV-1（首轮送审版本）= {rev1[:8]}\n\n" + git_spec("log", "--oneline")
+)
+record("C2", "第 6 步：送审版本 rev-1 提交",
+       "主控把当前六份 JSON 源与方案目录产物提交为送审版本 rev-1，作为首轮审查包的区间终点",
+       "check 通过后的六份 JSON 源（含 coverage_check 与六份渲染 .md）",
+       "git -C <方案目录> add -A && git commit -m '送审版本 rev-1：首轮方案（范围补齐、覆盖率 100%）'",
+       0, commit1_out,
+       note="BASE 固定为进入第 6 步前的 HEAD；每轮送审前做一次本地提交，审查包按 BASE..REV-1 生成。")
+
 rules_txt = rules_path.read_text(encoding="utf-8")
 p1 = SB / "packet-round1.md"
-_, info1, msg1 = proto.packet_run(SPEC, rules_txt, p1)
+rc_p1, info1, msg1 = proto.packet_run(SPEC, rules_txt, p1, BASE_ARG)
 p1_text = p1.read_text(encoding="utf-8")
-first_item_pos = p1_text.index("### ")
-second_item_pos = p1_text.index("### ", first_item_pos + 5)
-packet1_excerpt = p1_text[:second_item_pos] + "...（后续变更条目同格式，略；全文见同目录 packet-round1.md）\n"
-record("C4", "第 6 步：独立复查", "首轮生成自包含审查包（无已审快照 → 全量），一次 Read 即可读完",
+diff_start = p1_text.index("### 1.3 原始差异")
+diff_end = p1_text.index("## 2. 审查判据")
+diff_lines = len(p1_text[diff_start:diff_end].splitlines()) - 2
+packet1_excerpt = (
+    p1_text[:diff_start]
+    + f"### 1.3 原始差异（git diff -U10，六份 JSON 源）\n（此处省略 {diff_lines} 行 diff 正文，见 packet-round1.md 全文）\n\n"
+    + p1_text[diff_end:p1_text.index("### ", p1_text.index("### TCOV-1"))]
+    + "...（后续变更条目同格式，略；全文见同目录 packet-round1.md）\n"
+)
+record("C3", "第 6 步：首轮审查包（BASE..REV-1）",
+       "首轮审查包按 BASE..REV-1 生成：SDD 式提交列表、diff --stat、diff -U10，外加自包含的判据与全部条目；BASE 中无六份 ⇒ 首轮全量",
        "审查判据全文内嵌；每个变更条目放全文 JSON；另附相关对应表行、脚本已算的覆盖率与策略摘要",
-       "packet_run(<方案目录>, rules.md, packet-round1.md)", 0, msg1,
-       note="子代理只拿 packet-round1.md 一个文件路径 + 源码目录（供判据 5 核对）。不再给六份文档路径、diff.txt、prefilter.txt、模板路径。",
-       artifacts=[{"label": "packet-round1.md（开头至第 1 个变更条目完整展示）", "content": packet1_excerpt,
+       f"packet_run(<方案目录>, rules.md, packet-round1.md, base={BASE_ARG})", rc_p1, msg1,
+       note="子代理只拿 packet-round1.md 一个文件路径 + 源码目录（供判据 5 核对）。包内自包含内容（条目全文、引用旧条目）是票 03/11 的原型形态，区间与统计按票 07 的 SDD 式版本链生成。",
+       artifacts=[{"label": "packet-round1.md（开头至第 1 个变更条目完整展示，diff 正文省略）", "content": packet1_excerpt,
                    "path": str(p1).replace("\\", "/"), "chars": len(p1_text), "lines": len(p1_text.splitlines())}])
 
-SIM_RETURN_1 = (
-    "判据：1. 执行过程层用例的附带动作\n"
-    "位置：TC-2 expected 第 2 条\n"
-    "问题与依据：criteria_layer 为「要读执行过程」，预期里「终端打印 merge failed 提示」不是合并拒绝所必需的结果，被测不打印也能完成拒绝\n"
-    "改法要点：删除该附带判据，或在 DEC 写明保留理由（本处建议直接删除）\n\n"
-    "判据：6. 两类语义一致性\n"
-    "位置：TC-4 与 TCOV-4\n"
-    "问题与依据：TC-4 只写 validate_keys 返回值是 False，未指明 key 名称，疑似判不到 TCOV-4 缺 key 拒绝的要害\n"
-    "改法要点：核对 TCOV-4 描述并在预期里点明 key 与返回值\n\n"
-    "判据：6. 两类语义一致性\n"
-    "位置：TCOV-5 与 TC-5\n"
-    "问题与依据：TCOV-5 关联 src/report.py 汇总逻辑，当前只有非空行用例 TC-5，同文件空行输出 (empty) 分支无任何用例覆盖\n"
-    "改法要点：为 TCOV-5 补一条空行输入用例并更新对应表"
-)
-
-# 快照保护负例（临时副本，不动主线）
-neg_snap = SB / "_neg-snapshot"
-shutil.copytree(SPEC, neg_snap)
-proto.packet_run(neg_snap, rules_txt, neg_snap / "packet.md")
-neg_case = proto.read_json(neg_snap / proto.SPEC_FILES["case"])
-neg_case["test_cases"][0]["title"] = "打包后被改过的标题"
-proto.save_spec_part(neg_snap, "case", neg_case)
-rc_snap_neg, out_snap_neg = proto.snapshot_apply(neg_snap)
-record("C5", "第 6 步：快照保护（临时副本上演示，不改主线产物）", "打包送审后又改了文档，snapshot-apply 拒绝把它记成「已审」",
-       "在临时副本中：packet 之后把 TC-1 的 title 改掉，再执行 snapshot-apply", "proto.py snapshot-apply <副本目录>",
-       rc_snap_neg, out_snap_neg,
-       note="防的是「改了文档但没送审，却记成已审」。把「送审版快照」在收到有效返回、且文档未再动时确认。")
-
-rc_snap1, out_snap1 = proto.snapshot_apply(SPEC)
-snap_text = (SPEC / "review-snapshot.json").read_text(encoding="utf-8")
-snap_excerpt = "\n".join(snap_text.splitlines()[:14]) + "\n  ...（共 " + str(len(proto.current_hashes(proto.load_spec(SPEC)))) + " 个哈希项）\n}\n"
-record("C6", "第 6 步：独立复查", "收到第 1 轮有效返回后，把送审版写入已审快照（主线的 snapshot-apply）",
-       "主线 packet-round1 后未改文档，直接 snapshot-apply", "proto.py snapshot-apply <方案目录>", rc_snap1, out_snap1,
-       artifacts=[{"label": "review-snapshot.json（节选）", "content": snap_excerpt}])
-
-# 主流程核实回改
+# ---------------------------------------------------------------------------
+# 第 6 步（三）：主流程核实回改 → check → 提交 rev-2 → 复检包（FIX_BASE=REV-1..HEAD）
+# ---------------------------------------------------------------------------
 case = proto.read_json(SPEC / proto.SPEC_FILES["case"])
 for tc in case["test_cases"]:
     if tc["id"] == "TC-2":
@@ -516,51 +525,70 @@ dec["model_decisions"].append({
 })
 proto.save_spec_part(SPEC, "dec", dec)
 
-c1a, o1a = proto.check_docs(SPEC)
-c1b, o1b = proto.scope_check(SPEC)
-c1c, o1c = proto.coverage_run(SPEC, write=True)
+rc_c4, out_c4 = proto.check_docs(SPEC, BASE_ARG)
 proto.render_all_markdown(SPEC)
-p2 = SB / "packet-round2.md"
-_, info2, msg2 = proto.packet_run(SPEC, rules_txt, p2)
-p2_text = p2.read_text(encoding="utf-8")
-record("C7", "第 6 步：独立复查", "核实 3 块返回（2 属实、1 误报），回改后重算覆盖率与机械检查；因新增 TC-8 触及覆盖关系，生成复检增量包",
+git_spec("add", "-A")
+git_spec("commit", "-m", "送审版本 rev-2：按首轮复查回改（删 TC-2 附带判据、补 TC-8、记 DEC-5）")
+rev2 = git_spec("rev-parse", "HEAD")
+commit2_out = (
+    "git add -A && git commit -m '送审版本 rev-2：按首轮复查回改（删 TC-2 附带判据、补 TC-8、记 DEC-5）'\n"
+    f"REV-2（第二轮送审版本 = 复检基线 FIX_BASE 的终点）= {rev2[:8]}\n\n" + git_spec("log", "--oneline")
+)
+record("C4", "第 6 步：回改、check、提交 rev-2",
+       "核实 3 块返回（2 属实、1 误报），回改后重跑 check（rc 0）并提交送审版本 rev-2",
        "属实改：删 TC-2 附带判据（记 DEC-5）、补 TC-8 并把 TCOV-5 对应表改为 TC-5、TC-8；误报第 2 块不改不记 DEC（汇报写理由）",
-       "check → scope-check → coverage --write → packet_run（复检包）",
-       0 if (c1a == 0 and c1b == 0 and c1c == 0) else 1,
-       o1a + "\n\n" + o1b + "\n\n" + o1c + "\n\n" + msg2,
+       f"check --base {BASE_ARG} → render → git commit（送审版本 rev-2）",
+       0 if rc_c4 == 0 else 1,
+       out_c4 + "\n\n---\n\n" + commit2_out,
+       note="回改把两个旧问题改掉并新增 TC-8、DEC-5；旧 DEC 没有被改或删，旧 TC 只改了 TC-2 的 expected。")
+
+p2 = SB / "packet-round2.md"
+rc_p2, info2, msg2 = proto.packet_run(SPEC, rules_txt, p2, rev1[:8])
+p2_text = p2.read_text(encoding="utf-8")
+record("C5", "第 6 步：复检包（FIX_BASE=REV-1..HEAD=REV-2）",
+       "复检基线 FIX_BASE = 上一轮审查看到的 HEAD（REV-1）；复检包按 REV-1..REV-2 的变更条目与直接引用旧条目生成",
+       "回改触及覆盖关系（新增 TC-8、改对应表 TCOV-5 行），重新提交 rev-2 后生成复检包",
+       f"packet_run(<方案目录>, rules.md, packet-round2.md, base={rev1[:8]})", rc_p2, msg2,
        note=f"对比首轮审查包 {info1['lines']} 行 / {info1['chars']} 字符，复检包只有 {info2['lines']} 行 / {info2['chars']} 字符。",
        artifacts=[{"label": "packet-round2.md 全文（复检增量包，全部内容）", "content": p2_text,
                    "path": str(p2).replace("\\", "/"), "chars": info2["chars"], "lines": info2["lines"]}])
 
-rc_snap2, out_snap2 = proto.snapshot_apply(SPEC)
-rc_fin_chk, out_fin_chk, cmd_fin = run_cli(["check", str(SPEC)])
-rc_fin_scope, out_fin_scope = proto.scope_check(SPEC)
+rc_c6, out_c6, cmd_c6 = run_cli(["check", str(SPEC), "--base", BASE_ARG])
 report_summary = (
     "第 6 步汇报：首轮独立复查报 3 条，采纳 2 条（删 TC-2 附带判据、补 TC-8 覆盖空行汇总，已记 DEC-5），"
     "未采纳 1 条（TC-4 判据指代误报：TC-4 输入栏已写明 key='id'、TCOV-4 只要求缺指定 key 返回 False，两者一致，未改文档、未记 DEC）。"
-    "复检返回「判据核对通过」。机械检查与范围对账均零错。覆盖率（脚本算）：等价类划分 5/5 = 100%。"
+    "复检返回「判据核对通过」。最终 check 退 0；覆盖率（脚本算）：等价类划分 5/5 = 100%（完成准则固定 100%）。"
+    "第 6 步在方案目录做了 2 次本地送审提交：rev-1、rev-2。"
 )
-record("C8", "第 6 步：独立复查", "复检返回通过、确认快照、最终机械检查零错，第 6 步完成汇报（全过程 0 次 git 命令、0 次 git 提交）",
+record("C6", "第 6 步：复检返回、终检与收尾",
+       "复检返回通过、最终 check（--base BASE）退 0，第 6 步完成汇报（方案目录 2 次送审本地提交，无其他 git 操作）",
        "模拟复检返回一行「判据核对通过」（模拟返回文本，非脚本计算）",
-       "snapshot-apply → check（CLI）→ scope-check",
-       0 if (rc_snap2 == 0 and rc_fin_chk == 0 and rc_fin_scope == 0) else 1,
-       out_snap2 + "\n\n" + cmd_fin + "（退出码 0）\n" + out_fin_chk + "\n\n" + out_fin_scope + "\n\n" + report_summary,
+       cmd_c6, rc_c6,
+       out_c6 + "\n\n" + report_summary,
        simulated=True)
 
-# 净变化分支：改又改回
-case = proto.read_json(SPEC / proto.SPEC_FILES["case"])
-orig_input = [tc for tc in case["test_cases"] if tc["id"] == "TC-4"][0]["input"]
-[tc for tc in case["test_cases"] if tc["id"] == "TC-4"][0]["input"] = "临时改一下 rows=[{'v': 'y'}]"
-proto.save_spec_part(SPEC, "case", case)
-[tc for tc in case["test_cases"] if tc["id"] == "TC-4"][0]["input"] = orig_input
-proto.save_spec_part(SPEC, "case", case)
-p3 = SB / "packet-round3.md"
-_, info3, msg3 = proto.packet_run(SPEC, rules_txt, p3)
-record("C9", "第 6 步：无未审变更分支", "条目改过又改回原样，哈希不变，不派子代理",
-       "把 TC-4 的 input 改一下写盘，再改回原值写盘，然后生成审查包", "packet_run(<方案目录>)", 0, msg3,
-       artifacts=[{"label": "packet-round3.md 全文", "content": p3.read_text(encoding="utf-8")}])
+# 负例：DEC 只增不改（临时副本上演示，不改主线）
+neg_dec = SB / "_neg-dec"
+shutil.copytree(SPEC, neg_dec)
+nd = proto.read_json(neg_dec / proto.SPEC_FILES["dec"])
+for d in nd["model_decisions"]:
+    if d["id"] == "DEC-2":
+        d["reason"] = "改过的旧理由（直接改旧条，没有新增订正条目）"
+nd["model_decisions"].append({
+    "id": "DEC-6", "decision": "新增一条模型决策（只增不改允许新增）",
+    "alternatives": ["不记录"], "reason": "演示新增条目放行", "item_refs": ["TC-5"],
+})
+proto.save_spec_part(neg_dec, "dec", nd)
+git_at(neg_dec, "add", "-A")
+git_at(neg_dec, "commit", "-m", "篡改：改 DEC-2 旧理由并新增 DEC-6")
+rc_dec, out_dec, cmd_dec = run_cli(["check", str(neg_dec), "--base", rev1[:8]])
+record("C7", "第 6 步：DEC 只增不改负例（临时副本上演示）",
+       "旧模型决策 DEC-2 的理由被改、又新增 DEC-6：以首轮送审版本 REV-1 为 BASE 比，报 DEC-MOD-001；新增条目放行",
+       "临时副本里把 DEC-2 的 reason 改掉并追加合法的新条目 DEC-6，提交后跑 check --base <REV-1>",
+       cmd_dec, rc_dec, out_dec,
+       note="BASE 固定取上一版（REV-1）；副本里再提交提交也不移动 BASE，旧条被改仍被查出；新增的 DEC-5、DEC-6 不报。基线中取不到文件（如主线 BASE 是空提交）时跳过并打印说明。")
 
-# 机械引用闭合负例
+# 负例：引用字段闭合
 neg_ref = SB / "_neg-ref"
 shutil.copytree(SPEC, neg_ref)
 ncase = proto.read_json(neg_ref / proto.SPEC_FILES["case"])
@@ -568,10 +596,57 @@ for tc in ncase["test_cases"]:
     if tc["id"] == "TC-1":
         tc["data_refs"] = ["DATA-99"]
 proto.save_spec_part(neg_ref, "case", ncase)
-rc_ref, out_ref, cmd_ref = run_cli(["check", str(neg_ref)])
-record("C10", "第 6 步：机械门禁拦截", "引用字段写了不存在的编号，机械检查退 1，根本走不到派子代理",
-       "临时副本中把 TC-1 的 data_refs 改为 ['DATA-99']（正文里没有该编号的自由文本噪音）", cmd_ref, rc_ref, out_ref,
+rc_ref, out_ref, cmd_ref = run_cli(["check", str(neg_ref), "--base", BASE_ARG])
+record("C8", "第 6 步：机械门禁负例（引用字段闭合）",
+       "引用字段写了不存在的编号，check 退 1，根本走不到提交送审",
+       "临时副本中把 TC-1 的 data_refs 改为 ['DATA-99']（正文里没有该编号的自由文本噪音）",
+       cmd_ref, rc_ref, out_ref,
        note="因为引用只从规定字段解析，正文里写「参见 TC-99 的例子」不会被误算成必须连带审的引用旧条目。")
+
+# 负例：不可行项结构
+neg_inf = SB / "_neg-inf"
+shutil.copytree(SPEC, neg_inf)
+ncase = proto.read_json(neg_inf / proto.SPEC_FILES["case"])
+for ci in ncase["coverage_items"]:
+    if ci["id"] == "TCOV-6":
+        ci["infeasible_reason"] = ""
+proto.save_spec_part(neg_inf, "case", ncase)
+rc_inf, out_inf, cmd_inf = run_cli(["check", str(neg_inf), "--base", BASE_ARG])
+record("C9", "第 6 步：机械门禁负例（不可行项结构）",
+       "不可行项写了 infeasible=true 但原因为空，check 退 1（理由是否成立留语义判据）",
+       "临时副本中把 TCOV-6 的 infeasible_reason 清空",
+       cmd_inf, rc_inf, out_inf,
+       note="机械只查结构：原因文本非空、对应表 status=infeasible 且 tc_refs 为空、T 剔除不可行项；理由成不成立留给语义判据。")
+
+# 零变更分支：已审版本 rev-2 之后无新提交、工作区也无改动
+case = proto.read_json(SPEC / proto.SPEC_FILES["case"])
+orig_input = [tc for tc in case["test_cases"] if tc["id"] == "TC-4"][0]["input"]
+[tc for tc in case["test_cases"] if tc["id"] == "TC-4"][0]["input"] = "临时改一下 rows=[{'v': 'y'}]"
+proto.save_spec_part(SPEC, "case", case)
+[tc for tc in case["test_cases"] if tc["id"] == "TC-4"][0]["input"] = orig_input
+proto.save_spec_part(SPEC, "case", case)
+status_after = git_spec("status", "--porcelain")
+p3 = SB / "packet-round3.md"
+rc_p3, info3, msg3 = proto.packet_run(SPEC, rules_txt, p3, rev2[:8])
+record("C10", "第 6 步：零变更分支",
+       "条目改过又改回原值、工作区干净，相对上一版已审版本 rev-2 无新提交：审查包判空变更，不派子代理",
+       "把 TC-4 的 input 改一下写盘，再改回原值写盘；git status --porcelain 为空；以 rev-2 为起点生成审查包",
+       f"packet_run(<方案目录>, rules.md, packet-round3.md, base={rev2[:8]})", rc_p3,
+       (f"git status --porcelain（六份 JSON 源）：{status_after or '（空，工作区干净）'}\n\n" + msg3),
+       artifacts=[{"label": "packet-round3.md 全文", "content": p3.read_text(encoding="utf-8")}])
+
+# 负例：工作区有未提交改动时拒绝生成审查包
+neg_dirty = SB / "_neg-dirty"
+shutil.copytree(SPEC, neg_dirty)
+dcase = proto.read_json(neg_dirty / proto.SPEC_FILES["case"])
+dcase["test_cases"][0]["title"] = "未提交就送审的标题改动"
+proto.save_spec_part(neg_dirty, "case", dcase)
+rc_dir, _, msg_dir = proto.packet_run(neg_dirty, rules_txt, neg_dirty / "packet.md", rev2[:8])
+record("C11", "第 6 步：未提交改动拒绝送审（临时副本上演示）",
+       "改完文档没有提交送审版本就生成审查包，packet 拒绝（退 1）并报出未提交的文件",
+       "临时副本里改 TC-1 的 title 不提交，直接以 rev-2 为起点生成审查包",
+       "packet_run(<副本目录>, rules.md, base=REV-2)", rc_dir, msg_dir,
+       note="审查包只按已提交的版本区间（BASE..HEAD / FIX_BASE..HEAD）生成，工作区脏时先提交送审版本。")
 
 # ---------------------------------------------------------------------------
 # 落成对账（coding-workflow 测评阶段落成环节）
@@ -587,7 +662,6 @@ proto.write_json(SPEC / "landing-map.json", {
     "accepted_uncovered": [],
 })
 
-# 临时加入 landing-check 子命令支持
 L_CHECK_SCRIPT = SB / "landing_cli.py"
 L_CHECK_SCRIPT.write_text(
     "import sys\nfrom pathlib import Path\nsys.path.insert(0, r'" + str(BASE) + "')\nimport proto\n"
@@ -599,7 +673,7 @@ L_CHECK_SCRIPT.write_text(
 
 def run_landing() -> tuple[int, str, str]:
     p = subprocess.run([sys.executable, str(L_CHECK_SCRIPT), str(SPEC), str(PROJ), str(runner_path)],
-                       capture_output=True, text=True, encoding="utf-8", env={**__import__("os").environ, "PYTHONIOENCODING": "utf-8"})
+                       capture_output=True, text=True, encoding="utf-8", env={**os.environ, "PYTHONIOENCODING": "utf-8"})
     cmd = "python landing-check <方案目录> <项目目录>（内部：AST 查断言 + 子进程 settrace 跑全量 unittest 统计源码行覆盖）"
     return p.returncode, p.stdout.strip(), cmd
 
@@ -611,7 +685,6 @@ record("L1", "落成对账（测评阶段落成环节，不属 test-case-design�
        note="对照本次诊断 17110「挂在已有 unittest 上按有对应模块认作已覆盖」：这里 LAND-001（没映射）和 LAND-002（映射了但没断言）都会硬报错，行覆盖再兜住没测到的源码分支。",
        artifacts=[art(SPEC / "landing-map.json")])
 
-# 补真实测试方法与映射
 (PROJ / "tests" / "test_merge_core.py").write_text(
     (PROJ / "tests" / "test_merge_core.py").read_text(encoding="utf-8")
     + "\n    def test_is_empty_none(self):\n        self.assertIs(is_empty_sheet(None), True)\n",
@@ -652,321 +725,5 @@ record("L2", "落成对账（测评阶段落成环节，不属 test-case-design�
        note="源码全集口径为 dir-all 时，target_files 会自动扣掉 scope_exclusions 里写了理由的文件（legacy_helper、util_log），只统计需要测的 3 个源文件。",
        artifacts=[art(SPEC / "landing-map.json", label="补齐后的 landing-map.json")])
 
-
-# ---------------------------------------------------------------------------
-# 渲染原型页面（HTML + Markdown）
-# ---------------------------------------------------------------------------
-def esc(t) -> str:
-    return html.escape(str(t), quote=False)
-
-
-def pre(t) -> str:
-    return "<pre>" + esc(t) + "</pre>"
-
-
-def details_open(summary: str, body_html: str) -> str:
-    return f"<details open><summary>{esc(summary)}</summary>{body_html}</details>"
-
-
-FLOW_ROWS = [
-    ("第 0 步 开工输入 + 范围基线", "模型问用户要测试依据与风险信息；脚本枚举范围基线",
-     "模型：定完成准则与风险等级；脚本：目录枚举源码/测试全集（选 git-range 口径时只读一次 git diff，不需要提交）",
-     "scope-baseline.json（三口径清单）；测试策略摘要草稿",
-     "基线文件落盘；风险信息拿到；完成准则写进策略摘要"),
-    ("第 1 步 技术选型", "模型", "按依据从七门技术里选技术与档位、定完成准则（默认 100%）",
-     "Test Model Specification.json（strategy_summary）", "四个决定各有依据并写进 JSON"),
-    ("第 2 步 TD1 建测试模型", "模型", "按技术建模型；不再区分「从零」与「已有用例」两条入口，统一走同一条流程",
-     "Test Model Specification.json（models：TM 编号）", "每个模型有条目编号与追溯"),
-    ("第 3 步 TD2 定覆盖项", "模型", "从模型导出 TCOV；每个 TCOV 带 source_files（关联源码文件）与 model_refs；不可行项写 infeasible 与原因",
-     "Test Case Specification.json（coverage_items）", "覆盖项清单与来源追溯落盘"),
-    ("第 4 步 TD3 导出用例", "模型", "每条 TC 写 expected 数组、criteria_layer、tcov_refs/data_refs/env_refs（结构化引用字段）",
-     "Test Case Specification.json（test_cases、coverage_map）", "用例与覆盖项一一对应表落盘"),
-    ("第 5 步 TD4 编规程", "模型", "TP 排序引用 tc_refs、写 test_files 执行落点与批次；DATA/ENV 独立数组",
-     "Test Procedure Specification.json、Test Data Requirements.json、Test Environment Requirements.json", "规程与落点清单落盘"),
-    ("第 5 步后 范围对账（硬门禁）", "脚本",
-     "读 scope-baseline.json 与六份 JSON：源码全集每个文件必须出现在某 TCOV 的 source_files 或带非空理由的排除项；测试文件全集每个文件必须出现在某 TP 的 test_files 或带非空理由的排除项",
-     "scope-report.json（临时）；gaps 报错到 stdout",
-     "退出码 0 才进第 6 步；退 1 回第 3–5 步补覆盖项/规程落点/理由"),
-    ("第 6 步 自检与独立复查", "脚本 + 模型 + 1 个 criteria-checker",
-     "① check 机械零错 → ② coverage --write 脚本算覆盖率写表（未达标退 1 回第 4 步补用例）→ ③ packet 按条目内容哈希对比已审快照，生成自包含 packet.md（首轮全量；之后增量 = 变更条目 + 直接引用旧条目）→ ④ 派 1 个只读子代理（只给 packet.md 路径 + 源码目录）→ ⑤ 收到有效返回后 snapshot-apply 把送审版记为已审 → ⑥ 模型核实回改（误报不改写理由）→ ⑦ 回改后 check/scope-check/coverage 到零错；有未审变更则再 packet 生成增量复检包 → ⑧ 返回后 snapshot-apply、收尾",
-     "review-snapshot.json（常驻）；packet.md、packet-hashes.json（临时，收尾删）",
-     "check/scope-check/coverage 退 0；有效返回已处理；快照与最终文档一致"),
-    ("第 7 步 终检", "脚本", "check 与 scope-check 退 0；render 把 Markdown 视图刷新到最新",
-     "六份 .md 渲染视图", "同一次 check 结果沿用，不再改文档"),
-    ("落成对账（测评阶段落成环节，coding-workflow）", "模型 + 脚本",
-     "landing-map.json 把每条 TC 映射到测试文件与方法；landing-check 用 AST 查方法存在且有断言，用 sys.settrace 子进程跑全量 unittest 统计源码行覆盖；未命中行必须补测或写不可行理由",
-     "landing-map.json（常驻）", "LAND-001/002/003、LAND-COV-001、LAND-TEST-001 全清，退出码 0"),
-]
-
-FILE_ROWS = [
-    ("Test Model / Test Case / Test Procedure / Test Data / Test Environment / Decision Basis 六个 .json", "测评方案唯一源（六份对应旧六份）",
-     "模型写；脚本读（check、coverage、scope-check、packet、render）", "否，全部由模型驱动修改", "常驻，随产出走"),
-    ("同名六个 .md", "脚本渲染的人读视图（也兼容按旧文件名读 Markdown 的下游）", "脚本 render 写；人/skill-upper 读",
-     "否，文件头注明勿手改", "常驻"),
-    ("scope-baseline.json", "范围基线：三口径源码清单 + 测试文件全集 + 口径选择", "脚本 scope-init 写一次；scope-check / landing-check 读",
-     "否", "常驻（第 0 步生成，只读）"),
-    ("review-snapshot.json", "已审快照：条目编号 → 字段规范化哈希（含策略摘要）", "脚本 snapshot-apply 写；packet 读",
-     "否", "常驻，逐轮演进"),
-    ("landing-map.json", "落成映射：TC → 测试文件::方法 + accepted_uncovered 理由清单", "落成阶段模型写；landing-check 读",
-     "可写，但每次落成过 landing-check", "常驻（落成阶段产生）"),
-    ("packet.md / packet-hashes.json / scope-report.json", "审查包 / 送审版哈希 / 范围对账报告", "脚本写读", "否",
-     "第 6 步临时目录，收尾删除"),
-    ("numbering.json", "编号配置（旧有）", "原型未接；正式设计决定是否沿用（numbering-manager 需能读 JSON 源）", "—", "待定"),
-]
-
-COMPARE_ROWS = [
-    ("载体", "六份手写 Markdown 表格 + 叙述", "六个 JSON 源（键英文、值中文）+ 脚本渲染同名 .md 视图；引用只从规定字段解析，不再从正文正则扫编号"),
-    ("增量范围", "固定 B0 的 git diff 截六份文档（多轮退化全量）", "条目内容哈希 vs 已审快照；与提交、路径、跨几次提交无关"),
-    ("子代理输入", "8 项路径 + 行号区间 + diff.txt（约 1900 行）+ prefilter.txt（约 800 行），子代理整份读", "单个自包含 packet.md（内嵌判据全文、变更条目全文、引用旧条目全文、相关对应表、已算覆盖率、策略摘要、模板要点）；复检包只含新改条目"),
-    ("覆盖率", "每次复查由子代理读三块全量重算，带结果段格式校验与补派名额", "脚本 coverage 算 T/N/C、写表、报缺口；未达标不写表退 1；模型不再重算"),
-    ("复检", "条件复检（触及覆盖关系或改增 TC 超 10 条），至多一次，固定 B0 基线下实际还是全量", "回改后重新 packet，只含送审后新改条目（原型 3 条变更 + 4 条引用旧条目 = 209 行 vs 首轮 546 行）；是否保留触发阈值待定"),
-    ("测试范围", "只有方案内部 TCOV，覆盖率 100% 也不保证代码/测试全覆盖（问题 3 根因）", "新增范围基线对账：源码文件全集 ↔ TCOV.source_files / 非空排除理由；测试文件全集 ↔ TP.test_files / 非空排除理由"),
-    ("落成", "模型自建第 9 步，完成 = unittest 全绿", "落成对账：TC→测试方法映射（AST 查存在且断言数>0）+ 全量跑测 + 源码行覆盖未命中清单"),
-    ("入口", "「手上已经有一组用例」旁路入口（实测被绕过、且绕过补模型/覆盖项）", "取消旁路，一条主流程；已有方案时继承编号、增量修订"),
-    ("用户直改", "Decision Basis 用户决策块用户可直接改", "移除；全部由模型驱动修改；DEC 订正用 supersedes 字段表达"),
-    ("git", "第 6 步要求普通提交、定 B0、非 git 仓库不做第 6 步", "第 6 步与范围对账零 git 依赖、零提交；源码全集默认目录全量（完全去 git），可选 git 只读区间 diff 作源码范围来源"),
-]
-
-TBD_ROWS = [
-    ("Q2 源码全集口径", "dir-all（原型主线）/ git-range 只读 / basis 点名，三口径实跑对照见第 4 节", "决定脚本从哪圈源码全集、要不要写排除理由"),
-    ("JSON 键名", "英文 snake_case 字段名，值中文（原型示例）", "便于脚本键名固定、不受全半角与写法变体影响"),
-    ("Markdown 渲染视图", "保留，同名 .md 由脚本渲染、头注勿手改", "若下游（如 skill-upper）只读 Markdown，保留它就不必改下游"),
-    ("快照与基线存放", "放产出目录（常驻），可随产出提交", "跨会话仍能增量；若只放临时目录，隔天续做回到全量"),
-    ("numbering.json 是否沿用", "原型未接（check 直接查连号/唯一/形制），正式设计定", "决定 numbering-manager 要不要改读 JSON 源"),
-    ("复检触发", "原型：回改后有任何未审变更就出增量复检包（包小、成本低）；现行有「触及覆盖关系或 >10 条」阈值", "阈值留不留"),
-    ("行覆盖口径", "原型用 AST 语句行近似 + sys.settrace；正式建议 coverage.py 或 trace 模块", "未命中行口径要写清（def 行/装饰器/多行语句）"),
-]
-
-
-def render_html() -> str:
-    P: list[str] = []
-    P.append("<!DOCTYPE html><html lang='zh-CN'><head><meta charset='utf-8'><title>原型：测评方案 JSON 源与第 6 步复查</title>")
-    P.append(
-        "<style>"
-        "body{font-family:-apple-system,'Segoe UI','Microsoft YaHei',sans-serif;max-width:1180px;margin:0 auto;padding:24px 28px;line-height:1.65;color:#1f2328;}"
-        "h1{font-size:25px;border-bottom:2px solid #333;padding-bottom:8px;}"
-        "h2{font-size:20px;border-bottom:1px solid #8a949e;padding-bottom:4px;margin-top:42px;}"
-        "h3{font-size:16.5px;margin:22px 0 4px;}"
-        "pre{background:#f6f8fa;border:1px solid #d0d7de;border-radius:4px;padding:10px 12px;overflow-x:auto;white-space:pre-wrap;word-break:break-word;font-size:12.5px;line-height:1.5;}"
-        "code{background:#eff2f5;padding:1px 4px;border-radius:3px;font-size:90%;}"
-        "table{border-collapse:collapse;width:100%;margin:10px 0;font-size:13.5px;}"
-        "th,td{border:1px solid #c4c9ce;padding:6px 9px;vertical-align:top;text-align:left;}"
-        "th{background:#eef1f4;}"
-        ".ok{color:#0a6a2e;font-weight:600;} .bad{color:#b3261e;font-weight:600;}"
-        "details{margin:8px 0;} summary{cursor:pointer;font-weight:600;padding:3px 0;}"
-        ".card{border:1px solid #c4c9ce;border-radius:6px;padding:10px 16px;margin:16px 0;background:#fff;}"
-        ".meta{color:#555;font-size:13px;margin:2px 0 6px;}"
-        ".sim{background:#fff4ce;border:1px solid #e0c060;padding:5px 10px;border-radius:4px;font-size:13px;margin:6px 0;}"
-        ".note{color:#444;font-size:13.5px;border-left:3px solid #8aa4be;padding-left:10px;margin:6px 0;}"
-        "ul.toc{columns:2;}"
-        "</style></head><body>"
-    )
-    P.append("<h1>原型：测评方案 JSON 源 + 第 6 步复查 + 范围对账 + 落成对账</h1>")
-    P.append(
-        "<p>全部数字、退出码、命令输出、文件内容由 <code>.tmp/tcd-json-proto/proto.py</code> 与 "
-        "<code>build_demo.py</code> 在沙盒 <code>.tmp/tcd-json-proto/sandbox/</code> 里真实运行产生；"
-        "只有两处子代理返回文本是模拟的（场景 C4 的 3 个 4 行块、C8 的「判据核对通过」），页面已标黄。"
-        "方案产出目录故意放在 <code>sandbox/design-out</code>（<b>在 git 仓库之外</b>），用来验证第 6 步与范围对账不依赖 git。</p>"
-    )
-    P.append("<ul class='toc'>")
-    for anchor, label in [("s1", "1 已定前提与待拍板项"), ("s2", "2 全流程总览"), ("s3", "3 产物与文件职责"),
-                          ("s4", "4 源码全集三口径对照（Q2）"), ("s5", "5 各阶段产物示例"), ("s6", "6 场景实跑记录"),
-                          ("s7", "7 git 在本方案里出现在哪"), ("s8", "8 与现行方案对照"), ("s9", "9 待拍板项清单")]:
-        P.append(f"<li><a href='#{anchor}'>{esc(label)}</a></li>")
-    P.append("</ul>")
-
-    # 1
-    P.append("<h2 id='s1'>1 已定前提与待拍板项</h2>")
-    P.append("<p><b>已定前提</b>（来自本轮对话与 wayfinder Q1=B）：</p><ul>"
-             "<li>目的地：测评方案载体格式 + 第 6 步独立复查 + 测试范围对账 + 落成对账，一张地图决策定完再交接 coding-workflow。</li>"
-             "<li>移除「用户直接改文档」规则：<code>Decision Basis.md</code> 的「用户决策块可直接改」及相应写法删掉，方案文档全部由模型驱动修改；"
-             "原型 JSON 里 <code>user_decisions</code> 是「模型按用户输入记录」。</li>"
-             "<li>第 6 步复查与范围对账不依赖 git、不需要任何 git 提交；方案目录在 git 仓库外实跑通过（见第 7 节）。</li></ul>")
-    P.append("<p><b>待拍板项</b>（第 9 节集中列出）：</p>")
-    P.append("<table><tr><th>项</th><th>原型里的假设</th><th>影响</th></tr>")
-    for a, b, c in TBD_ROWS:
-        P.append(f"<tr><td>{esc(a)}</td><td>{esc(b)}</td><td>{esc(c)}</td></tr>")
-    P.append("</table>")
-
-    # 2
-    P.append("<h2 id='s2'>2 全流程总览（阶段 → 谁动手 → 产物）</h2>")
-    P.append("<table><tr><th>阶段</th><th>谁动手</th><th>输入 → 动作</th><th>产物</th><th>完成判据 / 门禁</th></tr>")
-    for r in FLOW_ROWS:
-        P.append("<tr>" + "".join(f"<td>{esc(x)}</td>" for x in r) + "</tr>")
-    P.append("</table>")
-
-    # 3
-    P.append("<h2 id='s3'>3 产物与文件职责</h2>")
-    P.append("<table><tr><th>文件</th><th>角色</th><th>谁写 / 谁读</th><th>是否人改</th><th>生命周期</th></tr>")
-    for r in FILE_ROWS:
-        P.append("<tr>" + "".join(f"<td>{esc(x)}</td>" for x in r) + "</tr>")
-    P.append("</table>")
-
-    # 4
-    P.append("<h2 id='s4'>4 源码全集三口径对照（Q2 待拍板，三口径都是真实枚举结果）</h2>")
-    modes = base["source_files_by_mode"]
-    mode_rows = [
-        ("dir-all（原型主线）", "源码目录全部 .py（不含 __init__.py）", modes["dir-all"],
-         "legacy_helper.py（本需求未改）、util_log.py（改过但排除）共 2 个", "不依赖",
-         "不会漏；对本需求没改的老文件也要写非空排除理由（理由可见可审）"),
-        ("git-range", f"git diff {base['scope_start_commit'][:8]}..HEAD --name-only -- src", modes["git-range"],
-         "util_log.py 共 1 个", "只读本地 git 历史（不需要任何提交）", "只覆盖起点后变过的文件；历史老文件不交代"),
-        ("basis", "测试依据点名的文件清单", modes["basis"], "无", "不依赖",
-         "模型自己圈范围，本原型里 src/report.py 不会被发现（重现本次漏测）"),
-    ]
-    P.append("<table><tr><th>口径</th><th>规则</th><th>本原型实跑得到的源码全集</th><th>需写排除理由</th><th>是否依赖 git</th><th>取舍</th></tr>")
-    for name, rule, files, exc, dep, trade in mode_rows:
-        P.append(f"<tr><td><b>{esc(name)}</b></td><td>{esc(rule)}</td><td>{len(files)} 个：{esc('、'.join(files))}</td>"
-                 f"<td>{esc(exc)}</td><td>{esc(dep)}</td><td>{esc(trade)}</td></tr>")
-    P.append("</table>")
-    P.append(f"<p>测试文件全集三口径共用（目录 glob <code>tests/test_*.py</code>，不依赖 git）：{len(base['test_files'])} 个："
-             f"{esc('、'.join(base['test_files']))}。</p>")
-    P.append("<p><b>推荐：dir-all + 测试目录全集</b>——完全去 git，不会漏；排除理由成可审清单（原型里 util_log.py 的空理由被 SCOPE-EXC-001 硬拦）。"
-             "若被测源码目录很大、老文件极多，再选 git-range（只读区间 diff，不需要提交）。</p>")
-    P.append("<p>沙盒 <code>proj/</code> 的 git 历史（仅给 git-range 口径提供真实对照数据）：</p>")
-    P.append(pre(git_log_out))
-
-    # 5
-    P.append("<h2 id='s5'>5 各阶段产物示例</h2>")
-    P.append("<h3>5.1 范围基线 scope-baseline.json（脚本生成，全文）</h3>")
-    P.append(pre((SPEC / "scope-baseline.json").read_text(encoding="utf-8")))
-    P.append("<h3>5.2 六份 JSON 源（初始版本）——核心片段直接看，全文折叠</h3>")
-    m0 = json.loads(artifact_pre["model"]["content"])
-    c0 = json.loads(artifact_pre["case"]["content"])
-    P.append("<p><b>Test Model Specification.json → strategy_summary</b>（完成准则、技术与范围排除口径都在这里）：</p>")
-    P.append(pre(json.dumps(m0["strategy_summary"], ensure_ascii=False, indent=2)))
-    P.append("<p><b>Test Case Specification.json → TC-2（初始版，故意埋入了附带判据「终端打印 merge failed 提示」）与 TC-4：</b></p>")
-    P.append(pre(json.dumps([c0["test_cases"][1], c0["test_cases"][3]], ensure_ascii=False, indent=2)))
-    P.append("<p><b>Test Case Specification.json → coverage_map（初始：TCOV-3 留空，供覆盖率脚本演示未达标）：</b></p>")
-    P.append(pre(json.dumps(c0["coverage_map"], ensure_ascii=False, indent=2)))
-    dec_final = proto.read_json(SPEC / proto.SPEC_FILES["dec"])
-    dec4 = [d for d in dec_final["model_decisions"] if d["id"] == "DEC-4"][0]
-    P.append("<p><b>Decision Basis.json → DEC-4（S2 新增，用 supersedes 字段订正 DEC-3；只增不改的 JSON 表达）：</b></p>")
-    P.append(pre(json.dumps(dec4, ensure_ascii=False, indent=2)))
-    for k in ("model", "case", "proc", "data", "env", "dec"):
-        a = artifact_pre[k]
-        P.append(details_open(f"初始全文：{proto.SPEC_FILES[k]}（{a['lines']} 行 / {a['chars']} 字符）", pre(a["content"])))
-    P.append("<h3>5.3 渲染出来的 Markdown 视图（脚本从 JSON 渲染，文件头注明勿手改）</h3>")
-    case_md_final = (SPEC / "Test Case Specification.md").read_text(encoding="utf-8")
-    P.append(pre(case_md_final[:case_md_final.index("\n## 测试用例\n")] + "\n...（完整文件见 sandbox/design-out/Test Case Specification.md）"))
-    P.append("<h3>5.4 已审快照 review-snapshot.json 节选</h3>")
-    P.append(pre(snap_excerpt))
-    P.append("<h3>5.5 两轮审查包</h3>")
-    P.append("<p>首轮（全量，{0} 条变更，{1} 行 / {2} 字符）开头与第 1 个条目：</p>".format(len(info1["changed"]), info1["lines"], info1["chars"]))
-    P.append(pre(packet1_excerpt))
-    P.append("<p>复检（增量，{0} 条变更 + {1} 条直接引用旧条目，{2} 行 / {3} 字符）全文见场景 C7。</p>".format(
-        len(info2["changed"]), len(info2["ref_old"]), info2["lines"], info2["chars"]))
-
-    # 6
-    P.append("<h2 id='s6'>6 场景实跑记录（按流程顺序）</h2>")
-    for r in RECORDS:
-        P.append("<div class='card'>")
-        P.append(f"<h3 id='sc-{esc(r['id'])}'>{esc(r['id'])}　{esc(r['title'])}</h3>")
-        rc_cls = "ok" if r["rc"] == 0 else "bad"
-        P.append(f"<p class='meta'>分组：{esc(r['group'])}　|　<span class='{rc_cls}'>退出码 {r['rc']}</span></p>")
-        P.append(f"<p><b>输入 / 改动</b>：{esc(r['input'])}</p>")
-        if r["simulated"]:
-            P.append("<div class='sim'>注意：本场景里子代理返回的文本是模拟的（页面标注），脚本计算与退出码是实跑。</div>")
-        P.append(f"<p><b>命令</b>：</p>{pre(r['cmd'])}")
-        P.append(f"<p><b>输出</b>（真实 stdout）：</p>{pre(r['out'])}")
-        if r["note"]:
-            P.append(f"<p class='note'>{esc(r['note'])}</p>")
-        for a in r["artifacts"]:
-            P.append(details_open(f"产物：{a['label']}（{a.get('lines', len(a['content'].splitlines()))} 行 / {a.get('chars', len(a['content']))} 字符）", pre(a["content"])))
-        P.append("</div>")
-
-    # 7
-    P.append("<h2 id='s7'>7 git 在本方案里出现在哪</h2>")
-    P.append("<ul>"
-             "<li><b>第 6 步复查与范围对账：0 次 git 命令、0 次 git 提交。</b>方案目录 <code>sandbox/design-out</code> 不在任何 git 仓库内，"
-             "上面的 C1–C10 与 S1–S2 全部跑通就是证明。增量靠条目内容哈希对比 <code>review-snapshot.json</code>，与提交怎么打、跨几个提交、"
-             "提交里夹带什么（沙盒提交里夹带了 README、.scratch、docs 文件）都无关；条目改过又改回原样，哈希不变，判无未审变更（C9）。</li>"
-             "<li><b>唯一涉及 git 的地方是「源码全集要不要用 git 读一次区间 diff」（git-range 口径，仅第 4 节对照里列着，原型主线没有用它）。</b>"
-             "它只执行 <code>git diff 起点..HEAD --name-only -- src</code>，只读，不提交、不改仓库；若 Q2 选 dir-all，这一点 git 也去掉。</li>"
-             "<li>落成对账的行覆盖证据用 <code>sys.settrace</code> 子进程跑 <code>unittest</code>，不用 git。</li>"
-             "</ul>")
-
-    # 8
-    P.append("<h2 id='s8'>8 与现行方案（1.46.19 第 6 步）的对照</h2>")
-    P.append("<table><tr><th>维度</th><th>现行方案</th><th>本原型（重设计后）</th></tr>")
-    for a, b, c in COMPARE_ROWS:
-        P.append(f"<tr><td>{esc(a)}</td><td>{esc(b)}</td><td>{esc(c)}</td></tr>")
-    P.append("</table>")
-
-    # 9
-    P.append("<h2 id='s9'>9 待拍板项清单</h2><ol>")
-    for a, b, c in TBD_ROWS:
-        P.append(f"<li><b>{esc(a)}</b>：{esc(b)}（{esc(c)}）</li>")
-    P.append("</ol>")
-    P.append("</body></html>")
-    return "\n".join(P)
-
-
-def render_md() -> str:
-    L: list[str] = []
-    L.append("# 原型：测评方案 JSON 源 + 第 6 步复查 + 范围对账 + 落成对账\n")
-    L.append("> 全部数字、退出码、命令输出、文件内容由 `.tmp/tcd-json-proto/proto.py` 与 `build_demo.py` 在沙盒里真实运行产生；"
-             "只有两处子代理返回文本为模拟（C4 的 3 个 4 行块、C8 的「判据核对通过」）。方案产出目录 `sandbox/design-out` 在 git 仓库之外。\n")
-    L.append("## 1 已定前提\n")
-    L.append("- 目的地：格式 + 第 6 步复查 + 测试范围对账 + 落成对账（wayfinder Q1=B）。")
-    L.append("- 移除「用户直接改文档」规则，全部模型驱动修改。")
-    L.append("- 第 6 步与范围对账不依赖 git、不需要任何 git 提交。\n")
-    L.append("## 2 全流程总览\n")
-    L.append("| 阶段 | 谁动手 | 输入 → 动作 | 产物 | 完成判据 |\n|---|---|---|---|---|")
-    for r in FLOW_ROWS:
-        L.append("| " + " | ".join(x.replace("\n", " ") for x in r) + " |")
-    L.append("\n## 3 产物与文件职责\n")
-    L.append("| 文件 | 角色 | 谁写 / 谁读 | 是否人改 | 生命周期 |\n|---|---|---|---|---|")
-    for r in FILE_ROWS:
-        L.append("| " + " | ".join(x.replace("\n", " ") for x in r) + " |")
-    L.append("\n## 4 源码全集三口径对照（Q2）\n")
-    modes = base["source_files_by_mode"]
-    L.append(f"- dir-all（原型主线）：{len(modes['dir-all'])} 个 → {', '.join(modes['dir-all'])}")
-    L.append(f"- git-range：{len(modes['git-range'])} 个 → {', '.join(modes['git-range'])}")
-    L.append(f"- basis：{len(modes['basis'])} 个 → {', '.join(modes['basis'])}")
-    L.append(f"- 测试文件全集（目录 glob，三口径共用）：{len(base['test_files'])} 个 → {', '.join(base['test_files'])}\n")
-    L.append("推荐：dir-all + 测试目录全集（完全去 git；排除理由成可审清单）。源码目录很大时再选 git-range 只读。\n")
-    L.append("## 5 产物示例（核心片段）\n")
-    L.append("### 5.1 scope-baseline.json\n```json\n" + (SPEC / "scope-baseline.json").read_text(encoding="utf-8").strip() + "\n```\n")
-    m0 = json.loads(artifact_pre["model"]["content"])
-    c0 = json.loads(artifact_pre["case"]["content"])
-    dec_final_md = proto.read_json(SPEC / proto.SPEC_FILES["dec"])
-    dec4_md = [d for d in dec_final_md["model_decisions"] if d["id"] == "DEC-4"][0]
-    L.append("### 5.2 strategy_summary\n```json\n" + json.dumps(m0["strategy_summary"], ensure_ascii=False, indent=2) + "\n```\n")
-    L.append("### 5.3 TC-2（初始版，埋了附带判据）与 TC-4\n```json\n"
-             + json.dumps([c0["test_cases"][1], c0["test_cases"][3]], ensure_ascii=False, indent=2) + "\n```\n")
-    L.append("### 5.4 DEC-4（supersedes 订正 DEC-3）\n```json\n" + json.dumps(dec4_md, ensure_ascii=False, indent=2) + "\n```\n")
-    L.append("### 5.5 首轮审查包节选\n```markdown\n" + packet1_excerpt.rstrip() + "\n```\n")
-    L.append("### 5.6 复检审查包全文\n```markdown\n" + p2_text.rstrip() + "\n```\n")
-    L.append("## 6 场景实跑记录\n")
-    for r in RECORDS:
-        L.append(f"### {r['id']} {r['title']}\n")
-        L.append(f"- 分组：{r['group']}")
-        L.append(f"- 退出码：{r['rc']}")
-        L.append(f"- 输入 / 改动：{r['input']}")
-        if r["simulated"]:
-            L.append("- 注意：本场景的子代理返回文本为模拟，脚本计算与退出码实跑。")
-        L.append("- 命令：\n```\n" + r["cmd"] + "\n```")
-        L.append("- 输出：\n```\n" + r["out"] + "\n```")
-        if r["note"]:
-            L.append(f"- 备注：{r['note']}")
-        for a in r["artifacts"]:
-            L.append(f"- 产物 `{a['label']}`（{a.get('lines', '')} 行）：\n```\n" + a["content"].rstrip() + "\n```")
-        L.append("")
-    L.append("## 7 git 出现在哪\n")
-    L.append("- 第 6 步与范围对账：0 次 git 命令、0 次提交；方案目录在 git 仓库外跑通全程。")
-    L.append("- 仅「源码全集 = git-range 只读区间 diff」候选口径读一次 `git diff 起点..HEAD --name-only -- src`（不提交）；选 dir-all 则无 git。")
-    L.append("- 落成行覆盖证据用 sys.settrace + unittest 子进程，不用 git。\n")
-    L.append("## 8 与现行方案对照\n")
-    L.append("| 维度 | 现行方案 | 本原型（重设计后） |\n|---|---|---|")
-    for a, b, c in COMPARE_ROWS:
-        L.append(f"| {a} | {b} | {c} |")
-    L.append("\n## 9 待拍板项\n")
-    for i, (a, b, c) in enumerate(TBD_ROWS, 1):
-        L.append(f"{i}. **{a}**：{b}（{c}）")
-    return "\n".join(L) + "\n"
-
-
 (BASE / "records.json").write_text(json.dumps(RECORDS, ensure_ascii=False, indent=2), encoding="utf-8")
 print("records.json written; now run render_steps.py to build prototype.html / prototype.md")
-

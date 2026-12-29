@@ -4,13 +4,14 @@
 
 ## 测试覆盖项清单
 
-| 编号 | 描述 | 方法 | 级别 | 不可行 |
-|---|---|---|---|---|
-| TCOV-1 | merge_records 对右侧新键正常合并返回合并结果 | 等价类划分 | 高 | 否 |
-| TCOV-2 | merge_records 对同键不同值抛 MergeError | 等价类划分 | 高 | 否 |
-| TCOV-3 | is_empty_sheet 对空表与 None 返回 True | 等价类划分 | 中 | 否 |
-| TCOV-4 | validate_keys 对缺少指定 key 的行返回 False | 等价类划分 | 高 | 否 |
-| TCOV-5 | format_summary 对非空行输出逐行 row: 前缀文本 | 等价类划分 | 中 | 否 |
+| 编号 | 描述 | 方法 | 级别 | 不可行 | 不可行原因 |
+|---|---|---|---|---|---|
+| TCOV-1 | merge_records 对右侧新键正常合并返回合并结果 | 等价类划分 | 高 | 否 | — |
+| TCOV-2 | merge_records 对同键不同值抛 MergeError | 等价类划分 | 高 | 否 | — |
+| TCOV-3 | is_empty_sheet 对空表与 None 返回 True | 等价类划分 | 中 | 否 | — |
+| TCOV-4 | validate_keys 对缺少指定 key 的行返回 False | 等价类划分 | 高 | 否 | — |
+| TCOV-6 | 超大输入行数触发内存溢出保护分支 | 等价类划分 | 低 | 是 | 需要构造 10^9 行输入才能触发，验收环境 8GB 内存无法构造，判不可行 |
+| TCOV-5 | format_summary 对非空行输出逐行 row: 前缀文本 | 等价类划分 | 中 | 否 | — |
 
 ## 测试用例
 
@@ -33,6 +34,7 @@
 | TCOV-2 | TC-2 | covered |
 | TCOV-3 | TC-3、TC-7 | covered |
 | TCOV-4 | TC-4 | covered |
+| TCOV-6 | （空） | infeasible |
 | TCOV-5 | TC-5、TC-8 | covered |
 
 ## 覆盖率自检

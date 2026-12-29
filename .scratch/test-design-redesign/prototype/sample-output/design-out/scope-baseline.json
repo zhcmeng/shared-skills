@@ -1,7 +1,7 @@
 {
   "version": 1,
   "source_mode": "dir-all",
-  "scope_start_commit": "5cbc8bb794a72c69ffe83518143a4f98d7c737c3",
+  "scope_start_commit": "9c1223248194de91b80fd2fc9280251de826df66",
   "source_files": [
     "src/legacy_helper.py",
     "src/merge_core.py",

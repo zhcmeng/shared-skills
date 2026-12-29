@@ -58,6 +58,19 @@
       ]
     },
     {
+      "id": "TCOV-6",
+      "name": "huge_input_memory",
+      "description": "超大输入行数触发内存溢出保护分支",
+      "technique": "等价类划分",
+      "level": "低",
+      "infeasible": true,
+      "infeasible_reason": "需要构造 10^9 行输入才能触发，验收环境 8GB 内存无法构造，判不可行",
+      "model_refs": [
+        "TM-2"
+      ],
+      "source_files": []
+    },
+    {
       "id": "TCOV-5",
       "name": "summary_lines",
       "description": "format_summary 对非空行输出逐行 row: 前缀文本",
@@ -255,6 +268,11 @@
         "TC-4"
       ],
       "status": "covered"
+    },
+    {
+      "tcov": "TCOV-6",
+      "tc_refs": [],
+      "status": "infeasible"
     },
     {
       "tcov": "TCOV-5",
