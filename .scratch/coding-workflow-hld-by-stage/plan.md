@@ -93,7 +93,9 @@
 - `plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 版本号均为 `1.46.18` 且一致。
 - `evals/` 未被改动；其它技能与规则文件未被改动。
 
-### 阶段 4：skill-judge 审查与修复
+### 阶段 4：skill-judge 审查与修复（已完成）
+
+> 2026-12-29 同一个通用子代理按 `shared-skills:skill-judge` 七个组审查三个技能包（`plugin/skills/coding-workflow/`、`plugin/skills/high-level-design/`、`plugin/skills/detailed-design/`），共三轮：第一轮报高 1、中 6、低 2，第二轮报中 3（含新引入 1），第三轮三个技能包均报没发现问题。主代理按清单修复：通用规则第 3 条改为「本阶段不跑」并写明开发阶段照常；两档清单只留在 `detailed-design` 判据 1，`coding-workflow` 引用它；「一次评审」改「一次技术检查与用户批准」；小档位与不建子文档条件集中到「高层设计」第 3、4 条并在他处引用；`high-level-design` 与 `detailed-design` 的 `description` 补反向边界；判据与模板去重（字段名只在高层判据总则写一次、模板各栏引用判据、表头以判据为准、模板用例与段头步骤号对齐）；总则定义「场景子文档」简称；`high-level-design/SKILL.md` 不再直接引用别技能的参考文件路径。`bash checks/verify.sh` 全部通过，`check_links.py` 三个技能包无坏链。
 
 **类型**：skill-judge
 

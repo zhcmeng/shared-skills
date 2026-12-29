@@ -1,6 +1,6 @@
 ---
 name: detailed-design
-description: 当要定某个模块的接口输入输出、数据结构、状态转换、算法与判断顺序、错误处理时使用。
+description: 当要定某个模块的接口输入输出、数据结构、状态转换、算法与判断顺序、错误处理时使用；不负责跨组件场景数据流、通信协议、持久化与事务边界（归 high-level-design），不负责模块划分、依赖方向、技术选型（归 architecture-design）。
 ---
 
 ## 何时用
