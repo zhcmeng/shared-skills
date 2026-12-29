@@ -17,11 +17,14 @@
     1. 终点已定（问题 1，用户选 A，见 `Destination`）。
     2. 已派子代理做完 `xlsx-merge-compare` 实例盘点，回答了问题 2（痛点来源与返工机制，摘要见下）。
     3. `issues/01-change-scope.md` 已 resolved（2026-12-29）：用户明确要的是效果、不考虑修改成本，允许按需改 `coding-workflow`、`high-level-design`、`detailed-design` 及必须同步的文件，不按改动面设限（见 `Decisions so far`）。
-    4. `issues/02-hld-depth-and-shared.md` 已 resolved（2026-12-29）：用户采纳推荐答案（见 `Decisions so far`）。
-    5. 当前 frontier 是 `issues/03-hld-staging-shape.md`（已认领并已问出，待用户答）；`issues/04`、`issues/05` 未解锁；`Not yet specified` 剩一条。
+    4. `issues/02-hld-depth-and-shared.md` 已 resolved（2026-12-29 用户采纳推荐）；同日用户追问收紧：高层连少量识别字段（消息核心参数、持久化关键字段）也不写，高层全文不出现字段名（见 `Decisions so far`）。
+    5. `issues/03-hld-staging-shape.md` 已 resolved（2026-12-29 用户采纳推荐；第 3 点改为总文档 + `high-level-design/stage-N.md` 子文档；见 `Decisions so far`）。
+    6. `issues/04-inconsistency-and-rework.md` 已 resolved（2026-12-29 用户采纳推荐；含错误码归层澄清：①档的「外部协议或错误码」指对外可见的错误码与错误输出协议；见 `Decisions so far`）。
+    7. `issues/05-artifacts-plan-and-checks.md` 已 resolved（2026-12-29 用户采纳推荐；含「审核只针对本次新建或修改的文档、判据按适用文档分工」；见 `Decisions so far`）。
+    8. **地图完成**：5 张票全部 resolved，`Not yet specified` 清空，没有待定项。下一步回 `shared-skills:coding-workflow` 需求环节：写 `.scratch/coding-workflow-hld-by-stage/requirements.md` 与 `nonfunctional-requirements.md`（模板来自 `shared-skills:requirements-doc` 与 `shared-skills:nonfunctional-requirements`），把本图与 5 张票的 Answer 当已定决策输入；`skill-judge` 与「测评」是否进行由需求环节按规则询问（默认进行）。
   - 新会话接手步骤：
     1. 用户在新机器仓库根目录输入 `/mattpocock-skills:wayfinder` 并指明本图 `.scratch/coding-workflow-hld-by-stage/map.md`（或直接说继续这张地图）。读本 `map.md` 即可恢复上下文，需要细节再读 `research/notes.md`。
-    2. 按 frontier 顺序处理：从 `Status: open` 且 `Blocked by` 全 resolved 的票里取编号最小的一张，先把它的 `Status` 改成 `claimed`，再把票里的 `## Question` 与「建图时给出的推荐答案」向用户重述（每次只问这一个问题、给推荐答案，等回答再问下一票）。用户回答后写 `## Answer`、`Status: resolved`，在 `Decisions so far` 加一行 gist，再处理下一张。已 `claimed` 未 resolved 的票（如现在的 `issues/02-hld-depth-and-shared.md`）直接接着问或等用户答案，不重复问已答部分。
+    2. 按 frontier 顺序处理：从 `Status: open` 且 `Blocked by` 全 resolved 的票里取编号最小的一张，先把它的 `Status` 改成 `claimed`，再把票里的 `## Question` 与「建图时给出的推荐答案」向用户重述（每次只问这一个问题、给推荐答案，等回答再问下一票）。用户回答后写 `## Answer`、`Status: resolved`，在 `Decisions so far` 加一行 gist，再处理下一张。已 `claimed` 未 resolved 的票直接接着问或等用户答案，不重复问已答部分。
     3. 每解决一票：在票里追加 `## Answer`、改 `Status: resolved`，在本图 `Decisions so far` 加一行「标题链接：一句话结论」，并按该答案把 `Not yet specified` 里已成形的条目落成新票或直接并入相关票。
     4. 全部票 resolved 且 `Not yet specified` 清空后，告知用户可回 `coding-workflow` 需求环节。两件事**由需求环节按 `coding-workflow` 原规则询问、本图不预设**：`skill-judge`（改 `plugin/skills/` 下技能包即触发询问，默认进行）与「测评」（默认进行）。
 - **实例调研素材（来源：`C:\Study\work\.scratch\xlsx-merge-compare`，证据全文在 [research/notes.md](research/notes.md)，来源与 commit 清单在 [research/sources.md](research/sources.md)）**：
@@ -56,10 +59,13 @@
 
 - [本次允许改动的技能与文件范围](issues/01-change-scope.md)：为达到消除返工的效果不按改动面设限；允许按需改 `coding-workflow`、`high-level-design`、`detailed-design` 及必须同步的 `references/`、校验脚本与版本号（用户 2026-12-29：要的是效果，不需要考虑修改成本）。
 - [高层设计的内容深度与跨场景共用部分的归属](issues/02-hld-depth-and-shared.md)：高层写跨组件职责交接、外部协议、已定的共用数据契约与读写方，不写任何字段名（消息不带核心参数，持久化不写字段，字段清单与序列化规则归 `detailed-design` 判据 8）；范围外既有场景不展开完整场景节；共享文件与数据约定提前在全局定一次、后续引用不重定义；持久化表与跨阶段数据约束表作共用部分的唯一来源（用户 2026-12-29 采纳推荐并收紧为高层不写字段名）。
+- [高层设计按什么单位、在什么时点分批给出](issues/03-hld-staging-shape.md)：全局阶段 2 写总文档 `high-level-design.md`（场景清单含各场景子文档预定路径、全局共用约定、非功能的高层应对），一次冻结；每个开发阶段在 `superpowers:brainstorming` 前新建 `high-level-design/stage-N.md` 子文档写本阶段涉及场景的完整场景节，总文档与子文档各自 `draft`/`frozen`，过技术检查与用户批准后冻结；场景节在首次涉及的阶段写全，后续阶段改同一份子文档对应节，不新建第二份；不新增阶段类型，小档位不单独写完整场景节（用户 2026-12-29 采纳推荐并确认改为子文档目录方案）。
+- [详细设计与后续改动碰到高层不一致时的处理与回退规则](issues/04-inconsistency-and-rework.md)：不一致分两档——① 改场景清单与起止、参与组件、流转顺序或分工、跨组件数据内容、协议或同步异步、存储增删或表名表关系、共享文件格式或共享入口签名与分流、事务起止或一致性手段、失败归属模块、跨阶段数据约束、外部协议或对外可见错误码、需求给定公开入口形态 → 停下回对应层改，只退受影响的文档回 `draft` 重走；② 步骤局部拆分与判断顺序、状态转换细节、模块内部错误消化（对外可见不变）、持久化表补表或补读写方说明、消息文字说明补全、非功能应对的详细层落地 → 详细设计里定、定稿前同步改高层对应位置、随本开发阶段设计检查与批准，不整份退 `draft`，子文档保持已冻结并记录修订；判据 1、2、15、12 与通用规则第 2 条按此改；重查按效果定（可加按场景或按子文档派单）；domain-modeling 保留每份文档一次；已实施代码被波及与需求变更仍走现行规则（用户 2026-12-29 采纳推荐）。
+- [改动落点清单：产物文件、模板判据、plan.md、流程图与校验脚本](issues/05-artifacts-plan-and-checks.md)：按清单逐项改 `coding-workflow/SKILL.md`（流程图、写 `plan.md`、通用规则、高层设计、开发第 7、8 条、产物树加 `high-level-design/`）、`high-level-design` 的 SKILL、判据与模板（判据按适用文档分工、子文档模板）、`detailed-design` 判据 1、2、15、`coding-workflow/references/`（`plan.md` 骨架、`criteria-checker-dispatch.md`）、`checks/verify.d/` 与两处版本号；审核只针对本次新建或修改的文档；阶段 1、2 适用性保留现行口径；不新增阶段类型、不加版本标记、`evals/` 默认不改（用户 2026-12-29 采纳推荐）。
 
 ## Not yet specified
 
-- 新规则下「阶段 1、2 是否适用」的判断（`coding-workflow` 第 4 节写 `plan.md` 的适用性判断与第 5 节「各阶段通用规则」第 3 条、两份全局设计文档的「不适用模板」）要不要跟着改、怎么改，依赖票 03、05 的结论才能写清。
+（无）
 
 ## Out of scope
 
