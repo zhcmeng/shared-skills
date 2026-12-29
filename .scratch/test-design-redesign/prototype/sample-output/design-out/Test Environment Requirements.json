@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "env_items": [
+    {
+      "id": "ENV-1",
+      "name": "local_python",
+      "description": "默认本机 Python 3 解释器环境，类型：本地进程"
+    }
+  ]
+}
