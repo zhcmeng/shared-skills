@@ -58,7 +58,7 @@
 
 ### 阶段 3：高层设计按阶段给出的规则改动（已完成）
 
-> 2026-12-29 按 `stages/stage-plan-3.md` 执行完 8 个任务，本阶段结束的本地提交。结果：改 `plugin/skills/coding-workflow/SKILL.md`（第 3 节总流程图、第 4 节需求环节第 6 条与写 `plan.md`、第 5 节通用规则第 1–4 条、高层设计段、开发第 1、7、8 条、第 6 节产物树）、`plugin/skills/coding-workflow/references/criteria-checker-dispatch.md`（高层设计文档的派单）、`plugin/skills/high-level-design/`（`SKILL.md`、`references/criteria.md`、`references/high-level-design-template.md`）、`plugin/skills/detailed-design/`（`SKILL.md`、`references/criteria.md` 判据 1、2、8、15）、`requirements.md` 改动项补记（`detailed-design` 的 `SKILL.md` 与判据 8）、`checks/verify.d/95-coding-workflow-skill.sh`（产物文件名单加 `high-level-design/stage-N.md`）、两处版本号 1.46.17 → 1.46.18；旧表述 grep 0 命中，`bash checks/verify.sh` 全部通过，`check_links.py` 三个技能包均无坏链；设计检查 `criteria-checker` 判据核对通过，builder check 8 问均已处理进 `stages/stage-design-3.md`。
+> 2026-12-29 按 `stages/stage-plan-3.md` 执行完 8 个任务，本阶段结束的本地提交。结果：改 `plugin/skills/coding-workflow/SKILL.md`（第 3 节总流程图、第 4 节需求环节第 6 条与写 `plan.md`、第 5 节通用规则第 1–4 条、高层设计段、开发第 1、7、8 条、第 6 节产物树）、`plugin/skills/coding-workflow/references/criteria-checker-dispatch.md`（高层设计文档的派单）、`plugin/skills/high-level-design/`（`SKILL.md`、`references/criteria.md`、`references/high-level-design-template.md`）、`plugin/skills/detailed-design/`（`SKILL.md`、`references/criteria.md` 判据 1、2、8、15）、`requirements.md` 改动项补记（`detailed-design` 的 `SKILL.md` 与判据 8）、`checks/verify.d/95-coding-workflow-skill.sh`（产物文件名单加 `high-level-design/stage-N.md`）、两处版本号 1.46.17 → 1.46.18；旧表述 grep 0 命中，`bash checks/verify.sh` 全部通过，`check_links.py` 三个技能包均无坏链；设计检查 `criteria-checker` 判据核对通过，builder check 8 问均已处理进 `stages/stage-design-3.md`；最终评审 Critical 0、Important 0、Minor 7 条，均已修正并同步设计文档。
 
 **类型**：开发
 
