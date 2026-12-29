@@ -1,7 +1,7 @@
 # 高层设计的内容深度与跨场景共用部分的归属
 
 Type: grilling
-Status: open
+Status: claimed
 Blocked by: 01
 
 ## Question

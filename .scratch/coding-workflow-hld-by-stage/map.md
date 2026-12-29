@@ -13,14 +13,14 @@
   - 本图建在 `shared-skills:coding-workflow` 流程的 wayfinder 阶段内。wayfinder 阶段由用户输入 `/mattpocock-skills:wayfinder` 推进；提问每次只问一个问题、等回答再问下一个、每题给推荐答案（`grilling` 要求一轮问完 frontier 时，在本流程里拆开逐题问）。一次会话只解决一个非 research 类型的票。
   - 语言与格式：思考和回答用中文；正文不用 emoji、不用非 BMP 字符与变体选择符 U+FE0F；行文平白，不用比喻说法。git 提交信息不加任何 AI 署名（`Co-Authored-By` 等一律不写）；主工作目录保持 `main`。
 - **当前状态与接续方法（换机器新会话从这里看）**：
-  - 进度（截至 2026-12-28 建图并提交时）：
+  - 进度（截至 2026-12-29）：
     1. 终点已定（问题 1，用户选 A，见 `Destination`）。
     2. 已派子代理做完 `xlsx-merge-compare` 实例盘点，回答了问题 2（痛点来源与返工机制，摘要见下）。
-    3. 已向用户提出并写明推荐答案的是**问题 3（本次允许改动的技能与文件范围）**，即 `issues/01-change-scope.md`；**用户尚未回答**——用户随后指示把素材保留到 map 中、换机器新开会话继续处理并提交。
-    4. `issues/01` 至 `issues/05` 全部 `Status: open`、未认领。尚未创建任何已 resolved 的票，`Not yet specified` 里有两条等前置票定后再看是否成票的条目。
+    3. `issues/01-change-scope.md` 已 resolved（2026-12-29）：用户明确要的是效果、不考虑修改成本，允许按需改 `coding-workflow`、`high-level-design`、`detailed-design` 及必须同步的文件，不按改动面设限（见 `Decisions so far`）。
+    4. 当前 frontier 是 `issues/02-hld-depth-and-shared.md`（已认领并已问出，待用户答）；`issues/03` 至 `issues/05` 未解锁；`Not yet specified` 剩一条。
   - 新会话接手步骤：
     1. 用户在新机器仓库根目录输入 `/mattpocock-skills:wayfinder` 并指明本图 `.scratch/coding-workflow-hld-by-stage/map.md`（或直接说继续这张地图）。读本 `map.md` 即可恢复上下文，需要细节再读 `research/notes.md`。
-    2. 按 frontier 顺序处理：第一张无阻塞、未认领的票是 `issues/01-change-scope.md`。它就是已经问出口的问题 3：先确认用户是否补答；若用户给出范围答案直接记 `## Answer`，若用户说按推荐则采纳票里写的推荐答案，不重复问已问过的问题。之后按各票的 `Blocked by` 找下一张可做的票（`02-hld-depth-and-shared.md` 等）。
+    2. 按 frontier 顺序处理：从 `Status: open` 且 `Blocked by` 全 resolved 的票里取编号最小的一张，先把它的 `Status` 改成 `claimed`，再把票里的 `## Question` 与「建图时给出的推荐答案」向用户重述（每次只问这一个问题、给推荐答案，等回答再问下一票）。用户回答后写 `## Answer`、`Status: resolved`，在 `Decisions so far` 加一行 gist，再处理下一张。已 `claimed` 未 resolved 的票（如现在的 `issues/02-hld-depth-and-shared.md`）直接接着问或等用户答案，不重复问已答部分。
     3. 每解决一票：在票里追加 `## Answer`、改 `Status: resolved`，在本图 `Decisions so far` 加一行「标题链接：一句话结论」，并按该答案把 `Not yet specified` 里已成形的条目落成新票或直接并入相关票。
     4. 全部票 resolved 且 `Not yet specified` 清空后，告知用户可回 `coding-workflow` 需求环节。两件事**由需求环节按 `coding-workflow` 原规则询问、本图不预设**：`skill-judge`（改 `plugin/skills/` 下技能包即触发询问，默认进行）与「测评」（默认进行）。
 - **实例调研素材（来源：`C:\Study\work\.scratch\xlsx-merge-compare`，证据全文在 [research/notes.md](research/notes.md)，来源与 commit 清单在 [research/sources.md](research/sources.md)）**：
@@ -53,11 +53,10 @@
 
 ## Decisions so far
 
-（暂无已 resolved 的决策票。终点与已核实事实见 `Destination` 与 `Notes`。）
+- [本次允许改动的技能与文件范围](issues/01-change-scope.md)：为达到消除返工的效果不按改动面设限；允许按需改 `coding-workflow`、`high-level-design`、`detailed-design` 及必须同步的 `references/`、校验脚本与版本号（用户 2026-12-29：要的是效果，不需要考虑修改成本）。
 
 ## Not yet specified
 
-- 若 `01-change-scope.md` 定为只改 `coding-workflow`、不动 `high-level-design` 与 `detailed-design` 的判据，则需另估「在原判据不变前提下能改到什么程度、无法消除的整份重冻结返工怎么向使用者交代或接受」。要等票 01 的答案才能确定这张票成不成形、问什么。
 - 新规则下「阶段 1、2 是否适用」的判断（`coding-workflow` 第 4 节写 `plan.md` 的适用性判断与第 5 节「各阶段通用规则」第 3 条、两份全局设计文档的「不适用模板」）要不要跟着改、怎么改，依赖票 03、05 的结论才能写清。
 
 ## Out of scope

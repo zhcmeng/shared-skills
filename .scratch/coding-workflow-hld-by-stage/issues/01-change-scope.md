@@ -1,7 +1,7 @@
 # 本次允许改动的技能与文件范围
 
 Type: grilling
-Status: open
+Status: resolved
 
 ## Question
 
@@ -18,3 +18,11 @@ Status: open
 **建图时给出的推荐答案（用户未确认）**：选项 A——允许改 `coding-workflow`，并允许在本次主题需要的范围内连带改 `high-level-design` 与 `detailed-design` 的上述条文，同步 `coding-workflow/references/`、相关 `checks/verify.d/` 脚本与两处版本号；不改无关技能、不重构无关条文。理由：不改另外两个技能，返工的两个主要规则改不下来。
 
 另一选项 B：只改 `coding-workflow`（含 `references/` 与对应校验脚本），不动 `high-level-design` 与 `detailed-design`。
+
+## Answer
+
+2026-12-29 用户明确：「我要的是效果，不需要考虑修改成本」。按效果定范围，不设「只改 `coding-workflow`」的限制：
+
+1. 允许按需改动 `coding-workflow`、`high-level-design`、`detailed-design` 中为消除高层设计返工所要改的任何条文（`SKILL.md`、`references/criteria.md`、`references/high-level-design-template.md` 等）。
+2. 同步需要改的任何文件都在范围内：`coding-workflow/references/`、`checks/verify.d/` 下相关校验脚本、版本号文件（两处一致）等；处理时把 `checks/verify.d/` 里引用相关技能文本的脚本 grep 全。
+3. 后续每张票的选项与推荐只按「能不能真正消除提前写死、整份退回重冻结的返工」来定，不以改动文件数、涉及技能数、篇幅当取舍依据。
