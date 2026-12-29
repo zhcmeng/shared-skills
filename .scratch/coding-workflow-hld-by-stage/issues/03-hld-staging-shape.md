@@ -1,7 +1,7 @@
 # 高层设计按什么单位、在什么时点分批给出
 
 Type: grilling
-Status: open
+Status: claimed
 Blocked by: 02
 
 ## Question

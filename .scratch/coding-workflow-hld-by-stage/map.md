@@ -17,7 +17,8 @@
     1. 终点已定（问题 1，用户选 A，见 `Destination`）。
     2. 已派子代理做完 `xlsx-merge-compare` 实例盘点，回答了问题 2（痛点来源与返工机制，摘要见下）。
     3. `issues/01-change-scope.md` 已 resolved（2026-12-29）：用户明确要的是效果、不考虑修改成本，允许按需改 `coding-workflow`、`high-level-design`、`detailed-design` 及必须同步的文件，不按改动面设限（见 `Decisions so far`）。
-    4. 当前 frontier 是 `issues/02-hld-depth-and-shared.md`（已认领并已问出，待用户答）；`issues/03` 至 `issues/05` 未解锁；`Not yet specified` 剩一条。
+    4. `issues/02-hld-depth-and-shared.md` 已 resolved（2026-12-29）：用户采纳推荐答案（见 `Decisions so far`）。
+    5. 当前 frontier 是 `issues/03-hld-staging-shape.md`（已认领并已问出，待用户答）；`issues/04`、`issues/05` 未解锁；`Not yet specified` 剩一条。
   - 新会话接手步骤：
     1. 用户在新机器仓库根目录输入 `/mattpocock-skills:wayfinder` 并指明本图 `.scratch/coding-workflow-hld-by-stage/map.md`（或直接说继续这张地图）。读本 `map.md` 即可恢复上下文，需要细节再读 `research/notes.md`。
     2. 按 frontier 顺序处理：从 `Status: open` 且 `Blocked by` 全 resolved 的票里取编号最小的一张，先把它的 `Status` 改成 `claimed`，再把票里的 `## Question` 与「建图时给出的推荐答案」向用户重述（每次只问这一个问题、给推荐答案，等回答再问下一票）。用户回答后写 `## Answer`、`Status: resolved`，在 `Decisions so far` 加一行 gist，再处理下一张。已 `claimed` 未 resolved 的票（如现在的 `issues/02-hld-depth-and-shared.md`）直接接着问或等用户答案，不重复问已答部分。
@@ -54,6 +55,7 @@
 ## Decisions so far
 
 - [本次允许改动的技能与文件范围](issues/01-change-scope.md)：为达到消除返工的效果不按改动面设限；允许按需改 `coding-workflow`、`high-level-design`、`detailed-design` 及必须同步的 `references/`、校验脚本与版本号（用户 2026-12-29：要的是效果，不需要考虑修改成本）。
+- [高层设计的内容深度与跨场景共用部分的归属](issues/02-hld-depth-and-shared.md)：高层写跨组件职责交接、外部协议、已定的共用数据契约与读写方，内部接口参数清单、字段级细节交还 `detailed-design`；范围外既有场景不展开完整场景节；共享文件格式与共享入口约定提前在全局定一次、后续引用不重定义；持久化表与跨阶段数据约束表作共用部分的唯一来源（用户 2026-12-29 采纳推荐）。
 
 ## Not yet specified
 
