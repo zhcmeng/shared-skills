@@ -12,7 +12,9 @@
 
 ## 阶段
 
-### 阶段 1：架构设计（全局）
+### 阶段 1：架构设计（全局）（已完成）
+
+> 2026-12-29 结论文档 [architecture-design.md](architecture-design.md) 按「不适用模板」写五项依据、`Status: frozen`，用户确认；提交 e704e85。
 
 **类型**：架构设计
 
@@ -34,7 +36,9 @@
 
 `architecture-design.md` 存在、五项均标「不适用」并写明依据，`Status` 为 `frozen`（用户确认后）。
 
-### 阶段 2：高层设计（全局）
+### 阶段 2：高层设计（全局）（已完成）
+
+> 2026-12-29 结论文档 [high-level-design.md](high-level-design.md) 按「不适用模板」写四项依据、`Status: frozen`，用户确认；提交 e704e85。
 
 **类型**：高层设计
 
@@ -56,7 +60,9 @@
 
 `high-level-design.md` 存在、四项均标「不适用」并写明依据，`Status` 为 `frozen`（用户确认后）。
 
-### 阶段 3：语言判据来源改为编码规范类技能优先
+### 阶段 3：语言判据来源改为编码规范类技能优先（已完成）
+
+> 2026-12-29 按 `stages/stage-plan-3.md` 执行完 5 个任务，本阶段结束的本地提交。结果：改 `coding-workflow/SKILL.md` 六处（流程图三处、第 5 节开头、各阶段通用规则第 5 条、开发第 1 条）、`coding-workflow/references/criteria-checker-dispatch.md` 第 11 行、`plugin/agents/criteria-checker.md` 第 63、67 行、三个设计技能 `SKILL.md` 的分界段、`detailed-design/references/criteria.md`（总则与判据 5、6、15）、`language-idioms/SKILL.md`「怎么用」、两处版本号 `1.46.18` → `1.46.19`；设计检查 `criteria-checker` 判据核对通过、builder check 无问题；全阶段审阅 Critical 0、Important 0、Minor 2（deferred）；`bash checks/verify.sh` 全部通过。
 
 **类型**：开发
 

@@ -39,4 +39,4 @@ description: 当要定系统边界、模块划分、依赖方向、变化范围�
 
 ## 与其它技能的分界
 
-按时间顺序的完整业务流程、数据库结构、通信协议归 `high-level-design`；公开接口的签名与输入输出、数据结构、模块内部的算法和状态转换归 `detailed-design`；语言惯例归 `language-idioms`，引用时写条目名；非功能约束的数字归 `nonfunctional-requirements`，本技能只写架构上的应对。
+按时间顺序的完整业务流程、数据库结构、通信协议归 `high-level-design`；公开接口的签名与输入输出、数据结构、模块内部的算法和状态转换归 `detailed-design`；语言判据归当前项目自己的编码规范类技能（一个都没有才归 `language-idioms`），引用时写 `<技能名> <条目名或小节名>`；非功能约束的数字归 `nonfunctional-requirements`，本技能只写架构上的应对。
