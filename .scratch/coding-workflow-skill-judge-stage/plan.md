@@ -2,7 +2,7 @@
 
 ## 目标
 
-按 `.scratch/coding-workflow-skill-judge-stage/requirements.md` 与五张票的 `## Answer`，把 coding-workflow 的 skill-judge 用法改为改动后的一个后置阶段并落地：目标范围与触发（技能包、规则文件、agent 提示词）、需求环节问一次是否进行 skill-judge；`plan.md` 新增第六类阶段类型 `skill-judge`，只建一个 `skill-judge` 阶段（全部开发阶段之后、测评阶段之前）；阶段内由通用子代理触发 `shared-skills:skill-judge` 审全部目标、主代理修复、同一子代理复审到没有问题；删除需求环节现状核对与旧问题挑选、设计与实施按判据改、新增技能创建用法、交付前复查；新增 `plugin/skills/coding-workflow/references/skill-judge-dispatch.md`；另在第 4 节总则加一条通用规则（每个阶段处理完后本地提交一次版本，模型判断提交哪些文件，本次需求 `.scratch/<effort>/` 的地图、决策票与其它需求产物不得遗漏；不新增阶段类型、不改流程图）；抬两处版本号 1.46.11 → 1.46.12。本次 `skill-judge` 与测评均「不进行」，不设相应阶段。
+按 `.scratch/coding-workflow-skill-judge-stage/requirements.md` 与五张票的 `## Answer`，把 coding-workflow 的 skill-judge 用法改为改动后的一个后置阶段并落地：目标范围与触发（技能包、规则文件、agent 提示词）、需求环节问一次是否进行 skill-judge；`plan.md` 新增第六类阶段类型 `skill-judge`，只建一个 `skill-judge` 阶段（全部开发阶段之后、测评阶段之前）；阶段内由通用子代理触发 `shared-skills:skill-judge` 审全部目标、主代理修复、同一子代理复审到没有问题；删除需求环节现状核对与旧问题挑选、设计与实施按判据改、新增技能创建用法、交付前复查；新增 `plugin/skills/coding-workflow/references/skill-judge-dispatch.md`；另在第 4 节总则加一条通用规则（每个阶段处理完后本地提交一次版本，模型判断提交哪些文件，本次需求 `.scratch/<effort>/` 的地图、决策票与其它需求产物不得遗漏；不新增阶段类型、不改流程图）；抬两处版本号 1.46.14 → 1.46.15。本次 `skill-judge` 与测评均「不进行」，不设相应阶段。
 
 ## 前提
 
@@ -58,7 +58,9 @@
 
 - `.scratch/coding-workflow-skill-judge-stage/high-level-design.md` 按不适用模板写好，`Status: frozen`（用户确认后）。
 
-### 阶段 3：skill-judge 后置阶段规则与派发提示词
+### 阶段 3：skill-judge 后置阶段规则与派发提示词（已完成）
+
+> 2026-12-28 按 `stages/stage-plan-3.md` 执行完 8 个任务，改动随阶段 4 的本地提交 `0a4e6e9` 一并提交。结果：`plugin/skills/coding-workflow/SKILL.md` 按设计改好（第 12 行、第 3 节总流程图、需求环节第 9 条与第 10 条、「写 `plan.md`」段三处、删「交付前复查」、第 5 节新增 `### skill-judge` 段、「其它」段、第 6 节产物列表）；`references/plan.md` 第 11 行类型骨架六类；新增 `references/skill-judge-dispatch.md`；两处版本号 1.46.15；旧表述 grep 0 命中，`bash checks/verify.sh` 全部通过、`check_links.py` 无坏链；最终审查 Critical 0、Important 0、Minor 1 条（复审轮数上限缺需求出处）；用户 2026-12-28 定删掉上限、回到「循环直到没有问题」，SKILL.md、派发文件、设计文档与计划已同步改。
 
 **类型**：开发
 
@@ -84,7 +86,7 @@
 5. 第 5 节新增「skill-judge」段：通用子代理（`general-purpose`）用 Skill 工具触发 `shared-skills:skill-judge` 审全部目标、按目标类型套判据、主代理修复、`SendMessage` 同一子代理复审直到没有问题、新旧问题全修；不写设计文档、不写实施计划、不做技术检查、不设状态字段；不套「其它」段。
 6. `plugin/skills/coding-workflow/references/plan.md` 第 11 行：阶段类型骨架加 `skill-judge`，与正文六类一致。
 7. 新增 `plugin/skills/coding-workflow/references/skill-judge-dispatch.md`：第一轮派单提示词（目标清单含路径与类型、触发 skill-judge、按报告格式、只读）、`SendMessage` 复审消息、结束条件。
-8. 两处版本号 1.46.11 → 1.46.12（抬最后一位）。
+8. 两处版本号 1.46.14 → 1.46.15（抬最后一位）。
 9. 其它文件不动。
 
 **完成判据**
@@ -92,7 +94,7 @@
 - 按 `requirements.md` 范围内各项改好，改动与四张票的 `## Answer` 一致；全文不再出现「技能类需求」「交付前复查」等旧写法。
 - `plugin/skills/coding-workflow/references/plan.md` 的类型骨架与正文六类一致。
 - `plugin/skills/coding-workflow/references/skill-judge-dispatch.md` 写好。
-- `bash checks/verify.sh` 通过；两处版本号一致（1.46.12）。
+- `bash checks/verify.sh` 通过；两处版本号一致（1.46.15）。
 - 范围外文件未改动；不建 `skill-judge` 阶段、不建测评阶段。
 - 用户确认。
 
@@ -104,7 +106,9 @@
 
 `.scratch/coding-workflow-skill-judge-stage/requirements.md`、`map.md` 与四张票的 `## Answer`
 
-### 阶段 4：每阶段提交版本的通用规则
+### 阶段 4：每阶段提交版本的通用规则（已完成）
+
+> 2026-12-28 按 `stages/stage-plan-4.md` 执行完 2 个任务，本地提交 `0a4e6e9`（随后已按用户要求推送到 GitHub）。结果：`plugin/skills/coding-workflow/SKILL.md` 第 4 节总则第 101 行新增「每个阶段处理完后做一次本地 `git commit`」一段；`bash checks/verify.sh` 全部通过、`check_links.py` 无坏链；最终审查 Critical 0、Important 0、Minor 2 条（`plan.md` 阶段 4 完成记录缺失且阶段 3「未提交」描述过时；`stage-plan-4.md` 两处计划文案不准确），均已订正。
 
 **类型**：开发
 
@@ -122,7 +126,7 @@
 1. 走 `superpowers:brainstorming` + `shared-skills:detailed-design` 写 `stages/stage-design-4.md`，经 `domain-modeling`、技术检查（照 `superpowers:brainstorming` 原文规模分档；原文要求 builder check 的档位与 `criteria-checker` 同一条消息同时派出）、用户批准后，用 `superpowers:writing-plans` 写 `stages/stage-plan-4.md`，确认后执行。
 2. `SKILL.md` 第 4 节总则加一条通用规则，不指定具体阶段；写明必须提交、模型判断提交哪些文件；本次需求 `.scratch/<effort>/` 的地图、决策票与其它需求产物属于需求的一部分、不得遗漏；提交信息写清做了什么、为什么，不加 AI 署名；只本地提交，不推送，不新增校验步骤。
 3. 不改第 3 节流程图、阶段类型取值与 `plan.md` 阶段结构。
-4. 版本号沿用阶段 3 抬好的 1.46.12（同一批，不重复抬）。
+4. 版本号沿用阶段 3 抬好的 1.46.15（同一批，不重复抬）。
 
 **完成判据**
 

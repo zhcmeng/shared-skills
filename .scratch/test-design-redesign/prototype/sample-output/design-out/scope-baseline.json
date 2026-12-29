@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "source_mode": "dir-all",
+  "scope_start_commit": "5cbc8bb794a72c69ffe83518143a4f98d7c737c3",
+  "source_files": [
+    "src/legacy_helper.py",
+    "src/merge_core.py",
+    "src/report.py",
+    "src/util_log.py",
+    "src/validate.py"
+  ],
+  "source_files_by_mode": {
+    "dir-all": [
+      "src/legacy_helper.py",
+      "src/merge_core.py",
+      "src/report.py",
+      "src/util_log.py",
+      "src/validate.py"
+    ],
+    "git-range": [
+      "src/merge_core.py",
+      "src/report.py",
+      "src/util_log.py",
+      "src/validate.py"
+    ],
+    "basis": [
+      "src/merge_core.py"
+    ]
+  },
+  "test_files": [
+    "tests/test_legacy_helper.py",
+    "tests/test_merge_conflict.py",
+    "tests/test_merge_core.py",
+    "tests/test_report.py",
+    "tests/test_util.py",
+    "tests/test_validate.py"
+  ]
+}

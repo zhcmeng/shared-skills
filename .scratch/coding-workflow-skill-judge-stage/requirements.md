@@ -2,9 +2,9 @@
 
 ## Status
 
-needs-info
+ready
 
-2026-12-27 用户核对通过，状态改为 `ready`；同日回答 `skill-judge`：不进行；测评：不进行。同日需求变更：并入「每个阶段处理完后提交一次版本」的通用规则（决策票 05），退回 `needs-info`，待用户核对。
+2026-12-27 用户核对通过，状态改为 `ready`；同日回答 `skill-judge`：不进行；测评：不进行。同日需求变更：并入「每个阶段处理完后提交一次版本」的通用规则（决策票 05），退回 `needs-info`。2026-12-28 用户核对通过，恢复 `ready`。
 
 ## 范围内
 
@@ -96,12 +96,12 @@ flowchart TD
 
 | 项 | 边界 |
 |:---|:---|
-| 技能类需求判断 | 是技能类需求：改动落在 `plugin/skills/coding-workflow/SKILL.md` 与新增的 `plugin/skills/coding-workflow/references/skill-judge-dispatch.md`（技能包内影响模型使用的文件）。`skill-judge`：不进行（用户 2026-12-27 回答）——不读判据、不出问题清单、不挑旧问题、不建 `skill-judge` 阶段、设计与实施时不按判据改。 |
+| skill-judge 目标判断 | 改动落在 skill-judge 目标上：技能包 `plugin/skills/coding-workflow/`（`SKILL.md`、`references/plan.md` 与新增的 `references/skill-judge-dispatch.md`）；未改规则文件与 agent 提示词。`skill-judge`：不进行（用户 2026-12-27 回答）——不读判据、不出问题清单、不建 `skill-judge` 阶段、设计与实施时不按判据改。 |
 | 测评 | 不进行（用户 2026-12-27 回答）：不设测评阶段，不做测试设计、落成与跑测；不改 `evals/`。 |
 | `plugin/skills/coding-workflow/SKILL.md` | 第 1 节适用范围的相关句子；第 3 节总流程图：需求环节 skill-judge 分支改为按目标判断加一次询问，阶段序列加 `skill-judge` 阶段（全部开发阶段之后、测评阶段之前），删交付前复查段；第 4 节需求环节第 9 条改写（目标判断与一次询问）、第 10 条保持、「写 `plan.md`」一条改阶段类型六类与 `skill-judge` 阶段位置与依赖、删「交付前复查」整条；第 5 节新增「skill-judge」段；全文所有「技能类需求」「交付前复查」「按判据改」「创建用法」「草稿自查」等旧表述一并处理。 |
 | 新增派发提示词文件 | `plugin/skills/coding-workflow/references/skill-judge-dispatch.md`：第一轮派单提示词（目标清单含路径与类型、触发 `shared-skills:skill-judge`、按报告格式、只读）、`SendMessage` 复审消息、结束条件。 |
 | 提交版本通用规则 | `plugin/skills/coding-workflow/SKILL.md` 第 4 节总则加一条通用规则（每个阶段处理完后本地提交一次版本；模型判断提交哪些文件，本次需求 `.scratch/<effort>/` 的地图、决策票与其它需求产物不得遗漏；提交信息写清做了什么、为什么；不加 AI 署名；不推送）。不新增阶段类型、不改流程图。 |
-| 版本号 | `plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 两处一致并抬最后一位（1.46.11 → 1.46.12）。 |
+| 版本号 | `plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 两处一致并抬最后一位（1.46.14 → 1.46.15）。 |
 | 不改动 | `plugin/skills/skill-judge/SKILL.md`、`plugin/skills/test-case-design/`、`plugin/agents/criteria-checker.md`、`plugin/skills/coding-workflow/references/criteria-checker-dispatch.md`、第三方技能、`plugin/hooks/`、普通代码、文档（`docs/` 等）、`evals/`、`checks/`、`tests/`、`plugin/rules/`。 |
 
 ## 正常结果
@@ -138,7 +138,7 @@ flowchart TD
 | 派发文件已建 | `plugin/skills/coding-workflow/references/skill-judge-dispatch.md` 写好第一轮派单提示词、`SendMessage` 复审消息与结束条件。 |
 | 类型骨架一致 | `plugin/skills/coding-workflow/references/plan.md` 第 11 行的阶段类型骨架为六类（含 `skill-judge`）。 |
 | 未越界 | 范围外列出的文件（`skill-judge`、`test-case-design`、`criteria-checker`、`criteria-checker-dispatch.md`、第三方技能等）未改动；未按目标拆阶段、未逐目标确认。 |
-| 版本一致 | `plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 版本号一致（1.46.12）。 |
+| 版本一致 | `plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 版本号一致（1.46.15）。 |
 | 仓库校验 | `bash checks/verify.sh` 通过。 |
 | 本次选择已执行 | `skill-judge` 不进行：未建 `skill-judge` 阶段、未出问题清单、未按判据改；测评不进行：未建测评阶段、未跑测、未改 `evals/`。 |
 | 用户确认 | 用户确认改后的 `SKILL.md` 与派发文件符合本需求。 |

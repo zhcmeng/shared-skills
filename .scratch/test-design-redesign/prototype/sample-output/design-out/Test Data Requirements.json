@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "data_items": [
+    {
+      "id": "DATA-1",
+      "name": "left_rows",
+      "description": "含 id=1 的单行记录表 {'a': 1}"
+    },
+    {
+      "id": "DATA-2",
+      "name": "no_id_rows",
+      "description": "缺 id 字段的单行记录 [{'v': 'x'}]"
+    }
+  ]
+}

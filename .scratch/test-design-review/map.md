@@ -49,16 +49,24 @@
 
 - [test-case-design 现有脚本核对能力盘点](issues/06-script-coverage-research.md)：查明 `check_docs.py` 与 `numbering.py` 已覆盖禁用词、英文名基本形制、编号悬空、DEC 连号、覆盖率表内 N/T 算式与对应表编号存在性等（今天子代理大量重复手工核对）；非 BMP/FE0F、脚本批目录名等未查，且存在 `mentioned` 漏排误判等 5 个实测漏洞；「旧条目删改报错」只是编号集合近似保护；四段正文的候选行可机械预筛后交子代理只审候选（完整源码证据见 [调研报告](context/research-06-script-coverage.md)）。
 - [独立复查的承载形态](issues/07-reviewer-agent-form.md)：复用现有 `criteria-checker`；四段复查正文改写为 `test-case-design/references/review-criteria.md` 判据文件（唯一来源，`SKILL.md` 第 117–123 行删去），第 6 步派 `criteria-checker` 传入六份测评方案路径与判据文件；返回沿用 4 行块与 `判据核对通过`；`criteria-checker.md` 只泛化输入参数第 1、2 项措辞。
+- [子代理只允许部分 Bash 命令的机制](issues/08-subagent-bash-restriction.md)：`tools` 不支持命令级 Bash 限定（实测 `Bash(git diff:*)` 仍可任意 Bash）；settings 的 permissions 规则能按命令匹配但整个会话生效、不能按 agent 区分；只有插件 `hooks/hooks.json` 的 PreToolUse 脚本能按 `agent_type` + 命令拦截（本机 2.1.358 实测）。用户已定不给子代理 Bash，结论存档。
+- [独立复查的检查类别归属](issues/01-review-categories.md)：三类口径（四段正文）全量保留并迁入 `references/review-criteria.md`；独立复查子代理（`criteria-checker`、无 Bash）新增负责依据核对（只读源码、不执行被测程序）、两类语义一致性（限定本次变更条目）、覆盖率独立重算；纯机械对账与旧口径残留扫描归脚本（旧口径关键词主流程给、主流程调脚本）；主流程第 6 步前提交一次并用 `git diff` 生成变更条目清单与 diff 文本作输入；覆盖率由子代理算好、主流程写入、不再自检。
+- [独立复查子代理 model 参数指定](issues/02-subagent-model.md)：照 `criteria-checker` 先例——派单不传 `model`（frontmatter `model: sonnet` 固定，本机实跑 `claude-sonnet-5`），用户当次明确指定别的模型时才显式传 `model` 覆盖；写进 `test-case-design/SKILL.md` 第 6 步并注明别名映射随机器而异。
+- [机械对账与脚本核对剥离方案](issues/03-script-automation.md)：栏 A 直接跑 `check_docs.py`；栏 B 20 项全脚本化——13 项硬检查 + 2 项窄检查并入 `check_docs.py` 默认检查，5 项候选预筛（外加上 C10/C2/C8 预筛）、旧口径残留扫描（主流程给关键词）、变更条目清单与 diff 提取走新增独立只读脚本；流程串行（第 4/5 步改完 → 机械核对到零错 → 旧口径扫描 → 变更材料 → 预筛 → 派 `criteria-checker`），改后必须再跑机械核对；测试归测评阶段。
+- [独立复查输入包与审查范围](issues/04-input-pack-scope.md)：增量范围＝`git diff` 命中的变更条目 + 机械提取的直接引用旧条目（新旧矛盾只在核查时顺带发现才报；首轮全量派 1 个 `criteria-checker` 查六份）；输入包 8 项（六份路径、`review-criteria.md`、文档模板与覆盖率完成准则路径、测试依据、被测源码、变更条目清单+diff 文本+引用旧条目编号、预筛候选清单、机械项边界+`--rules` 输出文件）；工具 `Read`/`Grep`/`Glob` 硬锁；派单模板 5 条防发散硬边界。
+- [独立复查产出契约与改后流程](issues/05-output-and-rerun.md)：沿用 `criteria-checker` 4 行块与 `判据核对通过`（无严重度，改法要点即建议改法）；`criteria-checker.md` 加通用规则「判据文件要求计算结果段时附末尾」，`review-criteria.md` 定覆盖率重算条目与结果段格式；直接回复不写文件；逐条核实不盲改、误报不记 DEC；改后重跑 `check_docs.py`，触覆盖关系或改增 TC 超 10 条时条件复检（至多一次）；第 6→7 步不停顿，`coding-workflow` 测评阶段的「用户确认设计文档」停顿点也取消。
 
 ## Not yet specified
 
-- **新旧规则对照试跑（prototype）的样本与判据**：独立复查契约定稿后，是否用今天存量测评方案目录（例如 `C:\Study\work\evals\xlsx-merge\test-case-design\` 的某次增量提交版本，或仓库内 `evals/test-case-design/test-case-design/`）做一轮「旧规则派单 vs 新规则派单」的对照试跑，比较墙钟、token、工具轮次与真实问题检出是否倒退？试跑样本、评判「该查出的问题没漏」的基准清单怎么定，要等票 [独立复查的检查类别归属](issues/01-review-categories.md)、[机械对账与脚本核对剥离方案](issues/03-script-automation.md) 与产出契约票定案后，才能判断是否需要立 `prototype` 票。
-- **改动后自身测评回归与测评方案同步的范围**：第 6 步独立复查在本技能自己的测评方案里被列为三项高风险之一（`DEC-3`、`DEC-4`、`DEC-11`），源文档里 `TCOV-11`、`TCOV-37`～`TCOV-43`、`TCOV-92` 与规则条款绑定，但现有 `cases/*.yaml` 尚未为这些 `TCOV` 落成直接测试项（见 `context/eval-assets.md` 第 4、5 节）。规则改完后，是只同步更新六份测评方案源文档里的相关 `TCOV`/`TC` 条目，还是顺手把其中关键场景落成新的 `cases/*.yaml` 回归测试项并跑一轮 `test-case-design` 自身测评？具体落成哪些用例、跑多大回归范围，待检查类别与产出契约确定后再判断是否成票（或直接作为交接给 `coding-workflow` 测评阶段的任务输入）。（2026-12-27 补：姊妹图 `builder-check-review` 那次用户已明确「本次修改不要动测评」，并记入其 `Out of scope`；本图是否照此处理，待用户定。）
+（无）
 
 ## Out of scope
 
+- 新旧规则对照试跑（prototype）的样本与判据：用存量测评方案目录做「旧规则派单 vs 新规则派单」的对照试跑，比较耗时、token、轮次与真实问题检出是否倒退——用户定划出本图范围，归后续 `coding-workflow` 测评阶段做效果验证，不立 `prototype` 票。
+- 改动后自身测评方案（`evals/test-case-design/`）的同步：`TCOV-11`、`TCOV-37`～`TCOV-43`、`TCOV-92` 与相关 `TC` 的改写、新增 `cases/*.yaml` 回归测试项与自评回归——用户定「归测评阶段，现在不判断」，由后续 `coding-workflow` 测评阶段处理。
+- 脚本改动的测试资产同步（`tests/` 单测、`evals/test-case-design/cases/*.yaml`、存量 `numbering.json` 拷贝等）：用户定「测试走测评阶段，现在不做决定」，本图不判断。
 - 调整思考档位（`effort` 保持环境默认 `max`，不作为改进变量）。
 - 取消测评方案（六份文档）或减少其份数、改变六份文档的产物形态（本图只改第 6 步独立复查的做法，不改出六份测评方案这一产物本身）。
-- 取消或放宽 `coding-workflow` 测评阶段本身（包括「非技能测试项不设测评阶段」「非技能测试项不强制六份测评方案」等上游流程取舍，涉及 `coding-workflow/SKILL.md` 测评分流条款的改动均不在本图范围）。
+- 取消或放宽 `coding-workflow` 测评阶段本身（包括「非技能测试项不设测评阶段」「非技能测试项不强制六份测评方案」等上游流程取舍，涉及 `coding-workflow/SKILL.md` 测评分流条款的改动均不在本图范围）。（2026-12-28 例外：用户定取消测评阶段「用户确认设计文档」停顿点，见票 [独立复查产出契约与改后流程](issues/05-output-and-rerun.md)。）
 - 修改第三方插件缓存（`C:\Users\Administrator\.claude\plugins\cache\...`）、第三方 `superpowers` 源码，以及修改 `evals/**/runs/` 下已归档的历史跑测产物。
 - 设计阶段审核（builder check 技术检查与阶段 1/2 独立审核）的改进——归姊妹图 [设计审核与 builder check 技术检查改进](../builder-check-review/map.md)。

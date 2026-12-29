@@ -55,7 +55,3 @@ Status: resolved
 5. **子问题 3、4 不适用**：不新建 agent，也没有选 C 退回 prompt 派发。
 6. **版本**：本批改动落在 `plugin/` 下的 `test-case-design` 技能与 `criteria-checker` agent 上，按 `CLAUDE.md` 对原有内容的修改抬最后一位，交付前在 `plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 两处同步抬（当前 1.46.10）。`test-case-design` 的 `README.md` 未提及这一步，不改。
 7. **后续依赖**：票 02 解除阻塞；票 04、05 仍等票 01、03。
-
-## Comments
-
-- 2026-12-28（票 01 Q3 讨论中用户定）：`criteria-checker` 放开 Bash（frontmatter `tools` 加 `Bash`），供第 6 步独立复查子代理自行运行 `check_docs.py --rules`、`check_docs.py <产出目录>` 等核对脚本；票 07 原结论第 4 条「`criteria-checker.md` 的改动只泛化输入参数第 1、2 项措辞」相应扩为同时改 `tools`。放开 Bash 后「不修改任何文件、不执行被测程序」改由提示词与判据约束（frontmatter 无法按命令设白名单）；此改动对 `criteria-checker` 的其它调用场景（阶段 1/2 技术检查、开发阶段设计文档核对）同样生效，落地时需检查这些调用处对「无 Bash、只读硬锁」的表述。

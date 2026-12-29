@@ -1,7 +1,7 @@
 # 独立复查子代理 model 参数指定
 
 Type: grilling
-Status: open
+Status: resolved
 Blocked by: 07
 
 ## Question
@@ -41,3 +41,11 @@ Blocked by: 07
    - 候选 `haiku`（本机代理映射不稳定，存在落到 `deepseek-flash` 的实例，不保证轻量）。
    - 请选定一个具体值并写明「本规则只固定传给 Agent 工具的别名参数，不保证各机器代理后端的实际映射模型」。
 3. **写死还是可覆盖**：是在 `test-case-design/SKILL.md` 第 115 行写死「传 `model: "<别名>"`」，还是写成「默认传 `model: "<别名>"`，用户或调用方明确指定其它模型时从指定」？若用户在会话里显式点名要用某模型跑复查，按 `coding-workflow` 总则用户指令优先，是否需要在技能里写一句豁免说明？
+
+## Answer
+
+（2026-12-28，用户回 OK 确认。）
+
+1. **不传 `model` 参数**：第 6 步派 `criteria-checker` 时不传 `model`，实际模型由 `criteria-checker.md` frontmatter 的 `model: sonnet` 固定（本机实跑 `claude-sonnet-5`，与主模型 `deepseek-flash` 天然异构）；`criteria-checker.md` 的 `model` 行不改。
+2. **可覆盖**：只有用户当次明确指定别的模型时，才在 `Agent` 调用里显式传 `model` 覆盖。
+3. **规则落点**：这条规则写进 `test-case-design/SKILL.md` 第 6 步（技能自包含），并注明「只固定传给 Agent 工具的别名参数，不保证各机器代理后端实际映射的模型」。与 `coding-workflow/references/criteria-checker-dispatch.md` 第 8 行先例一致。

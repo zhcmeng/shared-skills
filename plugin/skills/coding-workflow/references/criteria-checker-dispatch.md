@@ -8,7 +8,12 @@
 - 不传 `model` 参数，只有用户当次明确指定别的模型时才在 `Agent` 调用里显式传 `model`。
 - 派单消息给出被审文档、本层 `criteria.md`（在对应设计技能的 `references/criteria.md`）、依据文档的绝对路径；被审文档与依据文档的清单见对应设计技能的「怎么用」一节。
 - 核对资料目录可选（代码、skill 等），按被审文档由主模型自行决定给哪些，给了才查。
-- 目标语言在 `shared-skills:language-idioms` 的 `references/` 有对应判据文件时，把该文件路径随本层 `criteria.md` 一并给出。
+- 有与当前项目或目标语言相关的编码规范类技能时，把对方规范文件的路径随本层 `criteria.md` 一并给出；对方的规范文件不是 `criteria-checker` 认的两种判据文件形制（带档位分组的判据文件、总则加编号条目的判据文件）之一时，不把它当判据文件交，改为在派单消息里说明由主模型按该规范核对。没有这类技能时，目标语言在 `shared-skills:language-idioms` 的 `references/` 有对应判据文件时，把该文件路径随本层 `criteria.md` 一并给出。
+
+## 高层设计文档的派单
+
+- 被审文档为总文档 `high-level-design.md` 或场景步骤段子文档 `high-level-design/stage-N.md`：判据文件给 `high-level-design/references/criteria.md`，适用文档规则照该判据文件的总则，依据文档照 `high-level-design/SKILL.md`「怎么用」一节给。
+- ② 档同步修改高层对应位置时，可按需另派一次核对被改位置：被审文档给被改的总文档或子文档，判据文件给 `high-level-design/references/criteria.md`，派单消息限定只核被改的位置；与阶段设计文档的核对同一条消息派出，不重派不复检。
 
 ## 不符合项的分拣
 

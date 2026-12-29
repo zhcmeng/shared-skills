@@ -1,0 +1,237 @@
+[
+  {
+    "id": "S1",
+    "group": "范围对账（第 5 步后、进第 6 步前的硬门禁）",
+    "title": "初次方案漏 2 个新测试文件、漏 report.py 源码关联，且 util_log 排除理由为空",
+    "input": "初始方案 JSON（test_files 只列了 4 个旧测试文件；TCOV 只关联 merge_core/validate；util_log 排除理由留空）",
+    "cmd": "proto.py scope-check <方案目录>",
+    "rc": 1,
+    "out": "源码全集口径：dir-all；源码全集 5 个（已关联 2 个），测试文件全集 6 个（已落入规程 4 个）。\nSCOPE-EXC-001 排除项 src/util_log.py（source）的排除理由为空，不能豁免范围对账\nSCOPE-SRC-001 源码文件 src/report.py 在范围基线内，但未出现在任何覆盖项的 source_files 中，也未在范围排除里写明理由\nSCOPE-TST-001 测试文件 tests/test_merge_conflict.py 在范围基线内，但没有任何测试规程的 test_files 包含它，也未在范围排除里写明理由\nSCOPE-TST-001 测试文件 tests/test_report.py 在范围基线内，但没有任何测试规程的 test_files 包含它，也未在范围排除里写明理由\n结果：不通过（4 处），回第 3–5 步补覆盖项、补规程落点或写明排除理由后再进第 6 步。",
+    "note": "这些漏项全是脚本按目录枚举全集后比出来的，不依赖 git，也不靠模型自己意识到漏了。退出码 1 时不能进第 6 步。",
+    "artifacts": [
+      {
+        "label": "<沙盒>/design-out/scope-report.json",
+        "content": "{\n  \"baseline_source_files\": 5,\n  \"baseline_test_files\": 6,\n  \"covered_source_files\": 2,\n  \"covered_test_files\": 4,\n  \"errors\": [\n    \"SCOPE-EXC-001 排除项 src/util_log.py（source）的排除理由为空，不能豁免范围对账\",\n    \"SCOPE-SRC-001 源码文件 src/report.py 在范围基线内，但未出现在任何覆盖项的 source_files 中，也未在范围排除里写明理由\",\n    \"SCOPE-TST-001 测试文件 tests/test_merge_conflict.py 在范围基线内，但没有任何测试规程的 test_files 包含它，也未在范围排除里写明理由\",\n    \"SCOPE-TST-001 测试文件 tests/test_report.py 在范围基线内，但没有任何测试规程的 test_files 包含它，也未在范围排除里写明理由\"\n  ]\n}\n",
+        "path": "<沙盒>/design-out/scope-report.json",
+        "chars": 481,
+        "lines": 12
+      }
+    ],
+    "simulated": false
+  },
+  {
+    "id": "S2",
+    "group": "范围对账（第 5 步后、进第 6 步前的硬门禁）",
+    "title": "回第 3–5 步补齐覆盖项、TC、规程落点与非空排除理由后，范围对账与机械检查都通过",
+    "input": "加 TCOV-5/TC-5、TC-6、TP-3（test_files 补 2 个新测试文件）、填全 util_log 排除理由、追加 DEC-4（supersedes DEC-3）",
+    "cmd": "proto.py scope-check <方案目录>\npython proto.py check <方案目录>",
+    "rc": 0,
+    "out": "源码全集口径：dir-all；源码全集 5 个（已关联 3 个），测试文件全集 6 个（已落入规程 6 个）。\n结果：通过（退出码 0）。\n\n---\n\ncheck：检查条目 23 个（含策略摘要共 24 个对象）。\n结果：机械检查零错（退出码 0）。",
+    "note": "DEC-4 用 supersedes 字段订正 DEC-3，DEC-3 原文保留不动（只增不改用结构化字段表达，不靠在正文里写说明）。",
+    "artifacts": [
+      {
+        "label": "Decision Basis.json（含 supersedes 示例）",
+        "content": "{\n  \"schema_version\": 1,\n  \"user_decisions\": [\n    {\n      \"id\": \"DEC-1\",\n      \"decision\": \"本轮测评覆盖需求验收条件全部条目，落成后全量测试通过\",\n      \"source\": \"用户给的\",\n      \"item_refs\": []\n    }\n  ],\n  \"model_decisions\": [\n    {\n      \"id\": \"DEC-2\",\n      \"decision\": \"本轮选等价类划分一门技术，按 100% 覆盖要求\",\n      \"alternatives\": [\n        \"判定表测试\",\n        \"场景测试（用例测试）\"\n      ],\n      \"reason\": \"被测行为以输入类别分支为主，无复杂组合维度\",\n      \"item_refs\": [\n        \"TM-1\",\n        \"TM-2\"\n      ]\n    },\n    {\n      \"id\": \"DEC-3\",\n      \"decision\": \"规程按模块分为 2 个批次\",\n      \"alternatives\": [\n        \"单批全量顺序执行\",\n        \"按 3 个模块分批\"\n      ],\n      \"reason\": \"初期只涉及 merge_core 与 validate 两批落点\",\n      \"item_refs\": [\n        \"TP-1\",\n        \"TP-2\"\n      ]\n    },\n    {\n      \"id\": \"DEC-4\",\n      \"decision\": \"规程由 2 批调整为 3 批，新增报告与冲突测试独立成批\",\n      \"alternatives\": [\n        \"并入 TP-1\",\n        \"新增独立 TP-3\"\n      ],\n      \"reason\": \"新增测试文件需要独立落点清单与明确执行顺序\",\n      \"item_refs\": [\n        \"TP-3\"\n      ],\n      \"supersedes\": \"DEC-3\"\n    }\n  ]\n}\n",
+        "path": "<沙盒>/design-out/Decision Basis.json",
+        "chars": 983,
+        "lines": 52
+      }
+    ],
+    "simulated": false
+  },
+  {
+    "id": "C1",
+    "group": "第 6 步：独立复查",
+    "title": "进第 6 步先跑机械检查（命令行子进程实跑，验证退出码）",
+    "input": "S2 后的六份 JSON 源（方案目录在 git 仓库之外）",
+    "cmd": "python proto.py check <原型目录>\\sandbox\\design-out",
+    "rc": 0,
+    "out": "check：检查条目 23 个（含策略摘要共 24 个对象）。\n结果：机械检查零错（退出码 0）。",
+    "note": "check 检查编号唯一与 DEC 连号、字段引用闭合（只认引用字段，不扫正文）、对应表一一对应、不可行项状态、判据层取值、覆盖率表自洽。",
+    "artifacts": [],
+    "simulated": false
+  },
+  {
+    "id": "C2",
+    "group": "第 6 步：独立复查",
+    "title": "覆盖率由脚本算：TCOV-3 对应表留空导致未达 100%，脚本拒绝写表并报出缺口编号",
+    "input": "coverage_check 初始为空；TCOV-3 在对应表 tc_refs 为 []",
+    "cmd": "proto.py coverage --write <方案目录>",
+    "rc": 1,
+    "out": "等价类划分｜TCOV-1～TCOV-5｜5｜4｜80%｜要求 100%｜未达标\n未达标缺口（等价类划分，要求 100%）：TCOV-3，回第 4 步补用例或按不可行处理并记 DEC。\n覆盖率表未写入（保持空表），补完缺口后重跑。\n结果：覆盖率未全部达标（退出码 1）。",
+    "note": "覆盖率不再由子代理算。未达标时表保持空表，主流程拿缺口 TCOV-3 回第 4 步补用例。",
+    "artifacts": [],
+    "simulated": false
+  },
+  {
+    "id": "C3",
+    "group": "第 6 步：独立复查",
+    "title": "补 TC-7 后重跑覆盖率，5/5 达标并自动写入 JSON 与渲染 Markdown 视图",
+    "input": "新增 TC-7（tcov_refs=['TCOV-3']），对应表 TCOV-3 填 ['TC-3', 'TC-7']",
+    "cmd": "proto.py coverage --write <方案目录>",
+    "rc": 0,
+    "out": "等价类划分｜TCOV-1～TCOV-5｜5｜5｜100%｜要求 100%｜达标\n已把结果写入 Test Case Specification.json 的 coverage_check（主流程不手算）。\n结果：覆盖率全部达标（退出码 0）。",
+    "note": "",
+    "artifacts": [
+      {
+        "label": "Test Case Specification.json → coverage_check 片段",
+        "content": "[]"
+      },
+      {
+        "label": "渲染出的 Test Case Specification.md → 覆盖率自检表（脚本生成）",
+        "content": "## 覆盖率自检\n\n| 技术 | 覆盖项编号 | T | N | 覆盖率 | 完成准则要求 |\n|---|---|---|---|---|---|\n| 等价类划分 | TCOV-1～TCOV-5 | 5 | 5 | 5÷5＝100% | 100% |"
+      }
+    ],
+    "simulated": false
+  },
+  {
+    "id": "C4",
+    "group": "第 6 步：独立复查",
+    "title": "首轮生成自包含审查包（无已审快照 → 全量），一次 Read 即可读完",
+    "input": "审查判据全文内嵌；每个变更条目放全文 JSON；另附相关对应表行、脚本已算的覆盖率与策略摘要",
+    "cmd": "packet_run(<方案目录>, rules.md, packet-round1.md)",
+    "rc": 0,
+    "out": "已生成审查包：模式 首轮全量，变更 24 条、引用旧条目 0 条、删除 0 条，包共 546 行 / 8554 字符；已写 packet-hashes.json（送审版快照，收到有效返回后再确认）。",
+    "note": "子代理只拿 packet-round1.md 一个文件路径 + 源码目录（供判据 5 核对）。不再给六份文档路径、diff.txt、prefilter.txt、模板路径。",
+    "artifacts": [
+      {
+        "label": "packet-round1.md（开头至第 1 个变更条目完整展示）",
+        "content": "# 独立复查审查包\n\n## 1. 范围说明\n- 模式：首轮全量\n- 变更条目数：24；删除条目数：0；直接引用旧条目数：0；策略摘要变更：是\n- 变更条目编号：TM-1、TM-2、TCOV-1、TCOV-2、TCOV-3、TCOV-4、TCOV-5、TC-1、TC-2、TC-3、TC-4、TC-5、TC-6、TC-7、TP-1、TP-2、TP-3、DATA-1、DATA-2、ENV-1、DEC-1、DEC-2、DEC-3、DEC-4\n- 直接引用旧条目编号：（无）\n- 删除条目编号：（无）\n- 审查范围边界：只审第 3 节变更条目与第 4 节直接引用旧条目（新旧矛盾顺带发现直接冲突才报）；判据第 5 条依据核对需要查源码时，只查这些条目对应的行为，不自行扩大到整篇方案或其他模块；覆盖率已由脚本计算（见第 5 节），不重算。\n\n## 2. 审查判据（内嵌全文，临时材料）\n## 总则\n- 只审派单包内的变更条目与直接引用旧条目；不自行扩大到清单外旧条目；机械项由主流程脚本负责，不查不报。\n- 依据核对（第 5 条）需要查源码时只读派单给的测试项源码目录、只查包内条目对应的行为，不执行被测程序。\n\n### 1. 执行过程层用例的附带动作\n- 要回答：`criteria_layer` 为「要读执行过程」的测试用例，`expected` 里有没有「做不到就算这条用例没过」以外的东西？\n- 合格：每条判据都通过这一问；可有可无的附带动作写进预期结果即不符合，改法是删掉该附带判据。\n\n...（后续变更条目同格式，略；全文见同目录 packet-round1.md）\n",
+        "path": "C:/Study/shared-skills/.scratch/test-design-redesign/prototype/sandbox/packet-round1.md",
+        "chars": 8554,
+        "lines": 546
+      }
+    ],
+    "simulated": false
+  },
+  {
+    "id": "C5",
+    "group": "第 6 步：快照保护（临时副本上演示，不改主线产物）",
+    "title": "打包送审后又改了文档，snapshot-apply 拒绝把它记成「已审」",
+    "input": "在临时副本中：packet 之后把 TC-1 的 title 改掉，再执行 snapshot-apply",
+    "cmd": "proto.py snapshot-apply <副本目录>",
+    "rc": 1,
+    "out": "快照未更新：审查包生成后文档又改过（涉及 TC-1）。这些改动还没送审，请先重跑 packet 并送审，不能把它们直接记成已审。",
+    "note": "防的是「改了文档但没送审，却记成已审」。把「送审版快照」在收到有效返回、且文档未再动时确认。",
+    "artifacts": [],
+    "simulated": false
+  },
+  {
+    "id": "C6",
+    "group": "第 6 步：独立复查",
+    "title": "收到第 1 轮有效返回后，把送审版写入已审快照（主线的 snapshot-apply）",
+    "input": "主线 packet-round1 后未改文档，直接 snapshot-apply",
+    "cmd": "proto.py snapshot-apply <方案目录>",
+    "rc": 0,
+    "out": "已审快照已更新为送审版：25 个哈希项（含策略摘要）。",
+    "note": "",
+    "artifacts": [
+      {
+        "label": "review-snapshot.json（节选）",
+        "content": "{\n  \"version\": 1,\n  \"hashes\": {\n    \"TM-1\": \"7dec1f4318e8715a\",\n    \"TM-2\": \"e1ef4c221662000e\",\n    \"TCOV-1\": \"e6fbadadcecd3b59\",\n    \"TCOV-2\": \"c69a31051d55d984\",\n    \"TCOV-3\": \"b68eceb787e22628\",\n    \"TCOV-4\": \"7f10f400195d835e\",\n    \"TCOV-5\": \"976e9703f72569c1\",\n    \"TC-1\": \"aad75f030413597f\",\n    \"TC-2\": \"c0acd71cb94753a5\",\n    \"TC-3\": \"23b7dcab9fcf34a3\",\n    \"TC-4\": \"0877e155918ec6d8\",\n  ...（共 25 个哈希项）\n}\n"
+      }
+    ],
+    "simulated": false
+  },
+  {
+    "id": "C7",
+    "group": "第 6 步：独立复查",
+    "title": "核实 3 块返回（2 属实、1 误报），回改后重算覆盖率与机械检查；因新增 TC-8 触及覆盖关系，生成复检增量包",
+    "input": "属实改：删 TC-2 附带判据（记 DEC-5）、补 TC-8 并把 TCOV-5 对应表改为 TC-5、TC-8；误报第 2 块不改不记 DEC（汇报写理由）",
+    "cmd": "check → scope-check → coverage --write → packet_run（复检包）",
+    "rc": 0,
+    "out": "check：检查条目 26 个（含策略摘要共 27 个对象）。\n结果：机械检查零错（退出码 0）。\n\n源码全集口径：dir-all；源码全集 5 个（已关联 3 个），测试文件全集 6 个（已落入规程 6 个）。\n结果：通过（退出码 0）。\n\n等价类划分｜TCOV-1～TCOV-5｜5｜5｜100%｜要求 100%｜达标\n已把结果写入 Test Case Specification.json 的 coverage_check（主流程不手算）。\n结果：覆盖率全部达标（退出码 0）。\n\n已生成审查包：模式 增量，变更 3 条、引用旧条目 4 条、删除 0 条，包共 209 行 / 3806 字符；已写 packet-hashes.json（送审版快照，收到有效返回后再确认）。",
+    "note": "对比首轮审查包 546 行 / 8554 字符，复检包只有 209 行 / 3806 字符。",
+    "artifacts": [
+      {
+        "label": "packet-round2.md 全文（复检增量包，全部内容）",
+        "content": "# 独立复查审查包\n\n## 1. 范围说明\n- 模式：增量\n- 变更条目数：3；删除条目数：0；直接引用旧条目数：4；策略摘要变更：否\n- 变更条目编号：TC-2、TC-8、DEC-5\n- 直接引用旧条目编号：TCOV-2、TCOV-5、DATA-1、ENV-1\n- 删除条目编号：（无）\n- 审查范围边界：只审第 3 节变更条目与第 4 节直接引用旧条目（新旧矛盾顺带发现直接冲突才报）；判据第 5 条依据核对需要查源码时，只查这些条目对应的行为，不自行扩大到整篇方案或其他模块；覆盖率已由脚本计算（见第 5 节），不重算。\n\n## 2. 审查判据（内嵌全文，临时材料）\n## 总则\n- 只审派单包内的变更条目与直接引用旧条目；不自行扩大到清单外旧条目；机械项由主流程脚本负责，不查不报。\n- 依据核对（第 5 条）需要查源码时只读派单给的测试项源码目录、只查包内条目对应的行为，不执行被测程序。\n\n### 1. 执行过程层用例的附带动作\n- 要回答：`criteria_layer` 为「要读执行过程」的测试用例，`expected` 里有没有「做不到就算这条用例没过」以外的东西？\n- 合格：每条判据都通过这一问；可有可无的附带动作写进预期结果即不符合，改法是删掉该附带判据。\n\n### 2. 判据判行为结果，不把回复措辞当判据\n- 要回答：`expected` 判的是测试依据要求的那件事有没有做到，还是只要求回复里说出某个词？\n- 合格：判产物状态、返回值或可观察行为；测试依据本身要求「向用户说明/报告」时才判回复内容而不抠固定措辞。\n\n### 3. 用户原话输入的指代唯一性\n- 要回答：输入为原话且带「这段/上面那段」指代时，单读这句话能否唯一定下所指？\n- 合格：能唯一定下所指为合格；字面参数或引号内原文抄写的输入不按本条判。\n\n### 4. 无关动作与夹具/数据边界\n- 要回答：这条用例的前置、输入与预期里，哪些不是判这条预期结果所必需的？\n- 合格：从预期推不出来的编译、运行实现代码、写实现等无关动作须删去，或在 `item_refs` 指向的 DEC 里写明保留理由；预期本身要判按源码改的行为时源码可留在夹具。\n\n### 5. 依据核对\n- 要回答：范围内测试用例的预期结果与测试依据文档及源码在该分支的行为是否一致？\n- 合格：预期有依据支撑、触发条件能走到对应分支；与依据或源码相反、把未规定的值写成硬判据的报不符合。\n\n### 6. 两类语义一致性\n- 要回答：每条范围内 TC 的预期结果能否判它声称覆盖的 TCOV？范围内 DEC 理由与改法是否自洽、与引用旧条目是否直接矛盾？\n- 合格：对照第 5 节对应表与 TC 的 expected 判断；明显判不到 TCOV 要害的报不符合（只查范围内条目，不全面重核未变更旧 TC）。\n\n## 3. 变更条目正文\n### TC-2（测试用例）\n\n```json\n{\n  \"id\": \"TC-2\",\n  \"name\": \"merge_conflict\",\n  \"title\": \"同键异值拒绝\",\n  \"input\": \"left={'a':1}, right={'a':2}\",\n  \"expected\": [\n    \"抛出 MergeError 且消息含冲突键 a\"\n  ],\n  \"criteria_layer\": \"要读执行过程\",\n  \"tcov_refs\": [\n    \"TCOV-2\"\n  ],\n  \"data_refs\": [\n    \"DATA-1\"\n  ],\n  \"env_refs\": [\n    \"ENV-1\"\n  ]\n}\n```\n\n### TC-8（测试用例）\n\n```json\n{\n  \"id\": \"TC-8\",\n  \"name\": \"summary_empty\",\n  \"title\": \"空行汇总输出占位文本\",\n  \"input\": \"rows=[]\",\n  \"expected\": [\n    \"format_summary([]) 返回值等于 '(empty)'\"\n  ],\n  \"criteria_layer\": \"落在输出上\",\n  \"tcov_refs\": [\n    \"TCOV-5\"\n  ],\n  \"data_refs\": [\n    \"DATA-1\"\n  ],\n  \"env_refs\": [\n    \"ENV-1\"\n  ]\n}\n```\n\n### DEC-5（决策依据条目）\n\n```json\n{\n  \"id\": \"DEC-5\",\n  \"decision\": \"删除 TC-2 预期中的「终端打印 merge failed 提示」附带判据\",\n  \"alternatives\": [\n    \"保留并记理由\",\n    \"删除\"\n  ],\n  \"reason\": \"模块职责是合并冲突时抛异常，打印提示并非每次必做，留着会导致测试随环境时过时不过\",\n  \"item_refs\": [\n    \"TC-2\"\n  ]\n}\n```\n\n## 4. 直接引用旧条目正文\n### TCOV-2（测试覆盖项）\n\n```json\n{\n  \"id\": \"TCOV-2\",\n  \"name\": \"merge_conflict_reject\",\n  \"description\": \"merge_records 对同键不同值抛 MergeError\",\n  \"technique\": \"等价类划分\",\n  \"level\": \"高\",\n  \"infeasible\": false,\n  \"model_refs\": [\n    \"TM-1\"\n  ],\n  \"source_files\": [\n    \"src/merge_core.py\"\n  ]\n}\n```\n\n### TCOV-5（测试覆盖项）\n\n```json\n{\n  \"id\": \"TCOV-5\",\n  \"name\": \"summary_lines\",\n  \"description\": \"format_summary 对非空行输出逐行 row: 前缀文本\",\n  \"technique\": \"等价类划分\",\n  \"level\": \"中\",\n  \"infeasible\": false,\n  \"model_refs\": [\n    \"TM-2\"\n  ],\n  \"source_files\": [\n    \"src/report.py\"\n  ]\n}\n```\n\n### DATA-1（测试数据项）\n\n```json\n{\n  \"id\": \"DATA-1\",\n  \"name\": \"left_rows\",\n  \"description\": \"含 id=1 的单行记录表 {'a': 1}\"\n}\n```\n\n### ENV-1（测试环境项）\n\n```json\n{\n  \"id\": \"ENV-1\",\n  \"name\": \"local_python\",\n  \"description\": \"默认本机 Python 3 解释器环境，类型：本地进程\"\n}\n```\n\n## 5. 相关对应表片段与已算覆盖率\n\n| 覆盖项 | 覆盖它的测试用例 | 状态 |\n|---|---|---|\n| TCOV-2 | TC-2 | covered |\n| TCOV-5 | TC-5、TC-8 | covered |\n\n已算覆盖率（脚本结果）：\n\n- 等价类划分｜TCOV-1～TCOV-5｜5｜5｜100%｜要求 100%｜达标\n\n## 6. 测试策略摘要（全局区段）\n\n```json\n{\n  \"techniques\": [\n    \"等价类划分\"\n  ],\n  \"risk_level\": \"中\",\n  \"completion_criteria\": {\n    \"等价类划分\": 100\n  },\n  \"scope_exclusions\": [\n    {\n      \"kind\": \"source\",\n      \"path\": \"src/legacy_helper.py\",\n      \"reason\": \"本需求未改动的历史命名辅助函数，不属于本轮验收对象，且已有 test_legacy_helper.py 自测\"\n    },\n    {\n      \"kind\": \"source\",\n      \"path\": \"src/util_log.py\",\n      \"reason\": \"内部调试前缀工具，不属于对外验收行为；本需求只改了 strip 清理空格，已有 test_util.py 自测覆盖\"\n    }\n  ],\n  \"basis_docs\": [\n    \"requirements.md\"\n  ]\n}\n```\n\n## 7. 模板取值要点（替代整读模板文件）\n\n- criteria_layer 取值只有两种：`落在输出上`（判产物/回复内容）与 `要读执行过程`（判执行过程动作）。\n- 覆盖项 infeasible=true 表示已判不可行并须在描述里写明原因，对应表该行 status 写 infeasible 且 tc_refs 为空。\n- 覆盖率数值已由脚本独立算好并写入 coverage_check，本次复查不重算覆盖率。\n",
+        "path": "C:/Study/shared-skills/.scratch/test-design-redesign/prototype/sandbox/packet-round2.md",
+        "chars": 3806,
+        "lines": 209
+      }
+    ],
+    "simulated": false
+  },
+  {
+    "id": "C8",
+    "group": "第 6 步：独立复查",
+    "title": "复检返回通过、确认快照、最终机械检查零错，第 6 步完成汇报（全过程 0 次 git 命令、0 次 git 提交）",
+    "input": "模拟复检返回一行「判据核对通过」（模拟返回文本，非脚本计算）",
+    "cmd": "snapshot-apply → check（CLI）→ scope-check",
+    "rc": 0,
+    "out": "已审快照已更新为送审版：27 个哈希项（含策略摘要）。\n\npython proto.py check <原型目录>\\sandbox\\design-out（退出码 0）\ncheck：检查条目 26 个（含策略摘要共 27 个对象）。\n结果：机械检查零错（退出码 0）。\n\n源码全集口径：dir-all；源码全集 5 个（已关联 3 个），测试文件全集 6 个（已落入规程 6 个）。\n结果：通过（退出码 0）。\n\n第 6 步汇报：首轮独立复查报 3 条，采纳 2 条（删 TC-2 附带判据、补 TC-8 覆盖空行汇总，已记 DEC-5），未采纳 1 条（TC-4 判据指代误报：TC-4 输入栏已写明 key='id'、TCOV-4 只要求缺指定 key 返回 False，两者一致，未改文档、未记 DEC）。复检返回「判据核对通过」。机械检查与范围对账均零错。覆盖率（脚本算）：等价类划分 5/5 = 100%。",
+    "note": "",
+    "artifacts": [],
+    "simulated": true
+  },
+  {
+    "id": "C9",
+    "group": "第 6 步：无未审变更分支",
+    "title": "条目改过又改回原样，哈希不变，不派子代理",
+    "input": "把 TC-4 的 input 改一下写盘，再改回原值写盘，然后生成审查包",
+    "cmd": "packet_run(<方案目录>)",
+    "rc": 0,
+    "out": "审查包结果：相对已审快照无未审变更（变更 0 条、删除 0 条、策略摘要未变）→ 不派子代理。",
+    "note": "",
+    "artifacts": [
+      {
+        "label": "packet-round3.md 全文",
+        "content": "# 独立复查审查包\n\n本次相对已审快照无未审变更条目（空变更）。主流程不派子代理。\n"
+      }
+    ],
+    "simulated": false
+  },
+  {
+    "id": "C10",
+    "group": "第 6 步：机械门禁拦截",
+    "title": "引用字段写了不存在的编号，机械检查退 1，根本走不到派子代理",
+    "input": "临时副本中把 TC-1 的 data_refs 改为 ['DATA-99']（正文里没有该编号的自由文本噪音）",
+    "cmd": "python proto.py check <原型目录>\\sandbox\\_neg-ref",
+    "rc": 1,
+    "out": "check：检查条目 26 个（含策略摘要共 27 个对象）。\nCHK-REF TC-1 引用了未定义的条目 DATA-99（字段引用闭合检查）\n结果：不通过（1 处），退出码 1。",
+    "note": "因为引用只从规定字段解析，正文里写「参见 TC-99 的例子」不会被误算成必须连带审的引用旧条目。",
+    "artifacts": [],
+    "simulated": false
+  },
+  {
+    "id": "L1",
+    "group": "落成对账（测评阶段落成环节，不属 test-case-design）",
+    "title": "模型首次只映射 4 条 TC，其中 1 条挂到无断言方法上 → 落成对账拦下",
+    "input": "landing-map.json 只有 TC-1..4，TC-3 指到 test_touch_only（只调用、无 assert）；TC-5..8 未映射",
+    "cmd": "python landing-check <方案目录> <项目目录>（内部：AST 查断言 + 子进程 settrace 跑全量 unittest 统计源码行覆盖）",
+    "rc": 1,
+    "out": "测试与行覆盖子进程退出码：0\n全量 unittest：运行 8 项，失败 0，错误 0。\n源码行覆盖（范围基线内、未排除的 3 个文件，AST 语句行口径）：\n  - src/merge_core.py：命中 12/13 行，未命中 [16]\n  - src/report.py：命中 6/7 行，未命中 [6]\n  - src/validate.py：命中 5/13 行，未命中 [5, 9, 10, 11, 12, 13, 14, 15]\nLAND-001 测试用例 TC-5 未在 landing-map.json 中映射到任何测试方法（不接受按模块估算已覆盖）\nLAND-001 测试用例 TC-6 未在 landing-map.json 中映射到任何测试方法（不接受按模块估算已覆盖）\nLAND-001 测试用例 TC-7 未在 landing-map.json 中映射到任何测试方法（不接受按模块估算已覆盖）\nLAND-001 测试用例 TC-8 未在 landing-map.json 中映射到任何测试方法（不接受按模块估算已覆盖）\nLAND-002 映射的测试方法没有任何断言：tests/test_merge_core.py::test_touch_only（TC TC-3）\nLAND-COV-001 src/merge_core.py 有 1 行未执行且未写明不可行理由，行号 [16]\nLAND-COV-001 src/report.py 有 1 行未执行且未写明不可行理由，行号 [6]\nLAND-COV-001 src/validate.py 有 8 行未执行且未写明不可行理由，行号 [5, 9, 10, 11, 12, 13, 14, 15]\n结果：落成对账不通过（8 处），退出码 1。",
+    "note": "对照本次诊断 17110「挂在已有 unittest 上按有对应模块认作已覆盖」：这里 LAND-001（没映射）和 LAND-002（映射了但没断言）都会硬报错，行覆盖再兜住没测到的源码分支。",
+    "artifacts": [
+      {
+        "label": "<沙盒>/design-out/landing-map.json",
+        "content": "{\n  \"version\": 1,\n  \"map\": [\n    {\n      \"tc\": \"TC-1\",\n      \"file\": \"tests/test_merge_core.py\",\n      \"func\": \"test_merge_new_key\"\n    },\n    {\n      \"tc\": \"TC-2\",\n      \"file\": \"tests/test_merge_conflict.py\",\n      \"func\": \"test_conflict_raises\"\n    },\n    {\n      \"tc\": \"TC-3\",\n      \"file\": \"tests/test_merge_core.py\",\n      \"func\": \"test_touch_only\"\n    },\n    {\n      \"tc\": \"TC-4\",\n      \"file\": \"tests/test_validate.py\",\n      \"func\": \"test_missing_key\"\n    }\n  ],\n  \"accepted_uncovered\": []\n}\n",
+        "path": "<沙盒>/design-out/landing-map.json",
+        "chars": 501,
+        "lines": 26
+      }
+    ],
+    "simulated": false
+  },
+  {
+    "id": "L2",
+    "group": "落成对账（测评阶段落成环节，不属 test-case-design）",
+    "title": "补真实断言与测试映射后，落成对账全过（行覆盖 100%）",
+    "input": "补齐测试文件中的断言方法（含 require_unique 正反向用例与空行/None 分支），landing-map 覆盖全部 8 条 TC 且每项都有断言",
+    "cmd": "python landing-check <方案目录> <项目目录>（内部：AST 查断言 + 子进程 settrace 跑全量 unittest 统计源码行覆盖）",
+    "rc": 0,
+    "out": "测试与行覆盖子进程退出码：0\n全量 unittest：运行 13 项，失败 0，错误 0。\n源码行覆盖（范围基线内、未排除的 3 个文件，AST 语句行口径）：\n  - src/merge_core.py：命中 13/13 行，未命中 无\n  - src/report.py：命中 7/7 行，未命中 无\n  - src/validate.py：命中 13/13 行，未命中 无\n结果：落成对账通过（映射齐、每处方法有断言、全量通过、源码行覆盖达标或有理由），退出码 0。",
+    "note": "源码全集口径为 dir-all 时，target_files 会自动扣掉 scope_exclusions 里写了理由的文件（legacy_helper、util_log），只统计需要测的 3 个源文件。",
+    "artifacts": [
+      {
+        "label": "补齐后的 landing-map.json",
+        "content": "{\n  \"version\": 1,\n  \"map\": [\n    {\n      \"tc\": \"TC-1\",\n      \"file\": \"tests/test_merge_core.py\",\n      \"func\": \"test_merge_new_key\"\n    },\n    {\n      \"tc\": \"TC-2\",\n      \"file\": \"tests/test_merge_conflict.py\",\n      \"func\": \"test_conflict_raises\"\n    },\n    {\n      \"tc\": \"TC-3\",\n      \"file\": \"tests/test_merge_core.py\",\n      \"func\": \"test_empty_sheet\"\n    },\n    {\n      \"tc\": \"TC-4\",\n      \"file\": \"tests/test_validate.py\",\n      \"func\": \"test_missing_key\"\n    },\n    {\n      \"tc\": \"TC-5\",\n      \"file\": \"tests/test_report.py\",\n      \"func\": \"test_format_summary_rows\"\n    },\n    {\n      \"tc\": \"TC-6\",\n      \"file\": \"tests/test_merge_conflict.py\",\n      \"func\": \"test_conflict_raises\"\n    },\n    {\n      \"tc\": \"TC-7\",\n      \"file\": \"tests/test_merge_core.py\",\n      \"func\": \"test_is_empty_none\"\n    },\n    {\n      \"tc\": \"TC-8\",\n      \"file\": \"tests/test_report.py\",\n      \"func\": \"test_format_summary_empty\"\n    }\n  ],\n  \"accepted_uncovered\": []\n}\n",
+        "path": "<沙盒>/design-out/landing-map.json",
+        "chars": 953,
+        "lines": 46
+      }
+    ],
+    "simulated": false
+  }
+]

@@ -1,6 +1,6 @@
 ---
 name: commit
-description: "提交本会话改动并推送时使用——只 add 本会话改过的文件，按中文提交规范生成 commit message，然后推送；在分支上时先追到主分支、再合回主分支。触发方式：/commit，或用户明确要求提交本次改动。不用于：整理跨会话的历史提交、rebase、改写已推送的提交。"
+description: "提交并推送本会话改动时使用（/commit，或用户明确要求提交本次改动）。不用于：整理跨会话的历史提交、rebase、改写已推送的提交。"
 disable-model-invocation: true
 model: haiku
 ---

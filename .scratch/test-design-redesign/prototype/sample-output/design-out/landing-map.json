@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "map": [
+    {
+      "tc": "TC-1",
+      "file": "tests/test_merge_core.py",
+      "func": "test_merge_new_key"
+    },
+    {
+      "tc": "TC-2",
+      "file": "tests/test_merge_conflict.py",
+      "func": "test_conflict_raises"
+    },
+    {
+      "tc": "TC-3",
+      "file": "tests/test_merge_core.py",
+      "func": "test_empty_sheet"
+    },
+    {
+      "tc": "TC-4",
+      "file": "tests/test_validate.py",
+      "func": "test_missing_key"
+    },
+    {
+      "tc": "TC-5",
+      "file": "tests/test_report.py",
+      "func": "test_format_summary_rows"
+    },
+    {
+      "tc": "TC-6",
+      "file": "tests/test_merge_conflict.py",
+      "func": "test_conflict_raises"
+    },
+    {
+      "tc": "TC-7",
+      "file": "tests/test_merge_core.py",
+      "func": "test_is_empty_none"
+    },
+    {
+      "tc": "TC-8",
+      "file": "tests/test_report.py",
+      "func": "test_format_summary_empty"
+    }
+  ],
+  "accepted_uncovered": []
+}

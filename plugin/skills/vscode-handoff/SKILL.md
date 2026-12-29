@@ -1,6 +1,6 @@
 ---
 name: vscode-handoff
-description: 把当前任务交给一个新会话、并要求它在 VS Code 的 Claude Code 扩展会话列表里可见时使用——用户能在插件界面里点开它接着聊。触发词：派发到插件、插件里能看到的新会话、VS Code 里接着看、vscode handoff、交接给插件会话。
+description: 把当前任务交给一个新会话，并要求它在 VS Code 的 Claude Code 扩展会话列表里可见时使用。
 argument-hint: "[交给新会话的任务描述]"
 disable-model-invocation: true
 ---
