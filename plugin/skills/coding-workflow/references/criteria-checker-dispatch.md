@@ -10,6 +10,12 @@
 - 核对资料目录可选（代码、skill 等），按被审文档由主模型自行决定给哪些，给了才查。
 - 目标语言在 `shared-skills:language-idioms` 的 `references/` 有对应判据文件时，把该文件路径随本层 `criteria.md` 一并给出。
 
+## 高层设计文档的派单
+
+- 被审文档为总文档 `high-level-design.md`：判据文件给 `high-level-design/references/criteria.md`，派单消息写明只按适用文档为总文档与两者的判据核；依据文档给 `requirements.md`、`nonfunctional-requirements.md`、`architecture-design.md`。
+- 被审文档为场景步骤段子文档 `high-level-design/stage-N.md`：判据文件给同一份，派单消息写明只按适用文档为场景子文档与两者的判据核，不拿标为总文档适用的判据核子文档；依据文档给被审子文档、总文档 `high-level-design.md`、`requirements.md`、`nonfunctional-requirements.md`、`architecture-design.md`。
+- ② 档同步修改高层对应位置时，可按需另派一次核对被改位置：被审文档给被改的总文档或子文档，判据文件给 `high-level-design/references/criteria.md`，派单消息限定只核被改的位置；与阶段设计文档的核对同一条消息派出，不重派不复检。
+
 ## 不符合项的分拣
 
 `criteria-checker` 回不符合项时，主模型逐条核实、不盲改：

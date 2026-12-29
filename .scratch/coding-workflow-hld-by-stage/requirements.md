@@ -82,7 +82,7 @@ flowchart TD
 | `测评` | 不进行：不设测评阶段，不做测试设计、落成与跑测，不改 `evals/`（用户 2026-12-29 答「不进行」）。 |
 | `plugin/skills/coding-workflow/SKILL.md` | 第 3 节总流程图；第 4 节写 `plan.md`（阶段类型六个取值与判定、编号建议、三条核对、阶段 1、2 适用性判断、开发阶段写法与拆阶段核对）；第 4 节需求环节第 6 条、第 11 条；第 5 节「各阶段通用规则」第 1–5 条；第 5 节「高层设计」全段与「开发」第 1、2、7、8 条；第 6 节产物树加 `high-level-design/` 目录。 |
 | `plugin/skills/high-level-design/` | `SKILL.md`（前置条件、「完整高层设计」定义与整理入口改为总文档与子文档口径、判据与模板路径、派单依据文档）；`references/criteria.md`（去字段名、范围外既有场景写法、判据 12、按适用文档分工）；`references/high-level-design-template.md`（总文档模板、场景步骤段子文档模板、示例去核心参数、保留「不适用模板」）。 |
-| `plugin/skills/detailed-design/references/criteria.md` | 判据 1、2、15 按两档改；判据 5、11 保留（错误码归层澄清）。 |
+| `plugin/skills/detailed-design/` | `SKILL.md`（前置、下一步、派单依据、分界里涉及高层文档与两档的措辞）与 `references/criteria.md`（判据 1、2、15 按两档改；判据 8 删去「编码规则已由高层设计规定」的旧句、改为字段名与序列化规则都在判据 8 写；判据 5、11 保留，错误码归层澄清）。 |
 | `plugin/skills/coding-workflow/references/` | `plan.md` 骨架（是否需要变）；`criteria-checker-dispatch.md`（按场景或按子文档核对；被审文档为总文档或子文档时的适用判据与依据文档）。 |
 | `checks/verify.d/` | `95-coding-workflow-skill.sh` 断言核对（`high-level-design.md`、`draft`/`frozen`、`references/plan.md` 骨架栏目字段是否仍在；是否需要加查子文档与模板文件名）；处理时先 grep 整个 `checks/verify.d/` 查全相关脚本。 |
 | 版本号 | 交付前 `plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 一起抬版本号（对原有内容的修改抬最后一位，两处一致）。 |
