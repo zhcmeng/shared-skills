@@ -1,6 +1,6 @@
 ---
 name: architecture-design
-description: 当要定系统边界、模块划分、依赖方向、变化范围或技术与部署约束时使用。
+description: 当要定系统边界、模块划分、依赖方向、变化范围或技术与部署约束时使用；不负责跨组件、跨模块的场景步骤段与持久化、事务边界（归 high-level-design），不负责单个模块内部的接口签名、数据结构与算法（归 detailed-design），不负责语言判据（归编码规范类技能或 language-idioms），不负责非功能约束的数字（归 nonfunctional-requirements）。
 ---
 
 ## 何时用

@@ -99,7 +99,9 @@
 - `plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 版本号均为 `1.46.19` 且一致。
 - `evals/` 与本次范围外的技能、规则文件未被改动。
 
-### 阶段 4：skill-judge 审查与修复
+### 阶段 4：skill-judge 审查与修复（已完成）
+
+> 2026-12-29 同一个通用子代理按 `shared-skills:skill-judge` 审查五个技能包（`coding-workflow`、`architecture-design`、`high-level-design`、`detailed-design`、`language-idioms`）与 agent 提示词 `plugin/agents/criteria-checker.md`，共三轮：第一轮报中 4、低 5；第二轮报中 1（本次修复新引入）、低 1；第三轮六个目标均报没发现问题。主代理按清单修复：`skill-judge` 不触发时 `requirements.md` 的 `skill-judge` 项写「不触发」、缺省按「进行」只在触发时适用；skill-judge 派单、复审、结束条件与判据适用只留在 `references/skill-judge-dispatch.md`，正文与他处改为指向；通用规则第 1 条与 ②档另派去掉与 `references/criteria-checker-dispatch.md`、high-level 判据重复的展开；外部技能名写全名；写死的判据条数编号改为条目名；`architecture-design` 与 `language-idioms` 的 `description` 补反向边界与保底条件；`high-level-design`「怎么用」补依据文档清单；`language-idioms` 版本低于最低支持版本时停在说明；`criteria-checker` 判据行改为 `<技能名> <条目名或小节名>`。`bash checks/verify.sh` 全部通过，五个技能包 `check_links.py` 无坏链。
 
 **类型**：skill-judge
 
