@@ -12,7 +12,7 @@
 
 ## 高层设计文档的派单
 
-- 被审文档为总文档 `high-level-design.md` 或场景步骤段子文档 `high-level-design/stage-N.md`：判据文件给 `high-level-design/references/criteria.md`，适用文档规则照该判据文件的总则，依据文档照 `high-level-design/SKILL.md`「怎么用」一节给。
+- 被审文档为总文档 `high-level-design.md` 或高层子文档 `high-level-design/stage-N.md`：判据文件给 `high-level-design/references/criteria.md`，适用文档规则照该判据文件的总则，依据文档照 `high-level-design/SKILL.md`「怎么用」一节给。
 - ② 档同步修改高层对应位置时，可按需另派一次核对被改位置：被审文档给被改的总文档或子文档，判据文件给 `high-level-design/references/criteria.md`，派单消息限定只核被改的位置；与阶段设计文档的核对同一条消息派出，不重派不复检。
 
 ## 不符合项的分拣

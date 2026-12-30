@@ -129,7 +129,7 @@
 ### 阶段 4：coding-workflow 实施子阶段流程规则与版本收敛（已完成）
 
 > 结果：实施子阶段 4-1 设计（含 Final Review 后按评审 8 条 Minor 修订的修订版）经重走技术检查（builder check 与 `criteria-checker`）与用户批准、实施计划更新后按 Native 完成；`coding-workflow/SKILL.md` 按 A1–A22 应用实施子阶段统一规则，两处版本号抬到 `1.46.20` 且一致，全套断言与回归、`checks/verify.sh` 均通过。
-> 提交：`<PENDING>`（本地提交，未推送）。
+> 提交：`0b8d1bb`（本地提交，未推送）。
 
 **类型**：开发
 
@@ -185,7 +185,10 @@
 
 `stages/stage-design-4-1.md` 经分档技术检查处理并获用户批准（或按原文对应档位完成相应确认）；`coding-workflow/SKILL.md` 按批准设计改完且保留现行定义句与静态检查所需字面，`plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 的 `version` 均为 `1.46.20`，`bash checks/verify.sh` 退出码为 0，实现验证（文本断言与仓库检查）通过。
 
-### 阶段 5：skill-judge 审查与修复
+### 阶段 5：skill-judge 审查与修复（已完成）
+
+> 结果：按 `skill-judge-dispatch.md` 派一个通用子代理触发 `shared-skills:skill-judge` 审 `coding-workflow` 与 `detailed-design` 两个技能包；首轮 6 条问题（两条禁令补原因、精简长段并把 `plan.md` 字段细则下沉 `references/plan.md`、补内层小节骨架、`detailed-design/SKILL.md` 章节重排、`criteria.md` 总则与判据 1 拆条、统一「高层子文档」称谓）全部修复，复审续报 2 条低（`references/plan.md` 写法说明标注、`criteria-checker-dispatch.md` 旧叫法）修复后同一子代理复审「没发现问题」；两处版本保持 `1.46.20`，`checks/verify.sh` 通过。
+> 提交：`<PENDING>`（本地提交，未推送）。
 
 **类型**：skill-judge
 
