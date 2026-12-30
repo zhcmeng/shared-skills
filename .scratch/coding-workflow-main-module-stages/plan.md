@@ -73,6 +73,7 @@
 ### 阶段 3：detailed-design 判据文件与派单产出对齐（已完成）
 
 > 结果：实施子阶段 3-1 设计（含实现后整体评审发现的 Important 与 Minor 退回修订版）经重走检查与用户批准、实施计划确认后按 Native 完成；`criteria.md` 收敛为只审本实施子阶段增量并支持精确引用并入（去公开符号 20 计数，判据 14/15 与判据格式保留），`detailed-design/SKILL.md` 五处对齐 `stage-design-<子编号>.md` 与新派单依据；全部评审 Minor 已修，判据格式与保护行核对及 `checks/verify.sh` 均通过。
+> 提交：`c64f9bf`（本地提交，未推送）。
 
 **类型**：开发
 
@@ -125,7 +126,10 @@
 
 `stages/stage-design-3-1.md` 经现行分档技术检查处理并获用户批准（或按原文不写设计文档档位完成相应确认）；`criteria.md` 与 `detailed-design/SKILL.md` 按批准内容改完，判据文件格式保持受支持，`criteria.md` 与 `SKILL.md` 之间的产物命名和依据文档口径一致。
 
-### 阶段 4：coding-workflow 实施子阶段流程规则与版本收敛
+### 阶段 4：coding-workflow 实施子阶段流程规则与版本收敛（已完成）
+
+> 结果：实施子阶段 4-1 设计（含 Final Review 后按评审 8 条 Minor 修订的修订版）经重走技术检查（builder check 与 `criteria-checker`）与用户批准、实施计划更新后按 Native 完成；`coding-workflow/SKILL.md` 按 A1–A22 应用实施子阶段统一规则，两处版本号抬到 `1.46.20` 且一致，全套断言与回归、`checks/verify.sh` 均通过。
+> 提交：`<PENDING>`（本地提交，未推送）。
 
 **类型**：开发
 
@@ -138,20 +142,48 @@
 - `plugin/skills/coding-workflow/SKILL.md`
 - `plugin/.claude-plugin/plugin.json`
 - `.claude-plugin/marketplace.json`
-- 本阶段实施子阶段产物：开工划分确定后在本小节补写各 `stages/stage-design-<子编号>.md` 与 `stages/stage-plan-<子编号>.md` 实际路径及 `#### 实施子阶段 4-<序号>` 小节。
+- 本阶段实施子阶段产物（位于 `.scratch/coding-workflow-main-module-stages/` 下）：`stages/stage-design-4-1.md`、`stages/stage-plan-4-1.md`（实施子阶段 4-1 对应产物）。高层设计不适用已冻结于 `high-level-design.md`，本阶段不建 `high-level-design/stage-N.md`。
 
 **关键实现点**
 
-- 阶段 3 完成后在本小节下统一划分至少 1 个实施子阶段并写入 `plan.md`（规则同阶段 3）。
-- 按票 10 `Answer` 第 7 条改 `coding-workflow/SKILL.md` 落点：写 `plan.md` 一条（保留「每个开发阶段只放一个改动结果」，写统一父子小节结构、命名、依赖写法与完成判据归属）、第 135 行四条核对衔接句、第 143 与 147 行编号与父子小节规则、高层设计第 2 条衔接句（第 186 行，子文档内容/检查/冻结规则不动）、通用规则第 1 与第 4 条（子阶段检查与 `domain-modeling` 单位）、开发第 1–7 条（第 193–199 行，先处理子文档再划子阶段、逐个子阶段走开发内循环、第 7 条 `Spec` 与引用及顺引用读入）与开发第 8 条对象说明、第 3 节流程图（第 70 行等处）与第 6 节产物目录树（第 240–245 行）。
+- 本开发阶段实施子阶段划分（2026-12-30 于阶段 3 完成、开工时定）：共 1 个实施子阶段，即 `4-1`，串行顺序即 `4-1`；全部改动范围（`coding-workflow/SKILL.md` 规则改写与两处版本号抬升）由 `4-1` 完整覆盖，不遗漏、不重叠；本开发阶段在 `plan.md` 中作为分组小节，负责统筹下属实施子阶段（高层设计不适用，无需另建高层子文档），本身不直接写详细设计或实施计划、不直接执行。
+- 按票 10 `Answer` 第 7 条改 `coding-workflow/SKILL.md` 落点：写 `plan.md` 一条（保留「每个开发阶段只放一个改动结果」，写统一父子小节结构、命名、依赖写法与完成判据归属）、第 135 行四条核对衔接句、第 143 与 147 行编号与父子小节规则、高层设计第 2 条衔接句（第 186 行，子文档内容/检查/冻结规则不动）、通用规则第 1 与第 4 条（子阶段检查与 `domain-modeling` 单位）、开发第 1–8 条（开发第 1–7 条在第 193–199 行，先处理子文档再划子阶段、逐个子阶段走开发内循环、第 7 条 `Spec` 与引用及顺引用读入；第 8 条以实施子阶段设计文档为对象）、第 3 节流程图（第 70 行等处）与第 6 节产物目录树（第 240–245 行）。
 - 术语与现行定义保持：第 129 行「每个开发阶段只放一个改动结果（能单独设计、单独验证的结果）」、功能切片定义句与编号建议、第 3 节流程图括号保持原文不改（票 02 第 1 小项）。
 - 静态检查兼容：确保 `SKILL.md` 仍含 `high-level-design/stage-N.md`、`stage-design-N.md`、`stage-plan-N.md` 字样（目录树/对照句保留）及五个阶段字段名；`references/plan.md`、`checks/`、`criteria-checker-dispatch.md` 一律不改。
 - 版本号在本阶段开发任务内抬一次：`plugin.json` 与 `marketplace.json` 的 `version` 均改为 `1.46.20`（批次内后续 `skill-judge` 修复不再抬号）。
 - 跑 `bash checks/verify.sh` 至退出码为 0。
+- 子阶段 `4-1` 各自发起 `superpowers:brainstorming` 与 `detailed-design`（写设计后、技术检查前发起 `mattpocock-skills:domain-modeling`），按原文规模分档做技术检查与用户批准、`writing-plans` 写计划确认并执行。
 
 **完成判据**
 
-本阶段全部实施子阶段均完成（各写设计文档档位的详细设计已批准且实现验证完成）；`coding-workflow/SKILL.md` 内容与票 10、02 的 `Answer` 一致；两处版本号为 `1.46.20` 且一致；`bash checks/verify.sh` 退出码为 0。
+高层设计不适用结论已冻结于 `high-level-design.md`（`Status: frozen`，不建子文档）；本阶段唯一实施子阶段 4-1 完成（详细设计经分档技术检查与用户批准、实现与验证通过），下属产物合起来覆盖本阶段全部改动范围；`coding-workflow/SKILL.md` 内容与票 10、02 的 `Answer` 一致；两处版本号为 `1.46.20` 且一致；`bash checks/verify.sh` 退出码为 0。
+
+#### 实施子阶段 4-1：coding-workflow 流程规则与版本号统一收敛
+
+**类型**：开发
+
+**目的**
+
+完成 `plugin/skills/coding-workflow/SKILL.md` 统一实施子阶段规则改写与两处插件版本号抬升至 `1.46.20`（覆盖阶段 4 全部改动范围，对应 `requirements.md`「范围内」的「开发阶段内统一设实施子阶段」「`plan.md` 父子小节与依赖写法」「子阶段编号与产物命名」「实施子阶段开发内循环」「`coding-workflow/SKILL.md` 条文落点」「已完成部分与版本号」条目；高层设计不适用已冻结于 `high-level-design.md`，本实施子阶段不建高层子文档）。
+
+**改哪些文件**
+
+- `plugin/skills/coding-workflow/SKILL.md`
+- `plugin/.claude-plugin/plugin.json`
+- `.claude-plugin/marketplace.json`
+- `.scratch/coding-workflow-main-module-stages/stages/stage-design-4-1.md`（写设计文档档位时）
+- `.scratch/coding-workflow-main-module-stages/stages/stage-plan-4-1.md`（写实施计划档位时）
+
+**关键实现点**
+
+- 本开发阶段只划 1 个实施子阶段（4-1）。切分依据：横杠编号 `<子编号>`、`stages/stage-design-<子编号>.md` 与 `stage-plan-<子编号>.md` 命名、父子小节五字段、共用冻结高层子文档与引用链口径在写 `plan.md` 条、高层第 2 条、通用规则第 1/4 条、开发第 1–8 条与流程图、目录树中交叉引用，拆开会让两份设计互相等对方命名与结构才能写清，属强耦合不硬拆；版本号抬到 `1.46.20` 是本批技能规则改动交付的必要组成（不单独形成另一交付物），且版本抬升规则简单独立、与 SKILL 规则文字无设计依赖等待，放同一内聚子阶段一并交付与验证。
+- 引用 `high-level-design.md`（不适用，`Status: frozen`）、`architecture-design.md`（不适用，`Status: frozen`）、`requirements.md` 与 `nonfunctional-requirements.md`（均 `ready`）、票 10 `Answer`（尤其第 1–8 条）、票 02 `Answer` 第 1 项、票 08 引用并入与已完成的阶段 3 定稿（`plugin/skills/detailed-design/SKILL.md` 与 `references/criteria.md` 已改后内容、`stages/stage-design-3-1.md`）作为依据。
+- 保留现行句与静态检查字面硬约束：第 129 行「改动结果（能单独设计、单独验证的结果）」括号定义、功能切片定义与编号建议、流程图「改动结果」括号不改；`SKILL.md` 保留 `high-level-design/stage-N.md`、`stage-design-N.md`、`stage-plan-N.md` 字样与 `类型`、`目的`、`改哪些文件`、`关键实现点`、`完成判据` 五个字段名（供 `95-coding-workflow-skill.sh` 的 `cw_has` 词边界匹配）。
+- 详细设计按 `superpowers:brainstorming` 原文 Written Design 写并精确引用上述定稿位置；写后、技术检查前通过 Skill 发起 `mattpocock-skills:domain-modeling`；按 `brainstorming` 原文规模分档做技术检查（`criteria-checker` 判据按已拍定阶段 3 收敛口径对照，宿主旧判据不适用条目写明不适用理由）并经用户批准；批准后通过 Skill 发起 `superpowers:writing-plans` 写 `stages/stage-plan-4-1.md` 并确认后执行。
+
+**完成判据**
+
+`stages/stage-design-4-1.md` 经分档技术检查处理并获用户批准（或按原文对应档位完成相应确认）；`coding-workflow/SKILL.md` 按批准设计改完且保留现行定义句与静态检查所需字面，`plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 的 `version` 均为 `1.46.20`，`bash checks/verify.sh` 退出码为 0，实现验证（文本断言与仓库检查）通过。
 
 ### 阶段 5：skill-judge 审查与修复
 
