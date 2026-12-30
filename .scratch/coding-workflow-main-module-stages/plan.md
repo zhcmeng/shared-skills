@@ -188,7 +188,7 @@
 ### 阶段 5：skill-judge 审查与修复（已完成）
 
 > 结果：按 `skill-judge-dispatch.md` 派一个通用子代理触发 `shared-skills:skill-judge` 审 `coding-workflow` 与 `detailed-design` 两个技能包；首轮 6 条问题（两条禁令补原因、精简长段并把 `plan.md` 字段细则下沉 `references/plan.md`、补内层小节骨架、`detailed-design/SKILL.md` 章节重排、`criteria.md` 总则与判据 1 拆条、统一「高层子文档」称谓）全部修复，复审续报 2 条低（`references/plan.md` 写法说明标注、`criteria-checker-dispatch.md` 旧叫法）修复后同一子代理复审「没发现问题」；两处版本保持 `1.46.20`，`checks/verify.sh` 通过。
-> 提交：`<PENDING>`（本地提交，未推送）。
+> 提交：`f47f8e0`（本地提交，未推送）。
 
 **类型**：skill-judge
 
