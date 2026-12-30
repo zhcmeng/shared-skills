@@ -19,6 +19,7 @@
 ### 阶段 1：架构设计（已完成）
 
 > 结果：架构设计不适用结论经用户确认，`architecture-design.md` `Status: frozen`；未派技术检查。
+> 提交：`1a149f7`（本地提交，未推送）。
 
 
 **类型**：架构设计
@@ -42,7 +43,10 @@
 
 `architecture-design.md` 按不适用模板写完、适用性判断与依据经用户确认、`Status` 为 `frozen`。
 
-### 阶段 2：高层设计
+### 阶段 2：高层设计（已完成）
+
+> 结果：高层设计不适用结论经用户确认，`high-level-design.md` `Status: frozen`；未派技术检查，后续开发阶段不建高层子文档。
+> 提交：待补（随本次阶段 2 本地提交写入）。
 
 **类型**：高层设计
 
@@ -78,11 +82,11 @@
 
 - `plugin/skills/detailed-design/references/criteria.md`
 - `plugin/skills/detailed-design/SKILL.md`
-- 本阶段实施子阶段产物：开工划分确定后在本阶段补写各 `stages/stage-design-<子编号>.md` 与 `stages/stage-plan-<子编号>.md` 具体路径（规划时以占位形式列出，划分后替换为实际编号清单）。
-- 本小节下补写的 `#### 实施子阶段 3-<序号>` 小节（开工时回填）。
+- 本阶段实施子阶段产物（位于 `.scratch/coding-workflow-main-module-stages/` 下）：`stages/stage-design-3-1.md`、`stages/stage-plan-3-1.md`（本子阶段对应产物由其详细设计明确是否产生，走写设计文档与实施计划档位时按此名落盘）。
 
 **关键实现点**
 
+- 本开发阶段实施子阶段划分（2026-12-30 于阶段 2 冻结后定）：共 1 个实施子阶段，即 `3-1`，顺序为 `3-1`；全部改动范围由该子阶段覆盖。
 - 阶段 2 结论冻结后、第一个实施子阶段发起 `brainstorming` 前，在本小节下按票 10 切分标准统一划分至少 1 个实施子阶段（`#### 实施子阶段 3-1` 等，五字段照填），全部子阶段合起来覆盖下列全部改动点且不遗漏、不重叠；划分随第一个子阶段设计提交用户批准时一并说明。
 - 改动点（对应范围）：
   1. `criteria.md` 判据收敛（票 01、票 08）：第 5 行去「公开符号 20 个」；总则范围段写只审本份（本实施子阶段）改动、依据文档是对照非重列清单、符合格式的精确引用并入视为已写且增量与定稿须一致；引用格式写死「`<文档路径>` 的 `<小节标题 / 条目名 / 接口名或步骤号>`」，「同前」「见前文」不合格；判据 1 补高层不适用合格句、高层适用引用所属开发阶段已冻结子文档场景名与步骤编号；判据 3 改为与架构暴露面对应项不冲突、只列本份新增或改动接口；判据 7 去 20 上限只查本份新增或改签名公开函数的参数个数（超 4 收参数对象或写理由）与万能类型（有则说明理由）；判据 12 只登记本份新引入或改动的对外抽象使用者名单与数量（私有函数与私有常量不登记，已冻结前序抽象不因本条直接删）；判据 2 限本份相关约束；判据 4、5、6、8、9、10、11、13 限定为本份新增或改动项；判据 14、15 文字保留。
@@ -93,6 +97,31 @@
 **完成判据**
 
 本阶段全部实施子阶段均完成（各写设计文档档位的详细设计已批准且实现验证完成，走不写设计文档档位的按原文完成与验证）；两个目标文件内容与票 01、02、08 的 `Answer` 一致；`criteria.md` 保持判据文件格式。
+
+#### 实施子阶段 3-1：detailed-design 判据文件与派单产出对齐
+
+**类型**：开发
+
+**目的**
+
+完成 `plugin/skills/detailed-design/references/criteria.md` 判据收敛与 `plugin/skills/detailed-design/SKILL.md` 五处对齐，覆盖阶段 3 全部改动范围（对应 `requirements.md`「范围内」中的「`detailed-design` 判据文件收敛」「`detailed-design/SKILL.md` 对齐」「精确引用与检查、执行并入」「子阶段编号与产物命名」条目；高层设计不适用已冻结于 `high-level-design.md`）。
+
+**改哪些文件**
+
+- `plugin/skills/detailed-design/references/criteria.md`
+- `plugin/skills/detailed-design/SKILL.md`
+- `.scratch/coding-workflow-main-module-stages/stages/stage-design-3-1.md`（写设计文档档位时）
+- `.scratch/coding-workflow-main-module-stages/stages/stage-plan-3-1.md`（写实施计划档位时）
+
+**关键实现点**
+
+- 本开发阶段只划 1 个实施子阶段（3-1），串行顺序即本子阶段本身；依据：判据文件中的「引用定稿并入核对」与 `SKILL.md` 第 34 行「派单依据给齐被引用定稿路径」是同一契约的两面，且产物命名 `<子编号>` 同时写在两文件里，拆成两份设计会互相等对方口径，属强耦合不硬拆。
+- 引用 `high-level-design.md`（不适用，`Status: frozen`）、`requirements.md` 与 `nonfunctional-requirements.md`（均 `ready`）、票 01、票 02 第 2 小项、票 08 的 `Answer` 作为设计依据。
+- 详细设计文档按 `superpowers:brainstorming` 原文 Written Design 栏目结构写，写明本子阶段新增或改动的具体文字与精确引用定稿位置；按原文规模分档做技术检查（按现行规则派 `criteria-checker` 时依据文档给齐上述文件路径），经用户批准后用 `superpowers:writing-plans` 写 `stages/stage-plan-3-1.md` 并执行。
+
+**完成判据**
+
+`stages/stage-design-3-1.md` 经现行分档技术检查处理并获用户批准（或按原文不写设计文档档位完成相应确认）；`criteria.md` 与 `detailed-design/SKILL.md` 按批准内容改完，判据文件格式保持受支持，`criteria.md` 与 `SKILL.md` 之间的产物命名和依据文档口径一致。
 
 ### 阶段 4：coding-workflow 实施子阶段流程规则与版本收敛
 
