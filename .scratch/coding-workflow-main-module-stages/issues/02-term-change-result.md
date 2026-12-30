@@ -26,7 +26,7 @@ Blocked by:
    - 第 8 行（何时用）：「要做功能切片的详细设计时」改为「要做实施子阶段的详细设计时」。
    - 第 14 行（前置解释句）：「指从头为一个功能切片做详细设计」改为「指从头为一个实施子阶段做详细设计」。
    - 第 12 行（前置冻结条件）：子文档段改为「所属开发阶段子文档 `high-level-design/stage-N.md`（或 `stage-N.1.md` 等，高层设计适用时；实施子阶段不另建高层子文档）的 `Status` 都是 `frozen`」；句中 `architecture-design.md`、`high-level-design.md` 须 `frozen` 及其余退回说明不动。
-   - 第 22 行（产出）：「`stages/stage-design-N.md`」改为「`stages/stage-design-<子编号>.md`（`<子编号>` 为实施子阶段编号，如 `4-1` 或 `4.1-1`）」，其余不动。
+   - 第 18 行（产出；原记录误写为第 22 行，2026-12-30 按现文核对更正为第 18 行）：「`stages/stage-design-N.md`」改为「`stages/stage-design-<子编号>.md`（`<子编号>` 为实施子阶段编号，如 `4-1` 或 `4.1-1`）」，其余不动。
    - 第 34 行（派 `criteria-checker`）：被审文档写当前实施子阶段详细设计路径（`stages/stage-design-<子编号>.md`）；依据文档保留 `architecture-design.md`、`high-level-design.md`、`nonfunctional-requirements.md`、`requirements.md` 四个固定路径；子文档项写「所属开发阶段已冻结高层子文档路径（`high-level-design/stage-N.md` 或 `stage-N.1.md` 等，高层设计适用时给；不适用时不给该项）」；再加「本设计引用到的全部定稿文档路径（按票 08 给具体文件路径）」。
 
 3. **第 3 小项（根目录 `GLOSSARY.md` 词条）**：已按 `domain-modeling` 将以下三个词条追加到根 `GLOSSARY.md` 的 `## 术语` 节末尾（2026-12-30 写入完成）：
