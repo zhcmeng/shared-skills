@@ -1,0 +1,16 @@
+{
+  "environment_items": [
+    {
+      "id": "ENV-1",
+      "english_name": "python_service_runtime",
+      "item_name": "Python 测试服务运行环境",
+      "description": "已安装 Python 3.13，本地测试服务在默认端口运行"
+    },
+    {
+      "id": "ENV-2",
+      "english_name": "clean_browser_profile",
+      "item_name": "干净浏览器配置",
+      "description": "不带历史 Cookie 与本地存储的浏览器用户目录"
+    }
+  ]
+}

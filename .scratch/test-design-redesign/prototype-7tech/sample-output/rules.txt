@@ -1,0 +1,40 @@
+check_docs.py（原型为 proto_full.py）机械检查全清单——以下全部是固定规则，不依赖读懂语义，同一份 JSON 每次跑结果一致：
+
+A. 文件与输入
+- 六份固定英文名的 .json 源文件全部存在、顶层是 JSON 对象、语法合法（否则退出码 2）。
+
+B. 模型格式化与字段白名单（票 07：能脚本检查的一律格式化）
+- model_form 必须在 7 值白名单内：状态转移、判定表、分类树、等价类、组合、边界值、场景（MODEL-FORM）。
+- strategy.techniques 非空且每项都在 7 门技术白名单内（MODEL-TECH-WL）。
+- 模型顶层按 model_form 执行字段白名单：仅允许公共字段（id、english_name、goal、risk_level、strategy、model_form）加该形态声明的结构字段（组合另含条件可选字段 base_values）；出现任何未声明字段一律报 MODEL-UNKNOWN-FIELD。
+- 每个模型的 model_form 对应的技术必须在 strategy.techniques 里（MODEL-TECH-MATCH）。
+- 各 model_form 必需字段齐全（MODEL-FIELD-MISSING）、模型内子项编号不重复（MODEL-EID-DUP / 各门专属 ID 码）。
+
+C. 7 门模型内部机械校验（全部真实执行）
+- 状态转移：states 非空无重复（MODEL-STATES）；transitions 非空；from/to ∈ states（MODEL-STATE-REF）；event/action 非空（MODEL-TRANS-FIELD）；(from, event, guard) 不重复（MODEL-TRANS-DUP）。
+- 判定表：条件桩/动作桩非空、id 唯一、条件 values 非空（MODEL-COND）；规则 conditions/actions 键集合与桩完全一致（MODEL-RULE-KEYS）；条件取值 ∈ values ∪ {-}（MODEL-COND-VAL）；infeasible 为布尔（MODEL-INFEAS-FLAG）；可行规则动作只能 Y/N，不可行规则动作可 Y/N/-（MODEL-ACT-VAL）；条件组合字典不完全重复（MODEL-RULE-DUP）；不可行规则 infeasible_reason 非空（MODEL-INFEAS-REASON）；条件含合并符「-」时 merged_note 非空（MODEL-MERGED-NOTE，来自判定表测试.md:19）。
+- 分类树：根节点含 children、至少一个叶子（MODEL-TREE-EMPTY）；节点 id 全树非空唯一、label 非空（MODEL-TREE-ID）；同一父节点下子节点 label 不重复（MODEL-TREE-DUP）。
+- 等价类：classes 非空、id 非空唯一（MODEL-EC-EMPTY / MODEL-EC-ID）；kind ∈ {有效, 无效}（MODEL-EC-KIND）；stage ∈ {输入处理, 内部处理, 输出处理}（MODEL-EC-STAGE）；group/condition 非空（MODEL-EC-COND）。
+- 组合：strength ∈ {完全组合, 成对测试, 单一选择, 基本选择}（MODEL-CT-STRENGTH）；parameters 非空、id 与 name 唯一、values 非空无重复（MODEL-CT-PARAM）；基本选择档位 base_values 为每个参数配齐合法基本值（MODEL-CT-BASE）；constraints 每项 id 非空唯一、forbid 非空且键值都在参数表里、reason 非空（MODEL-CT-CON）。
+- 边界值：boundary_method ∈ {二值边界, 三值边界}（MODEL-BV-METHOD）；classes 区间 id 唯一、min<=max 且 step>0（MODEL-BV-RANGE）；boundaries 非空、id 唯一（MODEL-BV-ID）；boundary.class_id ∈ classes（MODEL-BV-REF）、side ∈ {lower, upper}（MODEL-BV-SIDE）、boundary.value 等于对应区间 min 或 max（MODEL-BV-VALUE）。
+- 场景：actors 非空 id 唯一；steps 非空、id 唯一、actor ∈ actors（MODEL-SC-ACTOR）、action 非空（MODEL-SC-STEP）；scenarios 非空 id 唯一（MODEL-SC-ID）、kind ∈ {主场景, 备选场景} 且至少一个主场景（MODEL-SC-MAIN）、title 与 step_ids 非空且 step_ids 全在 steps 里（MODEL-SC-STEP）。
+
+D. 模型 ↔ 覆盖项机械对账
+- 覆盖项 technique ∈ 7 门白名单（COV-TECH-WL）；trace_refs 非空、tm_ref 存在（REF-DANGLING）、element_ids 为非空数组且每个 id 在该模型可导出元素里（REF-ELEMENT-DANGLING）。
+- 判定表不可行规则禁止导出为覆盖项（MODEL-INFEAS-EXPORTED，依据 覆盖率与完成准则.md:25 与判定表测试.md）。
+- 覆盖项 technique 与所引模型 model_form 对应的技术一致（MODEL-COV-TECH）。
+- 导出对账（MODEL-EXPORT-GAP）：每个可导出模型元素至少被一条 TCOV 引用，或有非空 excluded_reason（脚本只查非空并在报告末尾列豁免清单；理由交 S2，审查包第 4b 节按 git 区间单列新增/改理由豁免与全量覆盖项索引供模型把关）。
+- 一对一基数规则（MODEL-COV-CARDINALITY）：判定表可行规则与等价类的覆盖项须一对一（一条 TCOV 对这类模型只引 1 个元素、同一元素不被多条 TCOV 重复引用、不允许用 excluded_reason 豁免一对一）。
+- 组合覆盖项（MODEL-COMB-DUP-PARAM / MODEL-COMB-CONSTRAINT）：一条组合 TCOV 里同一参数不得取两个值；若组合命中模型 constraints 的 forbid 禁止组合，则该 TCOV 必须 status=infeasible 且 infeasible_reason 非空（否则退 1；理由成不成交 S1）。
+- model_trace（现行「依据 → 模型」表）：basis 非空、tm_refs 非空且引用的模型存在；脚本不按它自动拉模型进送审范围。
+- 审查包材料（packet 命令）：--src-dir 指定的测试项源码路径写入第 5b 节供 S5 按路径读取核对，不内嵌源码全文；依据/源码变更的连带范围由派单范围说明决定。
+
+E. 其余五份与版本链（沿用已定票 07 口径）
+- 编号与命名：条目 id 全局唯一（ID-DUP）、TM/DEC 等形制、english_name 为 ^[a-z][a-z0-9_]*$（STRUCT-NAME）。
+- 用例字段与引用：goal/input/expected 非空、assertion_layer ∈ {落在输出上, 要读执行过程}（STRUCT-LAYER）；data_refs/env_refs/pre_tc_refs 闭合；正文 DATA/ENV/TC 编号写进对应引用数组（REF-BODY）。
+- 对应表与不可行结构（INFEAS-* / COV-*）：status ∈ covered/infeasible/uncovered；infeasible 必须 tc_refs 空且覆盖项 infeasible_reason 非空；covered 必须 tc_refs 非空；无孤儿 TC、无缺行/多行对应表。
+- 覆盖率（脚本算）：按 TCOV technique 分组，T=该组非不可行覆盖项条数（剔除 status=infeasible 或有 infeasible_reason 的），N=covered 且 tc_refs 非空的条数，判 N==T（COV-NOT-MET）。
+- 规程与执行器：executor/change_scope 合法、执行器与 TC assertion_layer 配对（REF-EXEC-LAYER）、每条 TC 排进某规程（REF-TP-MISSING）、规程引用闭合。
+- DEC：user_decisions/model_decisions 来源与分块一致、step 形如「第 0 步」～「第 6 步」、五栏非空、编号 1 起连号（DEC-GAP 等）。
+- --base <REV>（git 版本链）：脚本用 git show BASE:... 读基线 Decision Basis.json，机械比对旧模型决策 model_decisions 的 id 与五栏（step/decision/alternatives/rationale/source，去首尾空白逐字比），被删报 DEC-DEL、被改报 DEC-MOD；BASE 无该文件或不在 git 仓库时跳过并在输出打印说明。
+- 退出码：0 通过 / 1 有不符合项 / 2 输入或参数错。范围对账（源码/测试全集）归票 04，本 T1 原型未展开。

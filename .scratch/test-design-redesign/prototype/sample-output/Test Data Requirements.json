@@ -1,0 +1,25 @@
+{
+  "data_items": [
+    {
+      "id": "DATA-1",
+      "english_name": "valid_password",
+      "description": "user1 的正确口令（8 位字母数字组合）",
+      "reset_requirement": "每条用例前确认未被修改",
+      "body_text": ""
+    },
+    {
+      "id": "DATA-2",
+      "english_name": "wrong_password",
+      "description": "user1 的错误口令（与正确口令仅末位不同）",
+      "reset_requirement": "无需重置",
+      "body_text": ""
+    },
+    {
+      "id": "DATA-3",
+      "english_name": "boundary_passwords",
+      "description": "边界口令组合，正文见下面",
+      "reset_requirement": "无需重置",
+      "body_text": "第 1 组（7 位）：Passw0r\n第 2 组（8 位）：Passw0rd"
+    }
+  ]
+}

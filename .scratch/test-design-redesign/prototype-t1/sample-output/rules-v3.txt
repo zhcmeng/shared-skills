@@ -1,0 +1,19 @@
+方案 3：模型本体按 model_form 结构化，另有 model_form ∈ {状态转移, 判定表, 分类树, 外部引用}。
+
+方案 3 额外跑的模型内部机械校验：
+- 状态转移：states 非空无重复（MODEL-STATES）；每条转换 from/to 必须在 states 里（MODEL-STATE-REF）；event、action 非空；同一 (from, event, guard) 不得出现在两条转换里（MODEL-TRANS-DUP）。
+- 判定表：条件桩/动作桩非空且 id 唯一、条件 values 非空（MODEL-COND）；规则 conditions/actions 的键集合与桩一一对应（MODEL-RULE-KEYS）；条件取值必须在该条件 values 或合并符 '-' 内（MODEL-COND-VAL）；普通规则动作只能 Y/N、不能用 '-'，不可行规则（is_infeasible_rule=true）动作可用 '-'（MODEL-ACT-VAL）；任意两条规则条件组合不得完全重复（MODEL-RULE-DUP）；is_infeasible_rule 为真时 infeasible_reason 非空（MODEL-INFEAS-REASON）。
+- 分类树：节点 id 全树唯一且 label 非空（MODEL-TREE-ID / MODEL-TREE-EMPTY）；任一分类节点下的直接子节点 label（类别值）不重复（MODEL-TREE-DUP）。
+- 外部引用：model_form 必须为「外部引用」、source_kind 为 reference，elements_index 每项 label 非空；引用一致性由第 6 步依据核对判据对照 source_ref 源码审。
+- 其余模型结构字段：用例/覆盖项等见公共检查；范围对账归票 04 未含。
+
+公共检查（方案 2 与方案 3 都跑）：
+- 模型公共字段非空、english_name 形制、strategy.techniques 非空；source_kind ∈ {modeled, reference}。
+- reference 模型：source_ref 非空且指向的文件在产出目录相对路径下真实存在（MODEL-REF-MISSING）。
+- 元素编号在模型内唯一（MODEL-EID-DUP）；元素编号闭合（REF-ELEMENT-DANGLING：TCOV 的 trace_refs 引用的 element_ids 必须在该模型元素清单里）。
+- 模型→覆盖项导出对账（MODEL-EXPORT-GAP）：模型每个元素至少被一条 TCOV 的 trace_refs 指到，或者该元素对象带非空 excluded_reason（理由是否成立交语义判据）。
+- TCOV→TC 对应表：status ∈ covered/infeasible/uncovered；infeasible 必须 tc_refs 空且覆盖项 infeasible_reason 非空；covered 必须 tc_refs 非空；无孤儿 TC、无缺行 TCOV；覆盖率按 technique+variant 分组算 T（扣不可行）与 N，判 N==T。
+- 用例字段非空、assertion_layer 合法；data_refs/env_refs/pre_tc_refs 闭合；正文 DATA/ENV/TC 编号必须写进对应引用数组（REF-BODY）。
+- 规程执行器与用例判据层配对（REF-EXEC-LAYER）、每条 TC 排进规程（REF-TP-MISSING）、引用闭合。
+- DEC：两块来源与分块检查、编号 1 起连号（DEC-GAP）；--base 时 git show BASE 的 model_decisions 旧条只增不改（DEC-DEL / DEC-MOD）。
+- 退出码：0 通过 / 1 有不符合项 / 2 输入或参数错。范围对账（源码/测试全集）归票 04，本对比原型未实现。

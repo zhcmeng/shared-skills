@@ -1,0 +1,74 @@
+{
+  "procedures": [
+    {
+      "id": "TP-1",
+      "english_name": "run_script_atm_cases",
+      "goal": "跑可由脚本判结果的用例",
+      "risk_level": "中",
+      "executor": "脚本",
+      "change_scope": "只读",
+      "startup": "启动模拟器（ENV-1）",
+      "ordered_tc_refs": [
+        "TC-1",
+        "TC-2",
+        "TC-3",
+        "TC-4",
+        "TC-5",
+        "TC-6",
+        "TC-7",
+        "TC-8",
+        "TC-13",
+        "TC-14"
+      ],
+      "relation": "先于 TP-2",
+      "stop_condition": "非零退出即停",
+      "env_refs": [
+        "ENV-1"
+      ],
+      "data_refs": [
+        "DATA-1"
+      ],
+      "tp_refs": [
+        "TP-2"
+      ]
+    },
+    {
+      "id": "TP-2",
+      "english_name": "run_process_atm_cases",
+      "goal": "跑需读界面过程的用例",
+      "risk_level": "中",
+      "executor": "子代理",
+      "change_scope": "只读",
+      "startup": "准备干净环境（ENV-1）",
+      "ordered_tc_refs": [
+        "TC-9",
+        "TC-10",
+        "TC-11",
+        "TC-12"
+      ],
+      "relation": "在 TP-1 后执行",
+      "stop_condition": "四条判完结束",
+      "env_refs": [
+        "ENV-1"
+      ],
+      "data_refs": [],
+      "tp_refs": [
+        "TP-1"
+      ]
+    }
+  ],
+  "batches": [
+    {
+      "batch": "脚本批",
+      "tp_ref": "TP-1",
+      "target": "tests/",
+      "note": "unittest"
+    },
+    {
+      "batch": "评测批",
+      "tp_ref": "TP-2",
+      "target": "cases/",
+      "note": "评测用例"
+    }
+  ]
+}

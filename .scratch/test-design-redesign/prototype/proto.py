@@ -1,26 +1,15 @@
-# -*- coding: utf-8 -*-
-"""原型脚本：JSON 源测评方案的机械检查（check 单入口）、按 git 版本链生成审查包、落成对账与 Markdown 视图渲染。
+"""新原型逻辑模块（throwaway，只回答票 02 的字段契约与无 .md 下的读写问题）。
 
-按票 07 的结论实现：
-- 完成准则固定 100%，覆盖率由脚本算 T、N 并判 N == T；
-- 机械检查一个入口 check_docs(root, base)：结构/编号 + 范围对账 + 覆盖率 + DEC 只增不改 + 不可行项结构；
-- 第 6 步版本链照 superpowers:subagent-driven-development：主控记 BASE、每轮送审前本地提交送审版本，
-  审查包按 BASE..HEAD（首轮）或 FIX_BASE..HEAD（复检）的提交列表、diff --stat、diff -U10 生成；
-- DEC 只增不改用 git show BASE:./Decision Basis.json 的模型决策旧条与当前比。
-
-只供原型演示使用，放在 .scratch 下，不改任何插件文件。
+形态：六个 JSON 源（旧六个英文名换 .json），不产 .md 视图。
+所有检查直接读 JSON；审查包与 DEC 旧条比对直接读 git 提交里的 JSON（git show），不依赖工作区。
 """
-from __future__ import annotations
-
-import ast
 import json
 import re
 import subprocess
 import sys
-from fractions import Fraction
 from pathlib import Path
 
-SPEC_FILES = {
+FILES = {
     "model": "Test Model Specification.json",
     "case": "Test Case Specification.json",
     "proc": "Test Procedure Specification.json",
@@ -29,797 +18,854 @@ SPEC_FILES = {
     "dec": "Decision Basis.json",
 }
 
-EMPTY_SPEC = {
-    "model": {"schema_version": 1, "strategy_summary": {"techniques": [], "risk_level": "",
-                                                       "scope_exclusions": [], "basis_docs": []},
-              "models": []},
-    "case": {"schema_version": 1, "coverage_items": [], "test_cases": [], "coverage_map": [],
-             "coverage_check": []},
-    "proc": {"schema_version": 1, "procedures": []},
-    "data": {"schema_version": 1, "data_items": []},
-    "env": {"schema_version": 1, "env_items": []},
-    "dec": {"schema_version": 1, "user_decisions": [], "model_decisions": []},
-}
-
-KIND_NAMES = {
-    "TM": "测试模型",
-    "TCOV": "测试覆盖项",
-    "TC": "测试用例",
-    "TP": "测试规程",
-    "DATA": "测试数据项",
-    "ENV": "测试环境项",
-    "DEC": "决策依据条目",
-    "STRATEGY": "测试策略摘要（全局区段）",
-}
-
-REF_RE = re.compile(r"^(TM|TCOV|TC|TP|DATA|ENV|DEC)-(\d+)$")
-PREFIX_ORDER = {"TM": 0, "TCOV": 1, "TC": 2, "TP": 3, "DATA": 4, "ENV": 5, "DEC": 6}
 LAYERS = ("落在输出上", "要读执行过程")
-STRATEGY_KEY = "策略摘要"
-COMPLETION_CRITERIA = "100%"
+EXECUTORS = ("脚本", "控制器", "子代理")
+EXECUTOR_LAYER = {
+    "脚本": ("落在输出上",),
+    "控制器": ("要读执行过程",),
+    "子代理": ("要读执行过程",),
+}
+CHANGE_SCOPES = ("只读", "会写")
+DEC_SOURCES = ("技能定的", "从测试项推的", "用户给的")
+USER_SRC = "用户给的"
+MAP_STATUS = ("covered", "infeasible", "uncovered")
+NAME_RE = re.compile(r"^[a-z][a-z0-9_]*$")
+CASE_DIR_TEMPLATE = "tp{procedure:02d}-{position:02d}-TC-{case}-{name}"
 
-RULES = [
-    ("CHK-DUP", "编号重复"),
-    ("CHK-DEC-SEQ", "决策依据编号从 1 起连号"),
-    ("CHK-REF", "字段引用闭合（只认引用字段）"),
-    ("CHK-MAP", "覆盖项与对应表一一对应，对应表引用的用例存在"),
-    ("CHK-INF", "不可行项：覆盖项写明不可行原因，对应表 status=infeasible 且 tc_refs 为空，T 剔除不可行项"),
-    ("CHK-LAYER", "criteria_layer 只允许 落在输出上 / 要读执行过程"),
-    ("CHK-COV", "已写入的覆盖率自检表数值合法"),
-    ("COV-001", "覆盖率按技术算 T（扣不可行项）、N；完成准则固定 100%，判定 N == T，缺口报 TCOV 编号"),
-    ("SCOPE-EXC-001", "范围排除项 kind 合法且 reason 非空"),
-    ("SCOPE-SRC-001", "源码全集内文件必须有 TCOV.source_files 落点或带非空理由的排除项"),
-    ("SCOPE-TST-001", "测试文件全集内文件必须落入某 TP.test_files 或带非空理由的排除项"),
-    ("DEC-DEL-001", "BASE 里的模型决策旧条目被删（只增不改）"),
-    ("DEC-MOD-001", "BASE 里的模型决策旧条目内容被改（只增不改）"),
-]
-
-
-def read_json(p: Path):
-    return json.loads(p.read_text(encoding="utf-8"))
-
-
-def write_json(p: Path, obj):
-    p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps(obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+DEC_COLS = ("step", "decision", "alternatives", "rationale", "source")
+DEC_LABELS = {
+    "step": "在哪一步",
+    "decision": "决定",
+    "alternatives": "考虑过的其他做法",
+    "rationale": "依据",
+    "source": "依据的来源",
+}
 
 
-def load_spec(root: Path) -> dict:
-    return {k: read_json(root / fname) for k, fname in SPEC_FILES.items()}
+class InputError(Exception):
+    pass
 
 
-def save_spec_part(root: Path, key: str, obj) -> None:
-    write_json(root / SPEC_FILES[key], obj)
+def _num(id_str):
+    m = re.search(r"(\d+)$", id_str)
+    return int(m.group(1)) if m else 0
 
 
-def git_run(root: Path, *args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(
-        ["git", "-C", str(root), *args],
-        capture_output=True, text=True, encoding="utf-8",
-    )
-
-
-def git_ok(root: Path, *args: str) -> str:
-    p = git_run(root, *args)
-    if p.returncode != 0:
-        raise RuntimeError(p.stderr.strip() or p.stdout.strip())
-    return p.stdout.strip()
-
-
-def ref_key(rid: str):
-    m = REF_RE.match(rid)
-    if not m:
-        return (99, 0, rid)
-    return (PREFIX_ORDER[m.group(1)], int(m.group(2)), rid)
-
-
-def collect_entries(spec: dict) -> dict:
-    entries = {}
-
-    def add(eid, prefix, obj, refs):
-        entries[eid] = {"id": eid, "prefix": prefix, "obj": obj, "refs": sorted(set(refs), key=ref_key)}
-
-    for m in spec["model"]["models"]:
-        add(m["id"], "TM", m, m.get("model_refs", []))
-    for ci in spec["case"]["coverage_items"]:
-        add(ci["id"], "TCOV", ci, ci.get("model_refs", []))
-    for tc in spec["case"]["test_cases"]:
-        refs = list(tc.get("tcov_refs", [])) + list(tc.get("data_refs", [])) + list(tc.get("env_refs", []))
-        add(tc["id"], "TC", tc, refs)
-    for tp in spec["proc"]["procedures"]:
-        refs = list(tp.get("tc_refs", [])) + list(tp.get("data_refs", [])) + list(tp.get("env_refs", []))
-        add(tp["id"], "TP", tp, refs)
-    for d in spec["data"]["data_items"]:
-        add(d["id"], "DATA", d, [])
-    for e in spec["env"]["env_items"]:
-        add(e["id"], "ENV", e, [])
-    for dec in spec["dec"]["user_decisions"] + spec["dec"]["model_decisions"]:
-        refs = list(dec.get("item_refs", []))
-        if dec.get("supersedes"):
-            refs.append(dec["supersedes"])
-        add(dec["id"], "DEC", dec, refs)
-    add(STRATEGY_KEY, "STRATEGY", spec["model"]["strategy_summary"], [])
-    return entries
-
-
-def valid_exclusions(strategy: dict):
-    ok_src, ok_test, empty_paths, errors = set(), set(), set(), []
-    for ex in strategy.get("scope_exclusions", []):
-        kind = ex.get("kind")
-        path = ex.get("path", "")
-        reason = (ex.get("reason") or "").strip()
-        if reason == "":
-            empty_paths.add(path)
-            errors.append(f"SCOPE-EXC-001 排除项 {path}（{kind}）的排除理由为空，不能豁免范围对账")
-            continue
-        if kind == "source":
-            ok_src.add(path)
-        elif kind == "test":
-            ok_test.add(path)
-        else:
-            errors.append(f"SCOPE-EXC-001 排除项 {path} 的 kind 取值无效：{kind}（只允许 source 或 test）")
-    return ok_src, ok_test, empty_paths, errors
-
-
-def scope_errors(spec: dict, base: dict):
-    ok_src, ok_test, empty_paths, errors = valid_exclusions(spec["model"]["strategy_summary"])
-
-    covered_src = set()
-    for ci in spec["case"]["coverage_items"]:
-        covered_src.update(ci.get("source_files", []))
-    covered_test = set()
-    for tp in spec["proc"]["procedures"]:
-        covered_test.update(tp.get("test_files", []))
-
-    for s in base["source_files"]:
-        if s not in covered_src and s not in ok_src and s not in empty_paths:
-            errors.append(
-                f"SCOPE-SRC-001 源码文件 {s} 在范围基线内，但未出现在任何覆盖项的 source_files 中，也未在范围排除里写明理由"
-            )
-    for t in base["test_files"]:
-        if t not in covered_test and t not in ok_test and t not in empty_paths:
-            errors.append(
-                f"SCOPE-TST-001 测试文件 {t} 在范围基线内，但没有任何测试规程的 test_files 包含它，也未在范围排除里写明理由"
-            )
-
-    report = {
-        "baseline_source_files": len(base["source_files"]),
-        "baseline_test_files": len(base["test_files"]),
-        "covered_source_files": len([s for s in base["source_files"] if s in covered_src]),
-        "covered_test_files": len([t for t in base["test_files"] if t in covered_test]),
-        "errors": errors,
-    }
-    return errors, report
-
-
-def structure_errors(spec: dict, entries: dict) -> list[str]:
-    errors: list[str] = []
-
-    seen = {}
-    for eid in entries:
-        if eid != STRATEGY_KEY:
-            seen[eid] = seen.get(eid, 0) + 1
-    for eid, n in seen.items():
-        if n > 1:
-            errors.append(f"CHK-DUP 编号重复：{eid}")
-
-    dec_nums = sorted(int(eid.split("-")[1]) for eid in entries if eid.startswith("DEC-"))
-    if dec_nums and dec_nums != list(range(1, len(dec_nums) + 1)):
-        errors.append(f"CHK-DEC-SEQ 决策依据编号须 1 起连号，当前为 {dec_nums}")
-
-    for eid, e in entries.items():
-        for r in e["refs"]:
-            if REF_RE.match(r) and r not in entries:
-                errors.append(f"CHK-REF {eid} 引用了未定义的条目 {r}（字段引用闭合检查）")
-
-    tcov_ids = {ci["id"] for ci in spec["case"]["coverage_items"]}
-    tc_ids = {tc["id"] for tc in spec["case"]["test_cases"]}
-    map_rows = spec["case"]["coverage_map"]
-    map_counts = {}
-    for row in map_rows:
-        map_counts[row["tcov"]] = map_counts.get(row["tcov"], 0) + 1
-        if row["tcov"] not in tcov_ids:
-            errors.append(f"CHK-MAP 对应表覆盖项编号未定义：{row['tcov']}")
-        for tid in row.get("tc_refs", []):
-            if tid not in tc_ids:
-                errors.append(f"CHK-MAP 对应表引用了未定义的测试用例：{row['tcov']} -> {tid}")
-    for tid in tcov_ids:
-        if map_counts.get(tid, 0) != 1:
-            errors.append(f"CHK-MAP 覆盖项 {tid} 在对应表中应恰有 1 行，实际 {map_counts.get(tid, 0)} 行")
-
-    tcov_by_id = {ci["id"]: ci for ci in spec["case"]["coverage_items"]}
-    for ci in spec["case"]["coverage_items"]:
-        if ci.get("infeasible") and not (ci.get("infeasible_reason") or "").strip():
-            errors.append(f"CHK-INF 覆盖项 {ci['id']} 判了不可行，但 infeasible_reason 为空（须写明不可行原因）")
-    for row in map_rows:
-        ci = tcov_by_id.get(row["tcov"])
-        if ci and ci.get("infeasible"):
-            if row.get("status") != "infeasible" or row.get("tc_refs"):
-                errors.append(f"CHK-INF 覆盖项 {row['tcov']} 已判不可行，对应表应写 infeasible 且不留用例")
-
-    for tc in spec["case"]["test_cases"]:
-        if tc.get("criteria_layer") not in LAYERS:
-            errors.append(f"CHK-LAYER {tc['id']} 的 criteria_layer 取值非法：{tc.get('criteria_layer')}")
-
-    for row in spec["case"].get("coverage_check", []):
-        t, n = row.get("T"), row.get("N")
-        if not (isinstance(t, int) and isinstance(n, int) and 0 <= n <= t and t >= 1):
-            errors.append(f"CHK-COV 覆盖率自检表数值非法：{row}")
-
-    return errors
-
-
-def _strip_value(obj):
-    if isinstance(obj, str):
-        return obj.strip()
-    if isinstance(obj, list):
-        return [_strip_value(x) for x in obj]
-    if isinstance(obj, dict):
-        return {k: _strip_value(v) for k, v in obj.items()}
-    return obj
-
-
-def _dec_rel_path(root: Path) -> tuple[str | None, str]:
-    top = git_run(root, "rev-parse", "--show-toplevel")
-    if top.returncode != 0:
-        return None, "产出目录不在 git 仓库内"
-    top_abs = Path(top.stdout.strip()).resolve()
-    rel = (root.resolve() / SPEC_FILES["dec"]).resolve().relative_to(top_abs).as_posix()
-    return rel, ""
-
-
-def dec_base_check(root: Path, spec: dict, base: str | None) -> tuple[list[str], str]:
-    """DEC 只增不改：拿 git show BASE:./Decision Basis.json 的模型决策旧条与当前比。"""
-    if not base:
-        return [], "DEC 旧条比对：未提供 --base，跳过（结构检查照旧）。"
-    rel, why = _dec_rel_path(root)
-    if rel is None:
-        return [], f"DEC 旧条比对：{why}，无基线，跳过（结构检查照旧）。"
-    show = git_run(root, "show", f"{base}:{rel}")
-    if show.returncode != 0:
-        return [], f"DEC 旧条比对：BASE {base[:8]} 中取不到 {SPEC_FILES['dec']}（首次产出或无基线），跳过（结构检查照旧）。"
+def _load_one(path: Path):
+    if not path.is_file():
+        raise InputError("缺 JSON 源文件：%s" % path.name)
     try:
-        old = json.loads(show.stdout)
-    except json.JSONDecodeError as e:
-        return [f"DEC-BASE-001 BASE {base[:8]} 里的 {SPEC_FILES['dec']} 无法解析：{e}"], ""
-    old_models = {d["id"]: d for d in old.get("model_decisions", []) if isinstance(d, dict) and "id" in d}
-    cur_models = {d["id"]: d for d in spec["dec"]["model_decisions"]}
-    errors: list[str] = []
-    deleted = 0
-    modified = 0
-    for did in sorted(old_models, key=ref_key):
-        o = old_models[did]
-        if did not in cur_models:
-            deleted += 1
-            errors.append(f"DEC-DEL-001 模型决策 {did} 在 BASE({base[:8]}) 里存在、当前被删（只增不改：旧条目不能删）")
-            continue
-        c = cur_models[did]
-        keys = sorted(set(o) | set(c))
-        diff_keys = [k for k in keys if _strip_value(o.get(k)) != _strip_value(c.get(k))]
-        if diff_keys:
-            modified += 1
-            errors.append(
-                f"DEC-MOD-001 模型决策 {did} 的旧条内容被改（只增不改）：涉及字段 {'、'.join(diff_keys)}；"
-                f"改口径请新增一条 DEC 并用 supersedes 指向旧条"
-            )
-    msg = (f"DEC 旧条比对（BASE {base[:8]}）：模型决策旧条 {len(old_models)} 条，被删 {deleted} 条、被改 {modified} 条；"
-           f"新增条目与用户决策块改动放行。")
-    return errors, msg
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise InputError("JSON 解析失败：%s（%s）" % (path.name, exc))
+    if not isinstance(data, dict):
+        raise InputError("顶层必须是 JSON 对象：%s" % path.name)
+    return data
 
 
-def fmt_ids(ids: list[str]) -> str:
-    if not ids:
-        return "（无）"
-    nums = sorted(int(i.split("-")[1]) for i in ids)
-    pref = ids[0].split("-")[0]
-    parts = []
-    start = prev = nums[0]
-    for n in nums[1:] + [None]:
-        if n is not None and n == prev + 1:
-            prev = n
-            continue
-        parts.append(f"{pref}-{start}" if start == prev else f"{pref}-{start}～{pref}-{prev}")
-        if n is not None:
-            start = prev = n
-    return "、".join(parts)
+def load_docs(root: Path):
+    return {k: _load_one(root / fn) for k, fn in FILES.items()}
 
 
-def compute_coverage(spec: dict) -> list[dict]:
-    strategy = spec["model"]["strategy_summary"]
-    techniques = strategy["techniques"]
-    map_by_tcov = {row["tcov"]: row for row in spec["case"]["coverage_map"]}
-    out = []
-    for t in techniques:
-        items = [ci for ci in spec["case"]["coverage_items"] if ci["technique"] == t]
-        denom = [ci["id"] for ci in items if not ci.get("infeasible")]
-        T = len(denom)
-        if T == 0:
-            raise ValueError(f"技术 {t} 的分母 T 为 0，无法计算覆盖率")
-        covered = [i for i in denom if map_by_tcov.get(i, {}).get("tc_refs")]
-        N = len(covered)
-        gaps = [i for i in denom if not map_by_tcov.get(i, {}).get("tc_refs")]
-        ratio = round(float(Fraction(N * 100, T)), 1)
-        c_str = str(int(ratio)) if float(ratio).is_integer() else f"{ratio:.1f}"
-        met = (N == T)
-        out.append({
-            "technique": t,
-            "tcov_ids": fmt_ids(denom),
-            "T": T,
-            "N": N,
-            "ratio": f"{c_str}%",
-            "required": COMPLETION_CRITERIA,
-            "met": met,
-            "gaps": gaps,
-            "result_line": f"{t}｜{fmt_ids(denom)}｜{T}｜{N}｜{c_str}%",
-        })
+def _repo_top(d: Path):
+    p = subprocess.run(
+        ["git", "-C", str(d), "rev-parse", "--show-toplevel"],
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
+    )
+    return Path(p.stdout.strip()) if p.returncode == 0 else None
+
+
+def _rel_to_repo(root: Path, filename: str):
+    top = _repo_top(root)
+    if top is None:
+        return None, None
+    rel = (root.resolve() / filename).relative_to(top.resolve()).as_posix()
+    return top, rel
+
+
+def _check_rev(root: Path, rev: str):
+    top = _repo_top(root)
+    if top is None:
+        raise InputError("目录不在 git 仓库里，不能使用 --base：%s" % root)
+    p = subprocess.run(
+        ["git", "-C", str(top), "rev-parse", "--verify", "--quiet", "%s^{commit}" % rev],
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
+    )
+    if p.returncode != 0:
+        raise InputError("基线提交不存在：%s" % rev)
+    return top
+
+
+def load_at_rev(root: Path, rev: str):
+    top = _repo_top(root)
+    if top is None:
+        return None
+    out = {}
+    for k, fn in FILES.items():
+        rel = (root.resolve() / fn).relative_to(top.resolve()).as_posix()
+        p = subprocess.run(
+            ["git", "-C", str(top), "show", "%s:%s" % (rev, rel)],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        )
+        out[k] = json.loads(p.stdout) if p.returncode == 0 and p.stdout.strip() else None
     return out
 
 
-def check_docs(root: Path, base: str | None = None) -> tuple[int, str]:
-    """一个入口：结构/编号 + 范围对账 + 覆盖率判定 + DEC 只增不改 + 不可行项结构。"""
-    try:
-        spec = load_spec(root)
-    except FileNotFoundError as e:
-        return 2, f"输入错误：缺少方案文件 {e.filename or ''}（退出码 2）"
-    except json.JSONDecodeError as e:
-        return 2, f"输入错误：JSON 解析失败：{e}（退出码 2）"
-    base_path = root / "scope-baseline.json"
-    if not base_path.exists():
-        return 2, "输入错误：缺少 scope-baseline.json（退出码 2）"
-    try:
-        base_doc = read_json(base_path)
-    except json.JSONDecodeError as e:
-        return 2, f"输入错误：scope-baseline.json 解析失败：{e}（退出码 2）"
+# ---------------------------------------------------------------- 条目枚举
 
-    entries = collect_entries(spec)
-    struct_errs = structure_errors(spec, entries)
-    scope_errs, report = scope_errors(spec, base_doc)
-    try:
-        cov_rows = compute_coverage(spec)
-    except ValueError as e:
-        return 2, f"输入错误：{e}（退出码 2）"
-    cov_errs: list[str] = []
-    cov_lines: list[str] = []
-    for r in cov_rows:
-        cov_lines.append(f"{r['result_line']}｜要求 {COMPLETION_CRITERIA}（固定）｜{'达标' if r['met'] else '未达标'}")
-        if not r["met"]:
-            gaps = "、".join(r["gaps"])
-            msg = f"COV-001 技术 {r['technique']} 覆盖率未达标（N != T，缺口 {gaps}），回第 4 步补用例或按不可行处理并记 DEC"
-            cov_errs.append(msg)
-            cov_lines.append("  " + msg)
-    if not cov_errs:
-        new_rows = [
-            {
-                "technique": r["technique"],
-                "tcov_ids": r["tcov_ids"],
-                "T": r["T"],
-                "N": r["N"],
-                "ratio_text": f"{r['N']}÷{r['T']}＝{r['ratio']}",
-                "required": COMPLETION_CRITERIA,
-            }
-            for r in cov_rows
-        ]
-        if spec["case"].get("coverage_check") != new_rows:
-            spec["case"]["coverage_check"] = new_rows
-            save_spec_part(root, "case", spec["case"])
-        cov_lines.append("覆盖率全部达标（N == T，完成准则固定 100%）；已写入 Test Case Specification.json 的 coverage_check。")
-    else:
-        cov_lines.append("覆盖率表未写入（保持空表），补完缺口后重跑 check。")
-
-    dec_errs, dec_msg = dec_base_check(root, spec, base)
-
-    lines = [f"check：检查条目 {len(entries) - 1} 个（含策略摘要共 {len(entries)} 个对象）。", ""]
-    lines.append("【结构检查】")
-    lines.extend(struct_errs or ["通过（编号唯一、DEC 1 起连号、引用闭合、对应表一一对应、不可行项结构与原因、判据层取值合法）。"])
-    lines.append("")
-    lines.append("【范围对账】")
-    lines.append(
-        f"源码全集口径：{base_doc.get('source_mode', 'dir-all')}；源码全集 {report['baseline_source_files']} 个"
-        f"（已关联 {report['covered_source_files']} 个），测试文件全集 {report['baseline_test_files']} 个"
-        f"（已落入规程 {report['covered_test_files']} 个）。"
-    )
-    lines.extend(scope_errs or ["通过。"])
-    lines.append("")
-    lines.append("【覆盖率】（完成准则固定 100%）")
-    lines.extend(cov_lines)
-    lines.append("")
-    lines.append("【DEC 只增不改】")
-    if dec_errs:
-        lines.append(dec_msg)
-        lines.extend(dec_errs)
-    else:
-        lines.append(dec_msg)
-    lines.append("")
-    total = len(struct_errs) + len(scope_errs) + len(cov_errs) + len(dec_errs)
-    if total:
-        lines.append(f"结果：不通过（{total} 处），退出码 1。")
-        return 1, "\n".join(lines)
-    lines.append("结果：通过（退出码 0）。")
-    return 0, "\n".join(lines)
+def entries_of(doc_key, data):
+    if data is None:
+        return []
+    if doc_key == "model":
+        return data.get("models", [])
+    if doc_key == "case":
+        return data.get("coverage_items", []) + data.get("cases", [])
+    if doc_key == "proc":
+        return data.get("procedures", [])
+    if doc_key == "data":
+        return data.get("data_items", [])
+    if doc_key == "env":
+        return data.get("environment_items", [])
+    if doc_key == "dec":
+        return data.get("user_decisions", []) + data.get("model_decisions", [])
+    return []
 
 
-def rules_text() -> str:
-    lines = ["check_docs.py 默认检查的全部规则："]
-    for code, desc in RULES:
-        lines.append(f"  {code}：{desc}")
-    lines.append("退出码：0 通过 / 1 有不符合项 / 2 输入或参数错。")
-    return "\n".join(lines)
+def all_entries(docs):
+    out = {}
+    for k in FILES:
+        for item in entries_of(k, docs.get(k)):
+            if isinstance(item, dict) and "id" in item:
+                out[item["id"]] = (k, item)
+    return out
 
 
-def _old_spec_from_git(root: Path, base: str) -> tuple[dict, int]:
-    """从 base 提交取出六份 JSON 源；缺的文件按空结构处理。返回 (旧 spec, 取到的文件数)。"""
-    old = {}
-    found = 0
-    prefix = ""
-    top = git_run(root, "rev-parse", "--show-toplevel")
-    if top.returncode == 0:
-        try:
-            rel_root = root.resolve().relative_to(Path(top.stdout.strip()).resolve()).as_posix()
-            if rel_root != ".":
-                prefix = rel_root + "/"
-        except ValueError:
-            prefix = ""
-    for k, fname in SPEC_FILES.items():
-        p = git_run(root, "show", f"{base}:{prefix}{fname}")
-        if p.returncode == 0:
-            old[k] = json.loads(p.stdout)
-            found += 1
+def refs_of_entry(eid, item):
+    fields = ("tm_refs", "data_refs", "env_refs", "pre_tc_refs", "tp_refs", "ordered_tc_refs", "tc_refs")
+    out = []
+    for f in fields:
+        val = item.get(f)
+        if isinstance(val, list):
+            out.extend(x for x in val if isinstance(x, str))
+    return out
+
+
+# ---------------------------------------------------------------- 覆盖率
+
+def cov_summary(docs):
+    cov_items = docs["case"].get("coverage_items", [])
+    rows = docs["case"].get("coverage_map", [])
+    row_by_tcov = {}
+    for r in rows:
+        row_by_tcov.setdefault(r.get("tcov"), r)
+    groups = {}
+    for c in cov_items:
+        key = (c.get("technique", ""), c.get("variant", ""))
+        g = groups.setdefault(key, {"raw": 0, "k": 0, "t": 0, "n": 0, "missing": []})
+        g["raw"] += 1
+        r = row_by_tcov.get(c["id"], {})
+        reason = (c.get("infeasible_reason") or "").strip()
+        if r.get("status") == "infeasible" or reason:
+            g["k"] += 1
         else:
-            old[k] = EMPTY_SPEC[k]
-    return old, found
+            g["t"] += 1
+            if r.get("status") == "covered" and r.get("tc_refs"):
+                g["n"] += 1
+            else:
+                g["missing"].append(c["id"])
+    lines, unmet = [], []
+    for (tech, variant), g in groups.items():
+        label = "%s（%s）" % (tech, variant) if variant else tech
+        t, n = g["t"], g["n"]
+        c = round(100.0 * n / t, 1) if t else 100.0
+        c_str = ("%g" % c)
+        ok = n == t
+        lines.append(
+            "- %s：T=%d（覆盖项 %d，不可行剔除 %d），N=%d，C=%s%%（要求 100%%）→ %s"
+            % (label, t, g["raw"], g["k"], n, c_str, "达标" if ok else "未达标")
+        )
+        if not ok:
+            unmet.append((label, t, n, c_str, g["missing"]))
+    return lines, unmet
 
 
-PACKET_NOTES = [
-    "- criteria_layer 取值只有两种：`落在输出上`（判产物/回复内容）与 `要读执行过程`（判执行过程动作）。",
-    "- 覆盖项 infeasible=true 表示已判不可行并须在 infeasible_reason 写明原因，对应表该行 status 写 infeasible 且 tc_refs 为空；T 已剔除不可行项。",
-    "- 覆盖率由脚本按 N == T（完成准则固定 100%）判好并写入 coverage_check，本次复查不重算覆盖率。",
-    "- DEC 模型决策块旧条目只增不改由 check --base 用 git 基线检查，本次复查不重核旧 DEC 原文。",
-]
+# ---------------------------------------------------------------- 机械检查
+
+def _need_text(obj, field, label, problems, code="STRUCT-MISSING"):
+    v = obj.get(field)
+    if not isinstance(v, str) or not v.strip():
+        problems.append((code, "%s 缺非空文本字段 %s" % (label, field)))
 
 
-def render_entry_block(eid: str, e: dict) -> str:
-    title = KIND_NAMES[e["prefix"]]
-    body = json.dumps(e["obj"], ensure_ascii=False, indent=2)
-    return f"### {eid}（{title}）\n\n```json\n{body}\n```\n"
+def _check_names_in_text(text, pattern, ref_list, ref_field, label, problems):
+    found = set(re.findall(pattern, text or ""))
+    refs = set(ref_list or [])
+    for miss in sorted(found - refs, key=_num):
+        problems.append((
+            "REF-BODY",
+            "%s 正文写了 %s，但 %s 里没写（正文编号必须写进引用字段）" % (label, miss, ref_field),
+        ))
 
 
-def _git_field(root: Path, args: list[str]) -> str:
-    p = git_run(root, *args)
-    out = (p.stdout or "").strip()
-    return out if out else "（无）"
+def check_docs(root: Path, base=None):
+    try:
+        docs = load_docs(root)
+    except InputError as e:
+        return 2, "输入错误：%s\n退出码：2" % e
 
+    if base is not None:
+        try:
+            _check_rev(root, base)
+        except InputError as e:
+            return 2, "输入错误：%s\n退出码：2" % e
 
-def packet_run(root: Path, rules_text_in: str, out_path: Path, base: str) -> tuple[int, dict, str]:
-    """按 git 版本链生成审查包：BASE..HEAD（首轮）或 FIX_BASE..HEAD（复检）的提交列表、stat、diff -U10，
-    外加自包含的判据全文、变更条目正文、直接引用旧条目、对应表片段、已算覆盖率、策略摘要、模板要点。"""
-    if not base:
-        return 2, {}, "缺 base：审查包必须给版本区间起点（BASE 或 FIX_BASE）（退出码 2）。"
-    if git_run(root, "rev-parse", "--show-toplevel").returncode != 0:
-        return 2, {}, "输入错误：产出目录不在 git 仓库内（退出码 2）。"
-    if git_run(root, "rev-parse", "--verify", f"{base}^{{commit}}").returncode != 0:
-        return 2, {}, f"输入错误：取不到基线提交 {base}（退出码 2）。"
-    head = git_ok(root, "rev-parse", "HEAD")
-    pathspec = list(SPEC_FILES.values())
-    dirty = git_run(root, "status", "--porcelain", "--", *pathspec).stdout.strip()
-    if dirty:
-        dirty_files = [ln[3:].strip().strip('"') for ln in dirty.splitlines()]
-        return 1, {}, (f"工作区有未提交改动（{'、'.join(dirty_files)}）。本轮送审前先提交送审版本（git commit），"
-                       f"审查包只按已提交的版本区间生成。")
+    problems = []
 
-    spec = load_spec(root)
-    entries = collect_entries(spec)
-    old_spec, found = _old_spec_from_git(root, base)
-    first = (found == 0)
+    def err(code, msg):
+        problems.append((code, msg))
 
-    if first:
-        mode = "首轮全量"
-        changed_ids = sorted([eid for eid in entries if eid != STRATEGY_KEY], key=ref_key)
-        deleted_ids: list[str] = []
-        strategy_changed = True
+    # 1. 必备字段与取值
+    for m in docs["model"].get("models", []):
+        label = m.get("id", "(无 id)")
+        if not re.fullmatch(r"TM-\d+", label):
+            err("ID-FORMAT", "模型 id 格式不对：%s" % label)
+        if not NAME_RE.match(m.get("english_name", "")):
+            err("STRUCT-NAME", "%s 的 english_name 不合形制（小写字母起头、只含小写字母/数字/下划线）：%r" % (label, m.get("english_name")))
+        _need_text(m, "goal", label, problems)
+        _need_text(m, "model_body", label, problems)
+        st = m.get("strategy")
+        if not isinstance(st, dict) or not st.get("techniques"):
+            err("STRUCT-MISSING", "%s 的 strategy.techniques 必须非空" % label)
+
+    for t in docs["case"].get("coverage_items", []):
+        label = t.get("id", "(无 id)")
+        if not re.fullmatch(r"TCOV-\d+", label):
+            err("ID-FORMAT", "覆盖项 id 格式不对：%s" % label)
+        if not NAME_RE.match(t.get("english_name", "")):
+            err("STRUCT-NAME", "%s 的 english_name 不合形制：%r" % (label, t.get("english_name")))
+        _need_text(t, "description", label, problems)
+        _need_text(t, "technique", label, problems)
+        if not t.get("tm_refs"):
+            err("STRUCT-MISSING", "%s 的 tm_refs 不能为空（可追溯性）" % label)
+        if not isinstance(t.get("infeasible_reason", ""), str):
+            err("INFEAS-TYPE", "%s 的 infeasible_reason 必须是字符串（空串表示可行）" % label)
+
+    for c in docs["case"].get("cases", []):
+        label = c.get("id", "(无 id)")
+        if not re.fullmatch(r"TC-\d+", label):
+            err("ID-FORMAT", "用例 id 格式不对：%s" % label)
+        if not NAME_RE.match(c.get("english_name", "")):
+            err("STRUCT-NAME", "%s 的 english_name 不合形制：%r" % (label, c.get("english_name")))
+        for f in ("goal", "input", "expected"):
+            _need_text(c, f, label, problems)
+        if c.get("assertion_layer") not in LAYERS:
+            err("STRUCT-LAYER", "%s 的 assertion_layer 取值不对：%r（只认 %s）" % (label, c.get("assertion_layer"), "/".join(LAYERS)))
+
+    for p in docs["proc"].get("procedures", []):
+        label = p.get("id", "(无 id)")
+        if not re.fullmatch(r"TP-\d+", label):
+            err("ID-FORMAT", "规程 id 格式不对：%s" % label)
+        if not NAME_RE.match(p.get("english_name", "")):
+            err("STRUCT-NAME", "%s 的 english_name 不合形制：%r" % (label, p.get("english_name")))
+        for f in ("goal", "startup", "relation", "stop_condition"):
+            _need_text(p, f, label, problems)
+        if not p.get("ordered_tc_refs"):
+            err("STRUCT-MISSING", "%s 的 ordered_tc_refs 不能为空" % label)
+        if p.get("executor") not in EXECUTORS:
+            err("STRUCT-EXEC", "%s 的 executor 取值不对：%r" % (label, p.get("executor")))
+        if p.get("change_scope") not in CHANGE_SCOPES:
+            err("STRUCT-SCOPE", "%s 的 change_scope 取值不对：%r" % (label, p.get("change_scope")))
+
+    for d in docs["data"].get("data_items", []):
+        label = d.get("id", "(无 id)")
+        if not re.fullmatch(r"DATA-\d+", label):
+            err("ID-FORMAT", "数据项 id 格式不对：%s" % label)
+        for f in ("english_name", "description", "reset_requirement"):
+            _need_text(d, f, label, problems)
+
+    for e in docs["env"].get("environment_items", []):
+        label = e.get("id", "(无 id)")
+        if not re.fullmatch(r"ENV-\d+", label):
+            err("ID-FORMAT", "环境项 id 格式不对：%s" % label)
+        for f in ("english_name", "item_name", "description"):
+            _need_text(e, f, label, problems)
+
+    ud = docs["dec"].get("user_decisions", [])
+    md = docs["dec"].get("model_decisions", [])
+    for d in ud + md:
+        label = d.get("id", "(无 id)")
+        if not re.fullmatch(r"DEC-\d+", label):
+            err("ID-FORMAT", "DEC id 格式不对：%s" % label)
+        if not re.fullmatch(r"第 [0-6] 步", d.get("step", "")):
+            err("STRUCT-DEC-STEP", "%s 的 step 须为「第 0 步」～「第 6 步」：%r" % (label, d.get("step")))
+        for f in ("decision", "alternatives", "rationale"):
+            _need_text(d, f, label, problems)
+        if d.get("source") not in DEC_SOURCES:
+            err("DEC-SOURCE", "%s 的 source 不在三值内：%r" % (label, d.get("source")))
+    for d in ud:
+        if d.get("source") != USER_SRC:
+            err("DEC-BLOCK", "%s 在 user_decisions 块但 source 不是「用户给的」" % d.get("id"))
+    for d in md:
+        if d.get("source") == USER_SRC:
+            err("DEC-BLOCK", "%s 在 model_decisions 块但 source 是「用户给的」" % d.get("id"))
+
+    # 2. 编号重复与 DEC 连号
+    ent = all_entries(docs)
+    seen = {}
+    for k in FILES:
+        for it in entries_of(k, docs.get(k)):
+            seen.setdefault(it.get("id"), []).append(k)
+    for id_str, where in sorted(seen.items()):
+        if id_str and len(where) > 1:
+            err("ID-DUP", "编号重复定义：%s（出现在 %s）" % (id_str, "、".join(where)))
+
+    dec_nums = sorted(_num(d.get("id", "")) for d in ud + md)
+    if dec_nums != list(range(1, len(dec_nums) + 1)):
+        err("DEC-GAP", "DEC 编号不是从 1 起连号：现有 %s" % dec_nums)
+
+    # 3. 引用闭合、对应表与不可行结构
+    tm_ids = {m["id"] for m in docs["model"].get("models", [])}
+    cov_ids = {t["id"] for t in docs["case"].get("coverage_items", [])}
+    tc_ids = {c["id"] for c in docs["case"].get("cases", [])}
+    tp_ids = {p["id"] for p in docs["proc"].get("procedures", [])}
+    data_ids = {d["id"] for d in docs["data"].get("data_items", [])}
+    env_ids = {e["id"] for e in docs["env"].get("environment_items", [])}
+
+    cov_by_id = {t["id"]: t for t in docs["case"].get("coverage_items", [])}
+    tc_by_id = {c["id"]: c for c in docs["case"].get("cases", [])}
+
+    def chk_refs(refs, defined, label):
+        for r in refs or []:
+            if r not in defined:
+                err("REF-DANGLING", "%s 引用了不存在的编号 %s" % (label, r))
+
+    for m in docs["model"].get("models", []):
+        chk_refs(m.get("tm_refs", []), tm_ids, m.get("id", "?"))
+    for tr in docs["model"].get("model_trace", []):
+        _need_text(tr, "basis", "model_trace 行", problems)
+        if not tr.get("tm_refs"):
+            err("STRUCT-MISSING", "model_trace 行 %r 的 tm_refs 不能为空" % tr.get("basis"))
+        chk_refs(tr.get("tm_refs", []), tm_ids, "model_trace(%s)" % tr.get("basis"))
+
+    rows = docs["case"].get("coverage_map", [])
+    row_by_tcov = {}
+    used_tc = set()
+    for r in rows:
+        tid = r.get("tcov")
+        if tid not in cov_ids:
+            err("COV-MAP-DANGLING", "对应表列了不存在的覆盖项 %s" % tid)
+            continue
+        if tid in row_by_tcov:
+            err("COV-MAP-DUP", "对应表里覆盖项 %s 出现多行" % tid)
+        row_by_tcov[tid] = r
+        st = r.get("status")
+        if st not in MAP_STATUS:
+            err("INFEAS-STATUS", "%s 的 status 取值不对：%r（只认 %s）" % (tid, st, "/".join(MAP_STATUS)))
+        refs = r.get("tc_refs") or []
+        for t in refs:
+            if t not in tc_ids:
+                err("REF-DANGLING", "%s 的 tc_refs 引用了不存在的 %s" % (tid, t))
+            used_tc.add(t)
+        reason = (cov_by_id.get(tid, {}).get("infeasible_reason") or "").strip()
+        if st == "infeasible" and refs:
+            err("INFEAS-TC", "%s status 是 infeasible 但 tc_refs 写了用例：%s" % (tid, refs))
+        if st == "infeasible" and not reason:
+            err("INFEAS-REASON", "%s 标为不可行，但覆盖项的 infeasible_reason 为空" % tid)
+        if st != "infeasible" and reason:
+            err("INFEAS-MISMATCH", "%s 的 infeasible_reason 非空，但对应表 status 是 %s" % (tid, st))
+        if st == "covered" and not refs:
+            err("COV-EMPTY-REFS", "%s status 是 covered 但 tc_refs 为空" % tid)
+
+    for cid in sorted(cov_ids - set(row_by_tcov), key=_num):
+        err("COV-MAP-MISSING", "覆盖项 %s 没进对应表" % cid)
+    for tc in sorted(tc_ids - used_tc, key=_num):
+        err("COV-ORPHAN-TC", "孤儿用例 %s：没有被任何覆盖项的 tc_refs 引用" % tc)
+
+    for c in docs["case"].get("cases", []):
+        label = c["id"]
+        chk_refs(c.get("data_refs"), data_ids, label)
+        chk_refs(c.get("env_refs"), env_ids, label)
+        chk_refs(c.get("pre_tc_refs"), tc_ids, label)
+        if label in (c.get("pre_tc_refs") or []):
+            err("REF-SELF", "%s 的前置条件引用了它自己" % label)
+        _check_names_in_text(c.get("preconditions", "") + "\n" + c.get("input", ""),
+                             r"DATA-\d+", c.get("data_refs"), "data_refs", label, problems)
+        _check_names_in_text(c.get("preconditions", ""), r"ENV-\d+", c.get("env_refs"), "env_refs", label, problems)
+        _check_names_in_text(c.get("preconditions", ""), r"TC-\d+", c.get("pre_tc_refs"), "pre_tc_refs", label, problems)
+
+    ordered_in_tp = set()
+    for p in docs["proc"].get("procedures", []):
+        label = p["id"]
+        chk_refs(p.get("env_refs"), env_ids, label)
+        chk_refs(p.get("data_refs"), data_ids, label)
+        chk_refs(p.get("tp_refs"), tp_ids, label)
+        refs = p.get("ordered_tc_refs") or []
+        for t in refs:
+            if t in refs[:refs.index(t)]:
+                err("REF-TP-DUP", "%s 的 ordered_tc_refs 重复列了 %s" % (label, t))
+        chk_refs(refs, tc_ids, label)
+        _check_names_in_text(p.get("startup", ""), r"DATA-\d+", p.get("data_refs"), "data_refs", label, problems)
+        _check_names_in_text(p.get("startup", ""), r"ENV-\d+", p.get("env_refs"), "env_refs", label, problems)
+        _check_names_in_text(p.get("relation", "") + "\n" + p.get("stop_condition", ""),
+                             r"TP-\d+", p.get("tp_refs"), "tp_refs", label, problems)
+        allowed = EXECUTOR_LAYER.get(p.get("executor"), ())
+        for t in refs:
+            ordered_in_tp.add(t)
+            layer = tc_by_id.get(t, {}).get("assertion_layer")
+            if layer and layer not in allowed:
+                err("REF-EXEC-LAYER", "%s（执行器 %s）排了 %s，但它的判据层是「%s」" % (label, p.get("executor"), t, layer))
+
+    for t in sorted(tc_ids - ordered_in_tp, key=_num):
+        err("REF-TP-MISSING", "用例 %s 没有排进任何一条规程的 ordered_tc_refs" % t)
+
+    batch_seen = set()
+    for b in docs["proc"].get("batches", []):
+        t = b.get("tp_ref")
+        if t not in tp_ids:
+            err("REF-DANGLING", "batches 引用了不存在的规程 %s" % t)
+        if t in batch_seen:
+            err("BATCH-DUP", "规程 %s 在 batches 里出现多行" % t)
+        batch_seen.add(t)
+        _need_text(b, "target", "batches(%s)" % t, problems)
+
+    for t in cov_by_id.values():
+        _check_names_in_text(t.get("trace_note", ""), r"TM-\d+", t.get("tm_refs"), "tm_refs", t["id"], problems)
+
+    # 4. 覆盖率判定（固定 100%，判 N == T）
+    cov_lines, unmet = cov_summary(docs)
+    for label, t, n, c_str, missing in unmet:
+        err("COV-NOT-MET", "%s：N/T=%d/%d（%s%%），要求 100%%，未覆盖：%s" % (label, n, t, c_str, "、".join(missing)))
+
+    # 5. DEC 只增不改（走 git 版本链）
+    dec_note = None
+    if base is not None:
+        old = load_at_rev(root, base)
+        if old is None or old.get("dec") is None:
+            dec_note = "DEC 旧条比对：跳过（BASE %s 里没有 %s，或目录不在 git 仓库）；DEC 结构/连号检查照常" % (base[:8], FILES["dec"])
+        else:
+            old_md = {d["id"]: d for d in old["dec"].get("model_decisions", [])}
+            cur_md = {d["id"]: d for d in md}
+            for did in sorted(old_md, key=_num):
+                if did not in cur_md:
+                    err("DEC-DEL", "旧模型决策 %s 被删（只增不改）" % did)
+                    continue
+                changed = [DEC_LABELS[k] for k in DEC_COLS if str(old_md[did].get(k, "")).strip() != str(cur_md[did].get(k, "")).strip()]
+                if changed:
+                    err("DEC-MOD", "旧模型决策 %s 被改：%s（改口径应新增订正条目）" % (did, "、".join(changed)))
+            dec_note = "DEC 旧条比对：BASE=%s，比对 %d 条旧模型决策（user_decisions 不查，新增放行）" % (base[:8], len(old_md))
+
+    lines = []
+    lines.append("检查目录：%s（六个 JSON 源，无 .md 视图）" % root)
+    if problems:
+        lines.append("结果：有 %d 项不符合" % len(problems))
+        for code, msg in problems:
+            lines.append("- [%s] %s" % (code, msg))
     else:
-        mode = "增量"
-        old_entries = collect_entries(old_spec)
-        changed_ids = sorted([
-            eid for eid in entries
-            if eid != STRATEGY_KEY and (eid not in old_entries or old_entries[eid]["obj"] != entries[eid]["obj"])
-        ], key=ref_key)
-        deleted_ids = [eid for eid in old_entries if eid != STRATEGY_KEY and eid not in entries]
-        strategy_changed = old_entries[STRATEGY_KEY]["obj"] != entries[STRATEGY_KEY]["obj"]
+        lines.append("结果：通过（0 项不符合）")
+    lines.append("")
+    lines.append("覆盖率（脚本算，完成准则固定 100%，判 N == T；T 已扣不可行项）：")
+    lines.extend(cov_lines)
+    if dec_note:
+        lines.append("")
+        lines.append(dec_note)
+    code = 1 if problems else 0
+    return code, "\n".join(lines)
 
-    commits = _git_field(root, ["log", "--oneline", f"{base}..{head}"])
-    stat = _git_field(root, ["diff", "--stat", f"{base}..{head}", "--", *pathspec])
-    diff_text = _git_field(root, ["diff", "-U10", f"{base}..{head}", "--", *pathspec])
 
-    if not first and not changed_ids and not deleted_ids and not strategy_changed:
-        text = (f"# 独立复查审查包\n\n版本区间 {base[:8]}..{head[:8]} 内六份 JSON 源无变更（空变更）。"
-                f"主流程不派子代理。\n")
-        out_path.write_text(text, encoding="utf-8")
-        info = {"mode": mode, "empty": True, "changed": [], "ref_old": [], "deleted": [],
-                "lines": len(text.splitlines()), "chars": len(text), "base": base, "head": head}
-        return 0, info, f"审查包结果：{base[:8]}..{head[:8]} 六份 JSON 源无变更 → 不派子代理。"
+def rules_text():
+    return "\n".join([
+        "机械检查规则（原型 proto.py，check 单入口；退出码 0 通过 / 1 有不符合项 / 2 输入或参数错）",
+        "",
+        "文件与顶层：产出目录直接读六个 .json 源文件（旧六个英文名换后缀），不要求任何 .md。",
+        "  model：models[]（id, english_name, goal, risk_level, strategy{techniques,note}, model_body, 可选 tm_refs），model_trace[]（basis, tm_refs, note）",
+        "  case：coverage_items[]（id, english_name, description, risk_level, technique, variant, tm_refs, trace_note, infeasible_reason），",
+        "        cases[]（id, english_name, goal, risk_level, preconditions, input, expected, assertion_layer, data_refs, env_refs, pre_tc_refs），",
+        "        common_preconditions，coverage_map[]（tcov, status, tc_refs）",
+        "  proc：procedures[]（id, english_name, goal, risk_level, executor, change_scope, startup, ordered_tc_refs, relation, stop_condition, env_refs, data_refs, tp_refs），batches[]（batch, tp_ref, target, note）",
+        "  data：data_items[]（id, english_name, description, reset_requirement, body_text）",
+        "  env：environment_items[]（id, english_name, item_name, description）",
+        "  dec：user_decisions[]、model_decisions[]（id, step, decision, alternatives, rationale, source）",
+        "",
+        "STRUCT-*：必备字段非空；english_name 匹配 ^[a-z][a-z0-9_]*$；assertion_layer ∈ {落在输出上, 要读执行过程}；",
+        "  executor ∈ {脚本, 控制器, 子代理}；change_scope ∈ {只读, 会写}；DEC step 匹配 ^第 [0-6] 步$。",
+        "ID-*：id 前缀与编号格式（TM-/TCOV-/TC-/TP-/DATA-/ENV-/DEC-）；任何编号不得重复定义。非 DEC 编号不回收空号（不查连号）。",
+        "DEC-GAP：DEC 编号两块合起来必须从 1 起连号。",
+        "DEC-BLOCK / DEC-SOURCE：user_decisions 只放 source=用户给的；model_decisions 不放用户给的；source ∈ {技能定的, 从测试项推的, 用户给的}。",
+        "DEC-DEL / DEC-MOD（--base）：git show <base>:<Decision Basis.json> 的 model_decisions 旧条一个不能少；step/decision/alternatives/rationale/source 五栏去首尾空白后逐字相等；新增编号与 user_decisions 改动放行；BASE 无该文件或不在 git 仓库则跳过并说明。",
+        "REF-DANGLING：tm_refs / data_refs / env_refs / pre_tc_refs / tp_refs / ordered_tc_refs / tc_refs 里的编号必须在盘上已定义。",
+        "REF-BODY：正文出现的编号必须写进对应引用字段——用例 preconditions/input 里的 DATA-、preconditions 里的 ENV- 与 TC-，规程 startup 里的 DATA-/ENV-、relation/stop_condition 里的 TP-，覆盖项 trace_note 里的 TM-。",
+        "REF-EXEC-LAYER：规程 executor 为脚本时其 ordered_tc_refs 的用例 assertion_layer 须为「落在输出上」；控制器/子代理须为「要读执行过程」。",
+        "REF-TP-MISSING / REF-TP-DUP / REF-SELF：每条 TC 至少排进一条 TP 的 ordered_tc_refs；同一 TP 内不重复；前置条件不能引自己。",
+        "INFEAS-*（不可行结构）：coverage_map.status ∈ {covered, infeasible, uncovered}；infeasible 必须 tc_refs 空且覆盖项 infeasible_reason 非空；infeasible_reason 非空则 status 必须是 infeasible；covered 必须 tc_refs 非空。",
+        "COV-*：每个 TCOV 进对应表且不重复；对应表不列未定义 TCOV；每个 TC 至少被一条覆盖项的 tc_refs 引用（非孤儿）。",
+        "覆盖率：按覆盖项 technique + variant 分组，T = 组内覆盖项数 − 不可行项数，N = 组内 status=covered 且 tc_refs 非空的条数，判 N == T（完成准则固定 100%，C 只作显示）。不可行理由是否成立不在机械检查里。",
+        "BATCH-*：batches 的 tp_ref 已定义、同一 TP 只出现一次、target 非空；用例目录名由脚本按 " + CASE_DIR_TEMPLATE + " 派生，不进 JSON。",
+        "不在机械检查内（留语义判据）：不可行理由是否成立、剔除是否补记 DEC、预期与依据/源码是否一致等（判据措辞归后续票）。",
+        "未含在本原型：范围对账（源码/测试全集）的口径归票 04，本原型 check 未接 scope-baseline。",
+    ])
 
-    changed_set = set(changed_ids)
-    ref_ids = sorted(
-        {r for cid in changed_ids for r in entries[cid]["refs"]
-         if r in entries and r not in changed_set and REF_RE.match(r)},
-        key=ref_key,
+
+# ---------------------------------------------------------------- 编号与派生
+
+def issue_next(root: Path, prefix, count=1):
+    docs = load_docs(root)
+    nums = []
+    for k in FILES:
+        for it in entries_of(k, docs.get(k)):
+            if str(it.get("id", "")).startswith(prefix):
+                nums.append(_num(it["id"]))
+    top = max(nums) if nums else 0
+    return ["%s%d" % (prefix, top + i) for i in range(1, count + 1)]
+
+
+def derive_case_names(docs):
+    procs = sorted(docs["proc"].get("procedures", []), key=lambda p: _num(p["id"]))
+    names = {}
+    errors = []
+    for p in procs:
+        tp_num = _num(p["id"])
+        refs = p.get("ordered_tc_refs") or []
+        got = []
+        if not refs:
+            errors.append("%s 的 ordered_tc_refs 为空" % p["id"])
+        tcs = {c["id"]: c for c in docs["case"].get("cases", [])}
+        for pos, tref in enumerate(refs, 1):
+            tc = tcs.get(tref)
+            if tc is None:
+                errors.append("%s 引用的 %s 未定义" % (p["id"], tref))
+                continue
+            name = tc.get("english_name") or ""
+            if not name:
+                errors.append("%s 的 english_name 为空（%s）" % (tref, p["id"]))
+                continue
+            drawn = CASE_DIR_TEMPLATE.format(
+                procedure=tp_num, position=pos, case=_num(tref), name=name
+            )
+            got.append(drawn)
+        names[p["id"]] = got
+    return names, errors
+
+
+# ---------------------------------------------------------------- 审查包（git 版本链）
+
+def _git(repo: Path, args):
+    p = subprocess.run(
+        ["git", "-C", str(repo)] + args,
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
     )
+    return p.returncode, p.stdout
 
-    tcov_focus = set()
-    for eid in changed_ids + ref_ids:
-        e = entries[eid]
-        if e["prefix"] == "TCOV":
-            tcov_focus.add(eid)
-        if e["prefix"] == "TC":
-            tcov_focus.update(e["obj"].get("tcov_refs", []))
-    map_rows = [r for r in spec["case"]["coverage_map"] if r["tcov"] in tcov_focus]
+
+def _map_rows(data):
+    if not data:
+        return {}
+    return {r["tcov"]: r for r in data.get("coverage_map", [])}
+
+
+def build_packet(root: Path, base: str, head: str, mode="incremental", criteria_text=""):
+    _check_rev(root, base)
+    _check_rev(root, head)
+    top, rel_dir = _rel_to_repo(root, "")
+    rel_paths = ["%s/%s" % (rel_dir, fn) if rel_dir else fn for fn in FILES.values()]
+    rc, log_txt = _git(top, ["log", "--oneline", "%s..%s" % (base, head)])
+    _, stat_txt = _git(top, ["diff", "--stat", "%s..%s" % (base, head), "--"] + rel_paths)
+    _, diff_txt = _git(top, ["diff", "-U10", "%s..%s" % (base, head), "--"] + rel_paths)
+    _, head_sha = _git(top, ["rev-parse", head])
+
+    old = load_at_rev(root, base) or {k: None for k in FILES}
+    new = load_at_rev(root, head)
+    if new is None or any(v is None for v in new.values()):
+        raise InputError("head 提交 %s 里没有完整的六个 JSON 源" % head)
+
+    old_ent = {k: v for k, (_, v) in all_entries(old).items()}
+    new_ent = {k: v for k, (_, v) in all_entries(new).items()}
+    ent_doc = {eid: dk for eid, (dk, _) in all_entries(new).items()}
+    ent_doc.update({eid: dk for eid, (dk, _) in all_entries(old).items()})
+
+    changed_blocks = []
+    block_specs = [
+        ("model", "model_trace", "依据→模型对应表"),
+        ("case", "common_preconditions", "公共前置条件"),
+        ("case", "coverage_map", "覆盖项↔用例对应表"),
+        ("proc", "batches", "批次/落点配置"),
+    ]
+    for dk, key, label in block_specs:
+        if (old.get(dk) or {}).get(key, None) != (new.get(dk) or {}).get(key, None):
+            changed_blocks.append((dk, key, label))
+
+    added, changed, removed = [], [], []
+    linked_cov = []  # 对应表行变化连带纳入（候选补法演示）
+    sk = lambda s: (s.split("-")[0], _num(s))
+    if mode == "full" or all(old.get(k) is None for k in FILES):
+        added = sorted(new_ent.keys(), key=sk)
+    else:
+        for eid in sorted(set(old_ent) | set(new_ent), key=sk):
+            if eid not in old_ent:
+                added.append(eid)
+            elif eid not in new_ent:
+                removed.append(eid)
+            elif old_ent[eid] != new_ent[eid]:
+                changed.append(eid)
+
+        old_rows, new_rows = _map_rows(old["case"]), _map_rows(new["case"])
+        for tcov in sorted(set(old_rows) | set(new_rows), key=sk):
+            if old_rows.get(tcov) != new_rows.get(tcov):
+                linked_cov.append(tcov)
+                for tref in (new_rows.get(tcov, {}).get("tc_refs") or old_rows.get(tcov, {}).get("tc_refs") or []):
+                    if tref in new_ent and tref not in linked_cov:
+                        linked_cov.append(tref)
+
+    in_scope = set(added) | set(changed)
+    linked_cov = [x for x in linked_cov if x not in in_scope]
+    ref_old = []
+    for eid in list(in_scope):
+        for r in refs_of_entry(eid, new_ent[eid]):
+            if r in new_ent and r not in in_scope and r not in ref_old:
+                ref_old.append(r)
+    ref_old.sort(key=sk)
+    linked_cov = [x for x in linked_cov if x not in ref_old]
+
+    cov_lines, _ = cov_summary(new)
+
+    if mode == "incremental" and not (added or changed or removed or linked_cov or changed_blocks):
+        return "", True, {
+            "empty": True,
+            "interval": "%s..%s" % (base[:8], head[:8]),
+        }
+
+    kind = "全量审查（按 HEAD 全部条目）" if mode == "full" or all(old.get(k) is None for k in FILES) else "增量复查"
+
+    def fmt_entry(eid):
+        obj = new_ent.get(eid)
+        return "### %s\n```json\n%s\n```" % (eid, json.dumps(obj, ensure_ascii=False, indent=2)) if obj else "### %s（已删除，仅给编号）" % eid
 
     lines = [
-        "# 独立复查审查包",
+        "# 审查包（%s）" % kind,
         "",
-        "## 1. 版本区间与提交统计（SDD 式审查包）",
-        f"- 区间：`{base[:8]}..{head[:8]}`（模式：{mode}；BASE/FIX_BASE = {base[:8]}，HEAD = {head[:8]}）",
-        f"- 变更条目数：{len(changed_ids)}；删除条目数：{len(deleted_ids)}；直接引用旧条目数：{len(ref_ids)}；策略摘要变更：{'是' if strategy_changed else '否'}",
-        f"- 变更条目编号：{('、'.join(changed_ids)) if changed_ids else '（无）'}",
-        f"- 直接引用旧条目编号：{('、'.join(ref_ids)) if ref_ids else '（无）'}",
-        f"- 删除条目编号：{('、'.join(sorted(deleted_ids, key=ref_key))) if deleted_ids else '（无）'}",
-        "- 审查范围边界：只审第 3 节变更条目与第 4 节直接引用旧条目（新旧矛盾顺带发现直接冲突才报）；判据第 5 条依据核对需要查源码时，只查这些条目对应的行为，不自行扩大到整篇方案或其他模块；覆盖率已由脚本计算（见第 5 节），不重算。",
+        "- 版本区间：`%s..%s`（HEAD = `%s`）" % (base, head, head_sha.strip()),
+        "- 内容来源：条目全文、对应表行与覆盖率全部取自 `git show %s:...`（提交里的六个 JSON 源），不读工作区文件" % head[:8],
+        "- 判据：已内嵌在本包第 7 节，子代理不用另找判据文件" ,
         "",
-        "### 1.1 区间提交列表（git log --oneline）",
-        "```",
-        commits,
+        "## 1. 区间提交（git log --oneline）",
+        "```text",
+        log_txt.strip() or "（区间内无新提交）",
         "```",
         "",
-        "### 1.2 变更统计（git diff --stat，六份 JSON 源）",
-        "```",
-        stat,
-        "```",
-        "",
-        "### 1.3 原始差异（git diff -U10，六份 JSON 源）",
-        "```diff",
-        diff_text,
+        "## 2. 变更统计（git diff --stat，六份 JSON）",
+        "```text",
+        stat_txt.strip() or "（六份 JSON 无行级差异）",
         "```",
         "",
-        "## 2. 审查判据（内嵌全文，临时材料）",
-        rules_text_in.strip(),
-        "",
-        "## 3. 变更条目正文",
+        "## 3. 送审范围（条目清单与纳入原因）",
+        "- 本次新增条目（%d）：%s" % (len(added), "、".join(added) or "无"),
+        "- 本次改动条目（%d）：%s" % (len(changed), "、".join(changed) or "无"),
+        "- 本次删除条目（%d，只给编号）：%s" % (len(removed), "、".join(removed) or "无"),
+        "- 变更条目直接引用的未改条目（向下引用一层，%d）：%s" % (len(ref_old), "、".join(ref_old) or "无"),
+        "- 对应表行变化连带纳入（候选补法演示，%d）：%s" % (len(linked_cov), "、".join(linked_cov) or "无"),
+        "- 非条目块变更（%d）：%s" % (len(changed_blocks), "、".join(lbl for _, _, lbl in changed_blocks) or "无"),
     ]
-    lines.extend([render_entry_block(eid, entries[eid]) for eid in changed_ids] or ["（无变更条目）"])
-    lines.append("## 4. 直接引用旧条目正文")
-    lines.extend([render_entry_block(eid, entries[eid]) for eid in ref_ids] or ["（无）"])
-    lines.extend([
-        "## 5. 相关对应表片段与已算覆盖率",
+    if kind.startswith("全量"):
+        lines.append("- 全量模式：上述「新增条目」列即 HEAD 全部条目（%d 条）。" % len(added))
+
+    scope_ids = added + changed if mode != "full" and not all(old.get(k) is None for k in FILES) else added
+    lines += ["", "## 4. 范围内条目全文（取自 HEAD 提交）", ""]
+    for eid in scope_ids:
+        lines.append(fmt_entry(eid))
+        lines.append("")
+    extra = ref_old + linked_cov
+    lines += ["## 5. 关联旧条目与对应表行全文（供对照，不作为本轮必改对象）", ""]
+    for eid in extra:
+        lines.append(fmt_entry(eid))
+        lines.append("")
+    if changed_blocks:
+        lines.append("非条目块当前值（取自 HEAD 提交）：")
+        for dk, key, label in changed_blocks:
+            val = (new.get(dk) or {}).get(key)
+            lines.append("### %s\n```json\n%s\n```" % (label, json.dumps(val, ensure_ascii=False, indent=2)))
+    else:
+        lines.append("非条目块无变更。")
+
+    lines += [
         "",
-        "| 覆盖项 | 覆盖它的测试用例 | 状态 |",
-        "|---|---|---|",
-    ])
-    for r in map_rows:
-        lines.append(f"| {r['tcov']} | {('、'.join(r['tc_refs'])) if r['tc_refs'] else '（空）'} | {r.get('status', 'covered')} |")
-    if not map_rows:
-        lines.append("| （本次范围内无相关覆盖项） | - | - |")
-    lines.extend(["", "已算覆盖率（脚本结果）：", ""])
-    for r in compute_coverage(spec):
-        lines.append(f"- {r['result_line']}｜要求 {COMPLETION_CRITERIA}（固定）｜{'达标' if r['met'] else '未达标'}")
-
-    lines.extend(["", "## 6. 测试策略摘要（全局区段）", "", "```json",
-                  json.dumps(spec["model"]["strategy_summary"], ensure_ascii=False, indent=2), "```", "",
-                  "## 7. 模板取值要点（替代整读模板文件）", ""])
-    lines.extend(PACKET_NOTES)
-    text = "\n".join(lines) + "\n"
-    out_path.write_text(text, encoding="utf-8")
-    info = {
-        "mode": mode, "empty": False, "changed": changed_ids, "ref_old": ref_ids,
-        "deleted": sorted(deleted_ids, key=ref_key), "lines": len(text.splitlines()), "chars": len(text),
-        "base": base, "head": head,
+        "## 6. 脚本算好的覆盖率（判 N == T，子代理不重算）",
+    ] + cov_lines + [
+        "",
+        "## 7. 判据全文（内嵌）",
+        "",
+        criteria_text.strip(),
+        "",
+        "## 8. 区间 git diff（-U10，六份 JSON）",
+        "```diff",
+        diff_txt.rstrip() or "（无）",
+        "```",
+        "",
+    ]
+    text = "\n".join(lines)
+    stats = {
+        "empty": False,
+        "kind": kind,
+        "interval": "%s..%s" % (base[:8], head[:8]),
+        "added": len(added),
+        "changed": len(changed),
+        "removed": len(removed),
+        "ref_old": len(ref_old),
+        "linked_cov": len(linked_cov),
+        "chars": len(text),
+        "lines": len(text.splitlines()),
     }
-    msg = (f"已生成审查包（版本区间 {base[:8]}..{head[:8]}，模式 {mode}）：变更 {len(changed_ids)} 条、"
-           f"引用旧条目 {len(ref_ids)} 条、删除 {len(deleted_ids)} 条，包共 {info['lines']} 行 / {info['chars']} 字符。")
-    return 0, info, msg
+    return text, False, stats
 
 
-def exec_lines_of_source(path: Path) -> set[int]:
-    tree = ast.parse(path.read_text(encoding="utf-8"))
-    lines = set()
-    for node in ast.walk(tree):
-        if isinstance(node, ast.stmt):
-            lines.add(node.lineno)
-    return lines
+# ---------------------------------------------------------------- 落成对账（skill-upper 读 JSON 版）
+
+ID_RE = re.compile(r"(?<![A-Za-z])(?:TCOV|DATA|ENV|DEC|TM|TC|TP)-\d+(?![0-9])")
 
 
-def func_assert_count(path: Path, func_name: str) -> tuple[bool, int]:
-    tree = ast.parse(path.read_text(encoding="utf-8"))
-    for node in ast.walk(tree):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == func_name:
-            cnt = 0
-            for sub in ast.walk(node):
-                if isinstance(sub, ast.Assert):
-                    cnt += 1
-                elif isinstance(sub, ast.Call):
-                    fn = sub.func
-                    name = fn.attr if isinstance(fn, ast.Attribute) else (fn.id if isinstance(fn, ast.Name) else "")
-                    if name.startswith("assert") or name in ("fail", "raises"):
-                        cnt += 1
-            return True, cnt
-    return False, 0
+DECL_LINE = re.compile(r"^\s*(?:[-#]\s*)?design_ids?:\s*(.+)$", re.M)
 
 
-def landing_check(root: Path, project: Path, runner: Path) -> tuple[int, str]:
-    spec = load_spec(root)
-    base = read_json(root / "scope-baseline.json")
-    lm = read_json(root / "landing-map.json")
-    ok_src, _, _, ex_errors = valid_exclusions(spec["model"]["strategy_summary"])
-    errors = list(ex_errors)
+def landing_reconcile(design_dir: Path, artifacts_dir: Path, spec_path: Path, mode="declared"):
+    try:
+        docs = load_docs(design_dir)
+    except InputError as e:
+        return 2, "输入错误：%s" % e
+    if not artifacts_dir.is_dir() or not spec_path.is_file():
+        return 2, "输入错误：成品目录或 Implementation Specification.md 不存在"
 
-    tc_ids = [tc["id"] for tc in spec["case"]["test_cases"] if tc.get("map_landing", True)]
-    mapped_tc = {m["tc"] for m in lm["map"]}
-    for tc in tc_ids:
-        if tc not in mapped_tc:
-            errors.append(f"LAND-001 测试用例 {tc} 未在 landing-map.json 中映射到任何测试方法（不接受按模块估算已覆盖）")
+    defined = set(all_entries(docs).keys())
+    infeasible = {
+        r["tcov"] for r in docs["case"].get("coverage_map", []) if r.get("status") == "infeasible"
+    }
+    skip_names = set(FILES.values()) | {"numbering.json", "numbering.project.json"}
 
-    seen_method = set()
-    for m in lm["map"]:
-        key = (m["file"], m["func"])
-        if key in seen_method:
-            continue
-        seen_method.add(key)
-        fp = project / m["file"]
-        if not fp.exists():
-            errors.append(f"LAND-003 映射的测试文件不存在：{m['file']}")
-            continue
-        found, cnt = func_assert_count(fp, m["func"])
-        if not found:
-            errors.append(f"LAND-003 映射的测试方法不存在：{m['file']}::{m['func']}")
-        elif cnt == 0:
-            errors.append(f"LAND-002 映射的测试方法没有任何断言：{m['file']}::{m['func']}（TC {m['tc']}）")
+    blob_parts = []
+    declared_texts = []
+    for p in sorted(artifacts_dir.rglob("*")):
+        if p.is_file() and p.name not in skip_names and p.suffix in (".yaml", ".yml", ".py", ".json", ".txt"):
+            t = p.read_text(encoding="utf-8")
+            blob_parts.append(t)
+            for m in DECL_LINE.finditer(t):
+                declared_texts.append(m.group(1))
+    blob = "\n".join(blob_parts)
+    declared_blob = "\n".join(declared_texts)
+    spec_text = spec_path.read_text(encoding="utf-8")
 
-    raw_file = root / "coverage-hits.json"
-    proc = subprocess.run([sys.executable, str(runner), str(project), str(raw_file)], capture_output=True, text=True)
-    lines = [f"测试与行覆盖子进程退出码：{proc.returncode}"]
-    if proc.returncode != 0:
-        lines.append(proc.stdout[-1500:] + proc.stderr[-1500:])
-        return 1, "\n".join(lines + ["结果：跑测本身未通过，落成对账不通过。"])
-    data = read_json(raw_file)
-    raw_file.unlink()
-    lines.append(f"全量 unittest：运行 {data['tests']} 项，失败 {data['failures']}，错误 {data['errors']}。")
-    if data["failures"] or data["errors"]:
-        errors.append("LAND-TEST-001 全量 unittest 未全部通过")
-
-    accepted = {}
-    for a in lm.get("accepted_uncovered", []):
-        if (a.get("reason") or "").strip():
-            accepted.setdefault(a["file"], set()).update(a["lines"])
-
-    target_files = [s for s in base["source_files"] if s not in ok_src]
-    cov_lines = []
-    for rel in target_files:
-        fp = project / rel
-        if not fp.exists():
-            continue
-        exec_l = exec_lines_of_source(fp)
-        hit_l = set(data["hits"].get(rel, []))
-        missing = sorted(exec_l - hit_l)
-        real_missing = [n for n in missing if n not in accepted.get(rel, set())]
-        cov_lines.append(f"  - {rel}：命中 {len(exec_l) - len(missing)}/{len(exec_l)} 行，未命中 {missing if missing else '无'}")
-        if real_missing:
-            errors.append(f"LAND-COV-001 {rel} 有 {len(real_missing)} 行未执行且未写明不可行理由，行号 {real_missing}")
-
-    lines.append(f"源码行覆盖（范围基线内、未排除的 {len(target_files)} 个文件，AST 语句行口径）：")
-    lines.extend(cov_lines)
-    if errors:
-        lines.extend(errors)
-        lines.append(f"结果：落成对账不通过（{len(errors)} 处），退出码 1。")
-        return 1, "\n".join(lines)
-    lines.append("结果：落成对账通过（映射齐、每处方法有断言、全量通过、源码行覆盖达标或有理由），退出码 0。")
-    return 0, "\n".join(lines)
-
-
-def render_all_markdown(root: Path) -> None:
-    spec = load_spec(root)
-    head = "<!-- 由脚本从同名 .json 源渲染，勿手改 -->\n\n"
-    s = spec["model"]["strategy_summary"]
-    model_md = [head + "# 测试模型规格说明\n\n## 测试策略摘要\n\n",
-                f"- 技术：{'、'.join(s['techniques'])}\n- 风险等级：{s['risk_level']}\n"
-                f"- 完成准则：覆盖率固定要求 100%（不随项目测试计划变）\n",
-                "\n## 测试模型\n\n"]
-    for tm in spec["model"]["models"]:
-        model_md.append(f"### {tm['id']} {tm['name']}\n\n- 方法：{tm['technique']}\n- 说明：{tm['description']}\n\n")
-    (root / "Test Model Specification.md").write_text("".join(model_md), encoding="utf-8")
-
-    c = spec["case"]
-    case_md = [head + "# 测试用例规格说明\n\n## 测试覆盖项清单\n\n| 编号 | 描述 | 方法 | 级别 | 不可行 | 不可行原因 |\n|---|---|---|---|---|---|\n"]
-    for ci in c["coverage_items"]:
-        case_md.append(
-            f"| {ci['id']} | {ci['description']} | {ci['technique']} | {ci['level']} | "
-            f"{'是' if ci['infeasible'] else '否'} | {ci.get('infeasible_reason', '') or '—'} |\n"
-        )
-    case_md.append("\n## 测试用例\n\n| 编号 | 目标 | 输入 | 预期结果 | 判据落在哪一层 | 追溯覆盖项 |\n|---|---|---|---|---|---|\n")
-    for tc in c["test_cases"]:
-        case_md.append(f"| {tc['id']} | {tc['title']} | {tc['input']} | {'；'.join(tc['expected'])} | {tc['criteria_layer']} | {'、'.join(tc['tcov_refs'])} |\n")
-    case_md.append("\n## 覆盖项 ↔ 用例对应表\n\n| 覆盖项编号 | 覆盖它的用例编号 | 状态 |\n|---|---|---|\n")
-    for r in c["coverage_map"]:
-        case_md.append(f"| {r['tcov']} | {('、'.join(r['tc_refs'])) if r['tc_refs'] else '（空）'} | {r.get('status', 'covered')} |\n")
-    case_md.append("\n## 覆盖率自检\n\n| 技术 | 覆盖项编号 | T | N | 覆盖率 | 完成准则要求 |\n|---|---|---|---|---|---|\n")
-    for r in c.get("coverage_check", []):
-        case_md.append(f"| {r['technique']} | {r['tcov_ids']} | {r['T']} | {r['N']} | {r['ratio_text']} | {r['required']} |\n")
-    (root / "Test Case Specification.md").write_text("".join(case_md), encoding="utf-8")
-
-    p = spec["proc"]
-    proc_md = [head + "# 测试规程规格说明\n\n| 编号 | 名称 | 有序测试用例 | test_files（执行落点） | 批次 |\n|---|---|---|---|---|\n"]
-    for tp in p["procedures"]:
-        proc_md.append(f"| {tp['id']} | {tp['name']} | {' → '.join(tp['tc_refs'])} | {'、'.join(tp.get('test_files', []))} | {tp['batch']} |\n")
-    (root / "Test Procedure Specification.md").write_text("".join(proc_md), encoding="utf-8")
-
-    data_md = head + "# 测试数据需求\n\n" + "\n".join(f"- {d['id']}：{d['description']}" for d in spec["data"]["data_items"]) + "\n"
-    env_md = head + "# 测试环境需求\n\n" + "\n".join(f"- {e['id']}：{e['description']}" for e in spec["env"]["env_items"]) + "\n"
-    dec_md = [head + "# 决策依据\n\n## 用户决策（模型按用户输入记录）\n"]
-    for dec in spec["dec"]["user_decisions"]:
-        dec_md.append(f"- {dec['id']}：{dec['decision']}（来源：{dec['source']}）")
-    dec_md.append("\n## 模型决策（只增不改，订正用新条目加 supersedes 字段指向旧条）\n")
-    for dec in spec["dec"]["model_decisions"]:
-        sup = f"，订正 {dec['supersedes']}" if dec.get("supersedes") else ""
-        dec_md.append(f"- {dec['id']}：{dec['decision']}（备选：{'；'.join(dec['alternatives'])}；理由：{dec['reason']}{sup}）")
-    (root / "Test Data Requirements.md").write_text(data_md, encoding="utf-8")
-    (root / "Test Environment Requirements.md").write_text(env_md, encoding="utf-8")
-    (root / "Decision Basis.md").write_text("\n".join(dec_md) + "\n", encoding="utf-8")
-
-
-def scope_init(root: Path, project: Path, mode: str = "dir-all", scope_start: str | None = None,
-               source_dir: str = "src", test_dir: str = "tests", basis_extra: list[str] | None = None) -> dict:
-    dir_all = sorted(
-        str(p.relative_to(project)).replace("\\", "/")
-        for p in (project / source_dir).rglob("*.py") if p.name != "__init__.py"
+    problems = []
+    forward_series = ("TM-", "TCOV-", "TC-", "TP-", "DATA-", "ENV-")
+    must_ids = sorted(
+        [d for d in defined if d.startswith(forward_series) and d not in infeasible],
+        key=lambda x: (x.split("-")[0], _num(x)),
     )
-    changed_git: list[str] = []
-    if scope_start:
-        proc = subprocess.run(
-            ["git", "-C", str(project), "diff", "--name-only", f"{scope_start}..HEAD", "--", source_dir],
-            capture_output=True, text=True, check=True,
-        )
-        changed_git = sorted({ln.strip() for ln in proc.stdout.splitlines() if ln.strip().endswith(".py")})
-    basis = sorted(set(basis_extra or []))
-    by_mode = {"dir-all": dir_all, "git-range": changed_git, "basis": basis}
-    tests = sorted(str(p.relative_to(project)).replace("\\", "/") for p in (project / test_dir).glob("test_*.py"))
-    base = {
-        "version": 1,
-        "source_mode": mode,
-        "scope_start_commit": scope_start,
-        "source_files": by_mode[mode],
-        "source_files_by_mode": by_mode,
-        "test_files": tests,
-    }
-    write_json(root / "scope-baseline.json", base)
-    return base
+    target = declared_blob if mode == "declared" else blob
+    for pid in must_ids:
+        if not re.search(r"(?<![A-Za-z])" + re.escape(pid) + r"(?![0-9])", target):
+            label = "成品落点声明（design_id 行）里找不到编号" if mode == "declared" else "成品全文里找不到编号"
+            problems.append("[LAND-FORWARD] %s %s" % (label, pid))
+
+    reverse_pool = set(ID_RE.findall(target)) if mode == "declared" else set(ID_RE.findall(blob))
+    for bid in sorted(reverse_pool, key=lambda x: (x.split("-")[0], _num(x))):
+        if bid not in defined:
+            problems.append("[LAND-BACKWARD] 成品出现了未定义的编号 %s" % bid)
+
+    anchor_ids = sorted(set(ID_RE.findall(spec_text)), key=lambda x: (x.split("-")[0], _num(x)))
+    for aid in anchor_ids:
+        if aid not in defined:
+            problems.append("[LAND-ANCHOR] Implementation Specification.md 引用了六份里没有的编号 %s" % aid)
+
+    mode_desc = ("declared：只认成品里的 design_id:/design_ids: 落点声明行（目录名、注释正文里的偶然编号不算数）"
+                 if mode == "declared" else
+                 "grep：全文正则找编号（旧 reconcile 式做法，目录名里的 TC-3 也算命中）")
+    out = [
+        "落成对账（skill-upper 改读 JSON 源版），模式：" + mode_desc,
+        "- 定义编号全集（六个 JSON 源）：%d 个；其中不可行 TCOV（不要求在成品出现）：%s"
+        % (len(defined), "、".join(sorted(infeasible, key=_num)) or "无"),
+        "- 正向核对（成品须包含，不可行 TCOV 豁免）：%d 个编号" % len(must_ids),
+        "- 反向核对（须已定义）：核对到 %d 个编号" % len(reverse_pool),
+        "- 引锚核对（Implementation Specification.md 引用的编号须已定义）：%d 个编号" % len(anchor_ids),
+        "- 已排除读取的派生文件：%s（防 reconcile 拿源文件喂饱正则）" % "、".join(sorted(FILES.values())),
+    ]
+    if problems:
+        out.append("结果：有 %d 项不符合" % len(problems))
+        out.extend("- " + p for p in problems)
+        return 1, "\n".join(out)
+    out.append("结果：通过（0 项不符合）")
+    return 0, "\n".join(out)
+
+
+# ---------------------------------------------------------------- CLI
+
+def main(argv=None):
+    sys.stdout.reconfigure(encoding="utf-8")
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if not argv:
+        print("用法见代码 docstring")
+        return 2
+    sub = argv[0]
+    try:
+        if sub == "check":
+            d = Path(argv[1])
+            base = None
+            if "--base" in argv:
+                base = argv[argv.index("--base") + 1]
+            code, text = check_docs(d, base)
+            print(text)
+            return code
+        if sub == "rules":
+            print(rules_text())
+            return 0
+        if sub == "issue":
+            prefix = argv[2]
+            count = int(argv[argv.index("--count") + 1]) if "--count" in argv else 1
+            print("、".join(issue_next(Path(argv[1]), prefix, count)))
+            return 0
+        if sub == "names":
+            docs = load_docs(Path(argv[1]))
+            names, errors = derive_case_names(docs)
+            for tp, items in names.items():
+                print("%s：%s" % (tp, "、".join(items)))
+            if errors:
+                for e in errors:
+                    print("派生失败：%s" % e)
+                return 1
+            return 0
+        if sub == "packet":
+            repo = Path(argv[argv.index("--repo") + 1])
+            base = argv[argv.index("--base") + 1]
+            head = argv[argv.index("--head") + 1]
+            mode = argv[argv.index("--mode") + 1] if "--mode" in argv else "incremental"
+            out = Path(argv[argv.index("--out") + 1]) if "--out" in argv else None
+            criteria = Path(argv[argv.index("--criteria") + 1]).read_text(encoding="utf-8") if "--criteria" in argv else ""
+            text, empty, stats = build_packet(repo, base, head, mode, criteria)
+            if empty:
+                print("空变更：区间 %s 内没有条目或对应表变更，不派子代理" % stats["interval"])
+                return 10
+            if out:
+                out.write_text(text, encoding="utf-8")
+            print("审查包已生成（%s）" % stats["kind"])
+            print("区间：%s" % stats["interval"])
+            print("条目统计：新增 %d，改动 %d，删除 %d，直接引用旧条目 %d，对应表连带 %d"
+                  % (stats["added"], stats["changed"], stats["removed"], stats["ref_old"], stats["linked_cov"]))
+            print("包规模：%d 行 / %d 字符" % (stats["lines"], stats["chars"]))
+            if out:
+                print("包文件：%s" % out.as_posix())
+            return 0
+        if sub == "reconcile":
+            design = Path(argv[1])
+            artifacts = Path(argv[argv.index("--artifacts") + 1])
+            spec = Path(argv[argv.index("--spec") + 1])
+            mode = argv[argv.index("--mode") + 1] if "--mode" in argv else "declared"
+            code, text = landing_reconcile(design, artifacts, spec, mode)
+            print(text)
+            return code
+    except InputError as e:
+        print("输入错误：%s" % e)
+        return 2
+    except (IndexError, ValueError) as e:
+        print("参数错误：%s" % e)
+        return 2
+    print("不认识的子命令：%s" % sub)
+    return 2
 
 
 if __name__ == "__main__":
-    args = sys.argv[1:]
-    if not args:
-        print("用法：proto.py check <产出目录> [--base <BASE>] [--rules]（退出码 2）")
-        sys.exit(2)
-    if args[0] != "check":
-        print(f"未知子命令：{args[0]}（只支持 check）（退出码 2）")
-        sys.exit(2)
-    want_rules = "--rules" in args
-    base_arg = None
-    rest: list[str] = []
-    i = 1
-    while i < len(args):
-        if args[i] == "--rules":
-            i += 1
-        elif args[i] == "--base":
-            if i + 1 >= len(args):
-                print("参数错误：--base 缺值（退出码 2）")
-                sys.exit(2)
-            base_arg = args[i + 1]
-            i += 2
-        else:
-            rest.append(args[i])
-            i += 1
-    if want_rules:
-        print(rules_text())
-        sys.exit(0)
-    root = Path(rest[0]) if rest else Path(".")
-    code, msg = check_docs(root, base_arg)
-    print(msg)
-    sys.exit(code)
+    sys.exit(main())

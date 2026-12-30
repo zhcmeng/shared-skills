@@ -1,2048 +1,1604 @@
-# 原型：按步骤看测评方案 JSON 源 + 第 6 步复查 + 范围对账 + 落成对账
+# 原型：六个 JSON 源（不产 .md 视图）——字段契约与读写方式
 
-> 从上往下按编号读：每步先写做什么、谁动手、产物，再给产物真实内容和运行输出与退出码。全部数字、退出码、命令输出、文件内容由 `proto.py` 与 `build_demo.py` 在沙盒里真实运行产生；只有两处子代理返回文本为模拟（标 [模拟]）。方案目录 `sandbox/design-out` 是独立 git 仓库，第 6 步版本链的 BASE、送审版本提交与审查包区间都在它里面跑。
+**这个原型要回答什么问题**：在已定「六个 JSON 源作唯一真相、不常驻产 `.md`、也不做导出脚本」之后：
+1. 六份 JSON 各自怎么摆字段（票 02 子问题 4）：自由格式的「测试模型」本体、策略摘要、引用、不可行、有序执行列表、批次、数据正文、DEC 两块各放哪个字段；
+2. 没有 `.md` 后，机械检查单入口、编号发号与目录名派生、git 版本链审查包（全量与增量都走 git）、`skill-upper` 读什么与落成对账怎么工作（票 02 子问题 5 与 skill-upper 纳入范围后的交接）；
+3. 候选取舍清单 T1–T12 按哪一项拍。
 
-## 目录
+**边界声明**：原型是 throwaway 探索，只放在 `.scratch/test-design-redesign/prototype/`，没有改 `plugin/`、没有改 `skill-upper` 源仓库。`plugin/` 里的现行脚本只在对照组里被只读运行。正式契约以票 02 的 `## Answer` 为准。
 
-1. 怎么读这份原型
-2. 流程第 0 步：开工输入 + 范围基线
-3. 流程第 1 步：技术选型（四个决定）
-4. 流程第 2 步：TD1 建测试模型
-5. 流程第 3 步：TD2 定测试覆盖项（TCOV）
-6. 流程第 4 步：TD3 导出测试用例（TC + 对应表）
-7. 流程第 5 步：TD4 编测试规程 + 测试数据 + 测试环境
-8. 第 5 步后：决策依据的写法与 Markdown 渲染视图
-9. 流程第 6 步（一）：记 BASE + 合并机械检查 check
-10. 流程第 6 步（二）：回第 3–5 步补范围，重跑 check
-11. 流程第 6 步（三）：补 TC-7，check 通过并写覆盖率表
-12. 流程第 6 步（四）：提交送审版本 rev-1，生成首轮审查包（BASE..REV-1）
-13. 流程第 6 步（五）：派 1 个只读子代理、返回与核实分拣
-14. 流程第 6 步（六）：回改、重跑 check、提交 rev-2、生成复检包（FIX_BASE..HEAD）
-15. 流程第 6 步（七）：复检返回、终检与汇报；零变更分支
-16. 流程第 6 步（八）：机械门禁与送审前置条件的负例（临时副本上演示，不改主线）
-17. 流程第 7 步：终检与渲染视图
-18. 测评阶段落成环节：落成对账（不在 test-case-design 内，归 coding-workflow）
-19. 收束：待拍板项、与现行方案对照、git 出现在哪
+**真实运行说明**：本文件所有命令、退出码、输出文字、目录列表、包规模都由 `python build_demo.py` 真实执行子进程产出，写入 `records.json` 后由 `python render_steps.py` 渲染。本子集只做机械检查、版本链与对账，不含子代理语义复查环节，没有任何模拟的子代理回复；判据文件用占位文本。
 
+**重跑**：在 `prototype/` 目录执行 `python build_demo.py && python render_steps.py`。
 
----
+## 一、本原型依据的已定前提
 
-## 步骤 1　怎么读这份原型
+- 源与视图（2026-12-30 用户：「按推荐定：六个 JSON 源，不常驻 .md，不需要导出。先出个原型」）：六个 JSON 文件名沿用旧六个英文名换 `.json` 后缀；不常驻产 `.md`，也不做导出 `.md` 的脚本。
+- skill-upper 纳入范围、不作限制（2026-12-30 用户）：允许改 `C:/Study/skill-up/skills/skill-upper` 源仓库让它改读 JSON；本机安装副本（`.agents` 与 `.claude` 链接）不直接改。
+- 整个 skill 按 git 做增量，全量也用 git（2026-12-30 用户）：已记票 03 Comments（选 A），等票 03 解锁写 Answer。本原型把全量也用 git 区间落到了审查包上。
+- 票 07 已定：完成准则固定 100%，脚本算 T（扣不可行）与 N 判 `N == T`，C 只显示；删判据 7 与子代理覆盖率结果段；DEC 两块保留、模型决策只增不改、1 起连号、`git show BASE:...` 比；不可行结构归脚本、理由留语义判据；`check` 单入口退出码 0/1/2、`--rules` 全列。
+- 范围对账归脚本但口径归票 04：本原型 `check` 未实现范围对账，只在 `--rules` 里注明，不把票 04 未拍口径塞进原型当事实。
+- 移除「用户直接改文档」（map Notes 前提 1）：全部由模型驱动修改 JSON。
 
-- 谁动手：—
+## 二、六份 JSON 全文与字段对照
 
-这份原型按流程顺序排成连续步骤，从上往下读：每步先写「做什么」，再写「产物」，紧接着是这个产物在沙盒里的真实内容、这一步命令的真实输出与退出码，末尾给出下一步。
+### Test Model Specification.json
 
-- 全部数字、退出码、命令输出、文件内容由 .scratch/test-design-redesign/prototype/proto.py 与 build_demo.py 在沙盒里真实运行产生；只有两处子代理返回文本是模拟的（第 13 步的 3 个 4 行块、第 15 步的「判据核对通过」），页面标黄。
-- 方案产出目录 sandbox/design-out 是独立 git 仓库：第 0 步打一个空提交作为进入第 6 步前的 HEAD（BASE）；第 6 步每轮送审前本地提交送审版本（rev-1、rev-2）；审查包按 BASE..HEAD / FIX_BASE..HEAD 的提交列表、diff --stat、diff -U10 生成；DEC 只增不改用 check --base BASE 拿 git 里的旧文件比。
-- 每一步底部的「下一步」是页内锚点链接，也可用开头的目录跳转。
-
-#### 已定前提（本轮对话 + 票 07 的结论）
-
-- 目的地：测评方案载体格式 + 第 6 步独立复查 + 测试范围对账 + 落成对账，一起重设计，决策定完再交接 coding-workflow。
-- 移除「用户直接改文档」规则：Decision Basis 的「用户决策块可直接改」删掉，方案全部由模型驱动修改；JSON 里的 user_decisions 是「模型按用户输入记录」；用户决策、模型决策两块都保留。
-- 机械判定分界线：不依赖读懂语义、能用固定规则对同一份文档每次得出同一结论的检查归脚本；收不进规则的留语义判据（票 07 Q1）。
-- 完成准则固定 100%，覆盖率整块归脚本：按技术算 T（扣不可行项）、N，判 N == T；C 只作显示；判据 7 与子代理的覆盖率结果段协议删掉（票 07 Q2/Q3）。
-- 一个入口：check 默认跑结构/编号 + 范围对账 + 覆盖率 + DEC 只增不改 + 不可行项结构，退出码 0 通过 / 1 有不符合项 / 2 输入或参数错；--rules 一并列出全部规则；不可行项理由是否成立留语义判据（票 07 Q7/Q8）。
-- 第 6 步版本链照 superpowers:subagent-driven-development 放 test-case-design 自身：主控记 BASE；每轮送审前把当前六份做本地提交（送审版本）；审查包用 BASE..HEAD（初次）与 FIX_BASE..HEAD（复检，FIX_BASE = 上一轮审查看到的 HEAD），全量用起始..HEAD；DEC 模型决策旧条只增不改（1 起连号保留），由 check --base BASE 拿 git show BASE:./Decision Basis.json 的旧条与当前比（票 07 Q4/Q5/Q6）。
-- coding-workflow 配套改（已定未落盘）：SKILL.md:98 只规定每个阶段结束时做一次本地提交，删「阶段内不提交」；:147 阶段完成引用块记提交区间（起点..最后一笔）。
-
-#### 目录（按顺序读）
-
-见页首目录；每一步都有编号锚点。
-
-
----
-
-## 步骤 2　流程第 0 步：开工输入 + 范围基线
-
-- 谁动手：模型 + 脚本 scope_init
-- 产物：scope-baseline.json（常驻，脚本写一次、之后只读）、方案目录的初始空提交（第 6 步记作 BASE）
-
-#### 做什么
-
-第 0 步仍向用户要两样：测试依据（requirements.md）与风险信息；产出目录没给就问。脚本动作有两处：一是把「被测范围全集」枚举出来写进 scope-baseline.json——后面范围对账的锚点；源码侧有三种候选口径，脚本把三种口径的清单都写进文件，主线选用 dir-all（完全不依赖 git）：源码目录全部 .py（不含 __init__.py）与测试目录全部 test_*.py（目录 glob，三口径共用）。二是方案目录 design-out 是独立 git 仓库，开工先打一个空提交，作为进入第 6 步前的 HEAD（第 9 步记作 BASE，供第 6 步的版本链与 DEC 旧条比对用）。
-
-#### 产物内容：scope-baseline.json（真实文件全文）
-
-```
+```json
 {
-  "version": 1,
-  "source_mode": "dir-all",
-  "scope_start_commit": "9c1223248194de91b80fd2fc9280251de826df66",
-  "source_files": [
-    "src/legacy_helper.py",
-    "src/merge_core.py",
-    "src/report.py",
-    "src/util_log.py",
-    "src/validate.py"
-  ],
-  "source_files_by_mode": {
-    "dir-all": [
-      "src/legacy_helper.py",
-      "src/merge_core.py",
-      "src/report.py",
-      "src/util_log.py",
-      "src/validate.py"
-    ],
-    "git-range": [
-      "src/merge_core.py",
-      "src/report.py",
-      "src/util_log.py",
-      "src/validate.py"
-    ],
-    "basis": [
-      "src/merge_core.py"
-    ]
-  },
-  "test_files": [
-    "tests/test_legacy_helper.py",
-    "tests/test_merge_conflict.py",
-    "tests/test_merge_core.py",
-    "tests/test_report.py",
-    "tests/test_util.py",
-    "tests/test_validate.py"
-  ]
-}
-```
-
-#### 源码全集三口径对照（Q2 待拍板，都是本原型真实枚举结果）
-
-| 口径 | 规则 | 实跑结果 | 依赖 git |
-|---|---|---|---|
-| dir-all（原型主线） | src 目录全部 .py（不含 __init__.py） | 5 个：src/legacy_helper.py、src/merge_core.py、src/report.py、src/util_log.py、src/validate.py | 不依赖 |
-| git-range | git diff <起点>..HEAD --name-only -- src | 4 个：src/merge_core.py、src/report.py、src/util_log.py、src/validate.py | 只读本地 git 历史，不需要任何提交 |
-| basis | 测试依据点名的文件 | 1 个：src/merge_core.py | 不依赖；本原型里 src/report.py 不会被发现（重现漏测） |
-
-> 备注：推荐 dir-all + 测试目录全集：完全去 git、不会漏，本需求没改的老文件（legacy_helper.py）也要写非空排除理由，理由成为可审清单（第 9 步会看到空理由被硬拦）。若被测源码目录很大、老文件极多，可选 git-range 只读区间 diff。测试文件全集 = 6 个：tests/test_legacy_helper.py、tests/test_merge_conflict.py、tests/test_merge_core.py、tests/test_report.py、tests/test_util.py、tests/test_validate.py。
-
-#### 沙盒 proj 的 git 历史（只给 git-range 口径提供对照数据）
-
-下面 4 个提交里夹带了 README、.scratch 计划、docs 说明文件；git-range 用 -- src 路径过滤，只看源码目录。选 dir-all 的话这一段都不需要。
-
-```
-96887ba test: 新增汇总报告与冲突测试（夹带 docs 文档）
- docs/notes.md                | 1 +
- tests/test_merge_conflict.py | 8 ++++++++
- tests/test_report.py         | 8 ++++++++
- 3 files changed, 17 insertions(+)
-46342cc feat2: 唯一键校验与调试标记（夹带 .scratch 计划）
- .scratch/plan.md |  1 +
- src/util_log.py  |  2 +-
- src/validate.py  | 10 ++++++++++
- 3 files changed, 12 insertions(+), 1 deletion(-)
-86dbc2c feat1: 空表支持 None 输入、新增汇总报告（夹带 README）
- README.md         | 2 ++
- src/merge_core.py | 2 ++
- src/report.py     | 7 +++++++
- 3 files changed, 11 insertions(+)
-9c12232 base: 初始版本
- README.md                   |  1 +
- src/legacy_helper.py        |  2 ++
- src/merge_core.py           | 15 +++++++++++++++
- src/util_log.py             |  2 ++
- src/validate.py             |  5 +++++
- tests/__init__.py           |  0
- tests/test_legacy_helper.py |  7 +++++++
- tests/test_merge_core.py    | 13 +++++++++++++
- tests/test_util.py          |  7 +++++++
- tests/test_validate.py      |  7 +++++++
- 10 files changed, 59 insertions(+)
-```
-
-
----
-
-## 步骤 3　流程第 1 步：技术选型（四个决定）
-
-- 谁动手：模型
-- 产物：Test Model Specification.json → strategy_summary（常驻）
-
-#### 做什么
-
-按依据从七门技术里选技术与档位、定怎么组合、建什么模型、定风险等级，每个决定写清依据，全部落进 strategy_summary。完成准则固定 100%（票 07 Q2 已删「项目测试计划可低于 100%」分支），不再作为可配字段写进策略摘要；脚本按常量 100% 判 N == T，范围排除口径也在这里供范围对账读。
-
-#### 产物内容：Test Model Specification.json → strategy_summary（初始版全文）
-
-```
-{
-  "techniques": [
-    "等价类划分"
-  ],
-  "risk_level": "中",
-  "scope_exclusions": [
+  "models": [
     {
-      "kind": "source",
-      "path": "src/legacy_helper.py",
-      "reason": "本需求未改动的历史命名辅助函数，不属于本轮验收对象，且已有 test_legacy_helper.py 自测"
+      "id": "TM-1",
+      "english_name": "login_state",
+      "goal": "覆盖登录与口令错误的状态转换",
+      "risk_level": "高",
+      "strategy": {
+        "techniques": [
+          "状态转移测试"
+        ],
+        "note": "按 N=1 转换覆盖选状态转换；口令长度边界另用边界值分析补充（TM-2）"
+      },
+      "model_body": "| 转换 | 起始状态 | 事件 | 结束状态 | 动作与输出 |\n|---|---|---|---|---|\n| T1 | 未登录 | 输入正确口令 | 已登录 | 建立会话并返回令牌 |\n| T2 | 已登录 | 退出登录 | 未登录 | 清除会话 |\n| T3 | 未登录 | 输入错误口令 | 未登录 | 返回口令错误提示 |\n\n状态变量只有两个取值：未登录、已登录；不含锁定状态（本期用户不纳入锁定，见 DEC-1 的相邻决策）。"
     },
     {
-      "kind": "source",
-      "path": "src/util_log.py",
-      "reason": ""
+      "id": "TM-2",
+      "english_name": "password_length_boundaries",
+      "goal": "覆盖口令长度的有效边界与越界值",
+      "risk_level": "中",
+      "strategy": {
+        "techniques": [
+          "边界值分析"
+        ],
+        "note": "长度下限 8 取边界内点 8 与边界外点 7；理论极值另列覆盖项并在不可行时给原因"
+      },
+      "model_body": "- 最小有效长度 = 8：边界外点 7，边界内点 8\n- 理论极值上界：2^63 字符（超出物理内存，记为不可行覆盖项）"
     }
   ],
-  "basis_docs": [
-    "requirements.md"
+  "model_trace": [
+    {
+      "basis": "需求 REQ-LOGIN-01",
+      "tm_refs": [
+        "TM-1"
+      ],
+      "note": "登录状态转换规则出处"
+    },
+    {
+      "basis": "需求 REQ-LOGIN-02",
+      "tm_refs": [
+        "TM-2"
+      ],
+      "note": "口令最小长度 8 出处"
+    }
   ]
 }
 ```
 
-- techniques：决定覆盖率按哪门技术算（脚本 check 里算 T、N 用）。
-- risk_level、basis_docs：风险等级与测试依据清单。
-- 完成准则固定 100%：不是字段，脚本按常量判 N == T；有档位的三门照旧选档。
-- scope_exclusions：范围排除清单（kind=source/test，必须带非空 reason 才算豁免）。本原型故意把 src/util_log.py 的 reason 留空：第 9 步 check 的范围对账会拦它。
-- JSON 键名用英文 snake_case、值写中文；字段名固定后脚本按键取值，不受全半角与写法变体影响。
+| JSON 字段 | 对应旧文档哪一栏/块 | 类型 | 说明 |
+|---|---|---|---|
+| `models[].id` | 块标题 TM-n | 字符串，TM-数字 | 模型唯一标识符；对应标题文字里的编号 |
+| `models[].english_name` | 英文名 | 字符串 | 形制 ^[a-z][a-z0-9_]*$ |
+| `models[].goal` | 目标 | 字符串 | 自由文本 |
+| `models[].risk_level` | 风险等级 | 字符串 | 高 / 中 / 低 等 |
+| `models[].strategy.techniques` | 测试策略摘要·用了哪几门技术 | 字符串数组 | 结构化列表，例：["状态转移测试"] |
+| `models[].strategy.note` | 测试策略摘要·怎么组合 | 字符串 | 组合方式说明；完成准则不再写这里（固定 100%） |
+| `models[].model_body` | 测试模型（自由格式本体） | 字符串（Markdown 文本） | 表、列表、自然语言、图的文字表达都放进这个字符串字段，换行是 \n；渲染预览直接用文本 |
+| `model_trace[]（basis / tm_refs / note）` | 文末「依据 → 模型」3 列表 | 对象数组 | 依据出处、TM 编号数组、说明；tm_refs 供脚本查引用闭合 |
 
+### Test Case Specification.json
 
----
-
-## 步骤 4　流程第 2 步：TD1 建测试模型
-
-- 谁动手：模型
-- 产物：Test Model Specification.json → models（TM）
-
-#### 做什么
-
-按选定技术建测试模型，每个模型一个编号（TM-n）与英文名，后续 TCOV 与 DEC 都用编号引用它。
-
-#### 产物内容：models（初始版全文）
-
-```
-[
-  {
-    "id": "TM-1",
-    "name": "记录合并等价类",
-    "technique": "等价类划分",
-    "description": "merge_records 分为新键合并、同值重复键合并、同键异值冲突拒绝三类"
-  },
-  {
-    "id": "TM-2",
-    "name": "输入合法性分类",
-    "technique": "等价类划分",
-    "description": "is_empty_sheet 与 validate_keys 对空表、None、缺 key 行的分类"
-  }
-]
-```
-
-> 备注：模型内部怎么描述由技术决定（判定表、状态图、列表、文字），JSON 里用字段承载；编号体系不变。
-
-
----
-
-## 步骤 5　流程第 3 步：TD2 定测试覆盖项（TCOV）
-
-- 谁动手：模型
-- 产物：Test Case Specification.json → coverage_items（TCOV）
-
-#### 做什么
-
-从模型导出测试覆盖项。每个 TCOV 带 technique（算覆盖率时按它归组）、model_refs（追溯到模型）与 source_files（它对应的源码文件——范围对账的源码侧依据）。判不可行的项 infeasible=true 且在 infeasible_reason 里写明原因：脚本查结构（原因非空、对应表写 infeasible 且无 TC 编号、T 剔除不可行项），理由成不成立留语义判据。
-
-#### 产物内容：coverage_items（初始版全文）
-
-```
-[
-  {
-    "id": "TCOV-1",
-    "name": "merge_new_key",
-    "description": "merge_records 对右侧新键正常合并返回合并结果",
-    "technique": "等价类划分",
-    "level": "高",
-    "infeasible": false,
-    "model_refs": [
-      "TM-1"
-    ],
-    "source_files": [
-      "src/merge_core.py"
-    ]
-  },
-  {
-    "id": "TCOV-2",
-    "name": "merge_conflict_reject",
-    "description": "merge_records 对同键不同值抛 MergeError",
-    "technique": "等价类划分",
-    "level": "高",
-    "infeasible": false,
-    "model_refs": [
-      "TM-1"
-    ],
-    "source_files": [
-      "src/merge_core.py"
-    ]
-  },
-  {
-    "id": "TCOV-3",
-    "name": "empty_or_none_sheet",
-    "description": "is_empty_sheet 对空表与 None 返回 True",
-    "technique": "等价类划分",
-    "level": "中",
-    "infeasible": false,
-    "model_refs": [
-      "TM-2"
-    ],
-    "source_files": [
-      "src/merge_core.py"
-    ]
-  },
-  {
-    "id": "TCOV-4",
-    "name": "missing_key_false",
-    "description": "validate_keys 对缺少指定 key 的行返回 False",
-    "technique": "等价类划分",
-    "level": "高",
-    "infeasible": false,
-    "model_refs": [
-      "TM-2"
-    ],
-    "source_files": [
-      "src/validate.py"
-    ]
-  },
-  {
-    "id": "TCOV-6",
-    "name": "huge_input_memory",
-    "description": "超大输入行数触发内存溢出保护分支",
-    "technique": "等价类划分",
-    "level": "低",
-    "infeasible": true,
-    "infeasible_reason": "需要构造 10^9 行输入才能触发，验收环境 8GB 内存无法构造，判不可行",
-    "model_refs": [
-      "TM-2"
-    ],
-    "source_files": []
-  }
-]
-```
-
-> 备注：旧方案里覆盖项只有模型追溯、没有源码文件关联；新增 source_files 字段是范围对账能硬查「源码文件有没有建覆盖项」的前提。本原型初始漏了 src/report.py（没有以它为 source_files 的 TCOV），第 9 步 check 会报出来；TCOV-6 是预置的不可行项（原因已写，对应表 infeasible、无 TC），不计入覆盖率分母 T。
-
-
----
-
-## 步骤 6　流程第 4 步：TD3 导出测试用例（TC + 对应表）
-
-- 谁动手：模型
-- 产物：Test Case Specification.json → test_cases、coverage_map（TC）
-
-#### 做什么
-
-每条用例写目标、输入、预期结果、判据落在哪一层，并把它覆盖的 TCOV 与引用的数据/环境项写成引用字段；「覆盖项 ↔ 用例」对应表逐 TCOV 列出覆盖它的用例编号。
-
-#### 产物内容：test_cases（初始版全文）
-
-```
-[
-  {
-    "id": "TC-1",
-    "name": "merge_basic_new_key",
-    "title": "右侧新键合并",
-    "input": "left={'a':1}, right={'b':2}",
-    "expected": [
-      "merge_records 返回值等于 {'a': 1, 'b': 2}"
-    ],
-    "criteria_layer": "落在输出上",
-    "tcov_refs": [
-      "TCOV-1"
-    ],
-    "data_refs": [
-      "DATA-1"
-    ],
-    "env_refs": [
-      "ENV-1"
-    ]
-  },
-  {
-    "id": "TC-2",
-    "name": "merge_conflict",
-    "title": "同键异值拒绝",
-    "input": "left={'a':1}, right={'a':2}",
-    "expected": [
-      "抛出 MergeError 且消息含冲突键 a",
-      "终端打印 merge failed 提示"
-    ],
-    "criteria_layer": "要读执行过程",
-    "tcov_refs": [
-      "TCOV-2"
-    ],
-    "data_refs": [
-      "DATA-1"
-    ],
-    "env_refs": [
-      "ENV-1"
-    ]
-  },
-  {
-    "id": "TC-3",
-    "name": "empty_sheet",
-    "title": "空表判定",
-    "input": "rows=[]",
-    "expected": [
-      "is_empty_sheet([]) 返回 True"
-    ],
-    "criteria_layer": "落在输出上",
-    "tcov_refs": [
-      "TCOV-3"
-    ],
-    "data_refs": [
-      "DATA-1"
-    ],
-    "env_refs": [
-      "ENV-1"
-    ]
-  },
-  {
-    "id": "TC-4",
-    "name": "missing_key",
-    "title": "缺 key 行校验",
-    "input": "rows=[{'v': 'x'}], key='id'",
-    "expected": [
-      "validate_keys 返回值是 False"
-    ],
-    "criteria_layer": "落在输出上",
-    "tcov_refs": [
-      "TCOV-4"
-    ],
-    "data_refs": [
-      "DATA-2"
-    ],
-    "env_refs": [
-      "ENV-1"
-    ]
-  }
-]
-```
-
-#### 产物内容：coverage_map（初始版全文）
-
-```
-[
-  {
-    "tcov": "TCOV-1",
-    "tc_refs": [
-      "TC-1"
-    ],
-    "status": "covered"
-  },
-  {
-    "tcov": "TCOV-2",
-    "tc_refs": [
-      "TC-2"
-    ],
-    "status": "covered"
-  },
-  {
-    "tcov": "TCOV-3",
-    "tc_refs": [],
-    "status": "open"
-  },
-  {
-    "tcov": "TCOV-4",
-    "tc_refs": [
-      "TC-4"
-    ],
-    "status": "covered"
-  },
-  {
-    "tcov": "TCOV-6",
-    "tc_refs": [],
-    "status": "infeasible"
-  }
-]
+```json
+{
+  "coverage_items": [
+    {
+      "id": "TCOV-1",
+      "english_name": "login_success",
+      "description": "未登录输入正确口令转为已登录并返回令牌",
+      "risk_level": "高",
+      "technique": "状态转移测试",
+      "variant": "N=1 转换覆盖",
+      "tm_refs": [
+        "TM-1"
+      ],
+      "trace_note": "TM-1 的转换 T1",
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-2",
+      "english_name": "logout_success",
+      "description": "已登录退出登录转为未登录并清除会话",
+      "risk_level": "高",
+      "technique": "状态转移测试",
+      "variant": "N=1 转换覆盖",
+      "tm_refs": [
+        "TM-1"
+      ],
+      "trace_note": "转换 T2",
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-3",
+      "english_name": "wrong_password_rejected",
+      "description": "未登录输入错误口令保持未登录并提示口令错误",
+      "risk_level": "高",
+      "technique": "状态转移测试",
+      "variant": "N=1 转换覆盖",
+      "tm_refs": [
+        "TM-1"
+      ],
+      "trace_note": "转换 T3",
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-4",
+      "english_name": "password_length_huge",
+      "description": "口令长度为 2^63 字符时的处理",
+      "risk_level": "低",
+      "technique": "边界值分析",
+      "variant": "",
+      "tm_refs": [
+        "TM-2"
+      ],
+      "trace_note": "理论极值 2^63 字符",
+      "infeasible_reason": "需约 9.2×10^18 字节内存，远超任何可执行测试环境的物理内存上限，无法构造该输入"
+    },
+    {
+      "id": "TCOV-5",
+      "english_name": "password_length_7",
+      "description": "7 位口令低于下限 8 被拒绝设置",
+      "risk_level": "中",
+      "technique": "边界值分析",
+      "variant": "",
+      "tm_refs": [
+        "TM-2"
+      ],
+      "trace_note": "最小值 8 的边界外点 7",
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-6",
+      "english_name": "password_length_8",
+      "description": "8 位口令达到下限 8 被接受并可登录",
+      "risk_level": "中",
+      "technique": "边界值分析",
+      "variant": "",
+      "tm_refs": [
+        "TM-2"
+      ],
+      "trace_note": "最小值 8 的边界内点 8",
+      "infeasible_reason": ""
+    }
+  ],
+  "cases": [
+    {
+      "id": "TC-1",
+      "english_name": "login_success_sets_session",
+      "goal": "验证正确口令登录建立会话",
+      "risk_level": "高",
+      "preconditions": "测试服务可用（ENV-1）",
+      "input": "账号 user1 与正确口令 DATA-1",
+      "expected": "返回非空会话令牌，会话状态为已登录",
+      "assertion_layer": "落在输出上",
+      "data_refs": [
+        "DATA-1"
+      ],
+      "env_refs": [
+        "ENV-1"
+      ],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-2",
+      "english_name": "logout_clears_session",
+      "goal": "验证退出登录清除会话",
+      "risk_level": "高",
+      "preconditions": "已按 TC-1 登录成功且会话有效",
+      "input": "调用退出登录接口",
+      "expected": "原会话令牌失效，账号状态为未登录",
+      "assertion_layer": "落在输出上",
+      "data_refs": [],
+      "env_refs": [],
+      "pre_tc_refs": [
+        "TC-1"
+      ]
+    },
+    {
+      "id": "TC-3",
+      "english_name": "wrong_password_keeps_logged_out",
+      "goal": "验证错误口令不建立会话",
+      "risk_level": "高",
+      "preconditions": "测试服务可用（ENV-1）",
+      "input": "账号 user1 与错误口令 DATA-2",
+      "expected": "返回口令错误提示，账号状态保持未登录",
+      "assertion_layer": "落在输出上",
+      "data_refs": [
+        "DATA-2"
+      ],
+      "env_refs": [
+        "ENV-1"
+      ],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-4",
+      "english_name": "password_7_rejected",
+      "goal": "验证 7 位口令被拒绝",
+      "risk_level": "中",
+      "preconditions": "测试服务可用（ENV-1）",
+      "input": "使用 DATA-3 的第 1 组 7 位口令注册",
+      "expected": "返回口令至少 8 位的错误提示，注册未生效",
+      "assertion_layer": "落在输出上",
+      "data_refs": [
+        "DATA-3"
+      ],
+      "env_refs": [
+        "ENV-1"
+      ],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-5",
+      "english_name": "password_8_accepted_flow",
+      "goal": "验证 8 位口令通过注册并登录的过程符合预期",
+      "risk_level": "中",
+      "preconditions": "干净浏览器配置就绪（ENV-2）",
+      "input": "在注册页使用 DATA-3 的第 2 组 8 位口令注册并随即登录",
+      "expected": "页面提示注册成功并进入已登录首页，期间无报错提示",
+      "assertion_layer": "要读执行过程",
+      "data_refs": [
+        "DATA-3"
+      ],
+      "env_refs": [
+        "ENV-2"
+      ],
+      "pre_tc_refs": []
+    }
+  ],
+  "common_preconditions": "账号 user1 在每条用例开始前重置为初始状态（未登录、口令为 DATA-1 对应的正确口令）。",
+  "coverage_map": [
+    {
+      "tcov": "TCOV-1",
+      "status": "covered",
+      "tc_refs": [
+        "TC-1"
+      ]
+    },
+    {
+      "tcov": "TCOV-2",
+      "status": "covered",
+      "tc_refs": [
+        "TC-2"
+      ]
+    },
+    {
+      "tcov": "TCOV-3",
+      "status": "covered",
+      "tc_refs": [
+        "TC-3"
+      ]
+    },
+    {
+      "tcov": "TCOV-4",
+      "status": "infeasible",
+      "tc_refs": []
+    },
+    {
+      "tcov": "TCOV-5",
+      "status": "covered",
+      "tc_refs": [
+        "TC-4"
+      ]
+    },
+    {
+      "tcov": "TCOV-6",
+      "status": "covered",
+      "tc_refs": [
+        "TC-5"
+      ]
+    }
+  ]
+}
 ```
 
-- expected 拆成数组：每条判据一条，判据层（criteria_layer）只允许「落在输出上」「要读执行过程」两个值，机械检查会查。
-- 引用只从规定字段解析（tcov_refs / data_refs / env_refs）：脚本只认字段，正文里写「参见 TC-99」不会被误算成必须连带审的引用旧条目。
-- TC-2 初始 expected 里埋了一句附带判据「终端打印 merge failed 提示」（判据 1 的典型问题），第 13 步首轮复查会指出它。
-- coverage_map 初始把 TCOV-3 留空：第 9 步第一次 check 算覆盖率 3/4=75%、第 10 步补范围后 4/5=80%，都报缺口 TCOV-3；第 11 步补 TC-7 后达标。
+| JSON 字段 | 对应旧文档哪一栏/块 | 类型 | 说明 |
+|---|---|---|---|
+| `coverage_items[].id / english_name` | 覆盖项表：唯一标识符 / 英文名 | 字符串 | TCOV-n 与英文名 |
+| `coverage_items[].description` | 覆盖项表：描述 | 字符串 | 自由文本 |
+| `coverage_items[].risk_level` | 覆盖项表：风险等级 | 字符串 | 风险等级 |
+| `coverage_items[].technique / variant` | （原模板没有对应列，覆盖率自检按技术（档）分行） | 字符串 / 字符串 | 原型假设：直接标在这条覆盖项属于哪门技术、哪个档（无档位 variant 写 ""），脚本按它分组算 T，不解析描述文字 |
+| `coverage_items[].tm_refs` | 覆盖项表：可追溯性 | 字符串数组 | 关联的 TM 编号数组，供脚本建引用索引 |
+| `coverage_items[].trace_note` | 覆盖项表：可追溯性里的补充说明 | 字符串 | 元素名说明（如「转换 T1」）；若写 TM-n 编号必须已在 tm_refs 里（REF-BODY 检查） |
+| `coverage_items[].infeasible_reason` | 描述/对应表里的「不可行+原因」 | 字符串（空串=可行） | 票 07 Q8：不可行原因字段，非空即该覆盖项不可行 |
+| `cases[]（id, english_name, goal, risk_level, preconditions, input, expected, assertion_layer）` | 用例表 8 栏 | 各栏一个字符串字段 | assertion_layer 取值 落在输出上 / 要读执行过程；输入输出照常写中文 |
+| `cases[].data_refs / env_refs / pre_tc_refs` | 前置条件与输入栏里引用的 DATA/ENV/TC 编号 | 字符串数组 | 原型假设：引用字段单独列，且正文里出现的编号必须写进对应引用字段（REF-BODY） |
+| `common_preconditions` | 用例表外「公共前置条件」段 | 字符串 | 整段文字一个字段 |
+| `coverage_map[].tcov / status / tc_refs` | 「覆盖项 ↔ 用例」对应表 3 列 | 字符串 / status 枚举 / 数组 | status ∈ covered / infeasible / uncovered；infeasible 时 tc_refs 必须空；「覆盖项描述」列不重复存（需要时按 tcov 查描述） |
+| `（不落 JSON 字段）` | 「覆盖率自检」6 列表 | 由脚本每次算 | T（扣不可行）、N、C（只显示）、完成准则 100% 都由脚本算出；本原型不写回 JSON，只打印/放进审查包（候选 T3 待拍） |
 
+### Test Procedure Specification.json
 
----
-
-## 步骤 7　流程第 5 步：TD4 编测试规程 + 测试数据 + 测试环境
-
-- 谁动手：模型
-- 产物：Test Procedure Specification.json、Test Data Requirements.json、Test Environment Requirements.json
-
-#### 做什么
-
-TP 给用例排序（tc_refs 有序引用）、写每条规程执行/改动哪些测试文件（test_files，测试文件全集对账的方案侧依据）、批次与运行器；识别测试数据项（DATA）与测试环境项（ENV）。
-
-#### 产物内容：procedures（初始版全文）
-
+```json
+{
+  "procedures": [
+    {
+      "id": "TP-1",
+      "english_name": "run_output_judged_cases",
+      "goal": "跑可由脚本判结果的登录与口令边界用例",
+      "risk_level": "中",
+      "executor": "脚本",
+      "change_scope": "只读",
+      "startup": "确认测试服务可用（ENV-1）",
+      "ordered_tc_refs": [
+        "TC-1",
+        "TC-2",
+        "TC-3",
+        "TC-4"
+      ],
+      "relation": "先执行本批，再交给 TP-2",
+      "stop_condition": "任一命令退出码非零即停止",
+      "env_refs": [
+        "ENV-1"
+      ],
+      "data_refs": [],
+      "tp_refs": [
+        "TP-2"
+      ]
+    },
+    {
+      "id": "TP-2",
+      "english_name": "run_process_judged_case",
+      "goal": "跑需要观察页面操作过程才能判定的用例",
+      "risk_level": "中",
+      "executor": "子代理",
+      "change_scope": "只读",
+      "startup": "准备干净浏览器配置（ENV-2）",
+      "ordered_tc_refs": [
+        "TC-5"
+      ],
+      "relation": "在 TP-1 完成之后执行",
+      "stop_condition": "TC-5 给出判定后结束",
+      "env_refs": [
+        "ENV-2"
+      ],
+      "data_refs": [],
+      "tp_refs": [
+        "TP-1"
+      ]
+    }
+  ],
+  "batches": [
+    {
+      "batch": "脚本批",
+      "tp_ref": "TP-1",
+      "target": "tests/test_login_flow.py",
+      "note": "落成 unittest 测试函数"
+    },
+    {
+      "batch": "评测批",
+      "tp_ref": "TP-2",
+      "target": "cases/ 下以派生用例目录名命名的目录",
+      "note": "落成评测用例配置"
+    }
+  ]
+}
 ```
-[
-  {
-    "id": "TP-1",
-    "name": "merge_core 批",
-    "tc_refs": [
-      "TC-1",
-      "TC-2",
-      "TC-3"
-    ],
-    "test_files": [
-      "tests/test_merge_core.py"
-    ],
-    "runner": "python -m unittest discover -s tests",
-    "batch": 1,
-    "data_refs": [
-      "DATA-1"
-    ],
-    "env_refs": [
-      "ENV-1"
-    ]
-  },
-  {
-    "id": "TP-2",
-    "name": "validate 与回归批",
-    "tc_refs": [
-      "TC-4"
-    ],
-    "test_files": [
-      "tests/test_validate.py",
-      "tests/test_util.py",
-      "tests/test_legacy_helper.py"
-    ],
-    "runner": "python -m unittest discover -s tests",
-    "batch": 2,
-    "data_refs": [
-      "DATA-1"
-    ],
-    "env_refs": [
-      "ENV-1"
-    ]
-  }
-]
-```
 
-#### 产物内容：data_items 与 env_items（初始版全文）
+| JSON 字段 | 对应旧文档哪一栏/块 | 类型 | 说明 |
+|---|---|---|---|
+| `procedures[].id / english_name / goal / risk_level` | TP 窄表：唯一标识符 / 英文名 / 目标 / 风险等级 | 字符串 | 逐字段平铺 |
+| `procedures[].executor / change_scope` | 执行器 / 改动文件 | 枚举字符串 | executor ∈ 脚本/控制器/子代理；change_scope ∈ 只读/会写 |
+| `procedures[].startup` | 启动 | 字符串 | 正文可写 ENV-n/DATA-n（须同步写 env_refs/data_refs） |
+| `procedures[].ordered_tc_refs` | 有序执行测试用例 | 字符串数组（有序） | 数组顺序即执行位次，目录名派生的位次直接取下标+1；不再靠剥括号正则 |
+| `procedures[].relation / stop_condition` | 与其他规程的关系 / 停止与结束 | 字符串 | 自由文本 |
+| `procedures[].env_refs / data_refs / tp_refs` | 块内引用的 ENV/DATA/TP 编号 | 字符串数组 | 引用字段，闭合与正文一致性由 check 查 |
+| `batches[]（batch / tp_ref / target / note）` | 「各批落到哪」：批次 / 规程 / 落到哪 / 说明 | 对象数组 | 一行一 TP（tp_ref 单个字符串）；「执行器」列渲染/派生时从 TP 取，不重复存 |
+| `（不落 JSON 字段）` | 「各批落到哪」的「用例目录名」列 | 脚本派生 | 按 tp{两位}-{位次两位}-TC-{用例号}-{英文名} 从 ordered_tc_refs 派生（场景 A2） |
 
-```
+### Test Data Requirements.json
+
+```json
 {
   "data_items": [
     {
       "id": "DATA-1",
-      "name": "left_rows",
-      "description": "含 id=1 的单行记录表 {'a': 1}"
+      "english_name": "valid_password",
+      "description": "user1 的正确口令（8 位字母数字组合）",
+      "reset_requirement": "每条用例前确认未被修改",
+      "body_text": ""
     },
     {
       "id": "DATA-2",
-      "name": "no_id_rows",
-      "description": "缺 id 字段的单行记录 [{'v': 'x'}]"
-    }
-  ],
-  "env_items": [
+      "english_name": "wrong_password",
+      "description": "user1 的错误口令（与正确口令仅末位不同）",
+      "reset_requirement": "无需重置",
+      "body_text": ""
+    },
     {
-      "id": "ENV-1",
-      "name": "local_python",
-      "description": "默认本机 Python 3 解释器环境，类型：本地进程"
+      "id": "DATA-3",
+      "english_name": "boundary_passwords",
+      "description": "边界口令组合，正文见下面",
+      "reset_requirement": "无需重置",
+      "body_text": "第 1 组（7 位）：Passw0r\n第 2 组（8 位）：Passw0rd"
     }
   ]
 }
 ```
 
-> 备注：初始 TP 的 test_files 只列了 4 个旧测试文件（test_merge_core、test_validate、test_util、test_legacy_helper），漏了本需求新增的 tests/test_report.py 与 tests/test_merge_conflict.py——第 9 步 check 的范围对账会抓出这两条。
+| JSON 字段 | 对应旧文档哪一栏/块 | 类型 | 说明 |
+|---|---|---|---|
+| `data_items[]（id, english_name, description, reset_requirement）` | 数据表 4 列 | 字符串 | id 形如 DATA-n；不再有多栏/少栏问题（键集合固定） |
+| `data_items[].body_text` | 表下「正文见下面」自由文本段 | 字符串 | 该条若是文字正文（接消息用的长文本），正文放这里，description 写「正文见下面」 |
 
+### Test Environment Requirements.json
 
----
-
-## 步骤 8　第 5 步后：决策依据的写法与 Markdown 渲染视图
-
-- 谁动手：模型 + 脚本 render
-- 产物：Decision Basis.json（常驻）；六个同名 .md 渲染视图（常驻）
-
-#### 做什么
-
-决策依据分两块：user_decisions（模型按用户输入记录）；model_decisions（只增不改，推翻旧条目用新条目加 supersedes 字段订正，旧条目原文保留）。同时脚本 render 把六份 JSON 渲染成同名 .md 视图（文件头标注「脚本生成，勿手改」），供人阅读、也兼容按旧文件名的 Markdown 读方案的下游（skill-upper 按六个英文文件名读全文）。
-
-#### 产物内容：Decision Basis.json（初始版全文）
-
-```
+```json
 {
-  "schema_version": 1,
+  "environment_items": [
+    {
+      "id": "ENV-1",
+      "english_name": "python_service_runtime",
+      "item_name": "Python 测试服务运行环境",
+      "description": "已安装 Python 3.13，本地测试服务在默认端口运行"
+    },
+    {
+      "id": "ENV-2",
+      "english_name": "clean_browser_profile",
+      "item_name": "干净浏览器配置",
+      "description": "不带历史 Cookie 与本地存储的浏览器用户目录"
+    }
+  ]
+}
+```
+
+| JSON 字段 | 对应旧文档哪一栏/块 | 类型 | 说明 |
+|---|---|---|---|
+| `environment_items[]（id, english_name, item_name, description）` | 环境表 4 列 | 字符串 | item_name 对应旧「测试环境项」栏；键集合固定，多键可被 check 拦（本原型未加多键报错，待 T 清单说明） |
+
+### Decision Basis.json
+
+```json
+{
   "user_decisions": [
     {
       "id": "DEC-1",
-      "decision": "本轮测评覆盖需求验收条件全部条目，落成后全量测试通过",
-      "source": "用户给的",
-      "item_refs": []
+      "step": "第 0 步",
+      "decision": "本期只测登录与口令长度边界，不纳入找回密码",
+      "alternatives": "把找回密码一起纳入",
+      "rationale": "用户明确限定本期范围只交付登录",
+      "source": "用户给的"
     }
   ],
   "model_decisions": [
     {
       "id": "DEC-2",
-      "decision": "本轮选等价类划分一门技术，按 100% 覆盖要求",
-      "alternatives": [
-        "判定表测试",
-        "场景测试（用例测试）"
-      ],
-      "reason": "被测行为以输入类别分支为主，无复杂组合维度",
-      "item_refs": [
-        "TM-1",
-        "TM-2"
-      ]
+      "step": "第 2 步",
+      "decision": "登录状态模型用状态转移测试、取 N=1 转换覆盖",
+      "alternatives": "改用场景法不写状态表",
+      "rationale": "状态少、转换明确，状态表能直接导出 TCOV",
+      "source": "从测试项推的"
     },
     {
       "id": "DEC-3",
-      "decision": "规程按模块分为 2 个批次",
-      "alternatives": [
-        "单批全量顺序执行",
-        "按 3 个模块分批"
-      ],
-      "reason": "初期只涉及 merge_core 与 validate 两批落点",
-      "item_refs": [
-        "TP-1",
-        "TP-2"
-      ]
+      "step": "第 3 步",
+      "decision": "口令长度边界取 7、8，并把 2^63 列为不可行覆盖项",
+      "alternatives": "只写 7 和 8 不列 2^63",
+      "rationale": "理论极值不可构造，列出并写明不可行原因便于交代取舍",
+      "source": "技能定的"
+    },
+    {
+      "id": "DEC-4",
+      "step": "第 5 步",
+      "decision": "TC-1 至 TC-4 排进脚本批 TP-1",
+      "alternatives": "全部排进同一个子代理批",
+      "rationale": "这四条判据都落在输出上，脚本可直接判定",
+      "source": "从测试项推的"
+    },
+    {
+      "id": "DEC-5",
+      "step": "第 5 步",
+      "decision": "TC-5 单独排进子代理执行的 TP-2",
+      "alternatives": "改写预期强行并入 TP-1",
+      "rationale": "判据要看页面操作过程，按执行器与判据层配对原则单列",
+      "source": "从测试项推的"
     }
   ]
 }
 ```
 
-#### 产物内容：渲染出的 Test Model Specification.md（真实文件开头）
+| JSON 字段 | 对应旧文档哪一栏/块 | 类型 | 说明 |
+|---|---|---|---|
+| `user_decisions[] / model_decisions[]` | 两块：## 用户决策 与 ## 模型决策 | 两个数组 | 分块从标题变成字段名；user_decisions 只放 source=用户给的（票 07 Q5） |
+| `每条 6 键：id, step, decision, alternatives, rationale, source` | 6 列：唯一标识符 / 在哪一步 / 决定 / 考虑过的其他做法 / 依据 / 依据的来源 | 字符串 | DEC 编号两块合起来 1 起连号；DEC 旧条只增不改按 model_decisions 的 decision/alternatives/rationale/source/step 五栏比对（user_decisions 不查） |
+| `（不设字段）` | 块首说明句、「可直接改」说法 | 不写 | 票 07 / map Notes 前提 1：删除「用户直接改文档」；块首说明句属排版，本原型不产 .md 所以没有 |
 
-```
-<!-- 由脚本从同名 .json 源渲染，勿手改 -->
+补充：原型只查必备字段与取值，未加「多一个键就报错」的白名单；若要严格禁多键，建议加一条键集合白名单检查（归字段结构细则一起定）。
 
-# 测试模型规格说明
+## 三、哪些值不存进 JSON
 
-## 测试策略摘要
-
-- 技术：等价类划分
-- 风险等级：中
-- 完成准则：覆盖率固定要求 100%（不随项目测试计划变）
-
-## 测试模型
-
-### TM-1 记录合并等价类
-
-- 方法：等价类划分
-- 说明：merge_records 分为新键合并、同值重复键合并、同键异值冲突拒绝三类
-
-### TM-2 输入合法性分类
-
-- 方法：等价类划分
-- 说明：is_empty_sheet 与 validate_keys 对空表、None、缺 key 行的分类
-
-...
-```
-
-- DEC 1 起连号由 check 查；模型决策块只增不改由 check --base BASE 查：用 git show BASE:./Decision Basis.json 的模型决策旧条与当前比，旧编号缺报 DEC-DEL-001、旧条内容变报 DEC-MOD-001（栏内去首尾空白后逐字比）；新增编号与用户决策块改动放行；BASE 中无该文件或目录不在 git 仓库时跳过并打印说明。
-- 旧规则「用户决策块可直接改」和相应说明、测试断言一起删除；「用户决策」「模型决策」两块与「用户给的」来源保留。
-- 渲染视图若按旧模板表头与栏目输出，只读 Markdown 的下游可以不动（设计阶段定映射）。
-
-
----
-
-## 步骤 9　流程第 6 步（一）：记 BASE + 合并机械检查 check
-
-- 谁动手：主控（记 BASE）+ 脚本 check
-- 产物：check 报告（stdout）；退出码
-
-#### 做什么
-
-进入第 6 步先由主控记 BASE = git rev-parse HEAD（design-out 此时 HEAD 是第 0 步打的空提交，尚无六份方案）。随后跑 check：一个入口默认跑全部机械检查——结构/编号（编号唯一、DEC 1 起连号、引用闭合、对应表一一对应、不可行项结构与原因、判据层取值）、范围对账（读 scope-baseline.json）、覆盖率判定（按技术算 T、N，完成准则固定 100% 判 N == T，达标时写 coverage_check）、DEC 只增不改（--base BASE 拿 git 旧文件比）。退出码 0 通过 / 1 有不符合项 / 2 输入或参数错。
-
-#### 第一次跑：不通过（退出码 1）
-
-```
-proto.py check <方案目录> --base 171fa80b
-
-退出码：1
-check：检查条目 19 个（含策略摘要共 20 个对象）。
-
-【结构检查】
-通过（编号唯一、DEC 1 起连号、引用闭合、对应表一一对应、不可行项结构与原因、判据层取值合法）。
-
-【范围对账】
-源码全集口径：dir-all；源码全集 5 个（已关联 2 个），测试文件全集 6 个（已落入规程 4 个）。
-SCOPE-EXC-001 排除项 src/util_log.py（source）的排除理由为空，不能豁免范围对账
-SCOPE-SRC-001 源码文件 src/report.py 在范围基线内，但未出现在任何覆盖项的 source_files 中，也未在范围排除里写明理由
-SCOPE-TST-001 测试文件 tests/test_merge_conflict.py 在范围基线内，但没有任何测试规程的 test_files 包含它，也未在范围排除里写明理由
-SCOPE-TST-001 测试文件 tests/test_report.py 在范围基线内，但没有任何测试规程的 test_files 包含它，也未在范围排除里写明理由
-
-【覆盖率】（完成准则固定 100%）
-等价类划分｜TCOV-1～TCOV-4｜4｜3｜75%｜要求 100%（固定）｜未达标
-  COV-001 技术 等价类划分 覆盖率未达标（N != T，缺口 TCOV-3），回第 4 步补用例或按不可行处理并记 DEC
-覆盖率表未写入（保持空表），补完缺口后重跑 check。
-
-【DEC 只增不改】
-DEC 旧条比对：BASE 171fa80b 中取不到 Decision Basis.json（首次产出或无基线），跳过（结构检查照旧）。
-
-结果：不通过（5 处），退出码 1。
-```
-
-> 备注：这一轮同时给出范围对账 4 处、覆盖率 3/4=75% 未达标（缺口 TCOV-3）；DEC 旧条比对因 BASE 是空提交（首次产出）跳过并打印说明。退出码非 0 不能提交送审版本。
-
-#### --rules：一个入口列出全部规则
-
-```
-python proto.py check --rules
-
-退出码：0
-check_docs.py 默认检查的全部规则：
-  CHK-DUP：编号重复
-  CHK-DEC-SEQ：决策依据编号从 1 起连号
-  CHK-REF：字段引用闭合（只认引用字段）
-  CHK-MAP：覆盖项与对应表一一对应，对应表引用的用例存在
-  CHK-INF：不可行项：覆盖项写明不可行原因，对应表 status=infeasible 且 tc_refs 为空，T 剔除不可行项
-  CHK-LAYER：criteria_layer 只允许 落在输出上 / 要读执行过程
-  CHK-COV：已写入的覆盖率自检表数值合法
-  COV-001：覆盖率按技术算 T（扣不可行项）、N；完成准则固定 100%，判定 N == T，缺口报 TCOV 编号
-  SCOPE-EXC-001：范围排除项 kind 合法且 reason 非空
-  SCOPE-SRC-001：源码全集内文件必须有 TCOV.source_files 落点或带非空理由的排除项
-  SCOPE-TST-001：测试文件全集内文件必须落入某 TP.test_files 或带非空理由的排除项
-  DEC-DEL-001：BASE 里的模型决策旧条目被删（只增不改）
-  DEC-MOD-001：BASE 里的模型决策旧条目内容被改（只增不改）
-退出码：0 通过 / 1 有不符合项 / 2 输入或参数错。
-```
-
-> 备注：规则码与 check 输出是同一份常量；退出码 0/1/2 的约定写在规则清单末尾。
-
-
----
-
-## 步骤 10　流程第 6 步（二）：回第 3–5 步补范围，重跑 check
-
-- 谁动手：模型（改 JSON）+ 脚本（check）
-- 产物：Test Case Specification.json、Test Procedure Specification.json、Test Model Specification.json、Decision Basis.json（更新）
-
-#### 做什么
-
-按 check 报出的 4 处范围缺口回第 3–5 步补覆盖项、补规程落点、写明非空排除理由；顺带用 DEC-4 订正 DEC-3（只增不改）。
-
-#### 回改的条目（真实 JSON）
-
-```
-{
-  "TCOV-5（新增，关联 src/report.py）": {
-    "id": "TCOV-5",
-    "name": "summary_lines",
-    "description": "format_summary 对非空行输出逐行 row: 前缀文本",
-    "technique": "等价类划分",
-    "level": "中",
-    "infeasible": false,
-    "model_refs": [
-      "TM-2"
-    ],
-    "source_files": [
-      "src/report.py"
-    ]
-  },
-  "TC-5（新增）": {
-    "id": "TC-5",
-    "name": "summary_rows",
-    "title": "非空行汇总输出",
-    "input": "rows=[{'id': 1}]",
-    "expected": [
-      "format_summary 返回值含 row: 前缀行"
-    ],
-    "criteria_layer": "落在输出上",
-    "tcov_refs": [
-      "TCOV-5"
-    ],
-    "data_refs": [
-      "DATA-1"
-    ],
-    "env_refs": [
-      "ENV-1"
-    ]
-  },
-  "TC-6（新增，补冲突测试落点）": {
-    "id": "TC-6",
-    "name": "conflict_unittest_landing",
-    "title": "冲突拒绝落 unittest 执行",
-    "input": "在 unittest 进程内执行冲突用例",
-    "expected": [
-      "test_conflict_raises 断言 assertRaises(MergeError) 通过"
-    ],
-    "criteria_layer": "落在输出上",
-    "tcov_refs": [
-      "TCOV-2"
-    ],
-    "data_refs": [
-      "DATA-1"
-    ],
-    "env_refs": [
-      "ENV-1"
-    ]
-  },
-  "TP-3（新增，test_files 补 2 个新测试文件）": {
-    "id": "TP-3",
-    "name": "新增报告与冲突测试批",
-    "tc_refs": [
-      "TC-5",
-      "TC-6"
-    ],
-    "test_files": [
-      "tests/test_report.py",
-      "tests/test_merge_conflict.py"
-    ],
-    "runner": "python -m unittest discover -s tests",
-    "batch": 3,
-    "data_refs": [
-      "DATA-1"
-    ],
-    "env_refs": [
-      "ENV-1"
-    ]
-  },
-  "scope_exclusions 的 util_log 项（补齐理由）": {
-    "kind": "source",
-    "path": "src/util_log.py",
-    "reason": "内部调试前缀工具，不属于对外验收行为；本需求只改了 strip 清理空格，已有 test_util.py 自测覆盖"
-  },
-  "DEC-4（新增，订正 DEC-3）": {
-    "id": "DEC-4",
-    "decision": "规程由 2 批调整为 3 批，新增报告与冲突测试独立成批",
-    "alternatives": [
-      "并入 TP-1",
-      "新增独立 TP-3"
-    ],
-    "reason": "新增测试文件需要独立落点清单与明确执行顺序",
-    "item_refs": [
-      "TP-3"
-    ],
-    "supersedes": "DEC-3"
-  }
-}
-```
-
-#### 第二次跑：范围对账通过；覆盖率 4/5=80% 未达标（退出码 1）
-
-```
-proto.py check <方案目录> --base 171fa80b
-
-退出码：1
-check：检查条目 24 个（含策略摘要共 25 个对象）。
-
-【结构检查】
-通过（编号唯一、DEC 1 起连号、引用闭合、对应表一一对应、不可行项结构与原因、判据层取值合法）。
-
-【范围对账】
-源码全集口径：dir-all；源码全集 5 个（已关联 3 个），测试文件全集 6 个（已落入规程 6 个）。
-通过。
-
-【覆盖率】（完成准则固定 100%）
-等价类划分｜TCOV-1～TCOV-5｜5｜4｜80%｜要求 100%（固定）｜未达标
-  COV-001 技术 等价类划分 覆盖率未达标（N != T，缺口 TCOV-3），回第 4 步补用例或按不可行处理并记 DEC
-覆盖率表未写入（保持空表），补完缺口后重跑 check。
-
-【DEC 只增不改】
-DEC 旧条比对：BASE 171fa80b 中取不到 Decision Basis.json（首次产出或无基线），跳过（结构检查照旧）。
-
-结果：不通过（1 处），退出码 1。
-```
-
-> 备注：TCOV-6 已判不可行并写了原因，不计入分母 T，所以 T=5（TCOV-1～TCOV-5）、N=4、覆盖率 80%，缺口 TCOV-3。check 退 1，仍不能提交送审版本。
-
-
----
-
-## 步骤 11　流程第 6 步（三）：补 TC-7，check 通过并写覆盖率表
-
-- 谁动手：模型 + 脚本 check
-- 产物：Test Case Specification.json → coverage_check（脚本写）
-
-#### 做什么
-
-覆盖率整块归脚本：从 coverage_items 按 technique 数分母 T（剔除 infeasible）、从 coverage_map 数 N（tc_refs 非空），完成准则固定 100%，判 N == T；C＝N÷T 只作显示。未达标不写表、退 1 报缺口 TCOV 编号；达标才把结果写进 coverage_check 并退 0。
-
-#### 回第 4 步补 TC-7 并更新对应表
-
-```
-{
-  "TC-7（新增）": {
-    "id": "TC-7",
-    "name": "none_sheet",
-    "title": "None 输入判为空表",
-    "input": "rows=None",
-    "expected": [
-      "is_empty_sheet(None) 返回 True"
-    ],
-    "criteria_layer": "落在输出上",
-    "tcov_refs": [
-      "TCOV-3"
-    ],
-    "data_refs": [
-      "DATA-1"
-    ],
-    "env_refs": [
-      "ENV-1"
-    ]
-  },
-  "coverage_map 的 TCOV-3 行（修改后）": {
-    "tcov": "TCOV-3",
-    "tc_refs": [
-      "TC-3",
-      "TC-7"
-    ],
-    "status": "covered"
-  }
-}
-```
-
-#### 第三次跑：通过并写表（退出码 0）
-
-```
-proto.py check <方案目录> --base 171fa80b
-
-退出码：0
-check：检查条目 25 个（含策略摘要共 26 个对象）。
-
-【结构检查】
-通过（编号唯一、DEC 1 起连号、引用闭合、对应表一一对应、不可行项结构与原因、判据层取值合法）。
-
-【范围对账】
-源码全集口径：dir-all；源码全集 5 个（已关联 3 个），测试文件全集 6 个（已落入规程 6 个）。
-通过。
-
-【覆盖率】（完成准则固定 100%）
-等价类划分｜TCOV-1～TCOV-5｜5｜5｜100%｜要求 100%（固定）｜达标
-覆盖率全部达标（N == T，完成准则固定 100%）；已写入 Test Case Specification.json 的 coverage_check。
-
-【DEC 只增不改】
-DEC 旧条比对：BASE 171fa80b 中取不到 Decision Basis.json（首次产出或无基线），跳过（结构检查照旧）。
-
-结果：通过（退出码 0）。
-```
-
-#### 写入 JSON 的 coverage_check
-
-```
-[
-  {
-    "technique": "等价类划分",
-    "tcov_ids": "TCOV-1～TCOV-5",
-    "T": 5,
-    "N": 5,
-    "ratio_text": "5÷5＝100%",
-    "required": "100%"
-  }
-]
-```
-
-#### 同一份结果渲染到 Test Case Specification.md 的「覆盖率自检」表
-
-```
-## 覆盖率自检
-
-| 技术 | 覆盖项编号 | T | N | 覆盖率 | 完成准则要求 |
-|---|---|---|---|---|---|
-| 等价类划分 | TCOV-1～TCOV-5 | 5 | 5 | 5÷5＝100% | 100% |
-```
-
-> 备注：判据 7 与子代理的覆盖率结果段、格式检查、补派名额全删：子代理不再读覆盖项清单/对应表/策略摘要去重算覆盖率。覆盖率数字只证明「方案自己的覆盖项都被用例覆盖」，管不到「该建覆盖项的没建」——那归 check 里的范围对账。
-
-
----
-
-## 步骤 12　流程第 6 步（四）：提交送审版本 rev-1，生成首轮审查包（BASE..REV-1）
-
-- 谁动手：主控 + 脚本 packet
-- 产物：送审版本 rev-1（本地提交）；packet-round1.md（临时）
-
-#### 做什么
-
-照 superpowers:subagent-driven-development 的做法：每轮送审前把当前六份做一次本地提交（送审版本 rev-1）；主控再用脚本按 BASE..REV-1 生成自包含审查包 packet.md。BASE 里没有六份方案 ⇒ 首轮全量模式。包的开头按 SDD 式审查包放区间提交列表（git log）、diff --stat、diff -U10；后面放审查判据全文（临时内嵌）、变更条目全文、直接引用旧条目全文、相关对应表片段、已算覆盖率、策略摘要、模板取值要点。审查包只按已提交的版本区间生成，工作区有未提交改动会拒绝。
-
-#### 提交送审版本 rev-1
-
-```
-git -C <方案目录> add -A && git commit -m '送审版本 rev-1：首轮方案（范围补齐、覆盖率 100%）'
-
-BASE（进入第 6 步前的 HEAD，空提交）= 171fa80b
-git add -A && git commit -m '送审版本 rev-1：首轮方案（范围补齐、覆盖率 100%）'
-REV-1（首轮送审版本）= 3d0ef397
-
-3d0ef39 送审版本 rev-1：首轮方案（范围补齐、覆盖率 100%）
-171fa80 base: 进入第 6 步前的 HEAD（尚无六份方案）
-```
-
-#### 生成首轮审查包（运行输出）
-
-```
-packet_run(<方案目录>, rules.md, packet-round1.md, base=171fa80b)
-
-退出码：0
-已生成审查包（版本区间 171fa80b..3d0ef397，模式 首轮全量）：变更 25 条、引用旧条目 0 条、删除 0 条，包共 1076 行 / 20022 字符。
-```
-
-#### 产物内容：packet-round1.md（开头到第 1 个变更条目，diff 正文省略；全文见 sandbox/packet-round1.md）
-
-```
-# 独立复查审查包
-
-## 1. 版本区间与提交统计（SDD 式审查包）
-- 区间：`171fa80b..3d0ef397`（模式：首轮全量；BASE/FIX_BASE = 171fa80b，HEAD = 3d0ef397）
-- 变更条目数：25；删除条目数：0；直接引用旧条目数：0；策略摘要变更：是
-- 变更条目编号：TM-1、TM-2、TCOV-1、TCOV-2、TCOV-3、TCOV-4、TCOV-5、TCOV-6、TC-1、TC-2、TC-3、TC-4、TC-5、TC-6、TC-7、TP-1、TP-2、TP-3、DATA-1、DATA-2、ENV-1、DEC-1、DEC-2、DEC-3、DEC-4
-- 直接引用旧条目编号：（无）
-- 删除条目编号：（无）
-- 审查范围边界：只审第 3 节变更条目与第 4 节直接引用旧条目（新旧矛盾顺带发现直接冲突才报）；判据第 5 条依据核对需要查源码时，只查这些条目对应的行为，不自行扩大到整篇方案或其他模块；覆盖率已由脚本计算（见第 5 节），不重算。
-
-### 1.1 区间提交列表（git log --oneline）
-```
-3d0ef39 送审版本 rev-1：首轮方案（范围补齐、覆盖率 100%）
-```
-
-### 1.2 变更统计（git diff --stat，六份 JSON 源）
-```
-Decision Basis.json                |  52 +++++++
- Test Case Specification.json       | 277 +++++++++++++++++++++++++++++++++++++
- Test Data Requirements.json        |  15 ++
- Test Environment Requirements.json |  10 ++
- Test Model Specification.json      |  38 +++++
- Test Procedure Specification.json  |  65 +++++++++
- 6 files changed, 457 insertions(+)
-```
-
-### 1.3 原始差异（git diff -U10，六份 JSON 源）
-（此处省略 495 行 diff 正文，见 packet-round1.md 全文）
-
-## 2. 审查判据（内嵌全文，临时材料）
-## 总则
-- 只审派单包内的变更条目与直接引用旧条目；不自行扩大到清单外旧条目；机械项由主流程脚本负责，不查不报。
-- 依据核对（第 5 条）需要查源码时只读派单给的测试项源码目录、只查包内条目对应的行为，不执行被测程序。
-
-### 1. 执行过程层用例的附带动作
-- 要回答：`criteria_layer` 为「要读执行过程」的测试用例，`expected` 里有没有「做不到就算这条用例没过」以外的东西？
-- 合格：每条判据都通过这一问；可有可无的附带动作写进预期结果即不符合，改法是删掉该附带判据。
-
-### 2. 判据判行为结果，不把回复措辞当判据
-- 要回答：`expected` 判的是测试依据要求的那件事有没有做到，还是只要求回复里说出某个词？
-- 合格：判产物状态、返回值或可观察行为；测试依据本身要求「向用户说明/报告」时才判回复内容而不抠固定措辞。
-
-### 3. 用户原话输入的指代唯一性
-- 要回答：输入为原话且带「这段/上面那段」指代时，单读这句话能否唯一定下所指？
-- 合格：能唯一定下所指为合格；字面参数或引号内原文抄写的输入不按本条判。
-
-### 4. 无关动作与夹具/数据边界
-- 要回答：这条用例的前置、输入与预期里，哪些不是判这条预期结果所必需的？
-- 合格：从预期推不出来的编译、运行实现代码、写实现等无关动作须删去，或在 `item_refs` 指向的 DEC 里写明保留理由；预期本身要判按源码改的行为时源码可留在夹具。
-
-### 5. 依据核对
-- 要回答：范围内测试用例的预期结果与测试依据文档及源码在该分支的行为是否一致？
-- 合格：预期有依据支撑、触发条件能走到对应分支；与依据或源码相反、把未规定的值写成硬判据的报不符合。
-
-### 6. 两类语义一致性
-- 要回答：每条范围内 TC 的预期结果能否判它声称覆盖的 TCOV？范围内 DEC 理由与改法是否自洽、与引用旧条目是否直接矛盾？
-- 合格：对照第 5 节对应表与 TC 的 expected 判断；明显判不到 TCOV 要害的报不符合（只查范围内条目，不全面重核未变更旧 TC）。
-
-## 3. 变更条目正文
-### TM-1（测试模型）
-
-```json
-{
-  "id": "TM-1",
-  "name": "记录合并等价类",
-  "technique": "等价类划分",
-  "description": "merge_records 分为新键合并、同值重复键合并、同键异值冲突拒绝三类"
-}
-```
-
-### TM-2（测试模型）
-
-```json
-{
-  "id": "TM-2",
-  "name": "输入合法性分类",
-  "technique": "等价类划分",
-  "description": "is_empty_sheet 与 validate_keys 对空表、None、缺 key 行的分类"
-}
-```
-
-...（后续变更条目同格式，略；全文见同目录 packet-round1.md）
-```
-
-> 备注：对比现行：不再给六份文档路径 + 行号区间 + 旧 diff.txt（近 2000 行）+ prefilter.txt（800 行）+ 模板路径；子代理只拿这一个包路径 + 源码目录。包内条目全文与引用旧条目是原型形态（票 03/11 可继续定）；区间与提交统计按票 07 Q6 的 git 版本链生成。
-
-
----
-
-## 步骤 13　流程第 6 步（五）：派 1 个只读子代理、返回与核实分拣
-
-- 谁动手：模型（派单与分拣）+ 子代理（返回）
-- 产物：子代理返回的 4 行块（对话内）、分拣表（对话内）
-
-#### 怎么做
-
-用 Agent 工具派 1 个 shared-skills:criteria-checker（只读，工具硬锁 Read/Grep/Glob，无 Bash，omitClaudeMd）。派单 prompt 极短：给 packet-round1.md 绝对路径 + 测试项源码目录 + 一句「按包内判据返回」。
-
-#### 子代理返回（模拟文本，原型不真调模型）
-
-> [模拟] 下面 3 个 4 行块是模拟的子代理返回文本；其余数字、退出码、文件内容都是真实跑出来的。
-
-```
-判据：1. 执行过程层用例的附带动作
-位置：TC-2 expected 第 2 条
-问题与依据：criteria_layer 为「要读执行过程」，预期里「终端打印 merge failed 提示」不是合并拒绝所必需的结果，被测不打印也能完成拒绝
-改法要点：删除该附带判据，或在 DEC 写明保留理由（本处建议直接删除）
-
-判据：6. 两类语义一致性
-位置：TC-4 与 TCOV-4
-问题与依据：TC-4 只写 validate_keys 返回值是 False，未指明 key 名称，疑似判不到 TCOV-4 缺 key 拒绝的要害
-改法要点：核对 TCOV-4 描述并在预期里点明 key 与返回值
-
-判据：6. 两类语义一致性
-位置：TCOV-5 与 TC-5
-问题与依据：TCOV-5 关联 src/report.py 汇总逻辑，当前只有非空行用例 TC-5，同文件空行输出 (empty) 分支无任何用例覆盖
-改法要点：为 TCOV-5 补一条空行输入用例并更新对应表
-```
-
-#### 主流程逐条核实与分拣
-
-| 块 | 判据 | 说了什么 | 核实结论 | 处置 |
-|---|---|---|---|---|
-| 1 | 判据 1 附带动作 | TC-2 预期含「终端打印 merge failed 提示」 | 属实：criteria_layer 是要读执行过程，打印提示不是拒绝所必需 | 改：删除该判据，记 DEC-5（见第 14 步） |
-| 2 | 判据 6 语义一致性 | TC-4 未指明 key 名称，疑似判不到 TCOV-4 | 误报：TC-4 的 input 已写 key='id'，expected 为 validate_keys 返回 False，与 TCOV-4 描述一致 | 不改文档、不记 DEC，只在汇报里写明未采纳理由 |
-| 3 | 判据 6 语义一致性 | TCOV-5 缺空行 (empty) 分支用例 | 属实：src/report.py 的 if not lines 分支无任何用例覆盖 | 改：补 TC-8 并更新对应表（触及覆盖关系 → 复检） |
-
-> 备注：「误报不改、不记 DEC、只在汇报里写一句理由」的规则保持现行做法。
-
-
----
-
-## 步骤 14　流程第 6 步（六）：回改、重跑 check、提交 rev-2、生成复检包（FIX_BASE..HEAD）
-
-- 谁动手：模型（改 JSON）+ 主控 + 脚本
-- 产物：送审版本 rev-2（本地提交）；packet-round2.md（临时）
-
-#### 回改的条目（真实 JSON）
-
-```
-{
-  "TC-2（修改后，删掉附带判据）": {
-    "id": "TC-2",
-    "name": "merge_conflict",
-    "title": "同键异值拒绝",
-    "input": "left={'a':1}, right={'a':2}",
-    "expected": [
-      "抛出 MergeError 且消息含冲突键 a"
-    ],
-    "criteria_layer": "要读执行过程",
-    "tcov_refs": [
-      "TCOV-2"
-    ],
-    "data_refs": [
-      "DATA-1"
-    ],
-    "env_refs": [
-      "ENV-1"
-    ]
-  },
-  "TC-8（新增，空行汇总）": {
-    "id": "TC-8",
-    "name": "summary_empty",
-    "title": "空行汇总输出占位文本",
-    "input": "rows=[]",
-    "expected": [
-      "format_summary([]) 返回值等于 '(empty)'"
-    ],
-    "criteria_layer": "落在输出上",
-    "tcov_refs": [
-      "TCOV-5"
-    ],
-    "data_refs": [
-      "DATA-1"
-    ],
-    "env_refs": [
-      "ENV-1"
-    ]
-  },
-  "coverage_map 的 TCOV-5 行（修改后）": {
-    "tcov": "TCOV-5",
-    "tc_refs": [
-      "TC-5",
-      "TC-8"
-    ],
-    "status": "covered"
-  },
-  "DEC-5（新增，记录删除附带判据）": {
-    "id": "DEC-5",
-    "decision": "删除 TC-2 预期中的「终端打印 merge failed 提示」附带判据",
-    "alternatives": [
-      "保留并记理由",
-      "删除"
-    ],
-    "reason": "模块职责是合并冲突时抛异常，打印提示并非每次必做，留着会导致测试随环境时过时不过",
-    "item_refs": [
-      "TC-2"
-    ]
-  }
-}
-```
-
-第 2 块（误报）不改文档、不记 DEC，只在第 15 步的汇报里写明未采纳理由。
-
-#### 重跑 check（--base BASE）并提交送审版本 rev-2
-
-```
-check --base 171fa80b → render → git commit（送审版本 rev-2）
-
-退出码：0
-check：检查条目 27 个（含策略摘要共 28 个对象）。
-
-【结构检查】
-通过（编号唯一、DEC 1 起连号、引用闭合、对应表一一对应、不可行项结构与原因、判据层取值合法）。
-
-【范围对账】
-源码全集口径：dir-all；源码全集 5 个（已关联 3 个），测试文件全集 6 个（已落入规程 6 个）。
-通过。
-
-【覆盖率】（完成准则固定 100%）
-等价类划分｜TCOV-1～TCOV-5｜5｜5｜100%｜要求 100%（固定）｜达标
-覆盖率全部达标（N == T，完成准则固定 100%）；已写入 Test Case Specification.json 的 coverage_check。
-
-【DEC 只增不改】
-DEC 旧条比对：BASE 171fa80b 中取不到 Decision Basis.json（首次产出或无基线），跳过（结构检查照旧）。
-
-结果：通过（退出码 0）。
-
----
-
-git add -A && git commit -m '送审版本 rev-2：按首轮复查回改（删 TC-2 附带判据、补 TC-8、记 DEC-5）'
-REV-2（第二轮送审版本 = 复检基线 FIX_BASE 的终点）= b89eb537
-
-b89eb53 送审版本 rev-2：按首轮复查回改（删 TC-2 附带判据、补 TC-8、记 DEC-5）
-3d0ef39 送审版本 rev-1：首轮方案（范围补齐、覆盖率 100%）
-171fa80 base: 进入第 6 步前的 HEAD（尚无六份方案）
-```
-
-#### 生成复检包（FIX_BASE=REV-1..HEAD=REV-2）
-
-```
-packet_run(<方案目录>, rules.md, packet-round2.md, base=3d0ef397)
-
-退出码：0
-已生成审查包（版本区间 3d0ef397..b89eb537，模式 增量）：变更 3 条、引用旧条目 4 条、删除 0 条，包共 345 行 / 6847 字符。
-```
-
-#### 产物内容：packet-round2.md 全文（复检增量包，全部内容）
-
-```
-# 独立复查审查包
-
-## 1. 版本区间与提交统计（SDD 式审查包）
-- 区间：`3d0ef397..b89eb537`（模式：增量；BASE/FIX_BASE = 3d0ef397，HEAD = b89eb537）
-- 变更条目数：3；删除条目数：0；直接引用旧条目数：4；策略摘要变更：否
-- 变更条目编号：TC-2、TC-8、DEC-5
-- 直接引用旧条目编号：TCOV-2、TCOV-5、DATA-1、ENV-1
-- 删除条目编号：（无）
-- 审查范围边界：只审第 3 节变更条目与第 4 节直接引用旧条目（新旧矛盾顺带发现直接冲突才报）；判据第 5 条依据核对需要查源码时，只查这些条目对应的行为，不自行扩大到整篇方案或其他模块；覆盖率已由脚本计算（见第 5 节），不重算。
-
-### 1.1 区间提交列表（git log --oneline）
-```
-b89eb53 送审版本 rev-2：按首轮复查回改（删 TC-2 附带判据、补 TC-8、记 DEC-5）
-```
-
-### 1.2 变更统计（git diff --stat，六份 JSON 源）
-```
-Decision Basis.json          | 12 ++++++++++++
- Test Case Specification.json | 25 ++++++++++++++++++++++---
- 2 files changed, 34 insertions(+), 3 deletions(-)
-```
-
-### 1.3 原始差异（git diff -U10，六份 JSON 源）
-```diff
-diff --git a/Decision Basis.json b/Decision Basis.json
-index 7c9cf00..33b5b0c 100644
---- a/Decision Basis.json	
-+++ b/Decision Basis.json	
-@@ -40,13 +40,25 @@
-       "decision": "规程由 2 批调整为 3 批，新增报告与冲突测试独立成批",
-       "alternatives": [
-         "并入 TP-1",
-         "新增独立 TP-3"
-       ],
-       "reason": "新增测试文件需要独立落点清单与明确执行顺序",
-       "item_refs": [
-         "TP-3"
-       ],
-       "supersedes": "DEC-3"
-+    },
-+    {
-+      "id": "DEC-5",
-+      "decision": "删除 TC-2 预期中的「终端打印 merge failed 提示」附带判据",
-+      "alternatives": [
-+        "保留并记理由",
-+        "删除"
-+      ],
-+      "reason": "模块职责是合并冲突时抛异常，打印提示并非每次必做，留着会导致测试随环境时过时不过",
-+      "item_refs": [
-+        "TC-2"
-+      ]
-     }
-   ]
- }
-diff --git a/Test Case Specification.json b/Test Case Specification.json
-index dca3f7c..f922ea8 100644
---- a/Test Case Specification.json	
-+++ b/Test Case Specification.json	
-@@ -104,22 +104,21 @@
-       "env_refs": [
-         "ENV-1"
-       ]
-     },
-     {
-       "id": "TC-2",
-       "name": "merge_conflict",
-       "title": "同键异值拒绝",
-       "input": "left={'a':1}, right={'a':2}",
-       "expected": [
--        "抛出 MergeError 且消息含冲突键 a",
--        "终端打印 merge failed 提示"
-+        "抛出 MergeError 且消息含冲突键 a"
-       ],
-       "criteria_layer": "要读执行过程",
-       "tcov_refs": [
-         "TCOV-2"
-       ],
-       "data_refs": [
-         "DATA-1"
-       ],
-       "env_refs": [
-         "ENV-1"
-@@ -212,20 +211,39 @@
-       "criteria_layer": "落在输出上",
-       "tcov_refs": [
-         "TCOV-3"
-       ],
-       "data_refs": [
-         "DATA-1"
-       ],
-       "env_refs": [
-         "ENV-1"
-       ]
-+    },
-+    {
-+      "id": "TC-8",
-+      "name": "summary_empty",
-+      "title": "空行汇总输出占位文本",
-+      "input": "rows=[]",
-+      "expected": [
-+        "format_summary([]) 返回值等于 '(empty)'"
-+      ],
-+      "criteria_layer": "落在输出上",
-+      "tcov_refs": [
-+        "TCOV-5"
-+      ],
-+      "data_refs": [
-+        "DATA-1"
-+      ],
-+      "env_refs": [
-+        "ENV-1"
-+      ]
-     }
-   ],
-   "coverage_map": [
-     {
-       "tcov": "TCOV-1",
-       "tc_refs": [
-         "TC-1"
-       ],
-       "status": "covered"
-     },
-@@ -252,21 +270,22 @@
-       "status": "covered"
-     },
-     {
-       "tcov": "TCOV-6",
-       "tc_refs": [],
-       "status": "infeasible"
-     },
-     {
-       "tcov": "TCOV-5",
-       "tc_refs": [
--        "TC-5"
-+        "TC-5",
-+        "TC-8"
-       ],
-       "status": "covered"
-     }
-   ],
-   "coverage_check": [
-     {
-       "technique": "等价类划分",
-       "tcov_ids": "TCOV-1～TCOV-5",
-       "T": 5,
-       "N": 5,
-```
-
-## 2. 审查判据（内嵌全文，临时材料）
-## 总则
-- 只审派单包内的变更条目与直接引用旧条目；不自行扩大到清单外旧条目；机械项由主流程脚本负责，不查不报。
-- 依据核对（第 5 条）需要查源码时只读派单给的测试项源码目录、只查包内条目对应的行为，不执行被测程序。
-
-### 1. 执行过程层用例的附带动作
-- 要回答：`criteria_layer` 为「要读执行过程」的测试用例，`expected` 里有没有「做不到就算这条用例没过」以外的东西？
-- 合格：每条判据都通过这一问；可有可无的附带动作写进预期结果即不符合，改法是删掉该附带判据。
-
-### 2. 判据判行为结果，不把回复措辞当判据
-- 要回答：`expected` 判的是测试依据要求的那件事有没有做到，还是只要求回复里说出某个词？
-- 合格：判产物状态、返回值或可观察行为；测试依据本身要求「向用户说明/报告」时才判回复内容而不抠固定措辞。
-
-### 3. 用户原话输入的指代唯一性
-- 要回答：输入为原话且带「这段/上面那段」指代时，单读这句话能否唯一定下所指？
-- 合格：能唯一定下所指为合格；字面参数或引号内原文抄写的输入不按本条判。
-
-### 4. 无关动作与夹具/数据边界
-- 要回答：这条用例的前置、输入与预期里，哪些不是判这条预期结果所必需的？
-- 合格：从预期推不出来的编译、运行实现代码、写实现等无关动作须删去，或在 `item_refs` 指向的 DEC 里写明保留理由；预期本身要判按源码改的行为时源码可留在夹具。
-
-### 5. 依据核对
-- 要回答：范围内测试用例的预期结果与测试依据文档及源码在该分支的行为是否一致？
-- 合格：预期有依据支撑、触发条件能走到对应分支；与依据或源码相反、把未规定的值写成硬判据的报不符合。
-
-### 6. 两类语义一致性
-- 要回答：每条范围内 TC 的预期结果能否判它声称覆盖的 TCOV？范围内 DEC 理由与改法是否自洽、与引用旧条目是否直接矛盾？
-- 合格：对照第 5 节对应表与 TC 的 expected 判断；明显判不到 TCOV 要害的报不符合（只查范围内条目，不全面重核未变更旧 TC）。
-
-## 3. 变更条目正文
-### TC-2（测试用例）
-
-```json
-{
-  "id": "TC-2",
-  "name": "merge_conflict",
-  "title": "同键异值拒绝",
-  "input": "left={'a':1}, right={'a':2}",
-  "expected": [
-    "抛出 MergeError 且消息含冲突键 a"
-  ],
-  "criteria_layer": "要读执行过程",
-  "tcov_refs": [
-    "TCOV-2"
-  ],
-  "data_refs": [
-    "DATA-1"
-  ],
-  "env_refs": [
-    "ENV-1"
-  ]
-}
-```
-
-### TC-8（测试用例）
-
-```json
-{
-  "id": "TC-8",
-  "name": "summary_empty",
-  "title": "空行汇总输出占位文本",
-  "input": "rows=[]",
-  "expected": [
-    "format_summary([]) 返回值等于 '(empty)'"
-  ],
-  "criteria_layer": "落在输出上",
-  "tcov_refs": [
-    "TCOV-5"
-  ],
-  "data_refs": [
-    "DATA-1"
-  ],
-  "env_refs": [
-    "ENV-1"
-  ]
-}
-```
-
-### DEC-5（决策依据条目）
-
-```json
-{
-  "id": "DEC-5",
-  "decision": "删除 TC-2 预期中的「终端打印 merge failed 提示」附带判据",
-  "alternatives": [
-    "保留并记理由",
-    "删除"
-  ],
-  "reason": "模块职责是合并冲突时抛异常，打印提示并非每次必做，留着会导致测试随环境时过时不过",
-  "item_refs": [
-    "TC-2"
-  ]
-}
-```
-
-## 4. 直接引用旧条目正文
-### TCOV-2（测试覆盖项）
-
-```json
-{
-  "id": "TCOV-2",
-  "name": "merge_conflict_reject",
-  "description": "merge_records 对同键不同值抛 MergeError",
-  "technique": "等价类划分",
-  "level": "高",
-  "infeasible": false,
-  "model_refs": [
-    "TM-1"
-  ],
-  "source_files": [
-    "src/merge_core.py"
-  ]
-}
-```
-
-### TCOV-5（测试覆盖项）
-
-```json
-{
-  "id": "TCOV-5",
-  "name": "summary_lines",
-  "description": "format_summary 对非空行输出逐行 row: 前缀文本",
-  "technique": "等价类划分",
-  "level": "中",
-  "infeasible": false,
-  "model_refs": [
-    "TM-2"
-  ],
-  "source_files": [
-    "src/report.py"
-  ]
-}
-```
-
-### DATA-1（测试数据项）
-
-```json
-{
-  "id": "DATA-1",
-  "name": "left_rows",
-  "description": "含 id=1 的单行记录表 {'a': 1}"
-}
-```
-
-### ENV-1（测试环境项）
-
-```json
-{
-  "id": "ENV-1",
-  "name": "local_python",
-  "description": "默认本机 Python 3 解释器环境，类型：本地进程"
-}
-```
-
-## 5. 相关对应表片段与已算覆盖率
-
-| 覆盖项 | 覆盖它的测试用例 | 状态 |
+| 值 | 从哪来 | 为什么不存 |
 |---|---|---|
-| TCOV-2 | TC-2 | covered |
-| TCOV-5 | TC-5、TC-8 | covered |
+| 覆盖率 T、N、C 与达标结论 | 脚本每次从 coverage_items + coverage_map 现算 | 源文件只装设计内容；派生数字写回 JSON 会污染 git 送审 diff（候选 T3） |
+| 各批落到哪里的「执行器」栏与「用例目录名」栏 | 执行器从对应 TP 的 executor 取；用例目录名按规则派生 | 避免同一事实写两处后不一致（现行 check_docs 就要专门查两栏执行器一致） |
+| 对应表的「覆盖项描述」列 | 按 tcov 到 coverage_items 查 description | 对应表只存 tcov、status、tc_refs |
+| 标题层级、表头文字、两列/宽表排版 | 不存在（不产 .md） | 模板文件改成「JSON 字段契约 + 示例 JSON」，不再有 Markdown 表头契约 |
 
-已算覆盖率（脚本结果）：
+## 四、各读写方读什么、写什么
 
-- 等价类划分｜TCOV-1～TCOV-5｜5｜5｜100%｜要求 100%（固定）｜达标
+| 角色 / 工具 | 读什么 | 写什么/输出 | 说明 |
+|---|---|---|---|
+| 主流程模型（第 0–5 步） | 读六个 .json 写/改条目（驱动模型修改） | 六个 .json | 每步写完可用脚本发号/查号；不再逐段编辑 Markdown 表 |
+| 主流程模型（第 6 步） | 记 BASE、跑 check、提交送审版本、跑 packet 生成包、核实回改 | 六个 .json、git 提交 | 改 JSON 后跑 check 到退出码 0，再 git commit 送审版本 |
+| 机械检查入口（现 check_docs.py → 改读 JSON） | 六个 .json（不读 .md）；带 --base 时 git show 取 BASE 的 Decision Basis.json | 终端报告（退出码 0/1/2） | 一个入口跑字段/编号/引用/不可行结构/覆盖率/DEC 旧条；--rules 打印全规则 |
+| 编号发号与查号（现 numbering.py issue/check → 改读 JSON） | 六个 .json 里的 id 字段 | 新编号字符串（由模型写进 JSON） | 非 DEC 最大号+1、不回收空号；DEC 按两块合计连号；names 从 ordered_tc_refs + english_name 派生目录名 |
+| 审查包生成（packet） | git show BASE/HEAD 版本的六个 .json + git log/diff 区间 | 审查包文件（Markdown 文本包） | 包里内嵌判据全文、范围内条目 JSON 全文、关联旧条目、脚本算的覆盖率；不依赖 .md，也不读工作区 |
+| criteria-checker 子代理（只读） | 派单给它的审查包路径 + 源码/依据路径 | 判据核对通过 / 4 行块 | 它的工具仍硬锁 Read/Grep/Glob、不读 .md 也没有任何问题；判据具体改写归票 08/09 |
+| skill-upper 落成模型（纳入本次需求） | 六个 .json（按六个固定 JSON 文件名读，不再找 .md） | Implementation Specification.md（第七份，仍 .md）与 eval.yaml/cases 等 | skill-upper 的 SKILL.md、landing.md 把「六个固定英文名 .md」前置改成「六个 .json」，正文提示按 JSON 字段读 |
+| skill-upper 对账脚本（check_landing.py 改读 JSON） | 六个 .json 的定义与不可行集合 + 成品落点声明 + Implementation Specification.md | 对账通过/失败清单与退出码 | 不再调 numbering.py reconcile 去读 .md 表；不可行从 status=infeasible 直接取（F 组演示） |
 
-## 6. 测试策略摘要（全局区段）
+## 五、候选取舍清单（T1–T12）
 
-```json
-{
-  "techniques": [
-    "等价类划分"
-  ],
-  "risk_level": "中",
-  "scope_exclusions": [
-    {
-      "kind": "source",
-      "path": "src/legacy_helper.py",
-      "reason": "本需求未改动的历史命名辅助函数，不属于本轮验收对象，且已有 test_legacy_helper.py 自测"
-    },
-    {
-      "kind": "source",
-      "path": "src/util_log.py",
-      "reason": "内部调试前缀工具，不属于对外验收行为；本需求只改了 strip 清理空格，已有 test_util.py 自测覆盖"
-    }
-  ],
-  "basis_docs": [
-    "requirements.md"
-  ]
-}
+### T1 TM「测试模型」自由本体怎么存
+
+- 原型里怎么做：model_body 一个字符串字段存 Markdown 原文（状态表、列表、文字都可以放）
+- 候选选项：
+  - A. 一个 model_body 字符串存 Markdown 原文（原型用）
+  - B. 按技术拆结构化字段（状态表给 transitions 数组、分类树给 tree 数组……）
+- 推荐：推荐 A
+- 取舍与代价：现行模板明确允许「自然语言、形式化语言、表格、图形、引用」自由格式；统一 schema 要为每门技术造一套结构，限制表达且工作量大。代价：字符串里带 \n，手改 JSON 时要保持合法转义——模型用读写工具改 JSON 并由 check 验证解析成功即可。
+
+### T2 「测试策略摘要」怎么存
+
+- 原型里怎么做：strategy 对象：techniques 数组 + note 组合说明文字
+- 候选选项：
+  - A. strategy: {techniques: [...], note: "..."}（原型用）
+  - B. 整段自由文本 strategy_text
+- 推荐：推荐 A
+- 取舍与代价：技术清单是下游/审查包常用信息，单列数组方便机器读；组合说明仍是自由文本。完成准则已固定 100%，不再放这里。
+
+### T3 覆盖率结果落点：写回 JSON 还是只由脚本算
+
+- 原型里怎么做：不写回 JSON，脚本每次现算，输出在 check 报告和审查包第 6 节
+- 候选选项：
+  - A. 只算不写（原型用）
+  - B. 脚本写回 JSON 的 coverage_check 字段并随送审提交
+- 推荐：推荐 A
+- 取舍与代价：T/N/C 是派生结果。选 B 的话每次改几条覆盖项，JSON diff 里就会多出一段覆盖率字段改动，审查包按 diff 取范围时也会把它当「变更」噪声。选 A 时第 6 步完成判据就是「check 退出码 0」，达标事实已经在通过记录与审查包里。
+
+### T4 覆盖项属于哪门技术哪个档：写在哪
+
+- 原型里怎么做：写在每条覆盖项上（technique + variant 字段），脚本按它分组算 T
+- 候选选项：
+  - A. 覆盖项带 technique/variant 字段（原型用）
+  - B. 只在模型 strategy 里声明技术，T 的条数按「技术内编号（T1/PART-2）」解析描述栏
+- 推荐：推荐 A
+- 取舍与代价：选 B 要解析描述栏里的「转换 T1」「PART-2」这类文字编号，跨技术格式各异、容易数错（正是票 07 把覆盖率移给脚本想要摆脱的解析脆弱性）。选 A 每行自带归属，分组计数是纯数据操作。
+
+### T5 引用字段：单独存引用数组吗
+
+- 原型里怎么做：单独存 tm_refs / data_refs / env_refs / pre_tc_refs / tp_refs 数组，并要求正文里的编号必须写进引用数组
+- 候选选项：
+  - A. 引用数组 + 正文编号一致性机械检查（原型用，REF-BODY）
+  - B. 不存引用数组，只在自由文本里写编号，脚本用正则从正文抓
+- 推荐：推荐 A
+- 取舍与代价：增量波及（谁引用了被改条目）必须靠结构化引用建索引；纯靠正则抓正文会把举例提及的编号也当成依赖。选 A 的代价是模型改正文加引用时要同步写数组——但 REF-BODY 检查会硬拦漏写，不会静默漏。正则从正文抓也会抓错示例编号。
+
+### T6 不可行怎么表达
+
+- 原型里怎么做：coverage_map 行用 status（covered / infeasible / uncovered）+ tc_refs 数组；覆盖项带 infeasible_reason 文本
+- 候选选项：
+  - A. status 三值 + infeasible_reason（原型用，贴票 07 Q8 写的 status: infeasible）
+  - B. 只用覆盖项 infeasible 布尔 + 对应表 tc_refs 数组（不要 status）
+- 推荐：推荐 A
+- 取舍与代价：票 07 Q8 的结论里已经写了「JSON 侧 status: infeasible 且 tc_refs 空」，选 A 与已拍板口径一致，对应表每行状态一眼可读。注意：不管选 A 还是 B，「不可行理由是否成立」都不归脚本。
+
+### T7 DEC 订正怎么写、字段叫什么
+
+- 原型里怎么做：字段 id/step/decision/alternatives/rationale/source；订正在 decision 文本里写「订正 DEC-n：…」，不另加 supersedes 字段
+- 候选选项：
+  - A. 不加 supersedes，按现行在 decision 里写「订正 DEC-n」（原型用）
+  - B. 加可选 supersedes: ["DEC-n"] 字段并由 check 查被引编号存在
+- 推荐：推荐 A（若你想让脚本一眼追口径演化链，再选 B）
+- 取舍与代价：票 07 只定了「改口径新增订正条目」，没定 supersedes 字段；现行 DEC-11 示例就是文字写「订正 DEC-11」。选 B 多一个字段，但能机械核对「订正的是哪条旧 DEC」并防止写错编号。
+
+### T8 TP 有序执行列表的元素形态
+
+- 原型里怎么做：ordered_tc_refs 是纯 TC 编号字符串数组 ["TC-1","TC-2"]
+- 候选选项：
+  - A. 纯编号数组（原型用）
+  - B. 对象数组 [{"tc_ref":"TC-1","note":"...步骤说明"}]
+- 推荐：推荐 A
+- 取舍与代价：顺序就是数组下标，派生目录名、查重、B8 未排用例检查都最直接。现行括号说明本来就在解析位次时剥掉；需要交代某一步怎么执行时写进 startup/stop_condition 或新增一个可选 exec_notes 文本字段，不让编号列表里混散文。
+
+### T9 发号、查号、派生 names 放哪做（读写方实现路径）
+
+- 原型里怎么做：在 test-case-design 自己的脚本里做（读 JSON），不改通用的 numbering.py
+- 候选选项：
+  - A. 本技能脚本读 JSON 实现 issue/check/names；numbering.py 不动（推荐）
+  - B. 扩展 numbering.py 支持 JSON 格式配置（numbering.json 增加 format: json）
+- 推荐：推荐 A
+- 取舍与代价：numbering.py 是 numbering-manager 的通用 Markdown 编号工具（测试夹具、别的配置都按 Markdown 契约写）；为它加 JSON 解析面要动 define/derive/headings/table_columns 一整套配置语义。test-case-design 实际用到的编号规则很少：最大号+1、不回收空号、DEC 连号与分块、一条目录名模板——放进 check_docs.py（或其同目录兄弟脚本）约几十行，规则跟本技能的 check 永远用同一份数据源，不会出现「发号读 .md、检查读 JSON」的时差。
+
+### T10 numbering.json 与产出目录里的文件清单
+
+- 原型里怎么做：产出目录只放六个 JSON 源（以及票 04/05 要定的范围基线等配置，若定下来）；不再要求放 numbering.json
+- 候选选项：
+  - A. 产出目录不放 numbering.json（推荐，配合 T9 选 A）
+  - B. 仍放 numbering.json（documents 改成 .json 文件名），留作编号配置单源
+- 推荐：推荐 A
+- 取舍与代价：选 A 后，evals 里「产出目录只有六份文档」类判据（tp04-01 等）改成检查六个 JSON + check 通过；skill-upper 的 check_landing.py:255 要求目录有 numbering.json 的前置检查同步删掉或改成查六个 JSON。若你想让编号模板可配置，选 B。
+
+### T11 skill-upper 与 numbering.py 在落成对账里的分工
+
+- 原型里怎么做：skill-upper 的 check_landing.py 改读 JSON 拿编号与不可行项（不再走 numbering.py reconcile 读 .md）；numbering.py 保持纯 Markdown 工具不动
+- 候选选项：
+  - A. check_landing.py 直接读 JSON（或调 test-case-design 提供的 JSON 对账入口），不调 numbering.py reconcile（推荐）
+  - B. 改 numbering.py reconcile 读 JSON
+- 推荐：推荐 A（与 T9、T10 一致）
+- 取舍与代价：reconcile 的正文正则扫描、引锚核对与 skill-upper 的 Implementation Specification.md 模板紧耦合（skill-upper 自带 numbering.json 里写着 anchors/infeasible 配置）。让 check_landing.py 改读 JSON 并明确「读哪些成品声明/表」（F 组演示了两种读法与假通过差别），比给通用 reconcile 加 JSON 分支更清楚。具体对账规则措辞归票 05/14 定，本票只定「改读 JSON、不再依赖六份 .md」。
+
+### T12 编号前缀正则散落硬编码的收敛（子问题 5 第 3 小点）
+
+- 原型里怎么做：在 check 的 JSON 检查代码里用一份前缀常量表，不再维护 numbering.json 配置里的第二份
+- 候选选项：
+  - A. 收敛成代码里一份常量（推荐）
+  - B. 保留一份配置文件作唯一来源（若不选 T10-A，则选 B）
+- 推荐：推荐 A（与 T10 配合）
+- 取舍与代价：前缀集合就七类（TM/TCOV/TC/TP/DATA/ENV/DEC），不是经常变的配置；放一份常量并由 --rules 打出来，比 JSON 配置与脚本正则两处同步更不容易漂。
+
+## 六、场景穷举（全部为真实运行结果）
+
+### 一、JSON 源长什么样（含「用例目录名」等派生值）
+
+产出目录里只有六个 .json，没有任何 .md。所有字段都是英文 snake_case 键，文字值仍是中文。
+
+#### A2 「用例目录名」等派生值：脚本算，不存 JSON
+
+现行「各批落到哪」里的「用例目录名」由 numbering.py 按模板 tp{两位}-{位次}-TC-{用例号}-{英文名} 派生。原型用 JSON 里的 ordered_tc_refs 顺序与 english_name 直接派生，输出如下。
+
+退出码 `0`：
+
+```bash
+$ python proto.py names sandbox/base-json
 ```
 
-## 7. 模板取值要点（替代整读模板文件）
+输出：
 
-- criteria_layer 取值只有两种：`落在输出上`（判产物/回复内容）与 `要读执行过程`（判执行过程动作）。
-- 覆盖项 infeasible=true 表示已判不可行并须在 infeasible_reason 写明原因，对应表该行 status 写 infeasible 且 tc_refs 为空；T 已剔除不可行项。
-- 覆盖率由脚本按 N == T（完成准则固定 100%）判好并写入 coverage_check，本次复查不重算覆盖率。
-- DEC 模型决策块旧条目只增不改由 check --base 用 git 基线检查，本次复查不重核旧 DEC 原文。
+```text
+TP-1：tp01-01-TC-1-login_success_sets_session、tp01-02-TC-2-logout_clears_session、tp01-03-TC-3-wrong_password_keeps_logged_out、tp01-04-TC-4-password_7_rejected
+TP-2：tp02-01-TC-5-password_8_accepted_flow
 ```
 
-> 备注：复检基线 FIX_BASE = 上一轮审查看到的 HEAD（REV-1）。复检包区间 REV-1..REV-2，只含本轮回改的 3 条变更（TC-2、TC-8、DEC-5）与 4 条直接引用旧条目（TCOV-2、TCOV-5、DATA-1、ENV-1）。触发规则：原型按「回改后提交 rev-2 就出增量复检包」；现行「触及覆盖关系或改增 TC 超 10 条」阈值留不留，待票 03/10 定。
+**解读**：批次与「落到哪」是模型定的，存 batches（batches 里只有 batch / tp_ref / target / note，不重复存执行器——执行器从 TP 条目取，用例目录名由上面派生）。
 
+### 二、机械检查单入口 check（读六个 JSON 源）
 
----
+对应票 07 已定：check_docs.py 一个入口跑全部机械检查，一次报告、退出码 0/1/2、--rules 列全规则。以下全部是真实运行输出。范围对账（源码/测试全集）按票 04 另定，本原型未实现。
 
-## 步骤 15　流程第 6 步（七）：复检返回、终检与汇报；零变更分支
+#### B1 基线通过：六个 JSON 合规、目录里没有 .md
 
-- 谁动手：脚本 + 模型
-- 产物：最终 JSON 与渲染视图；第 6 步完成汇报
+基线含 6 条覆盖项，其中 TCOV-4 为不可行（在边界值分析组里从 T 扣掉），其余 5 条都有用例覆盖。命令：ls 列目录 + check。
 
-#### 复检返回（模拟文本）
+退出码 `0`：
 
-> [模拟] 模拟复检返回：一行「判据核对通过」。
-
-#### 终检与汇报（真实输出）
-
-```
-python proto.py check <原型目录>\sandbox\design-out --base 171fa80b
-
-退出码：0
-check：检查条目 27 个（含策略摘要共 28 个对象）。
-
-【结构检查】
-通过（编号唯一、DEC 1 起连号、引用闭合、对应表一一对应、不可行项结构与原因、判据层取值合法）。
-
-【范围对账】
-源码全集口径：dir-all；源码全集 5 个（已关联 3 个），测试文件全集 6 个（已落入规程 6 个）。
-通过。
-
-【覆盖率】（完成准则固定 100%）
-等价类划分｜TCOV-1～TCOV-5｜5｜5｜100%｜要求 100%（固定）｜达标
-覆盖率全部达标（N == T，完成准则固定 100%）；已写入 Test Case Specification.json 的 coverage_check。
-
-【DEC 只增不改】
-DEC 旧条比对：BASE 171fa80b 中取不到 Decision Basis.json（首次产出或无基线），跳过（结构检查照旧）。
-
-结果：通过（退出码 0）。
-
-第 6 步汇报：首轮独立复查报 3 条，采纳 2 条（删 TC-2 附带判据、补 TC-8 覆盖空行汇总，已记 DEC-5），未采纳 1 条（TC-4 判据指代误报：TC-4 输入栏已写明 key='id'、TCOV-4 只要求缺指定 key 返回 False，两者一致，未改文档、未记 DEC）。复检返回「判据核对通过」。最终 check 退 0；覆盖率（脚本算）：等价类划分 5/5 = 100%（完成准则固定 100%）。第 6 步在方案目录做了 2 次本地送审提交：rev-1、rev-2。
+```bash
+$ ls sandbox/base-json
 ```
 
-> 备注：最终 check 仍传 --base BASE（固定为进入第 6 步前的 HEAD，BASE 是空提交所以 DEC 旧条比对跳过）。第 6 步在方案目录共做 2 次本地送审提交（rev-1、rev-2）；之后不改文档，不再重跑。
+输出：
 
-#### 零变更分支：条目改过又改回、工作区干净且无新提交，审查包判空变更
-
-把 TC-4 的 input 临时改成别的值写盘，再改回原值写盘；工作区相对 rev-2 干净，以 rev-2 为起点生成审查包：
-
-```
-packet_run(<方案目录>, rules.md, packet-round3.md, base=b89eb537)
-
-退出码：0
-git status --porcelain（六份 JSON 源）：（空，工作区干净）
-
-审查包结果：b89eb537..b89eb537 六份 JSON 源无变更 → 不派子代理。
+```text
+Decision Basis.json
+Test Case Specification.json
+Test Data Requirements.json
+Test Environment Requirements.json
+Test Model Specification.json
+Test Procedure Specification.json
 ```
 
-#### 产物内容：packet-round3.md 全文
+退出码 `0`：
 
-```
-# 独立复查审查包
-
-版本区间 b89eb537..b89eb537 内六份 JSON 源无变更（空变更）。主流程不派子代理。
+```bash
+$ python proto.py check sandbox/base-json
 ```
 
-> 备注：已审版本 rev-2 之后没有新提交，审查包判空变更，不派子代理。
+输出：
 
+```text
+检查目录：sandbox\base-json（六个 JSON 源，无 .md 视图）
+结果：通过（0 项不符合）
 
----
-
-## 步骤 16　流程第 6 步（八）：机械门禁与送审前置条件的负例（临时副本上演示，不改主线）
-
-- 谁动手：脚本 + 模型
-- 产物：各负例的 stdout 与退出码
-
-#### 做什么
-
-在临时副本上分别演示四种失败：DEC 旧条被改（只增不改）、引用字段写不存在的编号、不可行项原因为空、工作区有未提交改动就生成审查包。
-
-#### 负例 1：旧模型决策 DEC-2 的理由被改（--base REV-1）
-
-```
-python proto.py check <原型目录>\sandbox\_neg-dec --base 3d0ef397
-
-退出码：1
-check：检查条目 28 个（含策略摘要共 29 个对象）。
-
-【结构检查】
-通过（编号唯一、DEC 1 起连号、引用闭合、对应表一一对应、不可行项结构与原因、判据层取值合法）。
-
-【范围对账】
-源码全集口径：dir-all；源码全集 5 个（已关联 3 个），测试文件全集 6 个（已落入规程 6 个）。
-通过。
-
-【覆盖率】（完成准则固定 100%）
-等价类划分｜TCOV-1～TCOV-5｜5｜5｜100%｜要求 100%（固定）｜达标
-覆盖率全部达标（N == T，完成准则固定 100%）；已写入 Test Case Specification.json 的 coverage_check。
-
-【DEC 只增不改】
-DEC 旧条比对（BASE 3d0ef397）：模型决策旧条 3 条，被删 0 条、被改 1 条；新增条目与用户决策块改动放行。
-DEC-MOD-001 模型决策 DEC-2 的旧条内容被改（只增不改）：涉及字段 reason；改口径请新增一条 DEC 并用 supersedes 指向旧条
-
-结果：不通过（1 处），退出码 1。
+覆盖率（脚本算，完成准则固定 100%，判 N == T；T 已扣不可行项）：
+- 状态转移测试（N=1 转换覆盖）：T=3（覆盖项 3，不可行剔除 0），N=3，C=100%（要求 100%）→ 达标
+- 边界值分析：T=2（覆盖项 3，不可行剔除 1），N=2，C=100%（要求 100%）→ 达标
 ```
 
-> 备注：BASE 固定取上一版（REV-1）；副本里把改过 DEC-2 的提交再提交一次也不移动 BASE，旧条被改仍被查出 DEC-MOD-001；同批新增的 DEC-5、DEC-6 不报（只增不改允许新增与订正条目，历史靠 git 提交记录看）。
+**解读**：要点：覆盖率按覆盖项自带的 technique + variant 字段分组，不解析策略摘要或描述栏里的文字；不可行项 TCOV-4 使边界值组 T 从 3 扣到 2。C=100% 只是显示值，判定是 N == T。
 
-#### 负例 2：引用字段写了不存在的编号 DATA-99
+#### B2 覆盖率不达标：一条非不可行覆盖项没有用例
 
-```
-python proto.py check <原型目录>\sandbox\_neg-ref --base 171fa80b
+把 TCOV-5 的对应行改成 status=uncovered、tc_refs=[]，跑 check。
 
-退出码：1
-check：检查条目 27 个（含策略摘要共 28 个对象）。
+退出码 `1`：
 
-【结构检查】
-CHK-REF TC-1 引用了未定义的条目 DATA-99（字段引用闭合检查）
-
-【范围对账】
-源码全集口径：dir-all；源码全集 5 个（已关联 3 个），测试文件全集 6 个（已落入规程 6 个）。
-通过。
-
-【覆盖率】（完成准则固定 100%）
-等价类划分｜TCOV-1～TCOV-5｜5｜5｜100%｜要求 100%（固定）｜达标
-覆盖率全部达标（N == T，完成准则固定 100%）；已写入 Test Case Specification.json 的 coverage_check。
-
-【DEC 只增不改】
-DEC 旧条比对：BASE 171fa80b 中取不到 Decision Basis.json（首次产出或无基线），跳过（结构检查照旧）。
-
-结果：不通过（1 处），退出码 1。
+```bash
+$ python proto.py check sandbox/case-B2
 ```
 
-> 备注：引用只从规定字段解析；正文里写「参见 TC-99 的例子」不会被误算成必须连带审的引用旧条目。
+输出：
 
-#### 负例 3：不可行项写了 infeasible=true 但原因为空
+```text
+检查目录：sandbox\case-B2（六个 JSON 源，无 .md 视图）
+结果：有 2 项不符合
+- [COV-ORPHAN-TC] 孤儿用例 TC-4：没有被任何覆盖项的 tc_refs 引用
+- [COV-NOT-MET] 边界值分析：N/T=1/2（50%），要求 100%，未覆盖：TCOV-5
 
-```
-python proto.py check <原型目录>\sandbox\_neg-inf --base 171fa80b
-
-退出码：1
-check：检查条目 27 个（含策略摘要共 28 个对象）。
-
-【结构检查】
-CHK-INF 覆盖项 TCOV-6 判了不可行，但 infeasible_reason 为空（须写明不可行原因）
-
-【范围对账】
-源码全集口径：dir-all；源码全集 5 个（已关联 3 个），测试文件全集 6 个（已落入规程 6 个）。
-通过。
-
-【覆盖率】（完成准则固定 100%）
-等价类划分｜TCOV-1～TCOV-5｜5｜5｜100%｜要求 100%（固定）｜达标
-覆盖率全部达标（N == T，完成准则固定 100%）；已写入 Test Case Specification.json 的 coverage_check。
-
-【DEC 只增不改】
-DEC 旧条比对：BASE 171fa80b 中取不到 Decision Basis.json（首次产出或无基线），跳过（结构检查照旧）。
-
-结果：不通过（1 处），退出码 1。
+覆盖率（脚本算，完成准则固定 100%，判 N == T；T 已扣不可行项）：
+- 状态转移测试（N=1 转换覆盖）：T=3（覆盖项 3，不可行剔除 0），N=3，C=100%（要求 100%）→ 达标
+- 边界值分析：T=2（覆盖项 3，不可行剔除 1），N=1，C=50%（要求 100%）→ 未达标
 ```
 
-> 备注：机械只查不可行项结构；理由成不成立、剔除是否补记 DEC 留给语义判据（票 09 定措辞）。
+**解读**：要点：结构问题与覆盖缺口一次列全。TCOV-5 变成 uncovered 后，原本靠它引用的 TC-4 不再被任何 tc_refs 引用，所以同时报「孤儿用例」——说明对应表和覆盖项一起动才算改完。
 
-#### 负例 4：改完文档没提交送审版本就生成审查包
+#### B3 不可行结构①：标 infeasible 但原因字段空
 
-```
-packet_run(<副本目录>, rules.md, base=REV-2)
+把 TCOV-4 的 infeasible_reason 清空（对应表 status 仍是 infeasible）。
 
-退出码：1
-工作区有未提交改动（Test Case Specification.json）。本轮送审前先提交送审版本（git commit），审查包只按已提交的版本区间生成。
-```
+退出码 `1`：
 
-> 备注：审查包只按已提交的版本区间生成；工作区脏时先提交送审版本（rev-n），再生成包。
-
-
----
-
-## 步骤 17　流程第 7 步：终检与渲染视图
-
-- 谁动手：脚本 check / render
-- 产物：六份同名 .md 渲染视图（最终）
-
-#### 做什么
-
-终检 = check --base BASE 退 0（第 6 步最后一次结果沿用，其间不再改文档）；render 把六份 Markdown 视图刷新到最新。下面是最终渲染出的 Test Case Specification.md（脚本从 JSON 生成，文件头注释勿手改）。
-
-#### 产物内容：Test Case Specification.md（全文）
-
-```
-<!-- 由脚本从同名 .json 源渲染，勿手改 -->
-
-# 测试用例规格说明
-
-## 测试覆盖项清单
-
-| 编号 | 描述 | 方法 | 级别 | 不可行 | 不可行原因 |
-|---|---|---|---|---|---|
-| TCOV-1 | merge_records 对右侧新键正常合并返回合并结果 | 等价类划分 | 高 | 否 | — |
-| TCOV-2 | merge_records 对同键不同值抛 MergeError | 等价类划分 | 高 | 否 | — |
-| TCOV-3 | is_empty_sheet 对空表与 None 返回 True | 等价类划分 | 中 | 否 | — |
-| TCOV-4 | validate_keys 对缺少指定 key 的行返回 False | 等价类划分 | 高 | 否 | — |
-| TCOV-6 | 超大输入行数触发内存溢出保护分支 | 等价类划分 | 低 | 是 | 需要构造 10^9 行输入才能触发，验收环境 8GB 内存无法构造，判不可行 |
-| TCOV-5 | format_summary 对非空行输出逐行 row: 前缀文本 | 等价类划分 | 中 | 否 | — |
-
-## 测试用例
-
-| 编号 | 目标 | 输入 | 预期结果 | 判据落在哪一层 | 追溯覆盖项 |
-|---|---|---|---|---|---|
-| TC-1 | 右侧新键合并 | left={'a':1}, right={'b':2} | merge_records 返回值等于 {'a': 1, 'b': 2} | 落在输出上 | TCOV-1 |
-| TC-2 | 同键异值拒绝 | left={'a':1}, right={'a':2} | 抛出 MergeError 且消息含冲突键 a | 要读执行过程 | TCOV-2 |
-| TC-3 | 空表判定 | rows=[] | is_empty_sheet([]) 返回 True | 落在输出上 | TCOV-3 |
-| TC-4 | 缺 key 行校验 | rows=[{'v': 'x'}], key='id' | validate_keys 返回值是 False | 落在输出上 | TCOV-4 |
-| TC-5 | 非空行汇总输出 | rows=[{'id': 1}] | format_summary 返回值含 row: 前缀行 | 落在输出上 | TCOV-5 |
-| TC-6 | 冲突拒绝落 unittest 执行 | 在 unittest 进程内执行冲突用例 | test_conflict_raises 断言 assertRaises(MergeError) 通过 | 落在输出上 | TCOV-2 |
-| TC-7 | None 输入判为空表 | rows=None | is_empty_sheet(None) 返回 True | 落在输出上 | TCOV-3 |
-| TC-8 | 空行汇总输出占位文本 | rows=[] | format_summary([]) 返回值等于 '(empty)' | 落在输出上 | TCOV-5 |
-
-## 覆盖项 ↔ 用例对应表
-
-| 覆盖项编号 | 覆盖它的用例编号 | 状态 |
-|---|---|---|
-| TCOV-1 | TC-1 | covered |
-| TCOV-2 | TC-2 | covered |
-| TCOV-3 | TC-3、TC-7 | covered |
-| TCOV-4 | TC-4 | covered |
-| TCOV-6 | （空） | infeasible |
-| TCOV-5 | TC-5、TC-8 | covered |
-
-## 覆盖率自检
-
-| 技术 | 覆盖项编号 | T | N | 覆盖率 | 完成准则要求 |
-|---|---|---|---|---|---|
-| 等价类划分 | TCOV-1～TCOV-5 | 5 | 5 | 5÷5＝100% | 100% |
+```bash
+$ python proto.py check sandbox/case-B3
 ```
 
+输出：
 
----
+```text
+检查目录：sandbox\case-B3（六个 JSON 源，无 .md 视图）
+结果：有 1 项不符合
+- [INFEAS-REASON] TCOV-4 标为不可行，但覆盖项的 infeasible_reason 为空
 
-## 步骤 18　测评阶段落成环节：落成对账（不在 test-case-design 内，归 coding-workflow）
-
-- 谁动手：模型（landing-map、补测试）+ 脚本 landing-check
-- 产物：landing-map.json（常驻）、测试文件更新
-
-#### 做什么
-
-landing-map.json 把方案里每条 TC 映射到测试文件::方法；landing-check 做三件事：① 每条 TC 有映射（LAND-001）；② AST 查映射的方法存在且有断言（LAND-002/003；看 assert 语句、self.assert* 调用、assertRaises）；③ 子进程 sys.settrace 跑全量 unittest，统计范围基线内未排除源文件的语句行覆盖，未命中行必须补测或写进 accepted_uncovered 并给理由（LAND-COV-001）；unittest 有失败报 LAND-TEST-001。
-
-#### 初次映射（只映射 4 条 TC，TC-3 指到无断言方法 test_touch_only）
-
-```
-{
-  "version": 1,
-  "map": [
-    {
-      "tc": "TC-1",
-      "file": "tests/test_merge_core.py",
-      "func": "test_merge_new_key"
-    },
-    {
-      "tc": "TC-2",
-      "file": "tests/test_merge_conflict.py",
-      "func": "test_conflict_raises"
-    },
-    {
-      "tc": "TC-3",
-      "file": "tests/test_merge_core.py",
-      "func": "test_touch_only"
-    },
-    {
-      "tc": "TC-4",
-      "file": "tests/test_validate.py",
-      "func": "test_missing_key"
-    }
-  ],
-  "accepted_uncovered": []
-}
+覆盖率（脚本算，完成准则固定 100%，判 N == T；T 已扣不可行项）：
+- 状态转移测试（N=1 转换覆盖）：T=3（覆盖项 3，不可行剔除 0），N=3，C=100%（要求 100%）→ 达标
+- 边界值分析：T=2（覆盖项 3，不可行剔除 1），N=2，C=100%（要求 100%）→ 达标
 ```
 
-#### 第一次跑：不通过（退出码 1，8 处）
+**解读**：票 07 Q8 已定：结构归脚本（原因非空）。此时 T 不扣该项而 N<T，所以同时报 COV-NOT-MET。
 
-```
-python landing-check <方案目录> <项目目录>（内部：AST 查断言 + 子进程 settrace 跑全量 unittest 统计源码行覆盖）
+#### B4 不可行结构②：status 是 infeasible 却写了用例
 
-退出码：1
-测试与行覆盖子进程退出码：0
-全量 unittest：运行 8 项，失败 0，错误 0。
-源码行覆盖（范围基线内、未排除的 3 个文件，AST 语句行口径）：
-  - src/merge_core.py：命中 12/13 行，未命中 [16]
-  - src/report.py：命中 6/7 行，未命中 [6]
-  - src/validate.py：命中 5/13 行，未命中 [5, 9, 10, 11, 12, 13, 14, 15]
-LAND-001 测试用例 TC-5 未在 landing-map.json 中映射到任何测试方法（不接受按模块估算已覆盖）
-LAND-001 测试用例 TC-6 未在 landing-map.json 中映射到任何测试方法（不接受按模块估算已覆盖）
-LAND-001 测试用例 TC-7 未在 landing-map.json 中映射到任何测试方法（不接受按模块估算已覆盖）
-LAND-001 测试用例 TC-8 未在 landing-map.json 中映射到任何测试方法（不接受按模块估算已覆盖）
-LAND-002 映射的测试方法没有任何断言：tests/test_merge_core.py::test_touch_only（TC TC-3）
-LAND-COV-001 src/merge_core.py 有 1 行未执行且未写明不可行理由，行号 [16]
-LAND-COV-001 src/report.py 有 1 行未执行且未写明不可行理由，行号 [6]
-LAND-COV-001 src/validate.py 有 8 行未执行且未写明不可行理由，行号 [5, 9, 10, 11, 12, 13, 14, 15]
-结果：落成对账不通过（8 处），退出码 1。
+把 TCOV-5 的 status 改 infeasible，tc_refs 保留 ["TC-4"]，且覆盖项补了原因文本。
+
+退出码 `1`：
+
+```bash
+$ python proto.py check sandbox/case-B4
 ```
 
-> 备注：LAND-002 拦下「挂在已有 unittest 上但没有断言」的方法（正对应本次诊断 17110 的承认）；行覆盖再兜住函数内的分支（文件级范围对账管不到函数内）：report.py 的 (empty) 分支、validate.py 的 require_unique 整段、merge_core.py 的 rows is None 分支。
+输出：
 
-#### 回改：补真实测试断言（最终测试文件全文）
+```text
+检查目录：sandbox\case-B4（六个 JSON 源，无 .md 视图）
+结果：有 1 项不符合
+- [INFEAS-TC] TCOV-5 status 是 infeasible 但 tc_refs 写了用例：['TC-4']
 
-```
-import unittest
-from merge_core import merge_records, is_empty_sheet
-
-
-class MergeCoreTest(unittest.TestCase):
-    def test_merge_new_key(self):
-        self.assertEqual(merge_records({"a": 1}, {"b": 2}), {"a": 1, "b": 2})
-
-    def test_empty_sheet(self):
-        self.assertTrue(is_empty_sheet([]))
-
-    def test_touch_only(self):
-        merge_records({"a": 1}, {"b": 2})
-
-    def test_is_empty_none(self):
-        self.assertIs(is_empty_sheet(None), True)
+覆盖率（脚本算，完成准则固定 100%，判 N == T；T 已扣不可行项）：
+- 状态转移测试（N=1 转换覆盖）：T=3（覆盖项 3，不可行剔除 0），N=3，C=100%（要求 100%）→ 达标
+- 边界值分析：T=1（覆盖项 3，不可行剔除 2），N=1，C=100%（要求 100%）→ 达标
 ```
 
-```
-import unittest
-from report import format_summary
+**解读**：不可行就不能同时挂着覆盖它的用例（现行规则「含不可行且不含 TC 编号」在 JSON 里变成 status 与 tc_refs 两个字段各自查，不会再靠字符串猜）。
 
+#### B5 不可行结构③：覆盖项写了原因但对应表标 covered
 
-class ReportTest(unittest.TestCase):
-    def test_format_summary_rows(self):
-        out = format_summary([{"id": 1}])
-        self.assertIn("row:", out)
+给 TCOV-6 填 infeasible_reason，但对应表保持 status=covered、tc_refs=["TC-5"]。
 
-    def test_format_summary_empty(self):
-        self.assertEqual(format_summary([]), '(empty)')
+退出码 `1`：
+
+```bash
+$ python proto.py check sandbox/case-B5
 ```
 
-```
-import unittest
-from validate import validate_keys, require_unique
+输出：
 
+```text
+检查目录：sandbox\case-B5（六个 JSON 源，无 .md 视图）
+结果：有 1 项不符合
+- [INFEAS-MISMATCH] TCOV-6 的 infeasible_reason 非空，但对应表 status 是 covered
 
-class ValidateTest(unittest.TestCase):
-    def test_missing_key(self):
-        self.assertFalse(validate_keys([{"v": "x"}], key="id"))
-
-    def test_validate_ok(self):
-        self.assertTrue(validate_keys([{"id": 1}], key="id"))
-
-    def test_require_unique_ok(self):
-        self.assertTrue(require_unique([{"id": 1}, {"id": 2}]))
-
-    def test_require_unique_dup(self):
-        with self.assertRaises(ValueError):
-            require_unique([{"id": 1}, {"id": 1}])
+覆盖率（脚本算，完成准则固定 100%，判 N == T；T 已扣不可行项）：
+- 状态转移测试（N=1 转换覆盖）：T=3（覆盖项 3，不可行剔除 0），N=3，C=100%（要求 100%）→ 达标
+- 边界值分析：T=1（覆盖项 3，不可行剔除 2），N=1，C=100%（要求 100%）→ 达标
 ```
 
-#### 回改：最终 landing-map.json（全文）
+**解读**：两处信息必须一致：一处说不可行、另一处说已被用例覆盖，机械检查直接拦下，不让两处说法悄悄分叉。
 
-```
-{
-  "version": 1,
-  "map": [
-    {
-      "tc": "TC-1",
-      "file": "tests/test_merge_core.py",
-      "func": "test_merge_new_key"
-    },
-    {
-      "tc": "TC-2",
-      "file": "tests/test_merge_conflict.py",
-      "func": "test_conflict_raises"
-    },
-    {
-      "tc": "TC-3",
-      "file": "tests/test_merge_core.py",
-      "func": "test_empty_sheet"
-    },
-    {
-      "tc": "TC-4",
-      "file": "tests/test_validate.py",
-      "func": "test_missing_key"
-    },
-    {
-      "tc": "TC-5",
-      "file": "tests/test_report.py",
-      "func": "test_format_summary_rows"
-    },
-    {
-      "tc": "TC-6",
-      "file": "tests/test_merge_conflict.py",
-      "func": "test_conflict_raises"
-    },
-    {
-      "tc": "TC-7",
-      "file": "tests/test_merge_core.py",
-      "func": "test_is_empty_none"
-    },
-    {
-      "tc": "TC-8",
-      "file": "tests/test_report.py",
-      "func": "test_format_summary_empty"
-    }
-  ],
-  "accepted_uncovered": []
-}
+#### B6 引用闭合：data_refs 里写了不存在的 DATA-99
+
+把 TC-1 的 data_refs 改成 ["DATA-1", "DATA-99"]（正文不动）。
+
+退出码 `1`：
+
+```bash
+$ python proto.py check sandbox/case-B6
 ```
 
-#### 第二次跑：通过（退出码 0）
+输出：
 
-```
-python landing-check <方案目录> <项目目录>（内部：AST 查断言 + 子进程 settrace 跑全量 unittest 统计源码行覆盖）
+```text
+检查目录：sandbox\case-B6（六个 JSON 源，无 .md 视图）
+结果：有 1 项不符合
+- [REF-DANGLING] TC-1 引用了不存在的编号 DATA-99
 
-退出码：0
-测试与行覆盖子进程退出码：0
-全量 unittest：运行 13 项，失败 0，错误 0。
-源码行覆盖（范围基线内、未排除的 3 个文件，AST 语句行口径）：
-  - src/merge_core.py：命中 13/13 行，未命中 无
-  - src/report.py：命中 7/7 行，未命中 无
-  - src/validate.py：命中 13/13 行，未命中 无
-结果：落成对账通过（映射齐、每处方法有断言、全量通过、源码行覆盖达标或有理由），退出码 0。
+覆盖率（脚本算，完成准则固定 100%，判 N == T；T 已扣不可行项）：
+- 状态转移测试（N=1 转换覆盖）：T=3（覆盖项 3，不可行剔除 0），N=3，C=100%（要求 100%）→ 达标
+- 边界值分析：T=2（覆盖项 3，不可行剔除 1），N=2，C=100%（要求 100%）→ 达标
 ```
 
+**解读**：对照 B7：字段里写了编号但盘上没有 = REF-DANGLING；正文写了编号但字段没写 = REF-BODY（下一场景）。两类各管一头，不会漏。
 
----
+#### B7 正文编号未写进引用字段（REF-BODY）
 
-## 步骤 19　收束：待拍板项、与现行方案对照、git 出现在哪
+把 TC-3 的 input 改为「账号 user1 与 DATA-2 或 DATA-99 口令」，data_refs 保持 ["DATA-2"]。
 
-- 谁动手：—
+退出码 `1`：
 
-#### 待拍板项
-
-| 项 | 原型里的假设 | 要定什么 |
-|---|---|---|
-| Q2 源码全集口径 | dir-all（原型主线）；git-range 只读 / basis 点名作为对照 | 选哪个口径 |
-| JSON 键名 | 英文 snake_case 字段名，值中文 | 是否需要中文字段名 |
-| Markdown 渲染视图 | 保留，同名 .md 由脚本渲染、头注勿手改 | 是否保留；渲染是否严格按旧模板表头（供 skill-upper 等下游） |
-| 基础文件存放 | scope-baseline.json 放产出目录常驻，随送审提交进版本链 | 是否放临时目录 / 是否随产出提交 |
-| numbering.json 是否沿用 | 原型未接（check 直接查连号/唯一） | 沿用（numbering-manager 改读 JSON）或由新检查取代 |
-| 复检触发 | 回改后提交 rev-2 就出增量复检包（本轮 345 行） | 是否保留「触及覆盖关系或 >10 条」的阈值 |
-| 审查包内容 | SDD 式 commits/stat/diff -U10 + 自包含的判据与条目全文（首轮 1076 行，复检 345 行） | 自包含条目正文是否保留、首轮包要不要更小（票 03/11 定） |
-| 行覆盖口径 | 原型用 AST 语句行近似 + sys.settrace | 正式建议 coverage.py 或 trace 模块 |
-
-#### 与现行方案（1.46.19 第 6 步）对照
-
-| 维度 | 现行方案 | 本原型 |
-|---|---|---|
-| 载体 | 六份手写 Markdown 表格 + 叙述 | 六个 JSON 源（键英文、值中文）+ 脚本渲染同名 .md 视图 |
-| 增量范围 | 固定 B0 的 git diff 截六份文档（多轮退化全量） | SDD 式 git 版本链：主控记 BASE，每轮送审前提交送审版本，审查包按 BASE..HEAD / FIX_BASE..HEAD（FIX_BASE = 上一轮审查看到的 HEAD） |
-| 子代理输入 | 8 项路径 + 行号区间 + diff.txt（约 1900 行）+ prefilter.txt（约 800 行） | 单个自包含 packet.md，开头带 SDD 式提交列表、stat、diff -U10；复检包只含本轮回改条目与直接引用旧条目 |
-| 覆盖率 | 子代理每轮读三块全量重算 + 结果段格式校验 + 补派名额 + 判据 7 | check 单入口脚本算 T、N，完成准则固定 100% 判 N == T，写表报缺口；判据 7 与结果段协议删除 |
-| 复检 | 条件复检至多一次，固定 B0 基线下实际还是全量 | 回改后提交 rev-2，复检包取 FIX_BASE..HEAD 的变更条目与引用旧条目（345 行 vs 首轮 1076 行） |
-| 测试范围 | 只有方案自己的 TCOV，覆盖率 100% 不保证代码/测试全覆盖 | 范围对账并入 check 每次全量跑：源码文件 ↔ TCOV.source_files / 非空排除理由；测试文件 ↔ TP.test_files / 非空理由 |
-| 不可行项 | 无判据核理由 | 结构归脚本（原因非空、对应表 infeasible 无 TC、T 剔除）；理由成立留语义判据 |
-| 落成 | 模型自建第 9 步，完成 = unittest 全绿 | 落成对账：TC→方法映射与断言检查 + 全量跑测 + 源码行覆盖未命中清单 |
-| 入口 | 「手上已经有一组用例」旁路入口（被绕过且绕过补模型/覆盖项） | 取消旁路，一条主流程；已有方案继承编号、增量修订 |
-| 用户直改 | Decision Basis 用户决策块用户可直接改 | 移除；全部模型驱动修改；DEC 订正用 supersedes 字段；两块都保留 |
-| DEC 只增不改 | 规则写了但没有代码检查 | check --base BASE 用 git show BASE:./Decision Basis.json 比模型决策旧条；旧条被删/被改报错，新增与用户决策块改动放行 |
-| git | 第 6 步要求普通提交、固定 B0、非 git 仓库不做第 6 步 | 第 6 步照 SDD 式版本链在方案目录做送审本地提交（BASE、REV-n、FIX_BASE）；范围对账源码全集仍按票 04（dir-all 不依赖 git） |
-
-#### git 在本方案里出现在哪
-
-- 第 6 步版本链（票 07 Q6）：方案目录 sandbox/design-out 是独立 git 仓库；第 0 步打一个空提交作为进入第 6 步前的 HEAD（BASE）；每轮送审前主控把当前六份做一次本地提交（rev-1、rev-2）；审查包从 BASE..REV-1（首轮）与 REV-1..REV-2（复检）取提交列表、diff --stat、diff -U10；DEC 只增不改用 check --base BASE 拿 git show BASE:./Decision Basis.json 的旧模型决策与当前比（第 16 步负例演示旧条被改报 DEC-MOD-001）。
-- 方案目录的提交历史（第 6 步完成后，共 3 个提交：空 base、rev-1、rev-2）：
-- 源码全集口径仍是候选（票 04）：git-range 只读一次 git diff 起点..HEAD --name-only -- src，只读、不提交；主线 dir-all 不用它。
-- 落成对账的行覆盖证据用 sys.settrace + unittest 子进程，不用 git。
-
-```
-b89eb53 送审版本 rev-2：按首轮复查回改（删 TC-2 附带判据、补 TC-8、记 DEC-5）
-3d0ef39 送审版本 rev-1：首轮方案（范围补齐、覆盖率 100%）
-171fa80 base: 进入第 6 步前的 HEAD（尚无六份方案）
+```bash
+$ python proto.py check sandbox/case-B7
 ```
 
-#### 原型文件位置
+输出：
 
-- HTML 页：.scratch/test-design-redesign/prototype/prototype.html（本文件）
-- Markdown 版：.scratch/test-design-redesign/prototype/prototype.md（同内容）
-- 原型脚本：.scratch/test-design-redesign/prototype/proto.py（check_docs 单入口含结构/范围对账/覆盖率/DEC、packet_run 按 git 版本链生成审查包、landing_check、render_all_markdown）与 build_demo.py（搭沙盒与跑 16 个场景）
-- 沙盒：.scratch/test-design-redesign/prototype/sandbox/design-out（方案产出目录，独立 git 仓库，含 base/rev-1/rev-2 提交）与 sandbox/proj（被测示例项目）
-- 场景记录原文：.scratch/test-design-redesign/prototype/records.json
+```text
+检查目录：sandbox\case-B7（六个 JSON 源，无 .md 视图）
+结果：有 1 项不符合
+- [REF-BODY] TC-3 正文写了 DATA-99，但 data_refs 里没写（正文编号必须写进引用字段）
+
+覆盖率（脚本算，完成准则固定 100%，判 N == T；T 已扣不可行项）：
+- 状态转移测试（N=1 转换覆盖）：T=3（覆盖项 3，不可行剔除 0），N=3，C=100%（要求 100%）→ 达标
+- 边界值分析：T=2（覆盖项 3，不可行剔除 1），N=2，C=100%（要求 100%）→ 达标
+```
+
+**解读**：为什么需要这条：增量复查若按「引用字段」建索引找被波及条目，模型在正文里写了 DATA-99 却没填 data_refs，索引就抓不到这条依赖。这条把「正文编号」和「引用字段」焊死。
+
+#### B8 执行器与判据层不匹配（REF-EXEC-LAYER）
+
+把 TC-5（判据层「要读执行过程」）加进脚本规程 TP-1 的 ordered_tc_refs。
+
+退出码 `1`：
+
+```bash
+$ python proto.py check sandbox/case-B8
+```
+
+输出：
+
+```text
+检查目录：sandbox\case-B8（六个 JSON 源，无 .md 视图）
+结果：有 1 项不符合
+- [REF-EXEC-LAYER] TP-1（执行器 脚本）排了 TC-5，但它的判据层是「要读执行过程」
+
+覆盖率（脚本算，完成准则固定 100%，判 N == T；T 已扣不可行项）：
+- 状态转移测试（N=1 转换覆盖）：T=3（覆盖项 3，不可行剔除 0），N=3，C=100%（要求 100%）→ 达标
+- 边界值分析：T=2（覆盖项 3，不可行剔除 1），N=2，C=100%（要求 100%）→ 达标
+```
+
+**解读**：现行 check_docs.py 的 EXECUTOR_LAYER 就是查这件事；JSON 下直接比两个字段，不依赖表格列名。
+
+#### B9 DEC 编号跳号与块归属错误（不依赖 --base）
+
+新增一条 DEC-9（跳过 6/7/8）放 model_decisions，并把 DEC-2 的 source 改为「用户给的」。
+
+退出码 `1`：
+
+```bash
+$ python proto.py check sandbox/case-B9
+```
+
+输出：
+
+```text
+检查目录：sandbox\case-B9（六个 JSON 源，无 .md 视图）
+结果：有 2 项不符合
+- [DEC-BLOCK] DEC-2 在 model_decisions 块但 source 是「用户给的」
+- [DEC-GAP] DEC 编号不是从 1 起连号：现有 [1, 2, 3, 4, 5, 9]
+
+覆盖率（脚本算，完成准则固定 100%，判 N == T；T 已扣不可行项）：
+- 状态转移测试（N=1 转换覆盖）：T=3（覆盖项 3，不可行剔除 0），N=3，C=100%（要求 100%）→ 达标
+- 边界值分析：T=2（覆盖项 3，不可行剔除 1），N=2，C=100%（要求 100%）→ 达标
+```
+
+**解读**：DEC 1 起连号与分块归属属结构检查，每次全量跑；「旧条文本有没有被改」才走 --base 的 git 比对。
+
+#### B10 非 DEC 编号允许空号，发新号从最大号 +1（不回收空号）
+
+删掉 TCOV-5 与 TC-4 后跑 check，再用原型 issue 命令模拟发号。
+
+退出码 `0`：
+
+```bash
+$ python proto.py check sandbox/case-B10
+```
+
+输出：
+
+```text
+检查目录：sandbox\case-B10（六个 JSON 源，无 .md 视图）
+结果：通过（0 项不符合）
+
+覆盖率（脚本算，完成准则固定 100%，判 N == T；T 已扣不可行项）：
+- 状态转移测试（N=1 转换覆盖）：T=3（覆盖项 3，不可行剔除 0），N=3，C=100%（要求 100%）→ 达标
+- 边界值分析：T=1（覆盖项 2，不可行剔除 1），N=1，C=100%（要求 100%）→ 达标
+```
+
+退出码 `0`：
+
+```bash
+$ python proto.py issue sandbox/case-B10 TCOV-
+```
+
+输出：
+
+```text
+TCOV-7
+```
+
+退出码 `0`：
+
+```bash
+$ python proto.py issue sandbox/case-B10 DATA- --count 2
+```
+
+输出：
+
+```text
+DATA-4、DATA-5
+```
+
+**解读**：对应现行「除 DEC- 外其余编号不回收空号」与「每跑一次都从盘上现数最大号」。原型 issue 直接数 JSON 里的最大号，不读 .md，也不会在改 JSON 后未重渲染时发重号。
+
+#### B11 --rules 输出全部机械检查规则（一次列全）
+
+对应票 07 Q7：--rules 一并列出全部规则，主流程可把它作为规则说明附进审查包。
+
+退出码 `0`：
+
+```bash
+$ python proto.py rules
+```
+
+输出：
+
+```text
+机械检查规则（原型 proto.py，check 单入口；退出码 0 通过 / 1 有不符合项 / 2 输入或参数错）
+
+文件与顶层：产出目录直接读六个 .json 源文件（旧六个英文名换后缀），不要求任何 .md。
+  model：models[]（id, english_name, goal, risk_level, strategy{techniques,note}, model_body, 可选 tm_refs），model_trace[]（basis, tm_refs, note）
+  case：coverage_items[]（id, english_name, description, risk_level, technique, variant, tm_refs, trace_note, infeasible_reason），
+        cases[]（id, english_name, goal, risk_level, preconditions, input, expected, assertion_layer, data_refs, env_refs, pre_tc_refs），
+        common_preconditions，coverage_map[]（tcov, status, tc_refs）
+  proc：procedures[]（id, english_name, goal, risk_level, executor, change_scope, startup, ordered_tc_refs, relation, stop_condition, env_refs, data_refs, tp_refs），batches[]（batch, tp_ref, target, note）
+  data：data_items[]（id, english_name, description, reset_requirement, body_text）
+  env：environment_items[]（id, english_name, item_name, description）
+  dec：user_decisions[]、model_decisions[]（id, step, decision, alternatives, rationale, source）
+
+STRUCT-*：必备字段非空；english_name 匹配 ^[a-z][a-z0-9_]*$；assertion_layer ∈ {落在输出上, 要读执行过程}；
+  executor ∈ {脚本, 控制器, 子代理}；change_scope ∈ {只读, 会写}；DEC step 匹配 ^第 [0-6] 步$。
+ID-*：id 前缀与编号格式（TM-/TCOV-/TC-/TP-/DATA-/ENV-/DEC-）；任何编号不得重复定义。非 DEC 编号不回收空号（不查连号）。
+DEC-GAP：DEC 编号两块合起来必须从 1 起连号。
+DEC-BLOCK / DEC-SOURCE：user_decisions 只放 source=用户给的；model_decisions 不放用户给的；source ∈ {技能定的, 从测试项推的, 用户给的}。
+DEC-DEL / DEC-MOD（--base）：git show <base>:<Decision Basis.json> 的 model_decisions 旧条一个不能少；step/decision/alternatives/rationale/source 五栏去首尾空白后逐字相等；新增编号与 user_decisions 改动放行；BASE 无该文件或不在 git 仓库则跳过并说明。
+REF-DANGLING：tm_refs / data_refs / env_refs / pre_tc_refs / tp_refs / ordered_tc_refs / tc_refs 里的编号必须在盘上已定义。
+REF-BODY：正文出现的编号必须写进对应引用字段——用例 preconditions/input 里的 DATA-、preconditions 里的 ENV- 与 TC-，规程 startup 里的 DATA-/ENV-、relation/stop_condition 里的 TP-，覆盖项 trace_note 里的 TM-。
+REF-EXEC-LAYER：规程 executor 为脚本时其 ordered_tc_refs 的用例 assertion_layer 须为「落在输出上」；控制器/子代理须为「要读执行过程」。
+REF-TP-MISSING / REF-TP-DUP / REF-SELF：每条 TC 至少排进一条 TP 的 ordered_tc_refs；同一 TP 内不重复；前置条件不能引自己。
+INFEAS-*（不可行结构）：coverage_map.status ∈ {covered, infeasible, uncovered}；infeasible 必须 tc_refs 空且覆盖项 infeasible_reason 非空；infeasible_reason 非空则 status 必须是 infeasible；covered 必须 tc_refs 非空。
+COV-*：每个 TCOV 进对应表且不重复；对应表不列未定义 TCOV；每个 TC 至少被一条覆盖项的 tc_refs 引用（非孤儿）。
+覆盖率：按覆盖项 technique + variant 分组，T = 组内覆盖项数 − 不可行项数，N = 组内 status=covered 且 tc_refs 非空的条数，判 N == T（完成准则固定 100%，C 只作显示）。不可行理由是否成立不在机械检查里。
+BATCH-*：batches 的 tp_ref 已定义、同一 TP 只出现一次、target 非空；用例目录名由脚本按 tp{procedure:02d}-{position:02d}-TC-{case}-{name} 派生，不进 JSON。
+不在机械检查内（留语义判据）：不可行理由是否成立、剔除是否补记 DEC、预期与依据/源码是否一致等（判据措辞归后续票）。
+未含在本原型：范围对账（源码/测试全集）的口径归票 04，本原型 check 未接 scope-baseline。
+```
+
+**解读**：下面默认折叠的是真实输出全文；在 sample-output/rules.txt 也存了一份。
+
+#### B12 输入或参数错：缺文件、JSON 语法坏 → 退出码 2
+
+区分「设计内容不符合（退 1）」与「输入本身读不了（退 2）」。
+
+退出码 `2`：
+
+```bash
+$ python proto.py check sandbox/case-B12a
+```
+
+输出：
+
+```text
+输入错误：缺 JSON 源文件：Decision Basis.json
+退出码：2
+```
+
+退出码 `2`：
+
+```bash
+$ python proto.py check sandbox/case-B12b
+```
+
+输出：
+
+```text
+输入错误：JSON 解析失败：Test Case Specification.json（Expecting property name enclosed in double quotes: line 1 column 3 (char 2)）
+退出码：2
+```
+
+### 三、DEC 只增不改：走 git 版本链（--base）
+
+场景目录 sandbox/design-out 是独立 git 仓库。版本链按票 07 Q6：BASE = 进入第 6 步时主控记的 HEAD（第 5 步末的提交，里面已有初稿六份 JSON）；第 6 步每轮送审前提交送审版本 REV-1、REV-2。
+
+#### C1 新增 DEC 与改「用户决策」块：放行
+
+在 model_decisions 末尾新增 DEC-6（接在 DEC-5 后，连号不变），并修改 user_decisions 里 DEC-1 的依据文字。
+
+退出码 `0`：
+
+```bash
+$ python proto.py check sandbox/design-out --base 2040489c1c64d14e7fb25067a4e58b9473efb722
+```
+
+输出：
+
+```text
+检查目录：sandbox\design-out（六个 JSON 源，无 .md 视图）
+结果：通过（0 项不符合）
+
+覆盖率（脚本算，完成准则固定 100%，判 N == T；T 已扣不可行项）：
+- 状态转移测试（N=1 转换覆盖）：T=3（覆盖项 3，不可行剔除 0），N=3，C=100%（要求 100%）→ 达标
+- 边界值分析：T=2（覆盖项 3，不可行剔除 1），N=2，C=100%（要求 100%）→ 达标
+
+DEC 旧条比对：BASE=2040489c，比对 4 条旧模型决策（user_decisions 不查，新增放行）
+```
+
+**解读**：只增不改只管 model_decisions 的旧条：新增编号放行；user_decisions 块完全不查文本变化（票 07 Q5 两块都保留，Q4 只增不改指模型决策块）。
+
+#### C2 改旧模型决策内容：报 DEC-MOD（被改）
+
+把旧 DEC-3 的 rationale（依据）改成别的说法。
+
+退出码 `1`：
+
+```bash
+$ python proto.py check sandbox/design-out --base 2040489c1c64d14e7fb25067a4e58b9473efb722
+```
+
+输出：
+
+```text
+检查目录：sandbox\design-out（六个 JSON 源，无 .md 视图）
+结果：有 1 项不符合
+- [DEC-MOD] 旧模型决策 DEC-3 被改：依据（改口径应新增订正条目）
+
+覆盖率（脚本算，完成准则固定 100%，判 N == T；T 已扣不可行项）：
+- 状态转移测试（N=1 转换覆盖）：T=3（覆盖项 3，不可行剔除 0），N=3，C=100%（要求 100%）→ 达标
+- 边界值分析：T=2（覆盖项 3，不可行剔除 1），N=2，C=100%（要求 100%）→ 达标
+
+DEC 旧条比对：BASE=2040489c，比对 4 条旧模型决策（user_decisions 不查，新增放行）
+```
+
+**解读**：比的是 git show BASE:./Decision Basis.json 里那五条旧 DEC 的五栏（step/decision/alternatives/rationale/source），不是工作区对 HEAD——所以中间有送审提交也不会失明。
+
+#### C3 只给旧条加首尾空格：不算改
+
+给旧 DEC-2 的 decision 文本首尾各加两个空格。
+
+退出码 `0`：
+
+```bash
+$ python proto.py check sandbox/design-out --base 2040489c1c64d14e7fb25067a4e58b9473efb722
+```
+
+输出：
+
+```text
+检查目录：sandbox\design-out（六个 JSON 源，无 .md 视图）
+结果：通过（0 项不符合）
+
+覆盖率（脚本算，完成准则固定 100%，判 N == T；T 已扣不可行项）：
+- 状态转移测试（N=1 转换覆盖）：T=3（覆盖项 3，不可行剔除 0），N=3，C=100%（要求 100%）→ 达标
+- 边界值分析：T=2（覆盖项 3，不可行剔除 1），N=2，C=100%（要求 100%）→ 达标
+
+DEC 旧条比对：BASE=2040489c，比对 4 条旧模型决策（user_decisions 不查，新增放行）
+```
+
+**解读**：票 07 已定：栏内去首尾空白后逐字比，其余逐字。避免缩进/换行格式调整被误报。
+
+#### C4 删旧条：删尾条只报 DEC-DEL，删中间条同时断连号
+
+两次运行：①删最后一条 DEC-5；②删中间一条 DEC-3。
+
+退出码 `1`：
+
+```bash
+$ python proto.py check sandbox/design-out --base 2040489c1c64d14e7fb25067a4e58b9473efb722
+```
+
+输出：
+
+```text
+检查目录：sandbox\design-out（六个 JSON 源，无 .md 视图）
+结果：有 1 项不符合
+- [DEC-DEL] 旧模型决策 DEC-5 被删（只增不改）
+
+覆盖率（脚本算，完成准则固定 100%，判 N == T；T 已扣不可行项）：
+- 状态转移测试（N=1 转换覆盖）：T=3（覆盖项 3，不可行剔除 0），N=3，C=100%（要求 100%）→ 达标
+- 边界值分析：T=2（覆盖项 3，不可行剔除 1），N=2，C=100%（要求 100%）→ 达标
+
+DEC 旧条比对：BASE=2040489c，比对 4 条旧模型决策（user_decisions 不查，新增放行）
+```
+
+退出码 `1`：
+
+```bash
+$ python proto.py check sandbox/design-out --base 2040489c1c64d14e7fb25067a4e58b9473efb722
+```
+
+输出：
+
+```text
+检查目录：sandbox\design-out（六个 JSON 源，无 .md 视图）
+结果：有 2 项不符合
+- [DEC-GAP] DEC 编号不是从 1 起连号：现有 [1, 2, 4, 5]
+- [DEC-DEL] 旧模型决策 DEC-3 被删（只增不改）
+
+覆盖率（脚本算，完成准则固定 100%，判 N == T；T 已扣不可行项）：
+- 状态转移测试（N=1 转换覆盖）：T=3（覆盖项 3，不可行剔除 0），N=3，C=100%（要求 100%）→ 达标
+- 边界值分析：T=2（覆盖项 3，不可行剔除 1），N=2，C=100%（要求 100%）→ 达标
+
+DEC 旧条比对：BASE=2040489c，比对 4 条旧模型决策（user_decisions 不查，新增放行）
+```
+
+**解读**：删 DEC-5 后编号 1..4 仍然连号，DEC-GAP 不报，只有 --base 比对报出 DEC-DEL。说明「只增不改」必须由 git 基线查，不能靠连号顺带查。
+
+#### C5 BASE 里没有该文件（首次产出）：跳过旧条比对并打印说明
+
+用起点空提交 START（里面只有 README，没有六个 JSON）作为 --base 跑 check。
+
+退出码 `0`：
+
+```bash
+$ python proto.py check sandbox/design-out --base 3a789944bea36eb227f0456aab075d37a39c1e1f
+```
+
+输出：
+
+```text
+检查目录：sandbox\design-out（六个 JSON 源，无 .md 视图）
+结果：通过（0 项不符合）
+
+覆盖率（脚本算，完成准则固定 100%，判 N == T；T 已扣不可行项）：
+- 状态转移测试（N=1 转换覆盖）：T=3（覆盖项 3，不可行剔除 0），N=3，C=100%（要求 100%）→ 达标
+- 边界值分析：T=2（覆盖项 3，不可行剔除 1），N=2，C=100%（要求 100%）→ 达标
+
+DEC 旧条比对：跳过（BASE 3a789944 里没有 Decision Basis.json，或目录不在 git 仓库）；DEC 结构/连号检查照常
+```
+
+**解读**：票 07 已定：BASE 中无该文件或不在 git 仓库 → 无基线，跳过 DEC 旧条比对并打印说明，结构检查照常。
+
+#### C6 --base 传了不存在的提交：参数错退 2
+
+故意给 --base 一个解析不到的提交号。
+
+退出码 `2`：
+
+```bash
+$ python proto.py check sandbox/design-out --base deadbeef1234
+```
+
+输出：
+
+```text
+输入错误：基线提交不存在：deadbeef1234
+退出码：2
+```
+
+**解读**：对应票 07 退出码 2（输入或参数错），不会把「基线不存在」误当成「无历史可跳过」而漏查 DEC。
+
+### 四、审查包：按 git 版本链取，全量也用 git
+
+机制按票 07 Q6 与 2026-12-30 用户补充（全量也用 git）：主控记 BASE，每轮送审前本地提交送审版本，审查包用 BASE..HEAD / FIX_BASE..HEAD。全量审查也给 git 区间（起始..HEAD），条目范围取 HEAD 全部条目。所有内容用 git show 从提交读，不读工作区。波及半径里的「反向引用、同组存量、源码/依据变化触发」归票 03/10，本原型只实现一层向下直接引用 + 对应表行变化演示。
+
+#### E1 首轮全量审查包：全量也给 git 区间（BASE..REV-1）
+
+区间 BASE..REV-1（BASE 与 REV-1 都是真实提交），--mode full 表示条目范围取 HEAD 全部条目。
+
+退出码 `0`：
+
+```bash
+$ python proto.py packet --repo sandbox/design-out --base 2040489c1c64d14e7fb25067a4e58b9473efb722 --head de0939911c6e4d73fc7f60bdc7dcf291c9612c96 --mode full --criteria sandbox/criteria-demo.md --out sample-output/packet-round1.md
+```
+
+输出：
+
+```text
+审查包已生成（全量审查（按 HEAD 全部条目））
+区间：2040489c..de093991
+条目统计：新增 25，改动 0，删除 0，直接引用旧条目 0，对应表连带 0
+包规模：522 行 / 9417 字符
+包文件：sample-output/packet-round1.md
+```
+
+包第 1–3 节（完整包见 `sample-output/packet-round1.md`）：
+
+```text
+# 审查包（全量审查（按 HEAD 全部条目））
+
+- 版本区间：`2040489c1c64d14e7fb25067a4e58b9473efb722..de0939911c6e4d73fc7f60bdc7dcf291c9612c96`（HEAD = `de0939911c6e4d73fc7f60bdc7dcf291c9612c96`）
+- 内容来源：条目全文、对应表行与覆盖率全部取自 `git show de093991:...`（提交里的六个 JSON 源），不读工作区文件
+- 判据：已内嵌在本包第 7 节，子代理不用另找判据文件
+
+## 1. 区间提交（git log --oneline）
+```text
+de09399 第 6 步：首轮送审版本 REV-1
+```
+
+## 2. 变更统计（git diff --stat，六份 JSON）
+```text
+Test Case Specification.json | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+```
+
+## 3. 送审范围（条目清单与纳入原因）
+- 本次新增条目（25）：DATA-1、DATA-2、DATA-3、DEC-1、DEC-2、DEC-3、DEC-4、DEC-5、ENV-1、ENV-2、TC-1、TC-2、TC-3、TC-4、TC-5、TCOV-1、TCOV-2、TCOV-3、TCOV-4、TCOV-5、TCOV-6、TM-1、TM-2、TP-1、TP-2
+- 本次改动条目（0）：无
+- 本次删除条目（0，只给编号）：无
+- 变更条目直接引用的未改条目（向下引用一层，0）：无
+- 对应表行变化连带纳入（候选补法演示，0）：无
+- 非条目块变更（1）：覆盖项↔用例对应表
+- 全量模式：上述「新增条目」列即 HEAD 全部条目（25 条）。
+```
+
+**解读**：区间里的 git log / diff --stat / git diff -U10 只统计六份 .json。B1 基线的规则里 range 覆盖是 JSON 字段，diff 直接落在行级 JSON 文本上。
+
+#### E2 复检增量审查包：FIX_BASE..HEAD（REV-1..REV-2）
+
+复检基线 FIX_BASE 取上一轮审查看到的 HEAD（REV-1）。本轮改 3 处：TC-2 预期、TCOV-3 描述、对应表 TCOV-2 行多挂 TC-1，另新增 DEC-6。
+
+退出码 `0`：
+
+```bash
+$ python proto.py packet --repo sandbox/design-out --base de0939911c6e4d73fc7f60bdc7dcf291c9612c96 --head 7c21ed777e95fd2170fb4cba2feacc28f0bf8fe3 --mode incremental --criteria sandbox/criteria-demo.md --out sample-output/packet-round2.md
+```
+
+输出：
+
+```text
+审查包已生成（增量复查）
+区间：de093991..7c21ed77
+条目统计：新增 1，改动 2，删除 0，直接引用旧条目 2，对应表连带 1
+包规模：297 行 / 6051 字符
+包文件：sample-output/packet-round2.md
+```
+
+包第 1–3 节（完整包见 `sample-output/packet-round2.md`）：
+
+```text
+# 审查包（增量复查）
+
+- 版本区间：`de0939911c6e4d73fc7f60bdc7dcf291c9612c96..7c21ed777e95fd2170fb4cba2feacc28f0bf8fe3`（HEAD = `7c21ed777e95fd2170fb4cba2feacc28f0bf8fe3`）
+- 内容来源：条目全文、对应表行与覆盖率全部取自 `git show 7c21ed77:...`（提交里的六个 JSON 源），不读工作区文件
+- 判据：已内嵌在本包第 7 节，子代理不用另找判据文件
+
+## 1. 区间提交（git log --oneline）
+```text
+7c21ed7 第 6 步：回改后送审版本 REV-2
+```
+
+## 2. 变更统计（git diff --stat，六份 JSON）
+```text
+Decision Basis.json          | 8 ++++++++
+ Test Case Specification.json | 7 ++++---
+ 2 files changed, 12 insertions(+), 3 deletions(-)
+```
+
+## 3. 送审范围（条目清单与纳入原因）
+- 本次新增条目（1）：DEC-6
+- 本次改动条目（2）：TC-2、TCOV-3
+- 本次删除条目（0，只给编号）：无
+- 变更条目直接引用的未改条目（向下引用一层，2）：TC-1、TM-1
+- 对应表行变化连带纳入（候选补法演示，1）：TCOV-2
+- 非条目块变更（1）：覆盖项↔用例对应表
+```
+
+**解读**：注意「直接引用旧条目」与「对应表行变化连带」两段（原型演示的补法候选）：改 TC-2 预期会自动带上它引用的编号；对应表行变化在纯条目 diff 里不算条目改动，原型演示把对应行涉及的 TCOV 与 TC 一并拉进来。正式波及规则归票 10。
+
+#### E3 全量重审：起始提交..HEAD（START..REV-2）+ HEAD 全部条目
+
+用户定「全量也一样用 GIT」：需要全量重审时，区间取起始提交 START 到当前 HEAD（git log / diff 仍给），条目范围取 HEAD 全部条目。
+
+退出码 `0`：
+
+```bash
+$ python proto.py packet --repo sandbox/design-out --base 3a789944bea36eb227f0456aab075d37a39c1e1f --head 7c21ed777e95fd2170fb4cba2feacc28f0bf8fe3 --mode full --criteria sandbox/criteria-demo.md --out sample-output/packet-full.md
+```
+
+输出：
+
+```text
+审查包已生成（全量审查（按 HEAD 全部条目））
+区间：3a789944..7c21ed77
+条目统计：新增 26，改动 0，删除 0，直接引用旧条目 0，对应表连带 0
+包规模：1009 行 / 21061 字符
+包文件：sample-output/packet-full.md
+```
+
+生成的完整包文件：`sample-output/packet-full.md`
+
+**解读**：完整包见 sample-output/packet-full.md。即使工作区后续被改脏，下面 E5 验证包内容不随工作区变化。
+
+#### E4 区间内无变更：判空变更、不派子代理
+
+把 FIX_BASE 和 HEAD 给成同一个提交（例如已审版本之后没有新提交）。
+
+退出码 `10`：
+
+```bash
+$ python proto.py packet --repo sandbox/design-out --base 7c21ed777e95fd2170fb4cba2feacc28f0bf8fe3 --head 7c21ed777e95fd2170fb4cba2feacc28f0bf8fe3 --mode incremental --criteria sandbox/criteria-demo.md
+```
+
+输出：
+
+```text
+空变更：区间 7c21ed77..7c21ed77 内没有条目或对应表变更，不派子代理
+```
+
+**解读**：原型给空变更约定的退出码是 10（0 已生成 / 10 空变更不派单 / 2 输入错），正式契约里的退出码与触发阈值归票 03 子问题 4 定。
+
+#### E5 工作区有未提交改动：审查包仍只反映送审提交（实测验证）
+
+在沙盒工作区把 TC-1 的预期改成标记串但不提交，生成包，再跑一个检查脚本看包里有没有这个标记（含标记则退 1）。
+
+退出码 `0`：
+
+```bash
+$ # 操作步骤：在工作区把 TC-1.expected 改为 'WORKTREE_DIRTY_MARK_不应进包' 并保存（不 git commit）
+```
+
+输出：
+
+```text
+工作区已改脏，HEAD 仍停在 REV-2
+```
+
+退出码 `0`：
+
+```bash
+$ python proto.py packet --repo sandbox/design-out --base de0939911c6e4d73fc7f60bdc7dcf291c9612c96 --head 7c21ed777e95fd2170fb4cba2feacc28f0bf8fe3 --mode incremental --criteria sandbox/criteria-demo.md --out sandbox\packet-dirty-test.md
+```
+
+输出：
+
+```text
+审查包已生成（增量复查）
+区间：de093991..7c21ed77
+条目统计：新增 1，改动 2，删除 0，直接引用旧条目 2，对应表连带 1
+包规模：297 行 / 6051 字符
+包文件：sandbox/packet-dirty-test.md
+```
+
+退出码 `0`：
+
+```bash
+$ python sandbox\check_packet_clean.py sandbox\packet-dirty-test.md
+```
+
+输出：
+
+```text
+包内是否含工作区脏标记 'WORKTREE_DIRTY_MARK_不应进包' ： False
+```
+
+**解读**：第三条检查脚本退出码 0、输出 False，表示包里不含工作区脏标记。原因：条目全文用 git show HEAD:文件 取，git log/diff 只比提交，所以脏工作区混不进送审内容。
+
+### 五、落成对账：skill-upper 改读 JSON 后怎么对
+
+skill-upper 已纳入本次需求（map Notes 前提 5）。原型演示两件事：①模型怎么从 JSON 拿信息（不再按六份 .md 读全文）；②脚本对账改读 JSON（原型 landing_reconcile 对应改读 JSON 的 check_landing.py + numbering.py reconcile）。
+
+#### F1 落成对账通过：编号按 JSON 源定义核对，不可行 TCOV 豁免
+
+对账脚本直接读六个 JSON 源拿「已定义编号全集」和「不可行 TCOV 集合」（来自 coverage_map 的 status=infeasible），只从成品的落点声明行（design_id / design_ids）核对每个编号有没有落点，再核对第七份落地方案里引用的编号都存在。默认即 --mode declared。
+
+退出码 `0`：
+
+```bash
+$ python proto.py reconcile sandbox/base-json --artifacts sandbox/artifacts-ok --spec sandbox/artifacts-ok/Implementation Specification.md
+```
+
+输出：
+
+```text
+落成对账（skill-upper 改读 JSON 源版），模式：declared：只认成品里的 design_id:/design_ids: 落点声明行（目录名、注释正文里的偶然编号不算数）
+- 定义编号全集（六个 JSON 源）：25 个；其中不可行 TCOV（不要求在成品出现）：TCOV-4
+- 正向核对（成品须包含，不可行 TCOV 豁免）：19 个编号
+- 反向核对（须已定义）：核对到 19 个编号
+- 引锚核对（Implementation Specification.md 引用的编号须已定义）：22 个编号
+- 已排除读取的派生文件：Decision Basis.json、Test Case Specification.json、Test Data Requirements.json、Test Environment Requirements.json、Test Model Specification.json、Test Procedure Specification.json（防 reconcile 拿源文件喂饱正则）
+结果：通过（0 项不符合）
+```
+
+**解读**：对比现行 skill-upper 的 check_landing.py：它调 numbering.py reconcile 去解析 Test Case Specification.md 的 Markdown 对应表认「不可行」，并在成品全文用正则找编号。改读 JSON 后不可行直接取 status 字段；落点按声明行认（声明位具体是成品里的标记还是落地方案的对应表，归票 05 定）。脚本主动排除六份 JSON 源，防它们里的编号把核对喂饱。
+
+#### F2 漏落成 1 条（删掉 TC-3 的落点声明）：全文 grep 假通过 vs 声明位核对抓出
+
+把成品测试文件里 TC-3 的落点声明行删掉，其余不动。注意：eval.yaml 里派生的用例目录名 tp01-03-TC-3-... 还留着 TC-3 字样。同一目录分别用 grep 模式和 declared 模式跑。
+
+退出码 `0`：
+
+```bash
+$ python proto.py reconcile sandbox/base-json --artifacts sandbox/artifacts-missing --spec sandbox/artifacts-missing/Implementation Specification.md --mode grep
+```
+
+输出：
+
+```text
+落成对账（skill-upper 改读 JSON 源版），模式：grep：全文正则找编号（旧 reconcile 式做法，目录名里的 TC-3 也算命中）
+- 定义编号全集（六个 JSON 源）：25 个；其中不可行 TCOV（不要求在成品出现）：TCOV-4
+- 正向核对（成品须包含，不可行 TCOV 豁免）：19 个编号
+- 反向核对（须已定义）：核对到 19 个编号
+- 引锚核对（Implementation Specification.md 引用的编号须已定义）：22 个编号
+- 已排除读取的派生文件：Decision Basis.json、Test Case Specification.json、Test Data Requirements.json、Test Environment Requirements.json、Test Model Specification.json、Test Procedure Specification.json（防 reconcile 拿源文件喂饱正则）
+结果：通过（0 项不符合）
+```
+
+退出码 `1`：
+
+```bash
+$ python proto.py reconcile sandbox/base-json --artifacts sandbox/artifacts-missing --spec sandbox/artifacts-missing/Implementation Specification.md
+```
+
+输出：
+
+```text
+落成对账（skill-upper 改读 JSON 源版），模式：declared：只认成品里的 design_id:/design_ids: 落点声明行（目录名、注释正文里的偶然编号不算数）
+- 定义编号全集（六个 JSON 源）：25 个；其中不可行 TCOV（不要求在成品出现）：TCOV-4
+- 正向核对（成品须包含，不可行 TCOV 豁免）：19 个编号
+- 反向核对（须已定义）：核对到 18 个编号
+- 引锚核对（Implementation Specification.md 引用的编号须已定义）：22 个编号
+- 已排除读取的派生文件：Decision Basis.json、Test Case Specification.json、Test Data Requirements.json、Test Environment Requirements.json、Test Model Specification.json、Test Procedure Specification.json（防 reconcile 拿源文件喂饱正则）
+结果：有 1 项不符合
+- [LAND-FORWARD] 成品落点声明（design_id 行）里找不到编号 TC-3
+```
+
+**解读**：实测结果：grep 模式退出码是 0（判通过）——因为目录名里嵌了 TC-3，全文正则照样命中！declared 模式只认 design_id 声明行，退出码 1 报出 TC-3 未落成。这也是现行 numbering.py reconcile 全文正则方式的一个盲区（目录名内嵌编号会替漏掉的函数充数）。
+
+#### F3 落地方案引用了六份里没有的 ENV-99：报 LAND-ANCHOR
+
+往第七份落地方案里加一行「额外环境见 ENV-99」，其余不动。
+
+退出码 `1`：
+
+```bash
+$ python proto.py reconcile sandbox/base-json --artifacts sandbox/artifacts-bad-anchor --spec sandbox/artifacts-bad-anchor/Implementation Specification.md
+```
+
+输出：
+
+```text
+落成对账（skill-upper 改读 JSON 源版），模式：declared：只认成品里的 design_id:/design_ids: 落点声明行（目录名、注释正文里的偶然编号不算数）
+- 定义编号全集（六个 JSON 源）：25 个；其中不可行 TCOV（不要求在成品出现）：TCOV-4
+- 正向核对（成品须包含，不可行 TCOV 豁免）：19 个编号
+- 反向核对（须已定义）：核对到 19 个编号
+- 引锚核对（Implementation Specification.md 引用的编号须已定义）：23 个编号
+- 已排除读取的派生文件：Decision Basis.json、Test Case Specification.json、Test Data Requirements.json、Test Environment Requirements.json、Test Model Specification.json、Test Procedure Specification.json（防 reconcile 拿源文件喂饱正则）
+结果：有 1 项不符合
+- [LAND-ANCHOR] Implementation Specification.md 引用了六份里没有的编号 ENV-99
+```
+
+**解读**：引锚核对仍读 Implementation Specification.md（它是 .md，由 skill-upper 写）；只有「六份测评方案」改读 JSON。
+
+#### F4 落点声明里写了未定义编号 DATA-99：报 LAND-BACKWARD
+
+在成品目录多放一个 extra.yaml，里面写一行声明 design_id: DATA-99（DATA-99 在六个 JSON 源里没有定义）。
+
+退出码 `1`：
+
+```bash
+$ python proto.py reconcile sandbox/base-json --artifacts sandbox/artifacts-bad-back --spec sandbox/artifacts-bad-back/Implementation Specification.md
+```
+
+输出：
+
+```text
+落成对账（skill-upper 改读 JSON 源版），模式：declared：只认成品里的 design_id:/design_ids: 落点声明行（目录名、注释正文里的偶然编号不算数）
+- 定义编号全集（六个 JSON 源）：25 个；其中不可行 TCOV（不要求在成品出现）：TCOV-4
+- 正向核对（成品须包含，不可行 TCOV 豁免）：19 个编号
+- 反向核对（须已定义）：核对到 20 个编号
+- 引锚核对（Implementation Specification.md 引用的编号须已定义）：22 个编号
+- 已排除读取的派生文件：Decision Basis.json、Test Case Specification.json、Test Data Requirements.json、Test Environment Requirements.json、Test Model Specification.json、Test Procedure Specification.json（防 reconcile 拿源文件喂饱正则）
+结果：有 1 项不符合
+- [LAND-BACKWARD] 成品出现了未定义的编号 DATA-99
+```
+
+**解读**：反向核对防止落成阶段自己发明编号或写错号。
+
+### 附：对照组——如果不改现行脚本，直接拿六个 JSON 给它会发生什么（真实运行现行脚本）
+
+这一组跑的是仓库里现有的 plugin/skills/.../check_docs.py 和 numbering.py（原型没有改它们，它们只读 .md）。用来验证「哪些下游不改就一定会卡」。对照目录 sandbox/legacy-target 里放了六个 .json 和现行 numbering.json。
+
+#### D1 现行 check_docs.py 对纯 JSON 目录
+
+跑现行 plugin/skills/test-case-design/scripts/check_docs.py <只含六个 JSON 的目录>。
+
+退出码 `1`：
+
+```bash
+$ python <仓库>/plugin/skills/test-case-design/scripts/check_docs.py <仓库>/.scratch/test-design-redesign/prototype/sandbox/legacy-target
+```
+
+输出：
+
+```text
+检查目录：C:\Study\shared-skills\.scratch\test-design-redesign\prototype\sandbox\legacy-target
+
+  [错误] Test Model Specification.md：缺这份文档
+  [错误] Test Case Specification.md：缺这份文档
+  [错误] Test Procedure Specification.md：缺这份文档
+  [错误] Test Data Requirements.md：缺这份文档
+  [错误] Test Environment Requirements.md：缺这份文档
+  [错误] Decision Basis.md：缺这份文档
+
+六份文档一份都没读到，先确认目录对不对。
+```
+
+**解读**：现行脚本按 cd.DOCS 找六个固定 .md 文件名，报六份全缺。改法：让它直接读六个 .json（票 02 子问题 5），或写 JSON 结构检查替代 Markdown 表头解析。
+
+#### D2 现行 numbering.py check 与 issue 对纯 JSON 目录
+
+先跑 check，再跑 issue TC-（模拟发一个新用例号）。
+
+退出码 `2`：
+
+```bash
+$ python <仓库>/plugin/skills/numbering-manager/scripts/numbering.py check <仓库>/.scratch/test-design-redesign/prototype/sandbox/legacy-target --config <仓库>/plugin/skills/test-case-design/numbering.json
+```
+
+输出：
+
+```text
+一份文档都没读到，列出的文档：Test Model Specification.md、Test Case Specification.md、Test Procedure Specification.md、Test Data Requirements.md、Test Environment Requirements.md、Decision Basis.md
+```
+
+退出码 `0`：
+
+```bash
+$ python <仓库>/plugin/skills/numbering-manager/scripts/numbering.py issue <仓库>/.scratch/test-design-redesign/prototype/sandbox/legacy-target TC- --config <仓库>/plugin/skills/test-case-design/numbering.json
+```
+
+输出：
+
+```text
+TC-1
+```
+
+**解读**：重点看第二条的真实结果：issue TC- 退出码是 0，发出的号是 TC-1——而盘上 JSON 里明明已经定义了 TC-1 到 TC-5！现行 numbering.py 只读六份 .md，读不到就把最大号当 0，于是从 1 重新发号。结论：JSON 源下绝不能直接调现行发号命令，发号必须改读 JSON（原型 issue 已演示）。
+
+#### D3 现行 numbering.py reconcile（skill-upper 间接调用的对账）
+
+跑 reconcile <六份 JSON 所在目录> <成品文件>。
+
+退出码 `2`：
+
+```bash
+$ python <仓库>/plugin/skills/numbering-manager/scripts/numbering.py reconcile <仓库>/.scratch/test-design-redesign/prototype/sandbox/legacy-target <仓库>/.scratch/test-design-redesign/prototype/sandbox/legacy-target/artifact.txt --config <仓库>/plugin/skills/test-case-design/numbering.json
+```
+
+输出：
+
+```text
+一份文档都没读到，列出的文档：Test Model Specification.md、Test Case Specification.md、Test Procedure Specification.md、Test Data Requirements.md、Test Environment Requirements.md、Decision Basis.md
+```
+
+**解读**：reconcile 也走六份 .md 定义处 + Markdown 对应表解析。skill-upper 纳入本次需求后，这条链改为直接读 JSON（如本原型 F 组的 landing_reconcile）。
+
+## 七、文件清单
+
+- `prototype.html`、`prototype.md`：展示页。
+- `proto.py`：逻辑模块；`build_demo.py`：场景脚本；`render_steps.py`：渲染脚本。
+- `sample-output/`：六个基线 JSON、`packet-round1.md`、`packet-round2.md`、`packet-full.md`、`rules.txt`。
+- `sandbox/`（重跑重建、不入库）：`design-out/` 是独立 git 仓库，含 START、BASE、REV-1、REV-2 提交。

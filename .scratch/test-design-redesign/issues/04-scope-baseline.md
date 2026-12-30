@@ -25,7 +25,7 @@ Blocked by: 02
    - 错误码格式（`SCOPE-EXC-001` 等）、退出码（1 有漏、2 输入错误与现行 `check_docs` 的 1/2 语义一致）、`--rules` 同步写法。
    - 「测试文件落点（TP 的 test_files）」与「TC → 测试方法映射（落成 landing-map）」的关系：避免为了凑 test_files 在方案里造「测试方法通过」这类元用例（原型 TC-6 的教训，详见票 05）；本票定范围对账允许哪些落点表达（只按 TP 的 `test_files` 对，还是要求 TP 的 `tc_refs` 与落点方法数有最低对应）。
 
-处理时必读：`../context/verify-git-scope.md` 第 1、2、5 节、`../prototype/proto.py` 的 `scope_init`/`scope_check`/`landing_check`、`../prototype/build_demo.py` 中 TC-6 与 TP-3 的构造。
+处理时必读：`../context/verify-git-scope.md` 第 1、2、5 节。（旧原型已于 2026-12-30 删除；本票正文提到「原型」处均指已删除的旧原型，只作历史背景。）
 
 ## Comments
 

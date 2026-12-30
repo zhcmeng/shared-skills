@@ -1,0 +1,10 @@
+{
+  "environment_items": [
+    {
+      "id": "ENV-1",
+      "english_name": "atm_simulator",
+      "item_name": "ATM 模拟器环境",
+      "description": "Python 3.13 模拟器可运行"
+    }
+  ]
+}

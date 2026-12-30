@@ -37,3 +37,8 @@ Blocked by: 05
 - 「只有六份文档」类判据的常驻文件清单：常驻的只有 `scope-baseline.json`（`landing-map.json` 在落成阶段产生）；方案目录按第 6 步版本链做本地送审提交（`rev-n`）。
 - 锁定旧「用户决策块」的用例：Q5 保留两块与 `用户给的` 来源，只删「可直接改」写法（map Notes 前提 1）；锁定「DEC 旧条目未改」的用例保留（Q4 保留只增不改，检查改走 `check --base` 的 git 基线）。
 - `coding-workflow` 已定要改两处：`SKILL.md:98`（只留阶段结束一次提交，删阶段内不提交）、`:147`（引用块记区间），列入本票。
+
+### 2026-12-30 skill-upper 纳入范围（同步清单要扩）
+
+- 用户定（见 `map.md` Notes 前提 5）：「skill-upper也纳入本次需求一并处理，不作为限制条件」；允许改 `skill-upper` 源仓库 `C:/Study/skill-up/skills/skill-upper`（`SKILL.md`、`references/landing.md`、`numbering.json`、`scripts/check_landing.py` 等）。
+- 对本票「改哪些文件」的影响：同步范围不再只是本仓库——要加上 `skill-upper` 源仓库的测试（`skill-upper` 自带脚本测试 / `evals` 里若有的，到本票处理时盘点）与 `C:/Study/skill-up` 的版本/测试命令（跨仓库验证方式：不 push，本地验证；本机生效靠把源改动同步到 `.agents/skills/skill-upper` 的方式在实施阶段定）。本仓库 `coding-workflow` 与根 `GLOSSARY.md` 里「六份」交接物表述、`numbering.py` 与 `numbering.json` 若改 JSON 输入面带来的单测改动，也归入同步清单。

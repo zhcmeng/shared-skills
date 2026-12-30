@@ -1,0 +1,170 @@
+{
+  "models": [
+    {
+      "id": "TM-1",
+      "english_name": "atm_session_state",
+      "goal": "覆盖 ATM 会话的状态转换",
+      "risk_level": "高",
+      "strategy": {
+        "techniques": [
+          "状态转移测试"
+        ],
+        "note": "按 N=1 转换覆盖；取款收费规则另由判定表补"
+      },
+      "source_kind": "modeled",
+      "source_ref": "",
+      "elements": [
+        {
+          "id": "T1",
+          "detail": "起始状态：待机；事件：插卡；结束状态：已插卡；动作与输出：读取卡信息"
+        },
+        {
+          "id": "T2",
+          "detail": "起始状态：已插卡；事件：输入密码；事件守护：卡有效；结束状态：已验证；动作与输出：显示菜单"
+        },
+        {
+          "id": "T3",
+          "detail": "起始状态：已验证；事件：超时；事件守护：超过 60 秒未操作；结束状态：待机；动作与输出：退卡并提示超时"
+        },
+        {
+          "id": "T4",
+          "detail": "起始状态：已验证；事件：确认取款；事件守护：金额不超过可用余额；结束状态：处理中；动作与输出：扣款并吐钞"
+        },
+        {
+          "id": "T5",
+          "detail": "起始状态：处理中；事件：出钞完成；结束状态：待机；动作与输出：退卡"
+        }
+      ],
+      "notes": "状态集合：待机、已插卡、已验证、处理中"
+    },
+    {
+      "id": "TM-2",
+      "english_name": "card_and_limit_rules",
+      "goal": "覆盖卡挂失状态与单笔限额组合的收费与拒绝规则",
+      "risk_level": "高",
+      "strategy": {
+        "techniques": [
+          "判定表测试"
+        ],
+        "note": "按规则覆盖"
+      },
+      "source_kind": "modeled",
+      "source_ref": "",
+      "elements": [
+        {
+          "id": "R1",
+          "detail": "条件：C1（卡未挂失）=Y，C2（卡已挂失）=N，C3（单笔金额未超限额）=Y；动作：A1（允许出钞）=Y，A2（拒绝交易并提示原因）=N"
+        },
+        {
+          "id": "R2",
+          "detail": "条件：C1（卡未挂失）=N，C2（卡已挂失）=Y，C3（单笔金额未超限额）=-；动作：A1（允许出钞）=N，A2（拒绝交易并提示原因）=Y"
+        },
+        {
+          "id": "R3",
+          "detail": "条件：C1（卡未挂失）=Y，C2（卡已挂失）=N，C3（单笔金额未超限额）=N；动作：A1（允许出钞）=N，A2（拒绝交易并提示原因）=Y"
+        },
+        {
+          "id": "R4",
+          "detail": "（不可行规则）条件：C1（卡未挂失）=Y，C2（卡已挂失）=Y，C3（单笔金额未超限额）=-；动作：A1（允许出钞）=-，A2（拒绝交易并提示原因）=-；不可行原因：同一张卡不可能在同一时刻既未挂失又已挂失，该条件组合物理不可构造"
+        }
+      ],
+      "notes": "条件取值域：C1（卡未挂失）∈ ['Y', 'N']；C2（卡已挂失）∈ ['Y', 'N']；C3（单笔金额未超限额）∈ ['Y', 'N']"
+    },
+    {
+      "id": "TM-3",
+      "english_name": "withdraw_input_tree",
+      "goal": "按金额档与渠道划分取款请求输入分类",
+      "risk_level": "中",
+      "strategy": {
+        "techniques": [
+          "分类树方法"
+        ],
+        "note": "覆盖项取类别组合"
+      },
+      "source_kind": "modeled",
+      "source_ref": "",
+      "elements": [
+        {
+          "id": "L-AMT-S",
+          "detail": "分类路径：金额档；类别：小额（<=1000）"
+        },
+        {
+          "id": "L-AMT-M",
+          "detail": "分类路径：金额档；类别：中额（1000-50000）"
+        },
+        {
+          "id": "L-AMT-L",
+          "detail": "分类路径：金额档；类别：超限（>50000）"
+        },
+        {
+          "id": "L-CH-SELF",
+          "detail": "分类路径：渠道；类别：本行 ATM"
+        },
+        {
+          "id": "L-CH-OTHER",
+          "detail": "分类路径：渠道；类别：跨行 ATM"
+        }
+      ],
+      "notes": "分类树为两层结构，测试覆盖项取类别组合（trace_refs 一次引用多个叶子 id）"
+    },
+    {
+      "id": "TM-4",
+      "english_name": "limit_parameters_ref",
+      "goal": "覆盖限额与费率参数取值边界",
+      "risk_level": "中",
+      "strategy": {
+        "techniques": [
+          "边界值分析"
+        ],
+        "note": "直接引用已有的限额参数表作为模型"
+      },
+      "source_kind": "reference",
+      "source_ref": "src/limit_rules.py",
+      "elements": [
+        {
+          "id": "PARAM-1",
+          "detail": "SINGLE_LIMIT（单笔限额，当前 50000）（来自 src/limit_rules.py）"
+        },
+        {
+          "id": "PARAM-2",
+          "detail": "DAILY_LIMIT（日累计限额，当前 200000）（来自 src/limit_rules.py）"
+        },
+        {
+          "id": "PARAM-3",
+          "detail": "FEE_RATE（跨行手续费率，当前 0.005）（来自 src/limit_rules.py）"
+        }
+      ],
+      "notes": "模型本体直接引用外部工作产品 src/limit_rules.py，本体不在此重复抄录；下面只列供追溯引用的元素索引。"
+    }
+  ],
+  "model_trace": [
+    {
+      "basis": "需求 REQ-ATM-01 会话状态流转",
+      "tm_refs": [
+        "TM-1"
+      ],
+      "note": ""
+    },
+    {
+      "basis": "需求 REQ-ATM-02 挂失与限额规则",
+      "tm_refs": [
+        "TM-2"
+      ],
+      "note": ""
+    },
+    {
+      "basis": "需求 REQ-ATM-03 金额与渠道输入域",
+      "tm_refs": [
+        "TM-3"
+      ],
+      "note": ""
+    },
+    {
+      "basis": "工作产品 src/limit_rules.py 参数定义",
+      "tm_refs": [
+        "TM-4"
+      ],
+      "note": ""
+    }
+  ]
+}

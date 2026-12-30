@@ -1,0 +1,1104 @@
+{
+  "coverage_items": [
+    {
+      "id": "TCOV-1",
+      "english_name": "cov_01",
+      "description": "转换 T1：待机插卡进入已插卡",
+      "risk_level": "中",
+      "technique": "状态转移测试",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-1",
+          "element_ids": [
+            "T1"
+          ]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-2",
+      "english_name": "cov_02",
+      "description": "转换 T2：已插卡密码正确进入已验证",
+      "risk_level": "中",
+      "technique": "状态转移测试",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-1",
+          "element_ids": [
+            "T2"
+          ]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-3",
+      "english_name": "cov_03",
+      "description": "转换 T3：已验证超时退卡回待机",
+      "risk_level": "中",
+      "technique": "状态转移测试",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-1",
+          "element_ids": [
+            "T3"
+          ]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-4",
+      "english_name": "cov_04",
+      "description": "转换 T4：已验证确认取款进入处理中",
+      "risk_level": "中",
+      "technique": "状态转移测试",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-1",
+          "element_ids": [
+            "T4"
+          ]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-5",
+      "english_name": "cov_05",
+      "description": "转换 T5：处理中出钞完成回待机",
+      "risk_level": "中",
+      "technique": "状态转移测试",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-1",
+          "element_ids": [
+            "T5"
+          ]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-6",
+      "english_name": "cov_06",
+      "description": "规则 R1：未挂失且未超限额允许出钞",
+      "risk_level": "中",
+      "technique": "判定表测试",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-2",
+          "element_ids": [
+            "R1"
+          ]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-7",
+      "english_name": "cov_07",
+      "description": "规则 R2：已挂失合并列拒绝（覆盖金额未超与超限额）",
+      "risk_level": "中",
+      "technique": "判定表测试",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-2",
+          "element_ids": [
+            "R2"
+          ]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-8",
+      "english_name": "cov_08",
+      "description": "规则 R3：超单笔限额拒绝交易",
+      "risk_level": "中",
+      "technique": "判定表测试",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-2",
+          "element_ids": [
+            "R3"
+          ]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-9",
+      "english_name": "cov_09",
+      "description": "小额（<=1000）在本行 ATM 组合",
+      "risk_level": "中",
+      "technique": "分类树方法",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-3",
+          "element_ids": [
+            "L-AMT-S",
+            "L-CH-SELF"
+          ]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-10",
+      "english_name": "cov_10",
+      "description": "中额（1000-50000）在本行 ATM 组合",
+      "risk_level": "中",
+      "technique": "分类树方法",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-3",
+          "element_ids": [
+            "L-AMT-M",
+            "L-CH-SELF"
+          ]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-11",
+      "english_name": "cov_11",
+      "description": "超限金额档（>50000）单独类别覆盖",
+      "risk_level": "中",
+      "technique": "分类树方法",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-3",
+          "element_ids": [
+            "L-AMT-L"
+          ]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-12",
+      "english_name": "cov_12",
+      "description": "中额在跨行 ATM 组合",
+      "risk_level": "中",
+      "technique": "分类树方法",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-3",
+          "element_ids": [
+            "L-AMT-M",
+            "L-CH-OTHER"
+          ]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-13",
+      "english_name": "cov_13",
+      "description": "有效等价类 EC-1：0 < 金额 ≤ 50000",
+      "risk_level": "中",
+      "technique": "等价类划分",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-4",
+          "element_ids": [
+            "EC-1"
+          ]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-14",
+      "english_name": "cov_14",
+      "description": "无效等价类 EC-2：金额 ≤ 0",
+      "risk_level": "中",
+      "technique": "等价类划分",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-4",
+          "element_ids": [
+            "EC-2"
+          ]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-15",
+      "english_name": "cov_15",
+      "description": "无效等价类 EC-3：金额 > 50000",
+      "risk_level": "中",
+      "technique": "等价类划分",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-4",
+          "element_ids": [
+            "EC-3"
+          ]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-16",
+      "english_name": "cov_16",
+      "description": "组合：本行 + 借记卡",
+      "risk_level": "中",
+      "technique": "组合测试",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-5",
+          "element_ids": [
+            "渠道=本行",
+            "卡种=借记卡"
+          ]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-17",
+      "english_name": "cov_17",
+      "description": "组合：本行 + 信用卡",
+      "risk_level": "中",
+      "technique": "组合测试",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-5",
+          "element_ids": [
+            "渠道=本行",
+            "卡种=信用卡"
+          ]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-18",
+      "english_name": "cov_18",
+      "description": "组合：跨行 + 借记卡",
+      "risk_level": "中",
+      "technique": "组合测试",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-5",
+          "element_ids": [
+            "渠道=跨行",
+            "卡种=借记卡"
+          ]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-19",
+      "english_name": "cov_19",
+      "description": "组合：跨行 + 信用卡",
+      "risk_level": "中",
+      "technique": "组合测试",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-5",
+          "element_ids": [
+            "渠道=跨行",
+            "卡种=信用卡"
+          ]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-20",
+      "english_name": "cov_20",
+      "description": "下边界值 100 元可正常出钞",
+      "risk_level": "中",
+      "technique": "边界值分析",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-6",
+          "element_ids": [
+            "B-MIN"
+          ]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-21",
+      "english_name": "cov_21",
+      "description": "下边界外一个步长值 0 元（物理不可构造）",
+      "risk_level": "中",
+      "technique": "边界值分析",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-6",
+          "element_ids": [
+            "B-MIN"
+          ]
+        }
+      ],
+      "infeasible_reason": "二值下边界外增量为 100-100=0 元，ATM 最小出钞面额单位为 100 元，构造不出 0 元出钞动作"
+    },
+    {
+      "id": "TCOV-22",
+      "english_name": "cov_22",
+      "description": "上边界值 50000 元可正常出钞",
+      "risk_level": "中",
+      "technique": "边界值分析",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-6",
+          "element_ids": [
+            "B-MAX"
+          ]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-23",
+      "english_name": "cov_23",
+      "description": "上边界外一个步长值 50100 元拒绝交易",
+      "risk_level": "中",
+      "technique": "边界值分析",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-6",
+          "element_ids": [
+            "B-MAX"
+          ]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-24",
+      "english_name": "cov_24",
+      "description": "场景 SC-1（主场景）：正常取款主流程",
+      "risk_level": "中",
+      "technique": "场景测试",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-7",
+          "element_ids": [
+            "SC-1"
+          ]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-25",
+      "english_name": "cov_25",
+      "description": "场景 SC-2（备选场景）：密码错误退卡",
+      "risk_level": "中",
+      "technique": "场景测试",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-7",
+          "element_ids": [
+            "SC-2"
+          ]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-26",
+      "english_name": "cov_26",
+      "description": "日累计下边界值 100 元可正常计入累计",
+      "risk_level": "中",
+      "technique": "边界值分析",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-8",
+          "element_ids": [
+            "B-DAY-MIN"
+          ]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-27",
+      "english_name": "cov_27",
+      "description": "日累计上边界值 200000 元可正常出钞",
+      "risk_level": "中",
+      "technique": "边界值分析",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-8",
+          "element_ids": [
+            "B-DAY-MAX"
+          ]
+        }
+      ],
+      "infeasible_reason": ""
+    }
+  ],
+  "cases": [
+    {
+      "id": "TC-1",
+      "english_name": "case_01",
+      "goal": "验证：转换 T1：待机插卡进入已插卡",
+      "risk_level": "中",
+      "preconditions": "ATM 测试环境就绪（ENV-1）",
+      "input": "使用测试卡 DATA-1 执行：转换 T1：待机插卡进入已插卡",
+      "expected": "输出符合「转换 T1：待机插卡进入已插卡」的业务规则",
+      "assertion_layer": "落在输出上",
+      "data_refs": [
+        "DATA-1"
+      ],
+      "env_refs": [
+        "ENV-1"
+      ],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-2",
+      "english_name": "case_02",
+      "goal": "验证：转换 T2：已插卡密码正确进入已验证",
+      "risk_level": "中",
+      "preconditions": "ATM 测试环境就绪（ENV-1）",
+      "input": "使用测试卡 DATA-1 执行：转换 T2：已插卡密码正确进入已验证",
+      "expected": "输出符合「转换 T2：已插卡密码正确进入已验证」的业务规则",
+      "assertion_layer": "落在输出上",
+      "data_refs": [
+        "DATA-1"
+      ],
+      "env_refs": [
+        "ENV-1"
+      ],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-3",
+      "english_name": "case_03",
+      "goal": "验证：转换 T3：已验证超时退卡回待机",
+      "risk_level": "中",
+      "preconditions": "ATM 测试环境就绪（ENV-1）",
+      "input": "使用测试卡 DATA-1 执行：转换 T3：已验证超时退卡回待机",
+      "expected": "输出符合「转换 T3：已验证超时退卡回待机」的业务规则",
+      "assertion_layer": "落在输出上",
+      "data_refs": [
+        "DATA-1"
+      ],
+      "env_refs": [
+        "ENV-1"
+      ],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-4",
+      "english_name": "case_04",
+      "goal": "验证：转换 T4：已验证确认取款进入处理中",
+      "risk_level": "中",
+      "preconditions": "ATM 测试环境就绪（ENV-1）",
+      "input": "使用测试卡 DATA-1 执行：转换 T4：已验证确认取款进入处理中",
+      "expected": "输出符合「转换 T4：已验证确认取款进入处理中」的业务规则",
+      "assertion_layer": "落在输出上",
+      "data_refs": [
+        "DATA-1"
+      ],
+      "env_refs": [
+        "ENV-1"
+      ],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-5",
+      "english_name": "case_05",
+      "goal": "验证：转换 T5：处理中出钞完成回待机",
+      "risk_level": "中",
+      "preconditions": "ATM 测试环境就绪（ENV-1）",
+      "input": "使用测试卡 DATA-1 执行：转换 T5：处理中出钞完成回待机",
+      "expected": "输出符合「转换 T5：处理中出钞完成回待机」的业务规则",
+      "assertion_layer": "落在输出上",
+      "data_refs": [
+        "DATA-1"
+      ],
+      "env_refs": [
+        "ENV-1"
+      ],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-6",
+      "english_name": "case_06",
+      "goal": "验证：规则 R1：未挂失且未超限额允许出钞",
+      "risk_level": "中",
+      "preconditions": "ATM 测试环境就绪（ENV-1）",
+      "input": "使用测试卡 DATA-1 执行：规则 R1：未挂失且未超限额允许出钞",
+      "expected": "输出符合「规则 R1：未挂失且未超限额允许出钞」的业务规则",
+      "assertion_layer": "落在输出上",
+      "data_refs": [
+        "DATA-1"
+      ],
+      "env_refs": [
+        "ENV-1"
+      ],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-7",
+      "english_name": "case_07",
+      "goal": "验证：规则 R2：已挂失合并列拒绝（覆盖金额未超与超限额）",
+      "risk_level": "中",
+      "preconditions": "ATM 测试环境就绪（ENV-1）",
+      "input": "使用测试卡 DATA-1 执行：规则 R2：已挂失合并列拒绝（覆盖金额未超与超限额）",
+      "expected": "输出符合「规则 R2：已挂失合并列拒绝（覆盖金额未超与超限额）」的业务规则",
+      "assertion_layer": "落在输出上",
+      "data_refs": [
+        "DATA-1"
+      ],
+      "env_refs": [
+        "ENV-1"
+      ],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-8",
+      "english_name": "case_08",
+      "goal": "验证：规则 R3：超单笔限额拒绝交易",
+      "risk_level": "中",
+      "preconditions": "ATM 测试环境就绪（ENV-1）",
+      "input": "使用测试卡 DATA-1 执行：规则 R3：超单笔限额拒绝交易",
+      "expected": "输出符合「规则 R3：超单笔限额拒绝交易」的业务规则",
+      "assertion_layer": "落在输出上",
+      "data_refs": [
+        "DATA-1"
+      ],
+      "env_refs": [
+        "ENV-1"
+      ],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-9",
+      "english_name": "case_09",
+      "goal": "验证：小额（<=1000）在本行 ATM 组合",
+      "risk_level": "中",
+      "preconditions": "ATM 测试环境就绪（ENV-1）",
+      "input": "使用测试卡 DATA-1 执行：小额（<=1000）在本行 ATM 组合",
+      "expected": "输出符合「小额（<=1000）在本行 ATM 组合」的业务规则",
+      "assertion_layer": "要读执行过程",
+      "data_refs": [
+        "DATA-1"
+      ],
+      "env_refs": [
+        "ENV-1"
+      ],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-10",
+      "english_name": "case_10",
+      "goal": "验证：中额（1000-50000）在本行 ATM 组合",
+      "risk_level": "中",
+      "preconditions": "ATM 测试环境就绪（ENV-1）",
+      "input": "使用测试卡 DATA-1 执行：中额（1000-50000）在本行 ATM 组合",
+      "expected": "输出符合「中额（1000-50000）在本行 ATM 组合」的业务规则",
+      "assertion_layer": "要读执行过程",
+      "data_refs": [
+        "DATA-1"
+      ],
+      "env_refs": [
+        "ENV-1"
+      ],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-11",
+      "english_name": "case_11",
+      "goal": "验证：超限金额档（>50000）单独类别覆盖",
+      "risk_level": "中",
+      "preconditions": "ATM 测试环境就绪（ENV-1）",
+      "input": "使用测试卡 DATA-1 执行：超限金额档（>50000）单独类别覆盖",
+      "expected": "输出符合「超限金额档（>50000）单独类别覆盖」的业务规则",
+      "assertion_layer": "落在输出上",
+      "data_refs": [
+        "DATA-1"
+      ],
+      "env_refs": [
+        "ENV-1"
+      ],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-12",
+      "english_name": "case_12",
+      "goal": "验证：中额在跨行 ATM 组合",
+      "risk_level": "中",
+      "preconditions": "ATM 测试环境就绪（ENV-1）",
+      "input": "使用测试卡 DATA-1 执行：中额在跨行 ATM 组合",
+      "expected": "输出符合「中额在跨行 ATM 组合」的业务规则",
+      "assertion_layer": "要读执行过程",
+      "data_refs": [
+        "DATA-1"
+      ],
+      "env_refs": [
+        "ENV-1"
+      ],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-13",
+      "english_name": "case_13",
+      "goal": "验证：有效等价类 EC-1：0 < 金额 ≤ 50000",
+      "risk_level": "中",
+      "preconditions": "ATM 测试环境就绪（ENV-1）",
+      "input": "使用测试卡 DATA-1 执行：有效等价类 EC-1：0 < 金额 ≤ 50000",
+      "expected": "输出符合「有效等价类 EC-1：0 < 金额 ≤ 50000」的业务规则",
+      "assertion_layer": "落在输出上",
+      "data_refs": [
+        "DATA-1"
+      ],
+      "env_refs": [
+        "ENV-1"
+      ],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-14",
+      "english_name": "case_14",
+      "goal": "验证：无效等价类 EC-2：金额 ≤ 0",
+      "risk_level": "中",
+      "preconditions": "ATM 测试环境就绪（ENV-1）",
+      "input": "使用测试卡 DATA-1 执行：无效等价类 EC-2：金额 ≤ 0",
+      "expected": "输出符合「无效等价类 EC-2：金额 ≤ 0」的业务规则",
+      "assertion_layer": "落在输出上",
+      "data_refs": [
+        "DATA-1"
+      ],
+      "env_refs": [
+        "ENV-1"
+      ],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-15",
+      "english_name": "case_15",
+      "goal": "验证：无效等价类 EC-3：金额 > 50000",
+      "risk_level": "中",
+      "preconditions": "ATM 测试环境就绪（ENV-1）",
+      "input": "使用测试卡 DATA-1 执行：无效等价类 EC-3：金额 > 50000",
+      "expected": "输出符合「无效等价类 EC-3：金额 > 50000」的业务规则",
+      "assertion_layer": "落在输出上",
+      "data_refs": [
+        "DATA-1"
+      ],
+      "env_refs": [
+        "ENV-1"
+      ],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-16",
+      "english_name": "case_16",
+      "goal": "验证：组合：本行 + 借记卡",
+      "risk_level": "中",
+      "preconditions": "ATM 测试环境就绪（ENV-1）",
+      "input": "使用测试卡 DATA-1 执行：组合：本行 + 借记卡",
+      "expected": "输出符合「组合：本行 + 借记卡」的业务规则",
+      "assertion_layer": "落在输出上",
+      "data_refs": [
+        "DATA-1"
+      ],
+      "env_refs": [
+        "ENV-1"
+      ],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-17",
+      "english_name": "case_17",
+      "goal": "验证：组合：本行 + 信用卡",
+      "risk_level": "中",
+      "preconditions": "ATM 测试环境就绪（ENV-1）",
+      "input": "使用测试卡 DATA-1 执行：组合：本行 + 信用卡",
+      "expected": "输出符合「组合：本行 + 信用卡」的业务规则",
+      "assertion_layer": "落在输出上",
+      "data_refs": [
+        "DATA-1"
+      ],
+      "env_refs": [
+        "ENV-1"
+      ],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-18",
+      "english_name": "case_18",
+      "goal": "验证：组合：跨行 + 借记卡",
+      "risk_level": "中",
+      "preconditions": "ATM 测试环境就绪（ENV-1）",
+      "input": "使用测试卡 DATA-1 执行：组合：跨行 + 借记卡",
+      "expected": "输出符合「组合：跨行 + 借记卡」的业务规则",
+      "assertion_layer": "落在输出上",
+      "data_refs": [
+        "DATA-1"
+      ],
+      "env_refs": [
+        "ENV-1"
+      ],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-19",
+      "english_name": "case_19",
+      "goal": "验证：组合：跨行 + 信用卡",
+      "risk_level": "中",
+      "preconditions": "ATM 测试环境就绪（ENV-1）",
+      "input": "使用测试卡 DATA-1 执行：组合：跨行 + 信用卡",
+      "expected": "输出符合「组合：跨行 + 信用卡」的业务规则",
+      "assertion_layer": "落在输出上",
+      "data_refs": [
+        "DATA-1"
+      ],
+      "env_refs": [
+        "ENV-1"
+      ],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-20",
+      "english_name": "case_20",
+      "goal": "验证：下边界值 100 元可正常出钞",
+      "risk_level": "中",
+      "preconditions": "ATM 测试环境就绪（ENV-1）",
+      "input": "使用测试卡 DATA-1 执行：下边界值 100 元可正常出钞",
+      "expected": "输出符合「下边界值 100 元可正常出钞」的业务规则",
+      "assertion_layer": "落在输出上",
+      "data_refs": [
+        "DATA-1"
+      ],
+      "env_refs": [
+        "ENV-1"
+      ],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-21",
+      "english_name": "case_21",
+      "goal": "验证：上边界值 50000 元可正常出钞",
+      "risk_level": "中",
+      "preconditions": "ATM 测试环境就绪（ENV-1）",
+      "input": "使用测试卡 DATA-1 执行：上边界值 50000 元可正常出钞",
+      "expected": "输出符合「上边界值 50000 元可正常出钞」的业务规则",
+      "assertion_layer": "落在输出上",
+      "data_refs": [
+        "DATA-1"
+      ],
+      "env_refs": [
+        "ENV-1"
+      ],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-22",
+      "english_name": "case_22",
+      "goal": "验证：上边界外一个步长值 50100 元拒绝交易",
+      "risk_level": "中",
+      "preconditions": "ATM 测试环境就绪（ENV-1）",
+      "input": "使用测试卡 DATA-1 执行：上边界外一个步长值 50100 元拒绝交易",
+      "expected": "输出符合「上边界外一个步长值 50100 元拒绝交易」的业务规则",
+      "assertion_layer": "落在输出上",
+      "data_refs": [
+        "DATA-1"
+      ],
+      "env_refs": [
+        "ENV-1"
+      ],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-23",
+      "english_name": "case_23",
+      "goal": "验证：场景 SC-1（主场景）：正常取款主流程",
+      "risk_level": "中",
+      "preconditions": "ATM 测试环境就绪（ENV-1）",
+      "input": "使用测试卡 DATA-1 执行：场景 SC-1（主场景）：正常取款主流程",
+      "expected": "输出符合「场景 SC-1（主场景）：正常取款主流程」的业务规则",
+      "assertion_layer": "落在输出上",
+      "data_refs": [
+        "DATA-1"
+      ],
+      "env_refs": [
+        "ENV-1"
+      ],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-24",
+      "english_name": "case_24",
+      "goal": "验证：场景 SC-2（备选场景）：密码错误退卡",
+      "risk_level": "中",
+      "preconditions": "ATM 测试环境就绪（ENV-1）",
+      "input": "使用测试卡 DATA-1 执行：场景 SC-2（备选场景）：密码错误退卡",
+      "expected": "输出符合「场景 SC-2（备选场景）：密码错误退卡」的业务规则",
+      "assertion_layer": "要读执行过程",
+      "data_refs": [
+        "DATA-1"
+      ],
+      "env_refs": [
+        "ENV-1"
+      ],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-25",
+      "english_name": "case_25",
+      "goal": "验证：日累计下边界值 100 元可正常计入累计",
+      "risk_level": "中",
+      "preconditions": "ATM 测试环境就绪（ENV-1）",
+      "input": "使用测试卡 DATA-1 执行：日累计下边界值 100 元可正常计入累计",
+      "expected": "输出符合「日累计下边界值 100 元可正常计入累计」的业务规则",
+      "assertion_layer": "落在输出上",
+      "data_refs": [
+        "DATA-1"
+      ],
+      "env_refs": [
+        "ENV-1"
+      ],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-26",
+      "english_name": "case_26",
+      "goal": "验证：日累计上边界值 200000 元可正常出钞",
+      "risk_level": "中",
+      "preconditions": "ATM 测试环境就绪（ENV-1）",
+      "input": "使用测试卡 DATA-1 执行：日累计上边界值 200000 元可正常出钞",
+      "expected": "输出符合「日累计上边界值 200000 元可正常出钞」的业务规则",
+      "assertion_layer": "落在输出上",
+      "data_refs": [
+        "DATA-1"
+      ],
+      "env_refs": [
+        "ENV-1"
+      ],
+      "pre_tc_refs": []
+    }
+  ],
+  "common_preconditions": "ATM 模拟器处于干净初始状态，测试卡账户余额充足。",
+  "coverage_map": [
+    {
+      "tcov": "TCOV-1",
+      "status": "covered",
+      "tc_refs": [
+        "TC-1"
+      ]
+    },
+    {
+      "tcov": "TCOV-2",
+      "status": "covered",
+      "tc_refs": [
+        "TC-2"
+      ]
+    },
+    {
+      "tcov": "TCOV-3",
+      "status": "covered",
+      "tc_refs": [
+        "TC-3"
+      ]
+    },
+    {
+      "tcov": "TCOV-4",
+      "status": "covered",
+      "tc_refs": [
+        "TC-4"
+      ]
+    },
+    {
+      "tcov": "TCOV-5",
+      "status": "covered",
+      "tc_refs": [
+        "TC-5"
+      ]
+    },
+    {
+      "tcov": "TCOV-6",
+      "status": "covered",
+      "tc_refs": [
+        "TC-6"
+      ]
+    },
+    {
+      "tcov": "TCOV-7",
+      "status": "covered",
+      "tc_refs": [
+        "TC-7"
+      ]
+    },
+    {
+      "tcov": "TCOV-8",
+      "status": "covered",
+      "tc_refs": [
+        "TC-8"
+      ]
+    },
+    {
+      "tcov": "TCOV-9",
+      "status": "covered",
+      "tc_refs": [
+        "TC-9"
+      ]
+    },
+    {
+      "tcov": "TCOV-10",
+      "status": "covered",
+      "tc_refs": [
+        "TC-10"
+      ]
+    },
+    {
+      "tcov": "TCOV-11",
+      "status": "covered",
+      "tc_refs": [
+        "TC-11"
+      ]
+    },
+    {
+      "tcov": "TCOV-12",
+      "status": "covered",
+      "tc_refs": [
+        "TC-12"
+      ]
+    },
+    {
+      "tcov": "TCOV-13",
+      "status": "covered",
+      "tc_refs": [
+        "TC-13"
+      ]
+    },
+    {
+      "tcov": "TCOV-14",
+      "status": "covered",
+      "tc_refs": [
+        "TC-14"
+      ]
+    },
+    {
+      "tcov": "TCOV-15",
+      "status": "covered",
+      "tc_refs": [
+        "TC-15"
+      ]
+    },
+    {
+      "tcov": "TCOV-16",
+      "status": "covered",
+      "tc_refs": [
+        "TC-16"
+      ]
+    },
+    {
+      "tcov": "TCOV-17",
+      "status": "covered",
+      "tc_refs": [
+        "TC-17"
+      ]
+    },
+    {
+      "tcov": "TCOV-18",
+      "status": "covered",
+      "tc_refs": [
+        "TC-18"
+      ]
+    },
+    {
+      "tcov": "TCOV-19",
+      "status": "covered",
+      "tc_refs": [
+        "TC-19"
+      ]
+    },
+    {
+      "tcov": "TCOV-20",
+      "status": "covered",
+      "tc_refs": [
+        "TC-20"
+      ]
+    },
+    {
+      "tcov": "TCOV-21",
+      "status": "infeasible",
+      "tc_refs": []
+    },
+    {
+      "tcov": "TCOV-22",
+      "status": "covered",
+      "tc_refs": [
+        "TC-21"
+      ]
+    },
+    {
+      "tcov": "TCOV-23",
+      "status": "covered",
+      "tc_refs": [
+        "TC-22"
+      ]
+    },
+    {
+      "tcov": "TCOV-24",
+      "status": "covered",
+      "tc_refs": [
+        "TC-23"
+      ]
+    },
+    {
+      "tcov": "TCOV-25",
+      "status": "covered",
+      "tc_refs": [
+        "TC-24"
+      ]
+    },
+    {
+      "tcov": "TCOV-26",
+      "status": "covered",
+      "tc_refs": [
+        "TC-25"
+      ]
+    },
+    {
+      "tcov": "TCOV-27",
+      "status": "covered",
+      "tc_refs": [
+        "TC-26"
+      ]
+    }
+  ]
+}

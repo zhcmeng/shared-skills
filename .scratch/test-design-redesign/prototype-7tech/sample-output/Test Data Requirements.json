@@ -1,0 +1,10 @@
+{
+  "data_items": [
+    {
+      "id": "DATA-1",
+      "english_name": "test_card",
+      "description": "未挂失测试卡",
+      "reset_requirement": "用例间恢复余额"
+    }
+  ]
+}

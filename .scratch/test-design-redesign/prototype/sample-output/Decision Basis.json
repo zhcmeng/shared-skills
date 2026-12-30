@@ -1,0 +1,46 @@
+{
+  "user_decisions": [
+    {
+      "id": "DEC-1",
+      "step": "第 0 步",
+      "decision": "本期只测登录与口令长度边界，不纳入找回密码",
+      "alternatives": "把找回密码一起纳入",
+      "rationale": "用户明确限定本期范围只交付登录",
+      "source": "用户给的"
+    }
+  ],
+  "model_decisions": [
+    {
+      "id": "DEC-2",
+      "step": "第 2 步",
+      "decision": "登录状态模型用状态转移测试、取 N=1 转换覆盖",
+      "alternatives": "改用场景法不写状态表",
+      "rationale": "状态少、转换明确，状态表能直接导出 TCOV",
+      "source": "从测试项推的"
+    },
+    {
+      "id": "DEC-3",
+      "step": "第 3 步",
+      "decision": "口令长度边界取 7、8，并把 2^63 列为不可行覆盖项",
+      "alternatives": "只写 7 和 8 不列 2^63",
+      "rationale": "理论极值不可构造，列出并写明不可行原因便于交代取舍",
+      "source": "技能定的"
+    },
+    {
+      "id": "DEC-4",
+      "step": "第 5 步",
+      "decision": "TC-1 至 TC-4 排进脚本批 TP-1",
+      "alternatives": "全部排进同一个子代理批",
+      "rationale": "这四条判据都落在输出上，脚本可直接判定",
+      "source": "从测试项推的"
+    },
+    {
+      "id": "DEC-5",
+      "step": "第 5 步",
+      "decision": "TC-5 单独排进子代理执行的 TP-2",
+      "alternatives": "改写预期强行并入 TP-1",
+      "rationale": "判据要看页面操作过程，按执行器与判据层配对原则单列",
+      "source": "从测试项推的"
+    }
+  ]
+}

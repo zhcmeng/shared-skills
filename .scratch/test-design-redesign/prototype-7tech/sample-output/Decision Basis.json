@@ -1,0 +1,38 @@
+{
+  "user_decisions": [
+    {
+      "id": "DEC-1",
+      "step": "第 0 步",
+      "decision": "本期只测取款主流程与限额",
+      "alternatives": "含转账与改密",
+      "rationale": "用户限定本期范围",
+      "source": "用户给的"
+    }
+  ],
+  "model_decisions": [
+    {
+      "id": "DEC-2",
+      "step": "第 2 步",
+      "decision": "会话模型用状态转移",
+      "alternatives": "纯场景串联",
+      "rationale": "会话状态明确、转换数少可列全",
+      "source": "从测试项推的"
+    },
+    {
+      "id": "DEC-3",
+      "step": "第 3 步",
+      "decision": "判定表不可行规则 R4 只在模型标注，不导出覆盖项",
+      "alternatives": "导出后再标不可行",
+      "rationale": "覆盖率与完成准则规定判定表不可行规则不算覆盖项",
+      "source": "技能定的"
+    },
+    {
+      "id": "DEC-4",
+      "step": "第 2 步",
+      "decision": "限额上下限写进边界值模型字段，源码出处记入 model_trace",
+      "alternatives": "模型只存参数名索引、数值留在源码里不抄进模型",
+      "rationale": "覆盖项须追溯到模型内具体边界值，脚本按模型字段对账、审查模型按源码路径核对数值",
+      "source": "从测试项推的"
+    }
+  ]
+}

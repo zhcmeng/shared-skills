@@ -1,0 +1,210 @@
+{
+  "coverage_items": [
+    {
+      "id": "TCOV-1",
+      "english_name": "login_success",
+      "description": "未登录输入正确口令转为已登录并返回令牌",
+      "risk_level": "高",
+      "technique": "状态转移测试",
+      "variant": "N=1 转换覆盖",
+      "tm_refs": [
+        "TM-1"
+      ],
+      "trace_note": "TM-1 的转换 T1",
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-2",
+      "english_name": "logout_success",
+      "description": "已登录退出登录转为未登录并清除会话",
+      "risk_level": "高",
+      "technique": "状态转移测试",
+      "variant": "N=1 转换覆盖",
+      "tm_refs": [
+        "TM-1"
+      ],
+      "trace_note": "转换 T2",
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-3",
+      "english_name": "wrong_password_rejected",
+      "description": "未登录输入错误口令保持未登录并提示口令错误",
+      "risk_level": "高",
+      "technique": "状态转移测试",
+      "variant": "N=1 转换覆盖",
+      "tm_refs": [
+        "TM-1"
+      ],
+      "trace_note": "转换 T3",
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-4",
+      "english_name": "password_length_huge",
+      "description": "口令长度为 2^63 字符时的处理",
+      "risk_level": "低",
+      "technique": "边界值分析",
+      "variant": "",
+      "tm_refs": [
+        "TM-2"
+      ],
+      "trace_note": "理论极值 2^63 字符",
+      "infeasible_reason": "需约 9.2×10^18 字节内存，远超任何可执行测试环境的物理内存上限，无法构造该输入"
+    },
+    {
+      "id": "TCOV-5",
+      "english_name": "password_length_7",
+      "description": "7 位口令低于下限 8 被拒绝设置",
+      "risk_level": "中",
+      "technique": "边界值分析",
+      "variant": "",
+      "tm_refs": [
+        "TM-2"
+      ],
+      "trace_note": "最小值 8 的边界外点 7",
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-6",
+      "english_name": "password_length_8",
+      "description": "8 位口令达到下限 8 被接受并可登录",
+      "risk_level": "中",
+      "technique": "边界值分析",
+      "variant": "",
+      "tm_refs": [
+        "TM-2"
+      ],
+      "trace_note": "最小值 8 的边界内点 8",
+      "infeasible_reason": ""
+    }
+  ],
+  "cases": [
+    {
+      "id": "TC-1",
+      "english_name": "login_success_sets_session",
+      "goal": "验证正确口令登录建立会话",
+      "risk_level": "高",
+      "preconditions": "测试服务可用（ENV-1）",
+      "input": "账号 user1 与正确口令 DATA-1",
+      "expected": "返回非空会话令牌，会话状态为已登录",
+      "assertion_layer": "落在输出上",
+      "data_refs": [
+        "DATA-1"
+      ],
+      "env_refs": [
+        "ENV-1"
+      ],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-2",
+      "english_name": "logout_clears_session",
+      "goal": "验证退出登录清除会话",
+      "risk_level": "高",
+      "preconditions": "已按 TC-1 登录成功且会话有效",
+      "input": "调用退出登录接口",
+      "expected": "原会话令牌失效，账号状态为未登录",
+      "assertion_layer": "落在输出上",
+      "data_refs": [],
+      "env_refs": [],
+      "pre_tc_refs": [
+        "TC-1"
+      ]
+    },
+    {
+      "id": "TC-3",
+      "english_name": "wrong_password_keeps_logged_out",
+      "goal": "验证错误口令不建立会话",
+      "risk_level": "高",
+      "preconditions": "测试服务可用（ENV-1）",
+      "input": "账号 user1 与错误口令 DATA-2",
+      "expected": "返回口令错误提示，账号状态保持未登录",
+      "assertion_layer": "落在输出上",
+      "data_refs": [
+        "DATA-2"
+      ],
+      "env_refs": [
+        "ENV-1"
+      ],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-4",
+      "english_name": "password_7_rejected",
+      "goal": "验证 7 位口令被拒绝",
+      "risk_level": "中",
+      "preconditions": "测试服务可用（ENV-1）",
+      "input": "使用 DATA-3 的第 1 组 7 位口令注册",
+      "expected": "返回口令至少 8 位的错误提示，注册未生效",
+      "assertion_layer": "落在输出上",
+      "data_refs": [
+        "DATA-3"
+      ],
+      "env_refs": [
+        "ENV-1"
+      ],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-5",
+      "english_name": "password_8_accepted_flow",
+      "goal": "验证 8 位口令通过注册并登录的过程符合预期",
+      "risk_level": "中",
+      "preconditions": "干净浏览器配置就绪（ENV-2）",
+      "input": "在注册页使用 DATA-3 的第 2 组 8 位口令注册并随即登录",
+      "expected": "页面提示注册成功并进入已登录首页，期间无报错提示",
+      "assertion_layer": "要读执行过程",
+      "data_refs": [
+        "DATA-3"
+      ],
+      "env_refs": [
+        "ENV-2"
+      ],
+      "pre_tc_refs": []
+    }
+  ],
+  "common_preconditions": "账号 user1 在每条用例开始前重置为初始状态（未登录、口令为 DATA-1 对应的正确口令）。",
+  "coverage_map": [
+    {
+      "tcov": "TCOV-1",
+      "status": "covered",
+      "tc_refs": [
+        "TC-1"
+      ]
+    },
+    {
+      "tcov": "TCOV-2",
+      "status": "covered",
+      "tc_refs": [
+        "TC-2"
+      ]
+    },
+    {
+      "tcov": "TCOV-3",
+      "status": "covered",
+      "tc_refs": [
+        "TC-3"
+      ]
+    },
+    {
+      "tcov": "TCOV-4",
+      "status": "infeasible",
+      "tc_refs": []
+    },
+    {
+      "tcov": "TCOV-5",
+      "status": "covered",
+      "tc_refs": [
+        "TC-4"
+      ]
+    },
+    {
+      "tcov": "TCOV-6",
+      "status": "covered",
+      "tc_refs": [
+        "TC-5"
+      ]
+    }
+  ]
+}

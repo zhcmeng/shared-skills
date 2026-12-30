@@ -1,345 +1,297 @@
-# 独立复查审查包
+# 审查包（增量复查）
 
-## 1. 版本区间与提交统计（SDD 式审查包）
-- 区间：`3d0ef397..b89eb537`（模式：增量；BASE/FIX_BASE = 3d0ef397，HEAD = b89eb537）
-- 变更条目数：3；删除条目数：0；直接引用旧条目数：4；策略摘要变更：否
-- 变更条目编号：TC-2、TC-8、DEC-5
-- 直接引用旧条目编号：TCOV-2、TCOV-5、DATA-1、ENV-1
-- 删除条目编号：（无）
-- 审查范围边界：只审第 3 节变更条目与第 4 节直接引用旧条目（新旧矛盾顺带发现直接冲突才报）；判据第 5 条依据核对需要查源码时，只查这些条目对应的行为，不自行扩大到整篇方案或其他模块；覆盖率已由脚本计算（见第 5 节），不重算。
+- 版本区间：`de0939911c6e4d73fc7f60bdc7dcf291c9612c96..7c21ed777e95fd2170fb4cba2feacc28f0bf8fe3`（HEAD = `7c21ed777e95fd2170fb4cba2feacc28f0bf8fe3`）
+- 内容来源：条目全文、对应表行与覆盖率全部取自 `git show 7c21ed77:...`（提交里的六个 JSON 源），不读工作区文件
+- 判据：已内嵌在本包第 7 节，子代理不用另找判据文件
 
-### 1.1 区间提交列表（git log --oneline）
-```
-b89eb53 送审版本 rev-2：按首轮复查回改（删 TC-2 附带判据、补 TC-8、记 DEC-5）
+## 1. 区间提交（git log --oneline）
+```text
+7c21ed7 第 6 步：回改后送审版本 REV-2
 ```
 
-### 1.2 变更统计（git diff --stat，六份 JSON 源）
-```
-Decision Basis.json          | 12 ++++++++++++
- Test Case Specification.json | 25 ++++++++++++++++++++++---
- 2 files changed, 34 insertions(+), 3 deletions(-)
+## 2. 变更统计（git diff --stat，六份 JSON）
+```text
+Decision Basis.json          | 8 ++++++++
+ Test Case Specification.json | 7 ++++---
+ 2 files changed, 12 insertions(+), 3 deletions(-)
 ```
 
-### 1.3 原始差异（git diff -U10，六份 JSON 源）
+## 3. 送审范围（条目清单与纳入原因）
+- 本次新增条目（1）：DEC-6
+- 本次改动条目（2）：TC-2、TCOV-3
+- 本次删除条目（0，只给编号）：无
+- 变更条目直接引用的未改条目（向下引用一层，2）：TC-1、TM-1
+- 对应表行变化连带纳入（候选补法演示，1）：TCOV-2
+- 非条目块变更（1）：覆盖项↔用例对应表
+
+## 4. 范围内条目全文（取自 HEAD 提交）
+
+### DEC-6
+```json
+{
+  "id": "DEC-6",
+  "step": "第 6 步",
+  "decision": "TCOV-2 的对应表同时挂上 TC-1 供交叉核对",
+  "alternatives": "只挂 TC-2",
+  "rationale": "TC-1 输入变化也会影响会话状态判断",
+  "source": "从测试项推的"
+}
+```
+
+### TC-2
+```json
+{
+  "id": "TC-2",
+  "english_name": "logout_clears_session",
+  "goal": "验证退出登录清除会话",
+  "risk_level": "高",
+  "preconditions": "已按 TC-1 登录成功且会话有效",
+  "input": "调用退出登录接口",
+  "expected": "原会话令牌失效，账号状态立即变为未登录",
+  "assertion_layer": "落在输出上",
+  "data_refs": [],
+  "env_refs": [],
+  "pre_tc_refs": [
+    "TC-1"
+  ]
+}
+```
+
+### TCOV-3
+```json
+{
+  "id": "TCOV-3",
+  "english_name": "wrong_password_rejected",
+  "description": "未登录输入错误口令（含空口令）保持未登录并提示口令错误",
+  "risk_level": "高",
+  "technique": "状态转移测试",
+  "variant": "N=1 转换覆盖",
+  "tm_refs": [
+    "TM-1"
+  ],
+  "trace_note": "转换 T3",
+  "infeasible_reason": ""
+}
+```
+
+## 5. 关联旧条目与对应表行全文（供对照，不作为本轮必改对象）
+
+### TC-1
+```json
+{
+  "id": "TC-1",
+  "english_name": "login_success_sets_session",
+  "goal": "验证正确口令登录建立会话",
+  "risk_level": "高",
+  "preconditions": "测试服务可用（ENV-1）",
+  "input": "账号 user1 与正确口令 DATA-1",
+  "expected": "返回非空会话令牌，会话状态为已登录",
+  "assertion_layer": "落在输出上",
+  "data_refs": [
+    "DATA-1"
+  ],
+  "env_refs": [
+    "ENV-1"
+  ],
+  "pre_tc_refs": []
+}
+```
+
+### TM-1
+```json
+{
+  "id": "TM-1",
+  "english_name": "login_state",
+  "goal": "覆盖登录与口令错误的状态转换",
+  "risk_level": "高",
+  "strategy": {
+    "techniques": [
+      "状态转移测试"
+    ],
+    "note": "按 N=1 转换覆盖选状态转换；口令长度边界另用边界值分析补充（TM-2）"
+  },
+  "model_body": "| 转换 | 起始状态 | 事件 | 结束状态 | 动作与输出 |\n|---|---|---|---|---|\n| T1 | 未登录 | 输入正确口令 | 已登录 | 建立会话并返回令牌 |\n| T2 | 已登录 | 退出登录 | 未登录 | 清除会话 |\n| T3 | 未登录 | 输入错误口令 | 未登录 | 返回口令错误提示 |\n\n状态变量只有两个取值：未登录、已登录；不含锁定状态（本期用户不纳入锁定，见 DEC-1 的相邻决策）。"
+}
+```
+
+### TCOV-2
+```json
+{
+  "id": "TCOV-2",
+  "english_name": "logout_success",
+  "description": "已登录退出登录转为未登录并清除会话",
+  "risk_level": "高",
+  "technique": "状态转移测试",
+  "variant": "N=1 转换覆盖",
+  "tm_refs": [
+    "TM-1"
+  ],
+  "trace_note": "转换 T2",
+  "infeasible_reason": ""
+}
+```
+
+非条目块当前值（取自 HEAD 提交）：
+### 覆盖项↔用例对应表
+```json
+[
+  {
+    "tcov": "TCOV-1",
+    "status": "covered",
+    "tc_refs": [
+      "TC-1"
+    ]
+  },
+  {
+    "tcov": "TCOV-2",
+    "status": "covered",
+    "tc_refs": [
+      "TC-2",
+      "TC-1"
+    ]
+  },
+  {
+    "tcov": "TCOV-3",
+    "status": "covered",
+    "tc_refs": [
+      "TC-3"
+    ]
+  },
+  {
+    "tcov": "TCOV-4",
+    "status": "infeasible",
+    "tc_refs": []
+  },
+  {
+    "tcov": "TCOV-5",
+    "status": "covered",
+    "tc_refs": [
+      "TC-4"
+    ]
+  },
+  {
+    "tcov": "TCOV-6",
+    "status": "covered",
+    "tc_refs": [
+      "TC-5"
+    ]
+  }
+]
+```
+
+## 6. 脚本算好的覆盖率（判 N == T，子代理不重算）
+- 状态转移测试（N=1 转换覆盖）：T=3（覆盖项 3，不可行剔除 0），N=3，C=100%（要求 100%）→ 达标
+- 边界值分析：T=2（覆盖项 3，不可行剔除 1），N=2，C=100%（要求 100%）→ 达标
+
+## 7. 判据全文（内嵌）
+
+（原型演示用判据占位文本；正式判据措辞归票 08/09 定，这里只验证内嵌与携带方式。）
+1. 预期结果与依据/源码一致，不把未规定的值当硬判据。
+2. TC 的预期能判它声称覆盖的 TCOV。
+3. 判据落在可观察行为上，用户原话输入指代唯一。
+4. 无无关动作，保留须有 DEC 理由。
+5. TC、TCOV、DEC、策略摘要口径一致，不可行理由成立且剔除已记 DEC。
+
+## 8. 区间 git diff（-U10，六份 JSON）
 ```diff
 diff --git a/Decision Basis.json b/Decision Basis.json
-index 7c9cf00..33b5b0c 100644
+index 6707571..7cbbef6 100644
 --- a/Decision Basis.json	
 +++ b/Decision Basis.json	
-@@ -40,13 +40,25 @@
-       "decision": "规程由 2 批调整为 3 批，新增报告与冲突测试独立成批",
-       "alternatives": [
-         "并入 TP-1",
-         "新增独立 TP-3"
-       ],
-       "reason": "新增测试文件需要独立落点清单与明确执行顺序",
-       "item_refs": [
-         "TP-3"
-       ],
-       "supersedes": "DEC-3"
+@@ -34,13 +34,21 @@
+       "rationale": "这四条判据都落在输出上，脚本可直接判定",
+       "source": "从测试项推的"
+     },
+     {
+       "id": "DEC-5",
+       "step": "第 5 步",
+       "decision": "TC-5 单独排进子代理执行的 TP-2",
+       "alternatives": "改写预期强行并入 TP-1",
+       "rationale": "判据要看页面操作过程，按执行器与判据层配对原则单列",
+       "source": "从测试项推的"
 +    },
 +    {
-+      "id": "DEC-5",
-+      "decision": "删除 TC-2 预期中的「终端打印 merge failed 提示」附带判据",
-+      "alternatives": [
-+        "保留并记理由",
-+        "删除"
-+      ],
-+      "reason": "模块职责是合并冲突时抛异常，打印提示并非每次必做，留着会导致测试随环境时过时不过",
-+      "item_refs": [
-+        "TC-2"
-+      ]
++      "id": "DEC-6",
++      "step": "第 6 步",
++      "decision": "TCOV-2 的对应表同时挂上 TC-1 供交叉核对",
++      "alternatives": "只挂 TC-2",
++      "rationale": "TC-1 输入变化也会影响会话状态判断",
++      "source": "从测试项推的"
      }
    ]
  }
 diff --git a/Test Case Specification.json b/Test Case Specification.json
-index dca3f7c..f922ea8 100644
+index 1dd54d7..bc508eb 100644
 --- a/Test Case Specification.json	
 +++ b/Test Case Specification.json	
-@@ -104,22 +104,21 @@
-       "env_refs": [
-         "ENV-1"
-       ]
+@@ -22,21 +22,21 @@
+       "variant": "N=1 转换覆盖",
+       "tm_refs": [
+         "TM-1"
+       ],
+       "trace_note": "转换 T2",
+       "infeasible_reason": ""
+     },
+     {
+       "id": "TCOV-3",
+       "english_name": "wrong_password_rejected",
+-      "description": "未登录输入错误口令保持未登录并提示口令错误",
++      "description": "未登录输入错误口令（含空口令）保持未登录并提示口令错误",
+       "risk_level": "高",
+       "technique": "状态转移测试",
+       "variant": "N=1 转换覆盖",
+       "tm_refs": [
+         "TM-1"
+       ],
+       "trace_note": "转换 T3",
+       "infeasible_reason": ""
+     },
+     {
+@@ -97,21 +97,21 @@
+       ],
+       "pre_tc_refs": []
      },
      {
        "id": "TC-2",
-       "name": "merge_conflict",
-       "title": "同键异值拒绝",
-       "input": "left={'a':1}, right={'a':2}",
-       "expected": [
--        "抛出 MergeError 且消息含冲突键 a",
--        "终端打印 merge failed 提示"
-+        "抛出 MergeError 且消息含冲突键 a"
-       ],
-       "criteria_layer": "要读执行过程",
-       "tcov_refs": [
-         "TCOV-2"
-       ],
-       "data_refs": [
-         "DATA-1"
-       ],
-       "env_refs": [
-         "ENV-1"
-@@ -212,20 +211,39 @@
-       "criteria_layer": "落在输出上",
-       "tcov_refs": [
-         "TCOV-3"
-       ],
-       "data_refs": [
-         "DATA-1"
-       ],
-       "env_refs": [
-         "ENV-1"
+       "english_name": "logout_clears_session",
+       "goal": "验证退出登录清除会话",
+       "risk_level": "高",
+       "preconditions": "已按 TC-1 登录成功且会话有效",
+       "input": "调用退出登录接口",
+-      "expected": "原会话令牌失效，账号状态为未登录",
++      "expected": "原会话令牌失效，账号状态立即变为未登录",
+       "assertion_layer": "落在输出上",
+       "data_refs": [],
+       "env_refs": [],
+       "pre_tc_refs": [
+         "TC-1"
        ]
-+    },
-+    {
-+      "id": "TC-8",
-+      "name": "summary_empty",
-+      "title": "空行汇总输出占位文本",
-+      "input": "rows=[]",
-+      "expected": [
-+        "format_summary([]) 返回值等于 '(empty)'"
-+      ],
-+      "criteria_layer": "落在输出上",
-+      "tcov_refs": [
-+        "TCOV-5"
-+      ],
-+      "data_refs": [
-+        "DATA-1"
-+      ],
-+      "env_refs": [
-+        "ENV-1"
-+      ]
-     }
-   ],
-   "coverage_map": [
+     },
      {
+       "id": "TC-3",
+       "english_name": "wrong_password_keeps_logged_out",
+@@ -170,21 +170,22 @@
        "tcov": "TCOV-1",
+       "status": "covered",
        "tc_refs": [
          "TC-1"
-       ],
-       "status": "covered"
-     },
-@@ -252,21 +270,22 @@
-       "status": "covered"
+       ]
      },
      {
-       "tcov": "TCOV-6",
-       "tc_refs": [],
-       "status": "infeasible"
-     },
-     {
-       "tcov": "TCOV-5",
+       "tcov": "TCOV-2",
+       "status": "covered",
        "tc_refs": [
--        "TC-5"
-+        "TC-5",
-+        "TC-8"
-       ],
-       "status": "covered"
-     }
-   ],
-   "coverage_check": [
+-        "TC-2"
++        "TC-2",
++        "TC-1"
+       ]
+     },
      {
-       "technique": "等价类划分",
-       "tcov_ids": "TCOV-1～TCOV-5",
-       "T": 5,
-       "N": 5,
+       "tcov": "TCOV-3",
+       "status": "covered",
+       "tc_refs": [
+         "TC-3"
+       ]
+     },
+     {
 ```
-
-## 2. 审查判据（内嵌全文，临时材料）
-## 总则
-- 只审派单包内的变更条目与直接引用旧条目；不自行扩大到清单外旧条目；机械项由主流程脚本负责，不查不报。
-- 依据核对（第 5 条）需要查源码时只读派单给的测试项源码目录、只查包内条目对应的行为，不执行被测程序。
-
-### 1. 执行过程层用例的附带动作
-- 要回答：`criteria_layer` 为「要读执行过程」的测试用例，`expected` 里有没有「做不到就算这条用例没过」以外的东西？
-- 合格：每条判据都通过这一问；可有可无的附带动作写进预期结果即不符合，改法是删掉该附带判据。
-
-### 2. 判据判行为结果，不把回复措辞当判据
-- 要回答：`expected` 判的是测试依据要求的那件事有没有做到，还是只要求回复里说出某个词？
-- 合格：判产物状态、返回值或可观察行为；测试依据本身要求「向用户说明/报告」时才判回复内容而不抠固定措辞。
-
-### 3. 用户原话输入的指代唯一性
-- 要回答：输入为原话且带「这段/上面那段」指代时，单读这句话能否唯一定下所指？
-- 合格：能唯一定下所指为合格；字面参数或引号内原文抄写的输入不按本条判。
-
-### 4. 无关动作与夹具/数据边界
-- 要回答：这条用例的前置、输入与预期里，哪些不是判这条预期结果所必需的？
-- 合格：从预期推不出来的编译、运行实现代码、写实现等无关动作须删去，或在 `item_refs` 指向的 DEC 里写明保留理由；预期本身要判按源码改的行为时源码可留在夹具。
-
-### 5. 依据核对
-- 要回答：范围内测试用例的预期结果与测试依据文档及源码在该分支的行为是否一致？
-- 合格：预期有依据支撑、触发条件能走到对应分支；与依据或源码相反、把未规定的值写成硬判据的报不符合。
-
-### 6. 两类语义一致性
-- 要回答：每条范围内 TC 的预期结果能否判它声称覆盖的 TCOV？范围内 DEC 理由与改法是否自洽、与引用旧条目是否直接矛盾？
-- 合格：对照第 5 节对应表与 TC 的 expected 判断；明显判不到 TCOV 要害的报不符合（只查范围内条目，不全面重核未变更旧 TC）。
-
-## 3. 变更条目正文
-### TC-2（测试用例）
-
-```json
-{
-  "id": "TC-2",
-  "name": "merge_conflict",
-  "title": "同键异值拒绝",
-  "input": "left={'a':1}, right={'a':2}",
-  "expected": [
-    "抛出 MergeError 且消息含冲突键 a"
-  ],
-  "criteria_layer": "要读执行过程",
-  "tcov_refs": [
-    "TCOV-2"
-  ],
-  "data_refs": [
-    "DATA-1"
-  ],
-  "env_refs": [
-    "ENV-1"
-  ]
-}
-```
-
-### TC-8（测试用例）
-
-```json
-{
-  "id": "TC-8",
-  "name": "summary_empty",
-  "title": "空行汇总输出占位文本",
-  "input": "rows=[]",
-  "expected": [
-    "format_summary([]) 返回值等于 '(empty)'"
-  ],
-  "criteria_layer": "落在输出上",
-  "tcov_refs": [
-    "TCOV-5"
-  ],
-  "data_refs": [
-    "DATA-1"
-  ],
-  "env_refs": [
-    "ENV-1"
-  ]
-}
-```
-
-### DEC-5（决策依据条目）
-
-```json
-{
-  "id": "DEC-5",
-  "decision": "删除 TC-2 预期中的「终端打印 merge failed 提示」附带判据",
-  "alternatives": [
-    "保留并记理由",
-    "删除"
-  ],
-  "reason": "模块职责是合并冲突时抛异常，打印提示并非每次必做，留着会导致测试随环境时过时不过",
-  "item_refs": [
-    "TC-2"
-  ]
-}
-```
-
-## 4. 直接引用旧条目正文
-### TCOV-2（测试覆盖项）
-
-```json
-{
-  "id": "TCOV-2",
-  "name": "merge_conflict_reject",
-  "description": "merge_records 对同键不同值抛 MergeError",
-  "technique": "等价类划分",
-  "level": "高",
-  "infeasible": false,
-  "model_refs": [
-    "TM-1"
-  ],
-  "source_files": [
-    "src/merge_core.py"
-  ]
-}
-```
-
-### TCOV-5（测试覆盖项）
-
-```json
-{
-  "id": "TCOV-5",
-  "name": "summary_lines",
-  "description": "format_summary 对非空行输出逐行 row: 前缀文本",
-  "technique": "等价类划分",
-  "level": "中",
-  "infeasible": false,
-  "model_refs": [
-    "TM-2"
-  ],
-  "source_files": [
-    "src/report.py"
-  ]
-}
-```
-
-### DATA-1（测试数据项）
-
-```json
-{
-  "id": "DATA-1",
-  "name": "left_rows",
-  "description": "含 id=1 的单行记录表 {'a': 1}"
-}
-```
-
-### ENV-1（测试环境项）
-
-```json
-{
-  "id": "ENV-1",
-  "name": "local_python",
-  "description": "默认本机 Python 3 解释器环境，类型：本地进程"
-}
-```
-
-## 5. 相关对应表片段与已算覆盖率
-
-| 覆盖项 | 覆盖它的测试用例 | 状态 |
-|---|---|---|
-| TCOV-2 | TC-2 | covered |
-| TCOV-5 | TC-5、TC-8 | covered |
-
-已算覆盖率（脚本结果）：
-
-- 等价类划分｜TCOV-1～TCOV-5｜5｜5｜100%｜要求 100%（固定）｜达标
-
-## 6. 测试策略摘要（全局区段）
-
-```json
-{
-  "techniques": [
-    "等价类划分"
-  ],
-  "risk_level": "中",
-  "scope_exclusions": [
-    {
-      "kind": "source",
-      "path": "src/legacy_helper.py",
-      "reason": "本需求未改动的历史命名辅助函数，不属于本轮验收对象，且已有 test_legacy_helper.py 自测"
-    },
-    {
-      "kind": "source",
-      "path": "src/util_log.py",
-      "reason": "内部调试前缀工具，不属于对外验收行为；本需求只改了 strip 清理空格，已有 test_util.py 自测覆盖"
-    }
-  ],
-  "basis_docs": [
-    "requirements.md"
-  ]
-}
-```
-
-## 7. 模板取值要点（替代整读模板文件）
-
-- criteria_layer 取值只有两种：`落在输出上`（判产物/回复内容）与 `要读执行过程`（判执行过程动作）。
-- 覆盖项 infeasible=true 表示已判不可行并须在 infeasible_reason 写明原因，对应表该行 status 写 infeasible 且 tc_refs 为空；T 已剔除不可行项。
-- 覆盖率由脚本按 N == T（完成准则固定 100%）判好并写入 coverage_check，本次复查不重算覆盖率。
-- DEC 模型决策块旧条目只增不改由 check --base 用 git 基线检查，本次复查不重核旧 DEC 原文。

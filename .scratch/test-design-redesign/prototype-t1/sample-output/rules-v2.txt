@@ -1,0 +1,13 @@
+方案 2：模型本体结构 = elements[{id, detail, excluded_reason?}] + notes（字符串）。
+
+方案 2 不做模型内部字段机械校验（detail 是自由文本，脚本不解析里面的状态名/条件值）。
+公共检查（方案 2 与方案 3 都跑）：
+- 模型公共字段非空、english_name 形制、strategy.techniques 非空；source_kind ∈ {modeled, reference}。
+- reference 模型：source_ref 非空且指向的文件在产出目录相对路径下真实存在（MODEL-REF-MISSING）。
+- 元素编号在模型内唯一（MODEL-EID-DUP）；元素编号闭合（REF-ELEMENT-DANGLING：TCOV 的 trace_refs 引用的 element_ids 必须在该模型元素清单里）。
+- 模型→覆盖项导出对账（MODEL-EXPORT-GAP）：模型每个元素至少被一条 TCOV 的 trace_refs 指到，或者该元素对象带非空 excluded_reason（理由是否成立交语义判据）。
+- TCOV→TC 对应表：status ∈ covered/infeasible/uncovered；infeasible 必须 tc_refs 空且覆盖项 infeasible_reason 非空；covered 必须 tc_refs 非空；无孤儿 TC、无缺行 TCOV；覆盖率按 technique+variant 分组算 T（扣不可行）与 N，判 N==T。
+- 用例字段非空、assertion_layer 合法；data_refs/env_refs/pre_tc_refs 闭合；正文 DATA/ENV/TC 编号必须写进对应引用数组（REF-BODY）。
+- 规程执行器与用例判据层配对（REF-EXEC-LAYER）、每条 TC 排进规程（REF-TP-MISSING）、引用闭合。
+- DEC：两块来源与分块检查、编号 1 起连号（DEC-GAP）；--base 时 git show BASE 的 model_decisions 旧条只增不改（DEC-DEL / DEC-MOD）。
+- 退出码：0 通过 / 1 有不符合项 / 2 输入或参数错。范围对账（源码/测试全集）归票 04，本对比原型未实现。

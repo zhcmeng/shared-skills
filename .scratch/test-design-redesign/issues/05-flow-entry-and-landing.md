@@ -25,7 +25,7 @@ Blocked by: 03, 04
    - 行覆盖证据：代码测试项用 `coverage.py` 优先、`sys.settrace` 兜底（原会话模型用 settrace 有效，见 `verify-git-scope.md` 第 4 节），还是强制一种；不可行/接受未覆盖行的记录格式与上限（原型 `accepted_uncovered` 写理由即可，需防无限豁免导致行覆盖形同虚设——比如只允许明确标为防御性/不可达的分支且每条都要写 DEC）；用户是否接受「覆盖率工具依赖外部包时怎么安装/不自动安装外部依赖」的约束（技能现有「外部依赖不自动安装」规则，`SKILL.md:41`）。
 4. **用户确认点**：现行 `coding-workflow` 测评阶段已取消「用户确认设计文档」停顿点（旧图票 05）。重设计后是否恢复某个用户确认点（例如范围对账通过后、落成前，或排除清单必须让用户看过一次再落成）——用户多次因漏项追问，要不要设一个强制用户过目范围/排除清单的停顿点，还是全靠脚本对账 + 交付汇报列排除清单让用户看。给出推荐（与 `coding-workflow` 其它批准点不冲突）。
 
-处理时必读：`plugin/skills/coding-workflow/SKILL.md` 测评节（第 212–216 行附近）、`../context/verify-git-scope.md` 第 3–4 节、`../context/format-and-downstream-notes.md` 第 2 节、原型 `landing_check`。
+处理时必读：`plugin/skills/coding-workflow/SKILL.md` 测评节（第 212–216 行附近）、`../context/verify-git-scope.md` 第 3–4 节、`../context/format-and-downstream-notes.md` 第 2 节。（旧原型已于 2026-12-30 删除；本票正文提到「原型」处均指已删除的旧原型，只作历史背景。）
 
 ## Comments
 
@@ -33,3 +33,8 @@ Blocked by: 03, 04
 
 - 票 07 `## Answer` 对主流程的输入：①第 6 步前主控记 `BASE = git rev-parse HEAD`，每轮送审前做本地提交（送审版本），审查包 `BASE..HEAD` / 复检 `FIX_BASE..HEAD`；②机械检查一个入口 `check_docs.py <产出目录> --base <BASE>`（结构/编号 + 覆盖率 + DEC + 不可行结构 + 范围对账，退出码 0/1/2，`--rules` 全列）；③完成准则固定 100%、判据 7 删、子代理结果段协议删；④DEC 两块保留、模型决策旧条只增不改、编号 1 起连号。
 - 这些要写进本票的步骤表与待办；`coding-workflow` 配套改（`:98` 删「阶段内不提交」只留阶段结束提交、`:147` 引用块记区间，已定未落盘）也要在步骤/分工里说明。
+
+### 2026-12-30 skill-upper 纳入范围（票 02 范围变更的下游影响）
+
+- 用户定（见 `map.md` Notes 前提 5）：「skill-upper也纳入本次需求一并处理，不作为限制条件」。`skill-upper` 源仓库 `C:/Study/skill-up/skills/skill-upper` 允许改（它的 `SKILL.md`、`references/landing.md`、`numbering.json`、`scripts/check_landing.py` 改为按 JSON 源契约工作）。
+- 对本票的影响：落成不再以「六份固定英文文件名的 `.md` 存在且可解析」为前置；票 02 正在讨论是否完全不产 `.md` 视图（模型推荐不常驻产出，交接与落成直接读 JSON 源）。`coding-workflow` 测评节（`SKILL.md:78-80,198,214-216,250` 等）里「六份」交接表述与 `/skill-upper` 调用步骤同步更新。
