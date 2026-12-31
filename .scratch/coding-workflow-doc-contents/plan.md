@@ -134,7 +134,9 @@
 
 本实施子阶段详细设计已批准（走不写设计文档档位的按原文完成相应确认）加本实施子阶段实现与验证通过：`criteria.md` 判据 10 改动满足 `requirements.md`「怎么算做完」中属于开发交付的验收条件；`plugin.json` 与 `marketplace.json` 版本号均为 `1.46.28`；`bash checks/verify.sh` 通过。
 
-### 阶段 4：skill-judge
+### 阶段 4：skill-judge（已完成）
+
+> 2026-12-31 派一个 `general-purpose` 子代理加载 `shared-skills:skill-judge` 审 `plugin/skills/detailed-design/`（`SKILL.md` 与 `references/criteria.md`）：首轮报 6 条问题（中 3 条：description 未覆盖检查场景、关键规则压成长嵌套单句、`SKILL.md` 与 `criteria.md` 重复定义且摘要漏细节；低 3 条：判据 14、15 范围表述不清、术语与技能名写法不统一、前置位置与总则无标题）；主代理逐条修复后经 `SendMessage` 交同一子代理复审三轮（第二轮报 1 条新引入的架构约束去向缺失已修，第三轮报 1 条低等级表述歧义已修），第四轮判定没发现问题；`checks/verify.sh` 的 `70-version-consistency.sh`、`75-include-manifest.sh` 通过，`90-test-case-design.sh` 既有失败同前；提交 96e0f92。
 
 **类型**：skill-judge
 
@@ -155,6 +157,9 @@
 同一子代理复审判定没有问题。
 
 **补充技能清单**
+
+- mattpocock-skills:writing-for-agents：修复复审问题时，按给模型写文档的写法把关
+- superpowers:writing-skills：编辑既有技能时的写法与部署前自检指引
 
 ## 依赖关系
 
