@@ -27,8 +27,8 @@ argument-hint: "[需求描述]"
 
 ```text
 mattpocock-skills:wayfinder（用户输入 /mattpocock-skills:wayfinder 发起）
-   │  有地图时按 `mattpocock-skills:wayfinder` 的地图完成条件确认没有待定项；
-   │  没有待定决策时可能不建地图
+   │  有地图时按 `mattpocock-skills:wayfinder` 的地图完成条件确认没有待定的需求项；
+   │  没有待定的需求决策时可能不建地图
    ▼
 需求环节（当前会话主持）
    │  整理 requirements.md 与 nonfunctional-requirements.md → 用户核对 → Status: ready
@@ -69,7 +69,7 @@ plan.md（阶段计划：按设计依赖排阶段；判断阶段 1、阶段 2 �
 
 **总则**
 
-调用本技能即要求你按以下各节走完整流程。调用顺序见第 3 节的图。每个需求都从 `mattpocock-skills:wayfinder` 开始，规则见下面的「`mattpocock-skills:wayfinder`」一节。缺输入向用户提问，未经用户明确批准不得跳过任何环节（每个环节的产物是下一步的输入，跳过会让后续步骤依据未确认的内容推进；用户以「时间紧」「之前做过」等理由要求跳过时，说明原因并停在原地，不换个说法放行）。任意节点发现需要用户定夺的缺口，停止当前工作，请用户输入 `/mattpocock-skills:wayfinder` 补一张决策 ticket 并等待，完成后回到发现缺口的节点。
+调用本技能即要求你按以下各节走完整流程。调用顺序见第 3 节的图。每个需求都从 `mattpocock-skills:wayfinder` 开始，规则见下面的「`mattpocock-skills:wayfinder`」一节。缺输入向用户提问，未经用户明确批准不得跳过任何环节（每个环节的产物是下一步的输入，跳过会让后续步骤依据未确认的内容推进；用户以「时间紧」「之前做过」等理由要求跳过时，说明原因并停在原地，不换个说法放行）。任意节点发现需要用户定夺的需求缺口，停止当前工作，请用户输入 `/mattpocock-skills:wayfinder` 补一张决策 ticket 并等待，完成后回到发现缺口的节点。
 
 本流程用到的任一技能不可用（缺失或文件不可读）时，直说哪个技能不可用及原因，停止这一步，不静默跳过。
 
@@ -77,7 +77,7 @@ plan.md（阶段计划：按设计依赖排阶段；判断阶段 1、阶段 2 �
 
 **`mattpocock-skills:wayfinder`**
 
-每个需求都先跑，由用户输入 `/mattpocock-skills:wayfinder` 发起，模型不能代替用户输入或自行调用。先确认当前需求是否已经跑过 `mattpocock-skills:wayfinder`：没有，就要求用户输入 `/mattpocock-skills:wayfinder` 并等待；已经跑过，有地图时读它，按 `mattpocock-skills:wayfinder` 的地图完成条件确认没有待定项，再从需求环节继续。没有待定决策时可能不建地图或决策 ticket，照常进入下一步；本技能不要求空的 `map.md` 或 `issues/`，直接进入需求环节。决策 ticket 由 `mattpocock-skills:wayfinder` 建，有需要定夺的决策才建。本流程中 wayfinder 阶段向用户提问，每次只问一个问题，等用户回答后再问下一个，每题按 `mattpocock-skills:grilling` 的要求给推荐答案；`mattpocock-skills:grilling` 要求一轮问完 frontier 时，在本流程里拆开逐个问。用户一次回答了后面几个问题的，记下已答部分，从还没回答的问题接着问，不重复问已答的。
+每个需求都先跑，由用户输入 `/mattpocock-skills:wayfinder` 发起，模型不能代替用户输入或自行调用。wayfinder 阶段只管需求（方向、范围、规格）：本流程中凡走 wayfinder 的地方都只管需求，不区分首次发起与后续回退补票；哪些地方用 wayfinder 按原有规则。界线按这条判：定下来会改变对外可观察的行为或产物的（职责边界、覆盖范围、触发条件、产物形态、流程规则），属于需求层，在 wayfinder 阶段定；只是写法、组织、落地方式变的（措辞、章节排布、引用还是复述、副本同步、检查工具、评测用例），留到后续设计阶段。先确认当前需求是否已经跑过 `mattpocock-skills:wayfinder`：没有，就要求用户输入 `/mattpocock-skills:wayfinder` 并等待；已经跑过，有地图时读它，按 `mattpocock-skills:wayfinder` 的地图完成条件确认没有待定的需求项（方向、范围、规格层的决策都已定即可；实现层的待定项不进 wayfinder，不纳入完成条件，留到后续设计阶段），再从需求环节继续。没有待定的需求决策时可能不建地图或决策 ticket，照常进入下一步；本技能不要求空的 `map.md` 或 `issues/`，直接进入需求环节。决策 ticket 由 `mattpocock-skills:wayfinder` 建，有需要定夺的需求决策才建。实现层的取舍不回 wayfinder，留给当前设计阶段按自己的流程（阶段 1、2 走各自的设计技能；开发阶段按 `superpowers:brainstorming` 的 lay out the approaches）交用户选。本流程中 wayfinder 阶段向用户提问，每次只问一个问题，等用户回答后再问下一个，每题按 `mattpocock-skills:grilling` 的要求给推荐答案；`mattpocock-skills:grilling` 要求一轮问完 frontier 时，在本流程里拆开逐个问。用户一次回答了后面几个问题的，记下已答部分，从还没回答的问题接着问，不重复问已答的。
 
 **需求环节**
 
@@ -86,7 +86,7 @@ plan.md（阶段计划：按设计依赖排阶段；判断阶段 1、阶段 2 �
 3. **只问缺项**：显式读取 `shared-skills:nonfunctional-requirements` 的清单，只问缺项。
 4. **两份文档**：都放 `.scratch/<effort>/` 下。`requirements.md` 按 `shared-skills:requirements-doc` 的模板整理；`nonfunctional-requirements.md` 按 `shared-skills:nonfunctional-requirements` 的模板整理。
 5. **完成条件**：筛出的条目全部有答案，两份文档的 Status 都是 `ready`，才进入 `plan.md` 与设计阶段；缺项不进设计。整份不适用时照第 7 条；其余情形以结论文档经用户核对为准。**缺口指核对维度（范围内外、触发条件、输入与取值范围、改动项与改动边界、正常与异常结果、怎么算做完）整项缺失、明确标着待定，或维度已写但某个输入情形、对外可观察的行为没有规定且有不同的合理做法；文档已写明的维度只是叙述不够具体的，不算缺口；用户明确说没有缺口、内容已核对过的，按用户说法为准，不再按上文关于缺口的定义追问。Status 为 `ready` 的文档，视为这些维度已经确认，本轮不再向用户追问它的内容，直接进入下一步。**
-6. **缺口回退**：设计或实现阶段发现需求缺口，停止当前设计或实现，回需求环节重新核对并补齐两份文档；需要用户定夺的缺口（多方案取舍、影响范围边界），请用户输入 `/mattpocock-skills:wayfinder` 补一张决策 ticket 并等待，模型不能自行调用该技能。设计技能不自行补写需求。用户直接给出、不涉及取舍的需求变更，不回 `mattpocock-skills:wayfinder`：需求环节直接更新受影响的文档，把它退回 `needs-info`；更新后的文档经用户核对后才能恢复 `ready`，核对前停在需求环节，不进设计。退回 `needs-info` 时写明受变更影响的条目或判断依据；判断不受影响的文档保持 `ready`，同样写明依据。需求变更影响已冻结的全局设计时，受影响的全局设计文档（`architecture-design.md`、高层设计总文档 `high-level-design.md` 或某份子文档 `high-level-design/stage-N.md`）按第 5 节架构设计段、高层设计段的状态规则退回 `draft`，重新交用户批准（技术检查由当前会话按改动判断）。
+6. **缺口回退**：设计或实现阶段发现需求缺口，停止当前设计或实现，回需求环节重新核对并补齐两份文档；需要用户定夺的需求缺口（多方案取舍、影响范围边界），请用户输入 `/mattpocock-skills:wayfinder` 补一张决策 ticket 并等待，模型不能自行调用该技能。设计技能不自行补写需求。用户直接给出、不涉及取舍的需求变更，不回 `mattpocock-skills:wayfinder`：需求环节直接更新受影响的文档，把它退回 `needs-info`；更新后的文档经用户核对后才能恢复 `ready`，核对前停在需求环节，不进设计。退回 `needs-info` 时写明受变更影响的条目或判断依据；判断不受影响的文档保持 `ready`，同样写明依据。需求变更影响已冻结的全局设计时，受影响的全局设计文档（`architecture-design.md`、高层设计总文档 `high-level-design.md` 或某份子文档 `high-level-design/stage-N.md`）按第 5 节架构设计段、高层设计段的状态规则退回 `draft`，重新交用户批准（技术检查由当前会话按改动判断）。
 7. **非功能约束整份不适用**：清单筛完没有适用条目时，`nonfunctional-requirements.md` 仍建，正文按 `shared-skills:nonfunctional-requirements` 模板的「模板说明：不适用时的写法」一节写；写前读该节，不在这里抄表格与维度。`Status` 标 `ready`。用户核对后明确说一项都不涉及的，按这条写结论文档，`Status` 直接标 `ready`，不再逐条追问，也不停下等用户确认结论文档，写完接着进入 `plan.md` 与设计阶段；只有用户没有明确表态、或清单与用户说法明显冲突且用户未核对时，才按适用处理，照常逐条问，筛完没有适用条目的，结论文档经用户核对后标 `ready`。
 8. **文档状态**：Status 每次只填一个值。`requirements.md` 与 `nonfunctional-requirements.md` 的 `needs-info` 表示适用条目或范围仍有缺口，不能作为设计输入；`ready` 表示条目全部确定且用户核对过。非功能清单筛完没有适用条目时，结论文档也标 `ready`（照第 7 条），不新增取值。出现缺口或需求变更时，受影响的那一份退回 `needs-info`，另一份未受影响就保持 `ready`；需求环节重新核对时两份一起过一遍，确认没有连带缺口，再恢复 `ready`。需求文档归需求环节的当前会话。
 

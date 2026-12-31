@@ -105,6 +105,32 @@
 
 **补充技能清单**
 
+- mattpocock-skills:writing-for-agents：改写技能提示词与规则文本时，按给模型写文档的写法把关
+- superpowers:writing-skills：编辑既有技能时的写法与部署前自检指引
+
+#### 实施子阶段 3-1：wayfinder 只管需求界线并抬版本号
+
+**类型**：开发
+
+**目的**
+
+在 `coding-workflow` 的 `SKILL.md` 中写明 wayfinder 阶段只管需求（方向、范围、规格）的界线，同步地图完成条件与回退规则限定，并抬版本号（高层设计不适用，对应需求条目为 `requirements.md`「改动项与改动边界」中 `plugin/skills/coding-workflow/SKILL.md` 与版本号文件两项）。
+
+**改哪些文件**
+
+- `plugin/skills/coding-workflow/SKILL.md`
+- `plugin/.claude-plugin/plugin.json`
+- `.claude-plugin/marketplace.json`
+- `stages/stage-design-3-1.md`、`stages/stage-plan-3-1.md`（写设计文档与实施计划的档位填此两份产物；若按 `superpowers:brainstorming` 原文分档属不写文档档位则不产出不列）
+
+**关键实现点**
+
+本实施子阶段范围即「目的」所列条目，与阶段 3 全部需求改动范围一致；高层设计不适用，不新建、不修改高层子文档，实施产物引用阶段 2 已冻结高层不适用结论（`high-level-design.md`）。按 `requirements.md`「改动项与改动边界」改：`SKILL.md` 第 3 节流程图 wayfinder 行的地图完成条件口径、第 4 节总则「任意节点发现需要用户定夺的缺口」、第 4 节 `mattpocock-skills:wayfinder` 一节（界线本体、判据、适用入口、地图完成条件）、第 4 节需求环节第 6 条「需要用户定夺的缺口」的限定；两处版本号 `1.46.26` → `1.46.27`。按 `superpowers:brainstorming` 原文规模分档走对应档位流程，并做开发自带文本验证（规则文本核对、其余文件无 diff、两处版本号一致、`bash checks/verify.sh` 通过）；不改 `evals/`。
+
+**完成判据**
+
+本实施子阶段详细设计已批准（走不写设计文档档位的按原文完成相应确认）加本实施子阶段实现与验证通过：`coding-workflow/SKILL.md` 的规则改动满足 `requirements.md`「怎么算做完」中属于开发交付的验收条件；`plugin.json` 与 `marketplace.json` 版本号均为 `1.46.27`；`bash checks/verify.sh` 通过。
+
 ## 依赖关系
 
 - 阶段 1（架构设计）与阶段 2（高层设计）为全局设计判断阶段：均判不适用，各自写结论文档并经用户确认冻结后，开发阶段（阶段 3）才开始本阶段高层处理与实施子阶段流程。
