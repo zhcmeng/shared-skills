@@ -317,6 +317,8 @@
 
 #### 实施子阶段 5-2：默认机械检查：基础项、引用与文本词表类
 
+> 2026-12-31 实施子阶段 5-2 完成并经技术检查、用户批准与终审：详细设计与实施计划见 `stages/stage-design-5-2.md`、`stages/stage-plan-5-2.md`；代码提交 2936b45（报告与词表常量）、046a61c（字段白名单与编号基础检查）、577596e（悬空引用与共享辅助）、1a7f788（决策依据与只增不改）、aa8c870（文本词表与字符；另 0ac685a 修复 B16 只剥中文句号）、b193b79（旧口径扫描、规则输出与命令层）、e254b60（入口接入与 `--rules`），终审 opus 结论可合并（0 Critical / 0 Important），minor 清理提交 8fa8e4f 并经定点复审全部处理；九份测试 14+14+8+15+8+10+12+12+14 项全过。
+
 **类型**：开发
 
 **目的**
@@ -368,12 +370,13 @@
 
 **关键实现点**
 
-- 模型内部元素 id 唯一性与存在性：`transitions`/`rules`/`boundaries`/`scenarios`/`steps`/`actors`/`parameters` 在所属模型内唯一非空，`classes` 在等价类/边界值内唯一、分类树全树节点 id 唯一，`states`/`events` 内部不重复；`trace_refs` 每一项 `element_ids` 在自身 `tm_ref` 指向的模型内存在、一条 TCOV 不跨不同 `model_form`。
-- 状态转移：`transitions[]` 7 键白名单、`from`/`to` ∈ `states`、`event` ∈ `events`、`valid` 布尔、`(states × events)` 格子完备；`全状态`/`0-switch`/`全转移`/`N-switch` 各档期望键集 `E`、`T` 与双射/合法序列核对，`N-switch` 在 `valid == true` 转换上 DFS 枚举 `N+1` 步有序 id 序列（超 10 万退 2），`element_ids` 内部重复仅 `N-switch` 豁免，`valid:false` 不作不可行。
-- 判定表：桩字段白名单与非空、桩键完备（缺/多键列桩 id，不自动补 `"-"`）、`conditions` 值域与 `merged_note`、按可行性收紧的 `actions` 值域、按声明顺序元组查重、不可行通配覆盖可行规则、`R_ok` 与 TCOV 双射、不可行规则不被 `trace_refs` 指向、`T = len(R_ok)`。
-- 等价类 1 类 1 TCOV 双射与 `T`；场景与 `scenarios[].id` 双射及 `step_ids`/`actor` 存在；分类树 `最小化` 叶双射、`最大化` 按顶层分类叶集笛卡尔积核对；组合结构前提、参数名校验、`base_values`、单条 TCOV 形状、全部 TCOV 键集等于档位全集 `E`、撞 `forbid` 必标不可行、`T = |E| − 不可行 TCOV 条数`；边界值 `classes` 6 键与 `param`、`min <= max`/`step > 0`、`boundaries` 端点等式与重复、按 `二值`/`三值` 生成点值并按 `param` 分组去重得 `P`、`target_value ∈ points(B)`、`(param, target_value)` 与 `P` 一一双射、`Decimal(str(x))` 精确比较、`T = |P| − 不可行 TCOV 条数`。
+- 字段白名单、必填/类型/文本非空、固定枚举、条目 id 形制、重复定义、英文名形制与唯一、DEC 连号、文本与词表类及 B5/B20 已由 5-2 交付（规则 B1–B29，见 `stages/stage-design-5-2.md`）；本子阶段只核对取值、唯一性、结构、双射、覆盖率与跨项关系，不重定义白名单与枚举。
+- 模型内部元素 id 唯一性与存在性：`transitions`/`rules`/`boundaries`/`scenarios`/`steps`/`actors`/`parameters` 在所属模型内唯一非空，`classes` 在等价类/边界值内唯一、分类树全树节点 id 唯一，`states`/`events`/`condition_stubs[].values`/`parameters[].values` 数组非空且内部不重复；`trace_refs` 每一项 `element_ids` 在自身 `tm_ref` 指向的模型内存在、一条 TCOV 不跨不同 `model_form`。
+- 状态转移：`from`/`to` ∈ `states`、`event` ∈ `events`、`(states × events)` 格子完备；`全状态`/`0-switch`/`全转移`/`N-switch` 各档期望键集 `E`、`T` 与双射/合法序列核对，`N-switch` 在 `valid == true` 转换上 DFS 枚举 `N+1` 步有序 id 序列（超 10 万退 2），`element_ids` 内部重复仅 `N-switch` 豁免，`valid:false` 不作不可行。
+- 判定表：`condition_stubs`/`action_stubs` 非空、桩键完备（缺/多键列桩 id，不自动补 `"-"`）、`conditions` 值域与 `merged_note` 条件非空、按可行性收紧的 `actions` 值域、按声明顺序元组查重、不可行通配覆盖可行规则、`R_ok` 与 TCOV 双射、不可行规则不被 `trace_refs` 指向、`T = len(R_ok)`。
+- 等价类 1 类 1 TCOV 双射与 `T`；场景与 `scenarios[].id` 双射及 `step_ids`/`actor` 存在；分类树 `最小化` 叶双射、`最大化` 按顶层分类叶集笛卡尔积核对；组合结构前提（`parameters` 非空、参数名非空唯一不含 `=`、`values` 非空不重复、`成对` 参数数 `>=2`、`base_values` 键集）、单条 TCOV 形状、全部 TCOV 键集等于档位全集 `E`、撞 `forbid` 必标不可行、`T = |E| − 不可行 TCOV 条数`；边界值 `min <= max`/`step > 0`、`boundaries` 端点等式与重复、按 `二值`/`三值` 生成点值并按 `param` 分组去重得 `P`、`target_value ∈ points(B)`（含存在条件）、`(param, target_value)` 与 `P` 一一双射、`Decimal(str(x))` 精确比较、`T = |P| − 不可行 TCOV 条数`。
 - 覆盖率两层：第①层不可行 TCOV `tc_refs == []`、每条可行 TCOV `tc_refs` 非空；第②层全部模型按 `model_variant_of(m)` 核对可行 TCOV 键集等于期望键集去不可行键集，`N` = 可行且 `tc_refs` 非空的 TCOV 行数、`T` 按各形态公式、`C = N÷T` 百分数一位小数半位取偶且整数不写 `.0`，结果只进脚本报告不写 JSON；`coverage_map` 与 `coverage_items` 一一对应、`tc_refs` 无悬空、每条 TC 至少出现在一行 `coverage_map.tc_refs`。
-- 规程与跨项：`procedures[]` 12 键白名单与非空、`ordered_tc_refs` 非空无重复且无孤儿 TC、`pre_tp_refs` 存在/非自身/不重复/依赖图无环、`pre_tc_refs` 存在/无自引用/无环（含跨 TP 前置）与同 TP 先后位次及传递前序豁免、`executor == "脚本"` 时下属 TC 全为 `落在输出上`；`model_trace` 引用与每个 `TM` 至少被引用、`tm_refs` 数组内不重复；`data_items` 5 键白名单与非空、`coverage_map`/`data_refs`/`env_refs` 等引用存在；组合/分类树互斥挂载只对规定形态报；`DATA`/`ENV` 字段零引用只报 `warn` 且提示语为「`data_refs`/`env_refs` 字段未引用（文本是否提及见对照材料）」；`strategy` 3 键与 `model_variant_of` 核对、`TCOV.technique`/`variant` 与模型一致。
+- 规程与跨项：`ordered_tc_refs` 非空无重复且无孤儿 TC、`pre_tp_refs` 存在/非自身/不重复/依赖图无环、`pre_tc_refs` 存在/无自引用/无环（含跨 TP 前置）与同 TP 先后位次及传递前序豁免、`executor == "脚本"` 时下属 TC 全为 `落在输出上`；`model_trace` 引用与每个 `TM` 至少被引用、`tm_refs` 数组内不重复；`coverage_map`/`data_refs`/`env_refs` 等引用存在；组合/分类树互斥挂载只对规定形态报；`DATA`/`ENV` 字段零引用只报 `warn` 且提示语为「`data_refs`/`env_refs` 字段未引用（文本是否提及见对照材料）」；`TCOV.technique`/`variant` 与模型 `model_form`/`model_variant_of(m)` 一致。
 - 完成后 `--rules` 列出全部机械规则、词表与阈值（含 `20`、`0.25`、`30`、`10 万`），默认检查一次查完全部机械项；本子阶段测试覆盖全部模型形态正反例、两层覆盖率与退出码。
 
 **完成判据**
