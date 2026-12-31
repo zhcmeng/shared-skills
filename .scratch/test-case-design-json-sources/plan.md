@@ -387,6 +387,8 @@
 
 #### 实施子阶段 5-4：审核备料、对账与聚合
 
+> 2026-12-31 实施子阶段 5-4 完成并经技术检查、用户批准与终审：详细设计与实施计划见 `stages/stage-design-5-4.md`、`stages/stage-plan-5-4.md`；代码提交 e389405（审核材料常量与用法/退出码）、9e07cc9（`prepare` 校验、共享材料与 brief 骨架）、564ac82（标题改引用 `vocab` 常量）、7a3be7c（高相关簇与组 1～3 附件）、e6fd62d（DEC 反向索引空标记改引用常量）、76e062e（组 4～6 附件）、c6c3a69（组 7～8 附件）、559f78f（`review` 对账、报告解析与表 A）、6dae2ee（入口三子命令解析、分派与临时机械报告）、4ef2d5e（对账状态改结构化结果并拒绝同行重复标签）、682b151（字面值顺序、空段标记、空白口径与附件修正）、898fe10（`--out` 缺值文案与未用导入清理）；终审 opus 结论「With fixes」（0 Critical / 1 Important：对账计数靠消息子串，已随修复波改为结构化状态），修复波经范围复审 18/18 项 ADDRESSED、无新 Critical/Important；`test_prepare.py` 40 项、`test_review.py` 17 项、`test_check_docs.py` 20 项、`test_checks_legacy.py` 15 项及 22 份非 `test_example.py` 测试全过。
+
 **类型**：开发
 
 **目的**
