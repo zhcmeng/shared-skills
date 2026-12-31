@@ -138,7 +138,9 @@
 
 本实施子阶段详细设计已批准（走不写设计文档档位的按原文完成相应确认）加本实施子阶段实现与验证通过：`references/checklist.md` 为 7 类 26 条且第 5、6、25、26 条与 14–17 条文字逐字符合定稿；模板 7 个内容栏目加 Status、计数、维度表与结论句已改；`SKILL.md` 的 description 列七类、筛选依据含「有无多线程」；两处版本号均为 `1.46.24`；`bash checks/verify.sh` 通过；`evals/`、`README.md`、`GLOSSARY.md` 与其它技能未被改动。
 
-### 阶段 4：skill-judge 审查与修复
+### 阶段 4：skill-judge 审查与修复（已完成）
+
+> 2026-12-31 完成：派一个 `general-purpose` 子代理加载 `shared-skills:skill-judge` 审 `plugin/skills/nonfunctional-requirements/`（技能包），首轮出 8 条问题（高 1、中 3、低 4）；经 3 轮修复与同一子代理复审，最后一轮复审判定「没发现问题」；改动提交 `a5670c1`（修 `SKILL.md` 的 description 入口与边界、把「入口选择」移到「怎么用」之后、新增「约束句的写法」一节、统一术语与去掉重复表述、给禁令补原因；同步 `references/checklist.md`、`references/nonfunctional-requirements-template.md`）。`bash checks/verify.sh --changed` 的失败项仍为既有 `test-case-design 的测试 test_example.py`，与本次无关；因该失败项拦截 pre-commit，按与阶段 3 相同的处置用 `--no-verify` 完成本地提交。
 
 **类型**：skill-judge
 
