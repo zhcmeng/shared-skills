@@ -6,13 +6,15 @@ import sys
 from pathlib import Path
 from typing import Optional, Sequence
 
-from tcd import numbering, report
+from tcd import checks, numbering, report
 
 USAGE = """用法：
+  check_docs.py <产出目录> [--legacy-keyword 词1 词2 ...] [--json-report <文件>] [--base <提交>]
+  check_docs.py --rules
   check_docs.py issue <产出目录> <前缀> [--count <n>]
   check_docs.py overview <产出目录>
   check_docs.py names <产出目录> [--out <文件>]
-退出码：0 成功；2 用法、输入或环境错误。
+退出码：0 成功；1 有机械错误；2 用法、输入或环境错误。
 其余子命令在后续子阶段提供。
 """
 
@@ -91,6 +93,65 @@ def _run_names(rest: list[str]) -> int:
     return numbering.cmd_names(Path(positional[0]), out)
 
 
+def _run_check(rest: list[str]) -> int:
+    root: Optional[Path] = None
+    legacy: Optional[list[str]] = None
+    legacy_seen = False
+    json_report: Optional[Path] = None
+    json_seen = False
+    base: Optional[str] = None
+    base_seen = False
+    index = 0
+    while index < len(rest):
+        token = rest[index]
+        if token == "--legacy-keyword":
+            if legacy_seen:
+                return _usage_error("--legacy-keyword 只能出现一次。")
+            legacy_seen = True
+            index += 1
+            words: list[str] = []
+            while index < len(rest) and not rest[index].startswith("-"):
+                words.append(rest[index])
+                index += 1
+            if not words:
+                return _usage_error(
+                    "--legacy-keyword 后面至少要跟一个关键词。"
+                )
+            if any(word.strip() == "" for word in words):
+                return _usage_error(
+                    "--legacy-keyword 的关键词不能是空串或纯空白。"
+                )
+            legacy = list(dict.fromkeys(words))
+            continue
+        if token == "--json-report":
+            if json_seen:
+                return _usage_error("--json-report 只能出现一次。")
+            if index + 1 >= len(rest):
+                return _usage_error("--json-report 后面要跟一个文件路径。")
+            json_report = Path(rest[index + 1])
+            json_seen = True
+            index += 2
+            continue
+        if token == "--base":
+            if base_seen:
+                return _usage_error("--base 只能出现一次。")
+            if index + 1 >= len(rest):
+                return _usage_error("--base 后面要跟一个提交号。")
+            base = rest[index + 1]
+            base_seen = True
+            index += 2
+            continue
+        if token.startswith("-"):
+            return _usage_error(f"不认识的参数：{token}")
+        if root is not None:
+            return _usage_error("默认检查需要恰好一个位置参数：<产出目录>。")
+        root = Path(token)
+        index += 1
+    if root is None:
+        return _usage_error("默认检查需要恰好一个位置参数：<产出目录>。")
+    return checks.cmd_check(root, legacy, base, json_report)
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     report.prefer_utf8(sys.stdout)
     report.prefer_utf8(sys.stderr)
@@ -98,6 +159,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if not args:
         report.emit(USAGE)
         return report.EXIT_USAGE
+    if args[0] == "--rules":
+        if len(args) > 1:
+            return _usage_error("--rules 不接受其它参数。")
+        return checks.cmd_rules()
     rest = args[1:]
     if args[0] == "issue":
         return _run_issue(rest)
@@ -105,8 +170,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return _run_overview(rest)
     if args[0] == "names":
         return _run_names(rest)
-    report.emit(USAGE)
-    return report.EXIT_USAGE
+    return _run_check(args)
 
 
 if __name__ == "__main__":

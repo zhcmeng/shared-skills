@@ -20,10 +20,135 @@ HERE = Path(__file__).resolve().parent
 SCRIPTS = HERE.parent.parent / "plugin" / "skills" / "test-case-design" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import check_docs  # noqa: E402
+from tcd import vocab  # noqa: E402
 
 MODEL_FILE = "Test Model Specification.json"
 CASE_FILE = "Test Case Specification.json"
 PROC_FILE = "Test Procedure Specification.json"
+DATA_FILE = "Test Data Requirements.json"
+ENV_FILE = "Test Environment Requirements.json"
+DECISION_FILE = "Decision Basis.json"
+
+
+def minimal_docs():
+    """六份 JSON 的最小合法数据（全部规则 0 问题）。"""
+    return {
+        MODEL_FILE: {
+            "models": [
+                {
+                    "id": "TM-1",
+                    "english_name": "order_state",
+                    "goal": "验证订单状态迁移",
+                    "model_form": "状态转移",
+                    "risk_level": "中",
+                    "strategy": {
+                        "techniques": ["状态转移测试"],
+                        "note": "覆盖支付与取消两条主路径，检查状态与输出符合预期",
+                        "variant": "1-switch",
+                    },
+                    "states": ["待支付", "已支付"],
+                    "events": ["支付"],
+                    "transitions": [
+                        {
+                            "id": "T1",
+                            "from": "待支付",
+                            "event": "支付",
+                            "guard": "",
+                            "to": "已支付",
+                            "action": "写支付记录",
+                            "valid": True,
+                        }
+                    ],
+                }
+            ],
+            "model_trace": [
+                {"basis": "需求第 2 节", "tm_refs": ["TM-1"], "note": ""}
+            ],
+        },
+        CASE_FILE: {
+            "coverage_items": [
+                {
+                    "id": "TCOV-1",
+                    "english_name": "order_paid",
+                    "description": "支付后订单进入已支付状态",
+                    "technique": "状态转移测试",
+                    "variant": "",
+                    "trace_refs": [
+                        {"tm_ref": "TM-1", "element_ids": ["T1"]}
+                    ],
+                    "infeasible_reason": "",
+                }
+            ],
+            "cases": [
+                {
+                    "id": "TC-1",
+                    "english_name": "order_pay_ok",
+                    "goal": "验证支付后订单状态变为已支付",
+                    "preconditions": "订单处于待支付状态",
+                    "input": "提交支付请求",
+                    "expected": "订单状态显示为已支付",
+                    "assertion_layer": "落在输出上",
+                    "data_refs": ["DATA-1"],
+                    "env_refs": ["ENV-1"],
+                    "pre_tc_refs": [],
+                }
+            ],
+            "common_preconditions": "",
+            "coverage_map": [{"tcov": "TCOV-1", "tc_refs": ["TC-1"]}],
+        },
+        PROC_FILE: {
+            "procedures": [
+                {
+                    "id": "TP-1",
+                    "english_name": "order_pay_proc",
+                    "goal": "执行支付并核对订单状态",
+                    "executor": "脚本",
+                    "change_scope": "只读",
+                    "startup": "启动订单服务",
+                    "ordered_tc_refs": ["TC-1"],
+                    "relation": "按顺序执行用例",
+                    "stop_and_teardown": "关闭订单服务",
+                    "env_refs": ["ENV-1"],
+                    "data_refs": ["DATA-1"],
+                    "pre_tp_refs": [],
+                }
+            ]
+        },
+        DATA_FILE: {
+            "data_items": [
+                {
+                    "id": "DATA-1",
+                    "english_name": "order_data",
+                    "description": "订单支付所需的数据规格",
+                    "body": "",
+                    "reset_requirement": "每个用例前重置订单表",
+                }
+            ]
+        },
+        ENV_FILE: {
+            "environment_items": [
+                {
+                    "id": "ENV-1",
+                    "english_name": "order_env",
+                    "item_name": "订单服务运行环境",
+                    "description": "可启动的订单服务",
+                }
+            ]
+        },
+        DECISION_FILE: {
+            "user_decisions": [],
+            "model_decisions": [
+                {
+                    "id": "DEC-1",
+                    "step": "第 1 步",
+                    "decision": "采用状态转移模型描述订单支付流程",
+                    "alternatives": "考虑过只列单条用例，未能覆盖状态迁移",
+                    "rationale": "状态迁移是需求的核心行为",
+                    "source": "技能定的",
+                }
+            ],
+        },
+    }
 
 
 def write_docs(root, files):
@@ -52,17 +177,24 @@ class EntryUsageTests(unittest.TestCase):
         self.tmp = Path(self._tmp.name)
 
     def test_no_args_and_unknown_commands_exit_2(self):
+        for argv in (
+            [],
+            ["--rules", "extra"],
+            ["--rules", str(self.tmp)],
+            ["prep-review", "x"],
+            ["--bogus"],
+            ["--legacy-keyword"],
+        ):
+            with self.subTest(argv=argv):
+                code, out = run_main(*argv)
+                self.assertEqual(code, 2, out)
+                self.assertIn("用法", out)
+                self.assertIn(check_docs.USAGE.splitlines()[0], out)
+
         code, out = run_main()
         self.assertEqual(code, 2)
         for word in ("issue", "overview", "names", "退出码"):
             self.assertIn(word, out)
-
-        for argv in (["--rules"], ["prep-review", "x"], [str(self.tmp)]):
-            with self.subTest(argv=argv):
-                code, out = run_main(*argv)
-                self.assertEqual(code, 2)
-                self.assertIn("用法", out)
-                self.assertIn(check_docs.USAGE.splitlines()[0], out)
 
     def test_main_prefers_utf8_streams(self):
         buf = io.StringIO()
@@ -223,6 +355,259 @@ class EntryUsageTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("<U+1F600>", out)
         self.assertNotIn(chr(0x1F600), out)
+
+    def test_rules_command(self):
+        code, out = run_main("--rules")
+        self.assertEqual(code, 0)
+        self.assertIn("用法：", out)
+        self.assertIn(
+            "退出码：0 成功；1 有机械错误；2 用法、输入或环境错误。", out
+        )
+        for word in ("B1", "B29", "--legacy-keyword", "Decision Basis.json"):
+            self.assertIn(word, out)
+        for rule_id, _level, title, _description in vocab.RULES:
+            self.assertIn(rule_id, out)
+            self.assertIn(title, out)
+        for line in check_docs.USAGE.splitlines():
+            self.assertIn(line, out)
+
+        for argv in (["--rules", "extra"], ["--rules", str(self.tmp)]):
+            with self.subTest(argv=argv):
+                code, out = run_main(*argv)
+                self.assertEqual(code, 2)
+                self.assertIn("--rules 不接受其它参数。", out)
+                self.assertIn("用法", out)
+
+        # main(None) 仍按 sys.argv 分派
+        with mock.patch.object(sys, "argv", ["check_docs.py", "--rules"]):
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                code = check_docs.main()
+        self.assertEqual(code, 0)
+        self.assertIn("B1", buf.getvalue())
+
+    def test_default_check_dispatch_and_usage_errors(self):
+        # 空目录（六份缺失）→ 2
+        code, out = run_main(str(self.tmp))
+        self.assertEqual(code, 2, out)
+        self.assertIn("缺文件：", out)
+
+        # 不存在目录 → 2
+        code, out = run_main(str(self.tmp / "missing"))
+        self.assertEqual(code, 2, out)
+        self.assertIn("读不到目录：", out)
+
+        # 最小合法六份 → 0，第一行是汇总行
+        write_docs(self.tmp, minimal_docs())
+        code, out = run_main(str(self.tmp))
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out.splitlines()[0], "机械检查：0 个错误，0 个提示。")
+
+        # 选项与位置参数任意顺序，解析结果原样交给 checks.cmd_check
+        json_path = self.tmp / "report.json"
+        with mock.patch.object(
+            check_docs.checks, "cmd_check", return_value=0
+        ) as cmd:
+            code, out = run_main(
+                "--json-report", str(json_path),
+                str(self.tmp),
+                "--legacy-keyword", "词甲", "词乙",
+                "--base", "HEAD",
+            )
+        self.assertEqual(code, 0)
+        cmd.assert_called_once_with(
+            self.tmp, ["词甲", "词乙"], "HEAD", json_path
+        )
+
+        # 无位置参数（只有 --json-report x）→ 2
+        code, out = run_main("--json-report", "x")
+        self.assertEqual(code, 2)
+        self.assertIn("默认检查需要恰好一个位置参数：<产出目录>。", out)
+        self.assertIn("用法", out)
+
+        # 两个位置参数 → 2
+        code, out = run_main(str(self.tmp), str(self.tmp))
+        self.assertEqual(code, 2)
+        self.assertIn("默认检查需要恰好一个位置参数：<产出目录>。", out)
+
+        # 未知选项 → 2
+        code, out = run_main(str(self.tmp), "--bogus")
+        self.assertEqual(code, 2)
+        self.assertIn("不认识的参数：--bogus", out)
+
+        bad_cases = (
+            (
+                [str(self.tmp), "--json-report"],
+                "--json-report 后面要跟一个文件路径。",
+            ),
+            (
+                [
+                    str(self.tmp),
+                    "--json-report", "a.json",
+                    "--json-report", "b.json",
+                ],
+                "--json-report 只能出现一次。",
+            ),
+            ([str(self.tmp), "--base"], "--base 后面要跟一个提交号。"),
+            (
+                [str(self.tmp), "--base", "HEAD", "--base", "HEAD"],
+                "--base 只能出现一次。",
+            ),
+        )
+        for argv, message in bad_cases:
+            with self.subTest(argv=argv):
+                code, out = run_main(*argv)
+                self.assertEqual(code, 2, out)
+                self.assertIn(message, out)
+                self.assertIn("用法", out)
+
+    def test_legacy_keyword_parsing(self):
+        data = minimal_docs()
+        data[CASE_FILE]["cases"][0]["goal"] = "旧词甲 prior keyword"
+        data[CASE_FILE]["cases"][0]["input"] = "旧词乙"
+        write_docs(self.tmp, data)
+
+        code, out = run_main(
+            str(self.tmp), "--legacy-keyword", "旧词甲", "旧词乙"
+        )
+        self.assertEqual(code, 1, out)
+        self.assertEqual(out.count("[err] B26"), 2)
+
+        # 关键词列表在 --json-report 前结束
+        report_path = self.tmp / "legacy-report.json"
+        code, out = run_main(
+            "--legacy-keyword", "旧词甲",
+            "--json-report", str(report_path),
+            str(self.tmp),
+        )
+        self.assertEqual(code, 1, out)
+        self.assertTrue(report_path.is_file())
+        payload = json.loads(report_path.read_text(encoding="utf-8"))
+        self.assertEqual(len(payload["issues"]), 1)
+        self.assertEqual(payload["issues"][0]["rule"], "B26")
+
+        # 同一词传两次只报一条（JSON 报告 issues 计数）
+        dup_path = self.tmp / "legacy-dup.json"
+        code, out = run_main(
+            str(self.tmp), "--legacy-keyword", "旧词甲", "旧词甲",
+            "--json-report", str(dup_path),
+        )
+        self.assertEqual(code, 1, out)
+        issues = json.loads(dup_path.read_text(encoding="utf-8"))["issues"]
+        self.assertEqual(
+            [issue["rule"] for issue in issues], ["B26"]
+        )
+
+        # 关键词去重保序后传给 checks.cmd_check
+        with mock.patch.object(
+            check_docs.checks, "cmd_check", return_value=0
+        ) as cmd:
+            code, out = run_main(
+                str(self.tmp), "--legacy-keyword",
+                "旧词甲", "旧词乙", "旧词甲",
+            )
+        self.assertEqual(code, 0)
+        cmd.assert_called_once_with(
+            self.tmp, ["旧词甲", "旧词乙"], None, None
+        )
+
+        # 未传 --legacy-keyword 时不扫描
+        code, out = run_main(str(self.tmp))
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("B26", out)
+
+        bad_cases = (
+            (
+                [str(self.tmp), "--legacy-keyword", ""],
+                "--legacy-keyword 的关键词不能是空串或纯空白。",
+            ),
+            (
+                [str(self.tmp), "--legacy-keyword", "   "],
+                "--legacy-keyword 的关键词不能是空串或纯空白。",
+            ),
+            (
+                ["--legacy-keyword", "--json-report", "x", str(self.tmp)],
+                "--legacy-keyword 后面至少要跟一个关键词。",
+            ),
+            (
+                [
+                    str(self.tmp), "--legacy-keyword", "-x",
+                ],
+                "--legacy-keyword 后面至少要跟一个关键词。",
+            ),
+            (
+                [
+                    "--legacy-keyword", "旧词甲",
+                    "--legacy-keyword", "旧词乙",
+                    str(self.tmp),
+                ],
+                "--legacy-keyword 只能出现一次。",
+            ),
+            (
+                [str(self.tmp), "--legacy-keyword", "旧词甲", "-x"],
+                "不认识的参数：-x",
+            ),
+        )
+        for argv, message in bad_cases:
+            with self.subTest(argv=argv):
+                code, out = run_main(*argv)
+                self.assertEqual(code, 2, out)
+                self.assertIn(message, out)
+                self.assertIn("用法", out)
+
+    def test_json_report_option(self):
+        data = minimal_docs()
+        data[CASE_FILE]["cases"][0]["input"] = "待定"
+        write_docs(self.tmp, data)
+
+        report_path = self.tmp / "report.json"
+        code, out = run_main(
+            str(self.tmp), "--json-report", str(report_path)
+        )
+        self.assertEqual(code, 1, out)
+        self.assertIn("[err] B16", out)
+        self.assertIn("机械检查：", out)
+        payload = json.loads(report_path.read_text(encoding="utf-8"))
+        self.assertEqual(list(payload.keys()), ["issues"])
+        self.assertEqual(len(payload["issues"]), 1)
+        issue = payload["issues"][0]
+        self.assertEqual(
+            list(issue.keys()),
+            ["file", "entry_id", "field", "rule", "level", "message"],
+        )
+        for key in issue:
+            self.assertIsInstance(issue[key], str)
+        self.assertEqual(issue["rule"], "B16")
+        self.assertEqual(issue["level"], "err")
+        self.assertEqual(issue["entry_id"], "TC-1")
+        self.assertEqual(issue["field"], "cases[0].input")
+
+        # 写不了报告文件 → 2，人读报告仍已打印
+        bad_path = self.tmp / "no_such_dir" / "report.json"
+        code, out = run_main(str(self.tmp), "--json-report", str(bad_path))
+        self.assertEqual(code, 2, out)
+        self.assertIn("写不了报告文件：", out)
+        self.assertIn("[err] B16", out)
+        self.assertIn("机械检查：", out)
+        self.assertFalse(bad_path.exists())
+
+    def test_default_check_missing_files_exit_2(self):
+        report_path = self.tmp / "report.json"
+        code, out = run_main(
+            str(self.tmp), "--json-report", str(report_path)
+        )
+        self.assertEqual(code, 2, out)
+        self.assertIn("缺文件：", out)
+        self.assertNotIn("Traceback", out)
+        self.assertFalse(report_path.exists())
+
+        partial = self.tmp / "partial"
+        partial.mkdir()
+        write_docs(partial, {MODEL_FILE: minimal_docs()[MODEL_FILE]})
+        code, out = run_main(str(partial))
+        self.assertEqual(code, 2, out)
+        self.assertIn("缺文件：", out)
+        self.assertNotIn("Traceback", out)
 
 
 if __name__ == "__main__":
