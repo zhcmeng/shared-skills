@@ -223,7 +223,15 @@ class EntryUsageTests(unittest.TestCase):
 
         code, out = run_main()
         self.assertEqual(code, 2)
-        for word in ("issue", "overview", "names", "退出码"):
+        for word in (
+            "issue",
+            "overview",
+            "names",
+            "prep-review",
+            "reconcile",
+            "aggregate-reports",
+            "退出码",
+        ):
             self.assertIn(word, out)
 
     def test_main_prefers_utf8_streams(self):
@@ -665,6 +673,242 @@ class EntryUsageTests(unittest.TestCase):
         self.assertNotIn("机械检查：", out)
         self.assertNotIn("Traceback", err)
         self.assertNotIn("Traceback", out)
+
+
+class NewSubcommandEntryTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.tmp = Path(self._tmp.name)
+
+    def _make_root(self):
+        root = self.tmp / "root"
+        root.mkdir()
+        write_docs(root, minimal_docs())
+        return root
+
+    def _basis_file(self):
+        basis = self.tmp / "basis.txt"
+        basis.write_text("依据文件第一行\n", encoding="utf-8")
+        return basis
+
+    def _make_out(self, name="out"):
+        out = self.tmp / name
+        out.mkdir()
+        (out / "rules.txt").write_text("规则占位\n", encoding="utf-8")
+        return out
+
+    @staticmethod
+    def _make_reconcile_out(out, skip_report=None):
+        out.mkdir()
+        for n in range(1, 9):
+            (out / vocab.BRIEF_MD_TEMPLATE.format(n)).write_text(
+                f"# brief\n\n{vocab.BRIEF_KEYS_HEADING}\nTC-{n}\n\n## 材料\n",
+                encoding="utf-8",
+            )
+            if skip_report == n:
+                continue
+            (out / vocab.REPORT_MD_TEMPLATE.format(n)).write_text(
+                f"判据核对通过\n\n{vocab.CHECKED_HEADING}\nTC-{n}\n",
+                encoding="utf-8",
+            )
+
+    def test_new_subcommand_usage_errors(self):
+        cases = (
+            ["prep-review"],
+            ["prep-review", str(self.tmp)],
+            ["prep-review", str(self.tmp), "--out"],
+            ["prep-review", str(self.tmp), "--out", str(self.tmp / "o")],
+            ["prep-review", "a", "b", "--out", "o", "--basis", "x"],
+            [
+                "prep-review", str(self.tmp),
+                "--out", "o", "--basis", "x", "--out", "o2",
+            ],
+            ["reconcile"],
+            ["reconcile", "--out"],
+            ["reconcile", "--out", str(self.tmp), "--brief", "b"],
+            ["reconcile", "--out", str(self.tmp), "--report", "r"],
+            ["reconcile", "--out", str(self.tmp), "extra"],
+            ["aggregate-reports"],
+            ["aggregate-reports", "--out", str(self.tmp), "extra"],
+            [
+                "aggregate-reports",
+                "--out", str(self.tmp), "--out", str(self.tmp),
+            ],
+            ["prep-review", "x"],
+        )
+        for argv in cases:
+            with self.subTest(argv=argv):
+                code, out = run_main(*argv)
+                self.assertEqual(code, 2, out)
+                self.assertIn("用法", out)
+
+    def test_prep_review_entry_runs_default_check_when_no_mech_report(self):
+        root = self._make_root()
+        out = self._make_out()
+        basis = self._basis_file()
+        with mock.patch.object(
+            check_docs.checks, "cmd_check", wraps=check_docs.checks.cmd_check
+        ) as cmd:
+            code, text = run_main(
+                "prep-review",
+                str(root), "--out", str(out), "--basis", str(basis),
+            )
+        self.assertEqual(code, 0, text)
+        cmd.assert_called_once()
+        json_path = Path(cmd.call_args.args[3])
+        self.assertTrue(json_path.name.startswith("tcd-mech-"))
+        self.assertFalse(json_path.exists())
+        self.assertEqual(
+            json_path.parent.resolve(),
+            Path(tempfile.gettempdir()).resolve(),
+        )
+        for name in (
+            "shared.md",
+            "warn.txt",
+            "overall-brief.md",
+            "brief-1.md",
+            "brief-8.md",
+        ):
+            self.assertTrue((out / name).is_file(), name)
+        self.assertFalse((out / "mech-report.json").exists())
+        self.assertFalse((out / "mech-report.txt").exists())
+        self.assertEqual(list(out.glob("tcd-mech-*")), [])
+
+    def test_prep_review_entry_mech_failure_exit_2_and_cleanup(self):
+        root = self._make_root()
+        out = self._make_out()
+        basis = self._basis_file()
+        captured = []
+
+        def failing_with_report(root_arg, legacy, base, json_report):
+            captured.append(Path(json_report))
+            Path(json_report).write_text(
+                json.dumps({"issues": []}, ensure_ascii=False),
+                encoding="utf-8",
+            )
+            return 1
+
+        with mock.patch.object(
+            check_docs.checks, "cmd_check", side_effect=failing_with_report
+        ):
+            code, text = run_main(
+                "prep-review",
+                str(root), "--out", str(out), "--basis", str(basis),
+            )
+        self.assertEqual(code, 2, text)
+        self.assertIn("机械检查未退 0，未生成审核材料。", text)
+        self.assertTrue(captured[0].name.startswith("tcd-mech-"))
+        self.assertFalse(captured[0].exists())
+        self.assertFalse((out / "shared.md").exists())
+
+        captured.clear()
+
+        def failing_with_usage(root_arg, legacy, base, json_report):
+            captured.append(Path(json_report))
+            return 2
+
+        with mock.patch.object(
+            check_docs.checks, "cmd_check", side_effect=failing_with_usage
+        ):
+            code, text = run_main(
+                "prep-review",
+                str(root), "--out", str(out), "--basis", str(basis),
+            )
+        self.assertEqual(code, 2, text)
+        self.assertFalse(captured[0].exists())
+        self.assertFalse((out / "shared.md").exists())
+
+    def test_prep_review_entry_with_mech_report_skips_check(self):
+        root = self._make_root()
+        out = self._make_out()
+        basis = self._basis_file()
+        issue = {
+            "file": "Test Data Requirements.json",
+            "entry_id": "DATA-1",
+            "field": "data_refs",
+            "rule": "W1",
+            "level": "warn",
+            "message": "data_refs 字段未引用（文本是否提及见对照材料）",
+        }
+        mech = self.tmp / "mech.json"
+        mech.write_text(
+            json.dumps({"issues": [issue]}, ensure_ascii=False),
+            encoding="utf-8",
+        )
+        with mock.patch.object(check_docs.checks, "cmd_check") as cmd:
+            code, text = run_main(
+                "prep-review",
+                str(root), "--out", str(out),
+                "--basis", str(basis), "--mech-report", str(mech),
+            )
+        self.assertEqual(code, 0, text)
+        cmd.assert_not_called()
+        warn_text = (out / "warn.txt").read_text(encoding="utf-8")
+        self.assertIn("[warn] W1", warn_text)
+
+        err_issue = dict(issue)
+        err_issue["level"] = "err"
+        err_mech = self.tmp / "mech-err.json"
+        err_mech.write_text(
+            json.dumps({"issues": [err_issue]}, ensure_ascii=False),
+            encoding="utf-8",
+        )
+        out2 = self._make_out("out2")
+        with mock.patch.object(check_docs.checks, "cmd_check") as cmd2:
+            code, text = run_main(
+                "prep-review",
+                str(root), "--out", str(out2),
+                "--basis", str(basis), "--mech-report", str(err_mech),
+            )
+        self.assertEqual(code, 2, text)
+        cmd2.assert_not_called()
+        self.assertFalse((out2 / "shared.md").exists())
+
+    def test_reconcile_and_aggregate_dispatch(self):
+        out = self.tmp / "out"
+        self._make_reconcile_out(out)
+
+        code, text = run_main("reconcile", "--out", str(out))
+        self.assertEqual(code, 0, text)
+        self.assertIn("对账通过。", text)
+
+        code, text = run_main("aggregate-reports", "--out", str(out))
+        self.assertEqual(code, 0, text)
+        self.assertTrue((out / vocab.TABLE_A_MD).is_file())
+
+        out_missing = self.tmp / "out-missing"
+        self._make_reconcile_out(out_missing, skip_report=8)
+        code, text = run_main("aggregate-reports", "--out", str(out_missing))
+        self.assertEqual(code, 2, text)
+        self.assertFalse((out_missing / vocab.TABLE_A_MD).exists())
+        code, text = run_main("reconcile", "--out", str(out_missing))
+        self.assertEqual(code, 1, text)
+
+    def test_entry_rejects_unknown_option_and_missing_values(self):
+        cases = (
+            (
+                ["reconcile", "--out", str(self.tmp), "--bogus"],
+                "不认识的参数：--bogus",
+            ),
+            (
+                ["aggregate-reports", "--out"],
+                "--out 后面要跟一个目录路径。",
+            ),
+            (
+                [
+                    "prep-review", str(self.tmp),
+                    "--out", str(self.tmp), "--basis",
+                ],
+                "--basis 后面要跟一个依据文件路径。",
+            ),
+        )
+        for argv, message in cases:
+            with self.subTest(argv=argv):
+                code, out = run_main(*argv)
+                self.assertEqual(code, 2, out)
+                self.assertIn(message, out)
+                self.assertIn("用法", out)
 
 
 if __name__ == "__main__":

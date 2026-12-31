@@ -2,11 +2,13 @@
 # -*- coding: utf-8 -*-
 """test-case-design 机械检查的入口：参数解析、子命令分派、用法与退出码。"""
 
+import json
 import sys
+import tempfile
 from pathlib import Path
 from typing import Optional, Sequence
 
-from tcd import checks, numbering, report
+from tcd import checks, numbering, prepare, report, review
 
 USAGE = """用法：
   check_docs.py <产出目录> [--legacy-keyword 词1 词2 ...] [--json-report <文件>] [--base <提交>]
@@ -158,6 +160,173 @@ def _run_check(rest: list[str]) -> int:
     return checks.cmd_check(root, legacy, base, json_report)
 
 
+def _run_prep_review(rest: list[str]) -> int:
+    labels = {
+        "--out": "临时材料目录",
+        "--basis": "依据文件路径",
+        "--src": "源码路径",
+        "--user-summary": "用户输入摘要文件路径",
+        "--mech-report": "机械报告文件路径",
+        "--baseline-diff": "基线 diff 文件路径",
+    }
+    single_labels = {
+        "--out", "--user-summary", "--mech-report", "--baseline-diff"
+    }
+    root: Optional[Path] = None
+    out: Optional[Path] = None
+    basis: list[Path] = []
+    sources: list[Path] = []
+    single: dict[str, Optional[Path]] = {
+        "--user-summary": None,
+        "--mech-report": None,
+        "--baseline-diff": None,
+    }
+    index = 0
+    while index < len(rest):
+        token = rest[index]
+        if token not in labels:
+            if token.startswith("-"):
+                return _usage_error(f"不认识的参数：{token}")
+            if root is not None:
+                return _usage_error(
+                    "prep-review 需要恰好一个位置参数：<产出目录>。"
+                )
+            root = Path(token)
+            index += 1
+            continue
+        if token in single_labels:
+            already = (
+                out is not None if token == "--out" else single[token] is not None
+            )
+            if already:
+                return _usage_error(f"{token} 只能出现一次。")
+        if index + 1 >= len(rest):
+            return _usage_error(
+                f"{token} 后面要跟一个{labels[token]}。"
+            )
+        value = rest[index + 1]
+        if value == "":
+            return _usage_error(f"{token} 不能是空串。")
+        if token == "--out":
+            out = Path(value)
+        elif token == "--basis":
+            basis.append(Path(value))
+        elif token == "--src":
+            sources.append(Path(value))
+        else:
+            single[token] = Path(value)
+        index += 2
+    if root is None:
+        return _usage_error("prep-review 需要恰好一个位置参数：<产出目录>。")
+    if out is None:
+        return _usage_error("prep-review 需要 --out <临时材料目录>。")
+    if not basis:
+        return _usage_error("prep-review 至少需要一个 --basis <依据文件>。")
+
+    temp_path: Optional[Path] = None
+    try:
+        mech_path = single["--mech-report"]
+        if mech_path is None:
+            handle = tempfile.NamedTemporaryFile(
+                prefix="tcd-mech-", suffix=".json", delete=False
+            )
+            temp_path = Path(handle.name)
+            handle.close()
+            code = checks.cmd_check(root, None, None, temp_path)
+            if code == report.EXIT_USAGE:
+                return report.EXIT_USAGE
+            if code != report.EXIT_OK:
+                report.emit("机械检查未退 0，未生成审核材料。")
+                return report.EXIT_USAGE
+            mech_path = temp_path
+        request = prepare.PrepReviewRequest(
+            root=root,
+            out_dir=out,
+            basis=tuple(basis),
+            sources=tuple(sources),
+            user_summary=single["--user-summary"],
+            mech_report=mech_path,
+            baseline_diff=single["--baseline-diff"],
+        )
+        return prepare.cmd_prep_review(request)
+    finally:
+        if temp_path is not None:
+            try:
+                temp_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+
+
+def _run_reconcile(rest: list[str]) -> int:
+    out: Optional[Path] = None
+    brief: Optional[Path] = None
+    report_path: Optional[Path] = None
+    seen_brief = False
+    seen_report = False
+    index = 0
+    while index < len(rest):
+        token = rest[index]
+        if token in ("--out", "--brief", "--report"):
+            if token == "--out":
+                if out is not None:
+                    return _usage_error("--out 只能出现一次。")
+            elif token == "--brief":
+                if seen_brief:
+                    return _usage_error("--brief 只能出现一次。")
+            else:
+                if seen_report:
+                    return _usage_error("--report 只能出现一次。")
+            if index + 1 >= len(rest):
+                return _usage_error(f"{token} 后面要跟一个文件路径。")
+            value = rest[index + 1]
+            if value == "":
+                return _usage_error(f"{token} 不能是空串。")
+            if token == "--out":
+                out = Path(value)
+            elif token == "--brief":
+                seen_brief = True
+                brief = Path(value)
+            else:
+                seen_report = True
+                report_path = Path(value)
+            index += 2
+            continue
+        if token.startswith("-"):
+            return _usage_error(f"不认识的参数：{token}")
+        return _usage_error(f"reconcile 不接受位置参数：{token}")
+    if out is None:
+        return _usage_error("reconcile 需要 --out <临时材料目录>。")
+    if (brief is None) != (report_path is None):
+        return _usage_error(
+            "reconcile 的 --brief 与 --report 必须同时给出或同时不给出。"
+        )
+    return review.cmd_reconcile(out, brief, report_path)
+
+
+def _run_aggregate_reports(rest: list[str]) -> int:
+    out: Optional[Path] = None
+    index = 0
+    while index < len(rest):
+        token = rest[index]
+        if token == "--out":
+            if out is not None:
+                return _usage_error("--out 只能出现一次。")
+            if index + 1 >= len(rest):
+                return _usage_error("--out 后面要跟一个目录路径。")
+            value = rest[index + 1]
+            if value == "":
+                return _usage_error("--out 不能是空串。")
+            out = Path(value)
+            index += 2
+            continue
+        if token.startswith("-"):
+            return _usage_error(f"不认识的参数：{token}")
+        return _usage_error(f"aggregate-reports 不接受位置参数：{token}")
+    if out is None:
+        return _usage_error("aggregate-reports 需要 --out <临时材料目录>。")
+    return review.cmd_aggregate_reports(out)
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     report.prefer_utf8(sys.stdout)
     report.prefer_utf8(sys.stderr)
@@ -176,6 +345,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return _run_overview(rest)
     if args[0] == "names":
         return _run_names(rest)
+    if args[0] == "prep-review":
+        return _run_prep_review(rest)
+    if args[0] == "reconcile":
+        return _run_reconcile(rest)
+    if args[0] == "aggregate-reports":
+        return _run_aggregate_reports(rest)
     return _run_check(args)
 
 
