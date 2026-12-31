@@ -69,7 +69,9 @@
 
 阶段不适用，不列补充技能建议
 
-### 阶段 3：开发（补充技能清单改编号清单并写入 Skill 工具发起要求）
+### 阶段 3：开发（补充技能清单改编号清单并写入 Skill 工具发起要求）（已完成）
+
+> 2026-12-31 实施子阶段 3-1 按 `superpowers:brainstorming` 原文「整篇改动可一条消息展示」档位完成（展示改动经用户同意后直接改，无设计文档与实施计划）；规则文本含编号清单写法与 Skill 工具发起及发起时点，其余文件无 diff，两处版本号 1.46.25 一致；`checks/verify.sh` 的 `95-coding-workflow-skill.sh`、`70-version-consistency.sh`、`75-include-manifest.sh` 通过，`90-test-case-design.sh` 失败（test-case-design 的既有测试，与本需求无关，经用户确认用 `--no-verify` 提交）；提交 63db08f。
 
 **类型**：开发
 
@@ -107,7 +109,9 @@
 - mattpocock-skills:writing-for-agents：改写技能提示词与规则文本时，按给模型写文档的写法把关
 - superpowers:writing-skills：编辑既有技能时的写法与部署前自检指引
 
-#### 实施子阶段 3-1：补充技能清单改编号清单并写入 Skill 工具发起要求并抬版本号
+#### 实施子阶段 3-1：补充技能清单改编号清单并写入 Skill 工具发起要求并抬版本号（已完成）
+
+> 2026-12-31 改动经用户同意（showed-whole 档位，不写设计文档与实施计划），直接实现并做开发自带验证；交付 `coding-workflow/SKILL.md`、`plugin/.claude-plugin/plugin.json`、`.claude-plugin/marketplace.json`；提交 63db08f。
 
 **类型**：开发
 
