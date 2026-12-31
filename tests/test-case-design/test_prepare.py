@@ -812,12 +812,9 @@ class PrepHappyPathTests(unittest.TestCase):
             )
             self.assertIn(HARD_BOUNDARY_SNIPPET, text)
             attachments = section_between(text, "## 本组专属附件")
-            if group in (1, 2, 3, 4, 5, 6):
-                self.assertTrue(
-                    attachments.lstrip().startswith("### "), f"brief-{group}"
-                )
-            else:
-                self.assertEqual(attachments.strip(), vocab.EMPTY_LIST_MARK)
+            self.assertTrue(
+                attachments.lstrip().startswith("### "), f"brief-{group}"
+            )
 
         brief1 = (self.out / vocab.BRIEF_MD_TEMPLATE.format(1)).read_text(
             encoding="utf-8"
@@ -1917,6 +1914,469 @@ class Group456Tests(unittest.TestCase):
         self.assertIn("### 逐对 (TC, TCOV) 合并对照", attach6)
         self.assertEqual(
             attach6.strip(), "### 逐对 (TC, TCOV) 合并对照\n\n（无）"
+        )
+
+
+def group78_fixture():
+    """组 7～8 测试用默认夹具部件（可直接展开为 write_group456_root 参数）。"""
+    procs = [
+        {
+            "id": "TP-1",
+            "english_name": "tp_first",
+            "goal": "执行主流程",
+            "executor": "脚本",
+            "change_scope": "只读",
+            "startup": "准备 DATA-1",
+            "ordered_tc_refs": ["TC-1", "TC-2"],
+            "relation": "接下来执行 TP-2",
+            "stop_and_teardown": "清理",
+            "env_refs": ["ENV-1"],
+            "data_refs": ["DATA-1"],
+            "pre_tp_refs": [],
+        },
+        {
+            "id": "TP-2",
+            "english_name": "tp_second",
+            "goal": "执行后续流程",
+            "executor": "脚本",
+            "change_scope": "只读",
+            "startup": "复用 TP-1 环境",
+            "ordered_tc_refs": ["TC-3"],
+            "relation": "无",
+            "stop_and_teardown": "无残留",
+            "env_refs": [],
+            "data_refs": ["DATA-1"],
+            "pre_tp_refs": ["TP-1"],
+        },
+        {
+            "id": "TP-3",
+            "english_name": "tp_third",
+            "goal": "执行独立流程",
+            "executor": "控制器",
+            "change_scope": "会写",
+            "startup": "启动独立服务",
+            "ordered_tc_refs": ["TC-4"],
+            "relation": "后续 TP-3",
+            "stop_and_teardown": "结束清理",
+            "env_refs": [],
+            "data_refs": [],
+            "pre_tp_refs": [],
+        },
+    ]
+    cases = [
+        make_case(
+            "TC-1",
+            preconditions="在 TC-3 之后；不能提 TC-2",
+            input="先做 DATA-1 再写 DATA-2",
+            data_refs=["DATA-1"],
+            expected="退出码 0",
+            assertion_layer="落在输出上",
+        ),
+        make_case(
+            "TC-2",
+            preconditions="按顺序",
+            input="修改 DATA-1 的数据",
+            expected="状态已更新",
+        ),
+        make_case(
+            "TC-3",
+            pre_tc_refs=["TC-1"],
+            data_refs=["DATA-1"],
+        ),
+        make_case(
+            "TC-4",
+            input="查询 orders_table 记录",
+            data_refs=[],
+            env_refs=[],
+        ),
+    ]
+    data = [
+        {
+            "id": "DATA-1",
+            "english_name": "orders_table",
+            "description": "订单数据库 表 orders_table 记录",
+            "body": "orders_table 行数据",
+            "reset_requirement": "不需要",
+        },
+        {
+            "id": "DATA-2",
+            "english_name": "log_file",
+            "description": "日志文件 log_file 内容",
+            "body": "",
+            "reset_requirement": "每个用例前清空",
+        },
+    ]
+    env = [
+        {
+            "id": "ENV-1",
+            "english_name": "order_service",
+            "item_name": "订单服务",
+            "description": "可启动服务",
+        },
+        {
+            "id": "ENV-2",
+            "english_name": "log_dir",
+            "item_name": "日志目录",
+            "description": "日志落盘",
+        },
+    ]
+    model_decs = [
+        make_dec("DEC-1", "订正 DEC-4：改为方案 A"),
+        make_dec("DEC-2", "撤销 DEC-4：不再采用"),
+        make_dec("DEC-3", "参考 DEC-1 与 DEC-10"),
+        make_dec("DEC-4", "原始约定"),
+        make_dec("DEC-5", "第五项决定", rationale="引用 DEC-1"),
+        make_dec("DEC-10", "其他约定"),
+    ]
+    return {
+        "procs": procs,
+        "cases": cases,
+        "data": data,
+        "env": env,
+        "user_decs": [],
+        "model_decs": model_decs,
+        "models": [],
+        "tcovs": [],
+        "coverage_map": [],
+        "common_preconditions": (
+            "公共前置提及 DATA-2；必须执行 TC-2 之后再做 TC-1"
+        ),
+    }
+
+
+def run_group78_prep(case_dir: Path, root: Path, baseline_diff=None):
+    case_dir.mkdir(parents=True, exist_ok=True)
+    out = case_dir / "out"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / vocab.RULES_TXT).write_text("规则占位\n", encoding="utf-8")
+    request = prepare.PrepReviewRequest(
+        root=root,
+        out_dir=out,
+        basis=(tmp_basis_file(case_dir),),
+        sources=(),
+        user_summary=None,
+        mech_report=tmp_mech_report([], case_dir),
+        baseline_diff=baseline_diff,
+    )
+    code, stdout = run_prep(request)
+    return code, stdout, out
+
+
+class Group78Tests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.tmp = Path(self._tmp.name)
+
+    def _attachment(self, out: Path, group: int) -> str:
+        text = (
+            out / vocab.BRIEF_MD_TEMPLATE.format(group)
+        ).read_text(encoding="utf-8")
+        return section_between(text, "## 本组专属附件")
+
+    def test_group7_tp_tc_context_and_direct_successors(self):
+        root = write_group456_root(
+            self.tmp / "g7-ctx-root", **group78_fixture()
+        )
+        code, stdout, out = run_group78_prep(self.tmp / "g7-ctx-case", root)
+        self.assertEqual(code, 0, stdout)
+        attach = self._attachment(out, 7)
+        self.assertIn("### g7-tp-tc-context", attach)
+        section = _section(attach, "### g7-tp-tc-context", "### ")
+        tp1_line = next(
+            line for line in section.splitlines()
+            if line.startswith("- TP-1｜")
+        )
+        self.assertIn("direct_successors=TP-2", tp1_line)
+        self.assertIn("ordered_tc_refs=1:TC-1、2:TC-2", tp1_line)
+        self.assertIn("executor=脚本", tp1_line)
+        self.assertIn("change_scope=只读", tp1_line)
+        tp2_line = next(
+            line for line in section.splitlines()
+            if line.startswith("- TP-2｜")
+        )
+        self.assertIn("pre_tp_refs=TP-1", tp2_line)
+        self.assertIn("direct_successors=（无）", tp2_line)
+        tc1_line = next(
+            line for line in section.splitlines()
+            if line.startswith("- TC-1｜")
+        )
+        self.assertIn(
+            "host_tps=TP-1（executor：脚本，位次：1）", tc1_line
+        )
+        self.assertIn("preconditions=在 TC-3 之后；不能提 TC-2", tc1_line)
+        self.assertIn("assertion_layer=落在输出上", tc1_line)
+
+    def test_group7_pair_matrix_conditions(self):
+        parts = group78_fixture()
+        parts["procs"][0]["relation"] = "接下来执行 TP-2 与 TP-3"
+        root = write_group456_root(self.tmp / "g7-pair-root", **parts)
+        code, stdout, out = run_group78_prep(self.tmp / "g7-pair-case", root)
+        self.assertEqual(code, 0, stdout)
+        attach = self._attachment(out, 7)
+        self.assertIn("### g7-tp-pair-matrix", attach)
+        section = _section(attach, "### g7-tp-pair-matrix", "### ")
+        lines = section.splitlines()
+        pair12 = [
+            line for line in lines if line.startswith("- TP-1 ↔ TP-2｜")
+        ]
+        pair13 = [
+            line for line in lines if line.startswith("- TP-1 ↔ TP-3｜")
+        ]
+        self.assertEqual(len(pair12), 1, section)
+        self.assertEqual(len(pair13), 1, section)
+        self.assertIn("TP-2.pre_tp_refs=TP-1", pair12[0])
+        self.assertIn("共享 data_refs=DATA-1", pair12[0])
+        self.assertIn("共享 env_refs=（无）", pair12[0])
+        self.assertIn("TP-1.relation=接下来执行 TP-2 与 TP-3", pair13[0])
+        self.assertIn("TP-3.change_scope=会写", pair13[0])
+        self.assertFalse(
+            any(
+                line.startswith("- TP-2 ↔ TP-3｜")
+                or line.startswith("- TP-3 ↔ TP-2｜")
+                for line in lines
+            ),
+            section,
+        )
+        self.assertNotIn("TP-2 ↔ TP-3", section)
+        self.assertNotIn("TP-3 ↔ TP-2", section)
+
+    def test_group7_pre_ref_candidates_and_adjacent(self):
+        state_model = {
+            "id": "TM-1",
+            "english_name": "state_model",
+            "goal": "验证状态迁移",
+            "model_form": "状态转移",
+            "risk_level": "中",
+            "strategy": {
+                "techniques": ["状态转移测试"],
+                "note": "状态说明",
+                "variant": "全转移",
+            },
+            "states": ["待支付", "已支付"],
+            "events": ["支付"],
+            "transitions": [
+                {
+                    "id": "T1",
+                    "from": "待支付",
+                    "event": "支付",
+                    "guard": "",
+                    "to": "已支付",
+                    "action": "写记录",
+                    "valid": True,
+                }
+            ],
+        }
+        tcov = {
+            "id": "TCOV-1",
+            "english_name": "tcov_state",
+            "description": "覆盖 T1",
+            "technique": "状态转移测试",
+            "variant": "全转移",
+            "trace_refs": [
+                {"tm_ref": "TM-1", "element_ids": ["T1"]}
+            ],
+            "infeasible_reason": "",
+        }
+        parts = group78_fixture()
+        parts["models"] = [state_model]
+        parts["tcovs"] = [tcov]
+        parts["coverage_map"] = [{"tcov": "TCOV-1", "tc_refs": ["TC-1"]}]
+        root = write_group456_root(self.tmp / "g7-pre-root", **parts)
+        code, stdout, out = run_group78_prep(self.tmp / "g7-pre-case", root)
+        self.assertEqual(code, 0, stdout)
+        attach = self._attachment(out, 7)
+        self.assertIn("### g7-pre-ref-candidates", attach)
+        section = _section(attach, "### g7-pre-ref-candidates", "### ")
+        self.assertIn(
+            "候选 TC-3｜来源=preconditions｜分句=在 TC-3 之后", section
+        )
+        self.assertIn(
+            "候选 TC-2｜来源=preconditions｜分句=不能提 TC-2", section
+        )
+        self.assertIn("候选含否定/条件句，必须读原句判断", section)
+        adj_line = next(
+            line for line in section.splitlines()
+            if "TC-1 → TC-2" in line
+        )
+        self.assertIn(
+            "TC-1.preconditions=在 TC-3 之后；不能提 TC-2", adj_line
+        )
+        self.assertIn("TC-2.preconditions=按顺序", adj_line)
+        self.assertIn(
+            "模型转换参考，非 TC 实际结束状态断言", section
+        )
+        self.assertIn("from=待支付", section)
+        self.assertIn("event=支付", section)
+        self.assertIn("to=已支付", section)
+
+    def test_group7_data_reset_pairs_and_text_hint(self):
+        root = write_group456_root(
+            self.tmp / "g7-reset-root", **group78_fixture()
+        )
+        code, stdout, out = run_group78_prep(self.tmp / "g7-reset-case", root)
+        self.assertEqual(code, 0, stdout)
+        attach = self._attachment(out, 7)
+        self.assertIn("### g7-data-reset-pairs", attach)
+        section = _section(attach, "### g7-data-reset-pairs", "### ")
+        self.assertIn("- direct TC：TC-1、TC-3", section)
+        self.assertIn(
+            "- via_tp：TP-1（TC-1、TC-2）；TP-2（TC-3）", section
+        )
+        self.assertIn("- text_only TC：TC-2", section)
+        lines = section.splitlines()
+        tc1_row = next(
+            line for line in lines
+            if line.startswith("- DATA-1｜TP-1｜位次=1｜TC-1｜")
+        )
+        self.assertIn("紧邻下一条 TC：id=TC-2", tc1_row)
+        self.assertIn("preconditions=按顺序", tc1_row)
+        self.assertIn("input=修改 DATA-1 的数据", tc1_row)
+        tc2_row = next(
+            line for line in lines
+            if line.startswith("- DATA-1｜TP-1｜位次=2｜TC-2｜")
+        )
+        self.assertIn("input=修改 DATA-1 的数据", tc2_row)
+        self.assertIn("text_hint=true", tc2_row)
+        self.assertIn("后继：TP 末位", tc2_row)
+        self.assertIn("模型待判顺序：TP-2 首条 TC-3", tc2_row)
+        self.assertIn("stop_and_teardown=清理", tc2_row)
+        self.assertIn(
+            "common_preconditions=公共前置提及 DATA-2；必须执行 TC-2 之后再做 TC-1",
+            tc2_row,
+        )
+        data2_row = next(
+            line for line in lines
+            if line.startswith("- DATA-2｜TP-1｜位次=1｜TC-1｜")
+        )
+        self.assertIn("reset_requirement=每个用例前清空", data2_row)
+        self.assertNotIn("text_hint=true", data2_row)
+
+    def test_group7_ref_diff_token_and_env(self):
+        parts = group78_fixture()
+        parts["model_decs"] = parts["model_decs"] + [
+            make_dec("DEC-6", "第 0 步风险定为中", step="第 0 步")
+        ]
+        root = write_group456_root(self.tmp / "g7-diff-root", **parts)
+        code, stdout, out = run_group78_prep(self.tmp / "g7-diff-case", root)
+        self.assertEqual(code, 0, stdout)
+        attach = self._attachment(out, 7)
+        self.assertIn("### g7-data-env-ref-diff", attach)
+        section = _section(attach, "### g7-data-env-ref-diff", "### ")
+        tc1_row = next(
+            line for line in section.splitlines()
+            if line.startswith("- TC-1｜M_DATA=")
+        )
+        self.assertIn("M_DATA=DATA-1、DATA-2", tc1_row)
+        self.assertIn("R_DATA=DATA-1", tc1_row)
+        self.assertIn("M_DATA - R_DATA=DATA-2", tc1_row)
+        self.assertIn("R_DATA - M_DATA=（无）", tc1_row)
+        self.assertIn(
+            "M_DATA - R_DATA 原分句：DATA-2｜分句=先做 DATA-1 再写 DATA-2",
+            section,
+        )
+        common_line = next(
+            line for line in section.splitlines()
+            if line.startswith("common_preconditions｜")
+        )
+        self.assertIn("DATA-2", common_line)
+        self.assertIn("TC-2", common_line)
+        self.assertIn("orders_table → DATA-1", section)
+        self.assertIn("仅提示，本身不产生不符合", section)
+        env_section = _section(
+            attach, "### ENV 清单与第 0 步 DEC", "### "
+        )
+        self.assertLess(
+            env_section.index("ENV-1"), env_section.index("ENV-2")
+        )
+        self.assertIn("item_name=订单服务", env_section)
+        self.assertIn("item_name=日志目录", env_section)
+        self.assertIn("DEC-6", env_section)
+        self.assertIn("第 0 步", env_section)
+
+    def test_group8_chains_reverse_index_and_baseline(self):
+        parts = group78_fixture()
+        parts["model_decs"] = parts["model_decs"] + [
+            make_dec("DEC-11", "只参考 DEC-10")
+        ]
+        root = write_group456_root(self.tmp / "g8-root", **parts)
+        code, stdout, out = run_group78_prep(self.tmp / "g8-case", root)
+        self.assertEqual(code, 0, stdout)
+        attach = self._attachment(out, 8)
+        self.assertIn("### 订正链末端对照表", attach)
+        chain_section = _section(
+            attach, "### 订正链末端对照表", "### "
+        )
+        dec4_line = next(
+            line for line in chain_section.splitlines()
+            if line.startswith("DEC-4：")
+        )
+        self.assertIn("链 DEC-4 → DEC-2", dec4_line)
+        self.assertIn("末端 DEC-2（已撤销，不作为有效约定）", dec4_line)
+        dec1_line = next(
+            line for line in chain_section.splitlines()
+            if line.startswith("DEC-1：")
+        )
+        self.assertIn("末端 DEC-1（有效末端）", dec1_line)
+        dec2_line = next(
+            line for line in chain_section.splitlines()
+            if line.startswith("DEC-2：")
+        )
+        self.assertIn(
+            "末端 DEC-2（已撤销，不作为有效约定）", dec2_line
+        )
+        self.assertIn("撤销 DEC-4：不再采用", dec2_line)
+
+        self.assertIn("### DEC 文本互提反向索引", attach)
+        reverse_section = _section(
+            attach, "### DEC 文本互提反向索引", "### "
+        )
+        self.assertIn("DEC-1 ← DEC-3", reverse_section)
+        self.assertIn("DEC-1 ← DEC-5", reverse_section)
+        rev_lines = reverse_section.splitlines()
+        start = rev_lines.index("DEC-1：")
+        block = []
+        for line in rev_lines[start + 1:]:
+            if not line.startswith("- "):
+                break
+            block.append(line)
+        self.assertTrue(block, reverse_section)
+        block_text = "\n".join(block)
+        self.assertNotIn("DEC-11", block_text)
+        self.assertNotIn("DEC-1 ← DEC-11", reverse_section)
+
+        base_section = _section(
+            attach, "### baseline_diff 与 DEC 变更清单", "### "
+        )
+        self.assertIn("未提供基线 diff", base_section)
+        self.assertIn(
+            "本轮新增 model_decisions / 本轮修改 user_decisions 清单：未提供",
+            base_section,
+        )
+        user_section = _section(attach, "### 用户输入摘要", "### ")
+        self.assertIn("未提供", user_section)
+
+        baseline_path = self.tmp / "baseline.json"
+        baseline_path.write_text(
+            json.dumps(
+                {"base_rev": "abc123", "empty_tree": False},
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+        code2, stdout2, out2 = run_group78_prep(
+            self.tmp / "g8-base-case", root, baseline_diff=baseline_path
+        )
+        self.assertEqual(code2, 0, stdout2)
+        attach2 = self._attachment(out2, 8)
+        base_section2 = _section(
+            attach2, "### baseline_diff 与 DEC 变更清单", "### "
+        )
+        self.assertIn(str(baseline_path.resolve()), base_section2)
+        self.assertIn("base_rev=abc123", base_section2)
+        self.assertIn("empty_tree=false", base_section2)
+        self.assertIn(
+            "仅为基线以来累计差异，非逐条 DEC 改法记录", base_section2
         )
 
 

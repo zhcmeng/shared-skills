@@ -146,6 +146,33 @@ _STRING_LITERAL_RES = (
 _SHELL_EXIT_RE = re.compile(r"\bexit\s+(\d+)")
 _SHELL_RETURN_RE = re.compile(r"\breturn\s+(\d+)")
 
+# 组 7～8 附件
+_G7_CHANGE_WORDS = (
+    "写",
+    "写入",
+    "改写",
+    "删",
+    "删除",
+    "清空",
+    "修改",
+    "改动",
+    "覆盖",
+    "移动",
+    "重命名",
+    "创建",
+    "新建",
+    "更新",
+    "重置",
+    "保存",
+    "生成",
+    "替换",
+    "追加",
+    "插入",
+    "格式化",
+    "恢复",
+)
+_G7_TOKEN_RE = re.compile(r"[A-Za-z0-9._]{4,}")
+
 
 @dataclass(frozen=True)
 class PrepReviewRequest:
@@ -2857,8 +2884,905 @@ def _group6_attachment(material: _Material) -> list[str]:
     return lines
 
 
+def _ref_ids(numbers: Any, prefix: str) -> list[str]:
+    """把编号数字集合转为带前缀的编号列表，按数字升序。"""
+    return [prefix + str(number) for number in sorted(numbers)]
+
+
+def _ref_ids_in_text(text: str, prefix: str) -> list[str]:
+    return _ref_ids(loader.ref_numbers(text, prefix), prefix)
+
+
+def _ref_numbers_from_ids(
+    identifiers: Sequence[str], prefix: str
+) -> set[int]:
+    """从引用编号列表里取属于指定前缀的数字集合。"""
+    numbers: set[int] = set()
+    for identifier in identifiers:
+        if identifier.startswith(prefix):
+            tail = identifier[len(prefix):]
+            if tail.isdigit():
+                numbers.add(int(tail))
+    return numbers
+
+
+def _clauses_for_ref(text: str, prefix: str, number: int) -> list[str]:
+    """按分句规则取含该编号（含区间展开）的原分句。"""
+    return [
+        sentence
+        for sentence in _sentences(text)
+        if number in loader.ref_numbers(sentence, prefix)
+    ]
+
+
+def _host_tps_text(
+    host_map: dict[str, list[tuple[str, str, int]]], tc_id: str
+) -> str:
+    rows = host_map.get(tc_id, [])
+    if not rows:
+        return "无宿主 TP"
+    return "；".join(
+        f"{tp_id}（executor：{executor}，位次：{pos}）"
+        for tp_id, executor, pos in rows
+    )
+
+
+def _group7_tp_tc_context_section(ctx: _Context) -> list[str]:
+    lines = ["### g7-tp-tc-context", ""]
+    host_map = _tc_host_tps(ctx)
+    lines.append("TP：")
+    if ctx.procs:
+        for proc in ctx.procs:
+            proc = _as_dict(proc)
+            tp_id = _text(proc.get("id"))
+            successors = [
+                _text(_as_dict(other).get("id"))
+                for other in ctx.procs
+                if tp_id in _str_list(_as_dict(other).get("pre_tp_refs"))
+            ]
+            ordered = [
+                f"{pos}:{tc_id}"
+                for pos, tc_id in enumerate(
+                    _str_list(proc.get("ordered_tc_refs")), start=1
+                )
+            ]
+            lines.append(
+                f"- {tp_id}｜goal={_text(proc.get('goal'))}｜"
+                f"executor={_text(proc.get('executor'))}｜"
+                f"change_scope={_text(proc.get('change_scope'))}｜"
+                f"startup={_text(proc.get('startup'))}｜"
+                f"stop_and_teardown={_text(proc.get('stop_and_teardown'))}｜"
+                f"relation={_text(proc.get('relation'))}｜"
+                f"pre_tp_refs={_list_text(_str_list(proc.get('pre_tp_refs')))}｜"
+                f"direct_successors={_list_text(successors)}｜"
+                f"data_refs={_list_text(_str_list(proc.get('data_refs')))}｜"
+                f"env_refs={_list_text(_str_list(proc.get('env_refs')))}｜"
+                f"ordered_tc_refs={_list_text(ordered)}"
+            )
+    else:
+        lines.append(vocab.EMPTY_LIST_MARK)
+    lines.append("")
+    lines.append("TC：")
+    if ctx.cases:
+        for case in ctx.cases:
+            case = _as_dict(case)
+            tc_id = _text(case.get("id"))
+            lines.append(
+                f"- {tc_id}｜goal={_text(case.get('goal'))}｜"
+                f"preconditions={_text(case.get('preconditions'))}｜"
+                f"input={_text(case.get('input'))}｜"
+                f"expected={_text(case.get('expected'))}｜"
+                f"assertion_layer={_text(case.get('assertion_layer'))}｜"
+                f"data_refs={_list_text(_str_list(case.get('data_refs')))}｜"
+                f"env_refs={_list_text(_str_list(case.get('env_refs')))}｜"
+                f"pre_tc_refs={_list_text(_str_list(case.get('pre_tc_refs')))}｜"
+                f"host_tps={_host_tps_text(host_map, tc_id)}"
+            )
+    else:
+        lines.append(vocab.EMPTY_LIST_MARK)
+    return lines
+
+
+def _group7_state_transition_lines(ctx: _Context) -> list[str]:
+    result: list[str] = []
+    tc_to_tcovs = _tc_to_tcovs(ctx)
+    tcov_by_id: dict[str, Any] = {}
+    for tcov in ctx.tcovs:
+        tcov = _as_dict(tcov)
+        tcov_id = tcov.get("id")
+        if isinstance(tcov_id, str):
+            tcov_by_id.setdefault(tcov_id, tcov)
+    for case in ctx.cases:
+        case = _as_dict(case)
+        tc_id = _text(case.get("id"))
+        for tcov_id in tc_to_tcovs.get(tc_id, []):
+            tcov = tcov_by_id.get(tcov_id)
+            if tcov is None:
+                continue
+            for ref in _as_list(tcov.get("trace_refs")):
+                ref = _as_dict(ref)
+                tm_id = _text(ref.get("tm_ref"))
+                model = _find_model(ctx, tm_id)
+                if (
+                    model is None
+                    or model.get("model_form") != "状态转移"
+                ):
+                    continue
+                for element_id in _str_list(ref.get("element_ids")):
+                    transition = _find_in_list(
+                        _as_list(model.get("transitions")), element_id
+                    )
+                    if transition is None:
+                        continue
+                    transition = _as_dict(transition)
+                    result.append(
+                        f"- {tc_id}｜{tcov_id}｜{tm_id}｜{element_id}："
+                        f"from={_text(transition.get('from'))}，"
+                        f"event={_text(transition.get('event'))}，"
+                        f"to={_text(transition.get('to'))}｜"
+                        f"模型转换参考，非 TC 实际结束状态断言"
+                    )
+    return result if result else [vocab.EMPTY_LIST_MARK]
+
+
+def _group7_pre_ref_candidates_section(ctx: _Context) -> list[str]:
+    lines = ["### g7-pre-ref-candidates", ""]
+    host_map = _tc_host_tps(ctx)
+    common = _common_preconditions(ctx)
+    lines.append("候选含否定/条件句，必须读原句判断")
+    lines.append("")
+    lines.append("TC 前置提到候选：")
+    if ctx.cases:
+        for case in ctx.cases:
+            case = _as_dict(case)
+            tc_id = _text(case.get("id"))
+            known = set(_str_list(case.get("pre_tc_refs")))
+            sources: list[tuple[str, str]] = [
+                ("preconditions", _text(case.get("preconditions"))),
+                ("common_preconditions", common),
+            ]
+            for tp_id, _executor, _pos in host_map.get(tc_id, []):
+                proc = _as_dict(_find_in_list(ctx.procs, tp_id))
+                sources.append(
+                    (f"{tp_id}.startup", _text(proc.get("startup")))
+                )
+            entries: list[str] = []
+            for source_label, text in sources:
+                for number in sorted(
+                    loader.ref_numbers(text, vocab.PREFIX_TC)
+                ):
+                    candidate = vocab.PREFIX_TC + str(number)
+                    if candidate in known:
+                        continue
+                    clauses = _clauses_for_ref(
+                        text, vocab.PREFIX_TC, number
+                    )
+                    clause_text = (
+                        "；".join(clauses) if clauses else "（未定位分句）"
+                    )
+                    entries.append(
+                        f"  - 候选 {candidate}｜来源={source_label}｜"
+                        f"分句={clause_text}｜候选宿主 TP："
+                        f"{_host_tps_text(host_map, candidate)}"
+                    )
+            lines.append(
+                f"{tc_id}（宿主 TP：{_host_tps_text(host_map, tc_id)}）："
+            )
+            lines.extend(entries if entries else ["  - " + vocab.EMPTY_LIST_MARK])
+    else:
+        lines.append(vocab.EMPTY_LIST_MARK)
+    lines.append("")
+    lines.append("同 TP 相邻顺序对：")
+    adjacent_lines: list[str] = []
+    for proc in ctx.procs:
+        proc = _as_dict(proc)
+        tp_id = _text(proc.get("id"))
+        ordered = _str_list(proc.get("ordered_tc_refs"))
+        for index in range(len(ordered) - 1):
+            first = ordered[index]
+            second = ordered[index + 1]
+            first_case = _as_dict(_find_case(ctx, first))
+            second_case = _as_dict(_find_case(ctx, second))
+            adjacent_lines.append(
+                f"- {tp_id}｜相邻对：{first} → {second}｜"
+                f"{first}.preconditions="
+                f"{_value_text(_text(first_case.get('preconditions')))}｜"
+                f"{second}.preconditions="
+                f"{_value_text(_text(second_case.get('preconditions')))}"
+            )
+    lines.extend(
+        adjacent_lines if adjacent_lines else [vocab.EMPTY_LIST_MARK]
+    )
+    lines.append("")
+    lines.append("状态转移转换参考：")
+    lines.extend(_group7_state_transition_lines(ctx))
+    return lines
+
+
+def _group7_tp_pair_matrix_section(ctx: _Context) -> list[str]:
+    lines = ["### g7-tp-pair-matrix", ""]
+    procs = [_as_dict(proc) for proc in ctx.procs]
+    host_map = _tc_host_tps(ctx)
+    cross_pairs: set[frozenset[str]] = set()
+    for case in ctx.cases:
+        case = _as_dict(case)
+        tc_id = _text(case.get("id"))
+        host_tps = [row[0] for row in host_map.get(tc_id, [])]
+        for ref in _str_list(case.get("pre_tc_refs")):
+            ref_hosts = [row[0] for row in host_map.get(ref, [])]
+            for tp_a in host_tps:
+                for tp_b in ref_hosts:
+                    if tp_a != tp_b:
+                        cross_pairs.add(frozenset((tp_a, tp_b)))
+    rows: list[str] = []
+    for index in range(len(procs)):
+        for other_index in range(index + 1, len(procs)):
+            first = procs[index]
+            second = procs[other_index]
+            first_id = _text(first.get("id"))
+            second_id = _text(second.get("id"))
+            if not first_id or not second_id:
+                continue
+            first_text = (
+                _text(first.get("relation"))
+                + "\n"
+                + _text(first.get("startup"))
+            )
+            second_text = (
+                _text(second.get("relation"))
+                + "\n"
+                + _text(second.get("startup"))
+            )
+            first_pre_tps = set(_str_list(first.get("pre_tp_refs")))
+            second_pre_tps = set(_str_list(second.get("pre_tp_refs")))
+            shared_data = _sorted_ids(
+                list(
+                    set(_str_list(first.get("data_refs")))
+                    & set(_str_list(second.get("data_refs")))
+                )
+            )
+            shared_env = _sorted_ids(
+                list(
+                    set(_str_list(first.get("env_refs")))
+                    & set(_str_list(second.get("env_refs")))
+                )
+            )
+            conditions: list[str] = []
+            if (
+                _tail_number(second_id)
+                in loader.ref_numbers(first_text, vocab.PREFIX_TP)
+                or _tail_number(first_id)
+                in loader.ref_numbers(second_text, vocab.PREFIX_TP)
+            ):
+                conditions.append("①")
+            if frozenset((first_id, second_id)) in cross_pairs:
+                conditions.append("②")
+            if (
+                second_id in first_pre_tps
+                or first_id in second_pre_tps
+            ):
+                conditions.append("③")
+            if first_pre_tps & second_pre_tps:
+                conditions.append("④")
+            if shared_data or shared_env:
+                conditions.append("⑤")
+            if not conditions:
+                continue
+            rows.append(
+                f"- {first_id} ↔ {second_id}｜"
+                f"满足条件={'、'.join(conditions)}｜"
+                f"{first_id}.relation="
+                f"{_squash(_text(first.get('relation')))}｜"
+                f"{second_id}.relation="
+                f"{_squash(_text(second.get('relation')))}｜"
+                f"{first_id}.pre_tp_refs="
+                f"{_list_text(_str_list(first.get('pre_tp_refs')))}｜"
+                f"{second_id}.pre_tp_refs="
+                f"{_list_text(_str_list(second.get('pre_tp_refs')))}｜"
+                f"{first_id}.change_scope="
+                f"{_text(first.get('change_scope'))}｜"
+                f"{second_id}.change_scope="
+                f"{_text(second.get('change_scope'))}｜"
+                f"{first_id}.startup="
+                f"{_squash(_text(first.get('startup')))}｜"
+                f"{second_id}.startup="
+                f"{_squash(_text(second.get('startup')))}｜"
+                f"共享 data_refs={_list_text(shared_data)}｜"
+                f"共享 env_refs={_list_text(shared_env)}"
+            )
+    lines.extend(rows if rows else [vocab.EMPTY_LIST_MARK])
+    return lines
+
+
+def _group7_data_reset_pairs_section(ctx: _Context) -> list[str]:
+    lines = ["### g7-data-reset-pairs", ""]
+    procs = [_as_dict(proc) for proc in ctx.procs]
+    cases = [_as_dict(case) for case in ctx.cases]
+    data_items = [_as_dict(item) for item in ctx.data]
+    if not data_items:
+        lines.append(vocab.EMPTY_LIST_MARK)
+        return lines
+    host_map = _tc_host_tps(ctx)
+    common = _common_preconditions(ctx)
+
+    def text_only_tcs(data_id: str) -> list[str]:
+        result: list[str] = []
+        number = _tail_number(data_id)
+        for case in cases:
+            text = (
+                _text(case.get("input"))
+                + "\n"
+                + _text(case.get("preconditions"))
+            )
+            if (
+                number in loader.ref_numbers(text, vocab.PREFIX_DATA)
+                and data_id not in _str_list(case.get("data_refs"))
+            ):
+                result.append(_text(case.get("id")))
+        return result
+
+    def text_only_tps(data_id: str) -> list[str]:
+        result: list[str] = []
+        number = _tail_number(data_id)
+        for proc in procs:
+            if (
+                number
+                in loader.ref_numbers(
+                    _text(proc.get("startup")), vocab.PREFIX_DATA
+                )
+                and data_id not in _str_list(proc.get("data_refs"))
+            ):
+                result.append(_text(proc.get("id")))
+        return result
+
+    for data in data_items:
+        data_id = _text(data.get("id"))
+        direct = [
+            _text(case.get("id"))
+            for case in cases
+            if data_id in _str_list(case.get("data_refs"))
+        ]
+        via_parts: list[str] = []
+        for proc in procs:
+            if data_id in _str_list(proc.get("data_refs")):
+                via_parts.append(
+                    f"{_text(proc.get('id'))}（"
+                    f"{_list_text(_str_list(proc.get('ordered_tc_refs')))}）"
+                )
+        lines.append(
+            f"{data_id}｜description={_text(data.get('description'))}｜"
+            f"body={_value_text(_text(data.get('body')))}｜"
+            f"reset_requirement={_text(data.get('reset_requirement'))}"
+        )
+        lines.append(f"  - direct TC：{_list_text(direct)}")
+        lines.append(
+            "  - via_tp："
+            + ("；".join(via_parts) if via_parts else vocab.EMPTY_LIST_MARK)
+        )
+        lines.append(
+            f"  - text_only TC：{_list_text(text_only_tcs(data_id))}"
+        )
+        lines.append(
+            f"  - text_only TP：{_list_text(text_only_tps(data_id))}"
+        )
+
+    lines.append("")
+    lines.append("按 TP 位次的复位相邻对照：")
+    any_row = False
+    for data in data_items:
+        data_id = _text(data.get("id"))
+        direct_tcs = {
+            _text(case.get("id"))
+            for case in cases
+            if data_id in _str_list(case.get("data_refs"))
+        }
+        via_tp_ids = {
+            _text(proc.get("id"))
+            for proc in procs
+            if data_id in _str_list(proc.get("data_refs"))
+        }
+        via_tcs: set[str] = set()
+        for proc in procs:
+            if _text(proc.get("id")) in via_tp_ids:
+                via_tcs.update(_str_list(proc.get("ordered_tc_refs")))
+        text_tcs = set(text_only_tcs(data_id))
+        relevant = direct_tcs | via_tcs | text_tcs
+        candidate_tp_ids = set(via_tp_ids)
+        for tc_id in direct_tcs | text_tcs:
+            for tp_id, _executor, _pos in host_map.get(tc_id, []):
+                candidate_tp_ids.add(tp_id)
+        reset_requirement = _text(data.get("reset_requirement"))
+        for proc in procs:
+            proc = _as_dict(proc)
+            tp_id = _text(proc.get("id"))
+            if tp_id not in candidate_tp_ids:
+                continue
+            ordered = _str_list(proc.get("ordered_tc_refs"))
+            for zero_index, tc_id in enumerate(ordered):
+                if tc_id not in relevant:
+                    continue
+                pos = zero_index + 1
+                case = _as_dict(_find_case(ctx, tc_id))
+                parts = [
+                    f"- {data_id}｜{tp_id}｜位次={pos}｜{tc_id}",
+                    f"description={_text(data.get('description'))}",
+                    f"body={_value_text(_text(data.get('body')))}",
+                    f"reset_requirement={reset_requirement}",
+                    f"input={_text(case.get('input'))}",
+                    f"preconditions="
+                    f"{_value_text(_text(case.get('preconditions')))}",
+                    f"expected={_text(case.get('expected'))}",
+                ]
+                if zero_index + 1 < len(ordered):
+                    next_id = ordered[zero_index + 1]
+                    next_case = _as_dict(_find_case(ctx, next_id))
+                    parts.append(
+                        f"紧邻下一条 TC：id={next_id}｜"
+                        f"preconditions="
+                        f"{_value_text(_text(next_case.get('preconditions')))}｜"
+                        f"input={_text(next_case.get('input'))}"
+                    )
+                else:
+                    parts.append("后继：TP 末位")
+                    related: list[str] = []
+                    for number in sorted(
+                        loader.ref_numbers(
+                            _text(proc.get("relation")), vocab.PREFIX_TP
+                        )
+                    ):
+                        related_id = vocab.PREFIX_TP + str(number)
+                        related_proc = _as_dict(
+                            _find_in_list(ctx.procs, related_id)
+                        )
+                        related_ordered = _str_list(
+                            related_proc.get("ordered_tc_refs")
+                        )
+                        if related_ordered:
+                            related.append(
+                                f"{related_id} 首条 {related_ordered[0]}"
+                            )
+                        else:
+                            related.append(
+                                f"{related_id} 首条 "
+                                f"{vocab.EMPTY_LIST_MARK}"
+                            )
+                    parts.append(
+                        "模型待判顺序："
+                        + (
+                            "；".join(related)
+                            if related
+                            else vocab.EMPTY_LIST_MARK
+                        )
+                    )
+                parts.append(
+                    f"common_preconditions={_value_text(common)}"
+                )
+                parts.append(
+                    f"stop_and_teardown="
+                    f"{_text(proc.get('stop_and_teardown'))}"
+                )
+                combined = (
+                    _text(case.get("input"))
+                    + "\n"
+                    + _text(case.get("preconditions"))
+                    + "\n"
+                    + _text(case.get("expected"))
+                )
+                if reset_requirement.strip() == "不需要" and any(
+                    word in combined for word in _G7_CHANGE_WORDS
+                ):
+                    parts.append("text_hint=true")
+                lines.append("｜".join(parts))
+                any_row = True
+    if not any_row:
+        lines.append(vocab.EMPTY_LIST_MARK)
+    return lines
+
+
+def _group7_ref_diff_owner_lines(
+    owner_id: str,
+    text: str,
+    data_refs: Sequence[str],
+    env_refs: Sequence[str],
+) -> list[str]:
+    m_data = loader.ref_numbers(text, vocab.PREFIX_DATA)
+    r_data = _ref_numbers_from_ids(data_refs, vocab.PREFIX_DATA)
+    m_env = loader.ref_numbers(text, vocab.PREFIX_ENV)
+    r_env = _ref_numbers_from_ids(env_refs, vocab.PREFIX_ENV)
+    lines = [
+        f"- {owner_id}｜"
+        f"M_DATA={_list_text(_ref_ids(m_data, vocab.PREFIX_DATA))}｜"
+        f"R_DATA={_list_text(_ref_ids(r_data, vocab.PREFIX_DATA))}｜"
+        f"M_DATA - R_DATA="
+        f"{_list_text(_ref_ids(m_data - r_data, vocab.PREFIX_DATA))}｜"
+        f"R_DATA - M_DATA="
+        f"{_list_text(_ref_ids(r_data - m_data, vocab.PREFIX_DATA))}｜"
+        f"M_ENV={_list_text(_ref_ids(m_env, vocab.PREFIX_ENV))}｜"
+        f"R_ENV={_list_text(_ref_ids(r_env, vocab.PREFIX_ENV))}｜"
+        f"M_ENV - R_ENV="
+        f"{_list_text(_ref_ids(m_env - r_env, vocab.PREFIX_ENV))}｜"
+        f"R_ENV - M_ENV="
+        f"{_list_text(_ref_ids(r_env - m_env, vocab.PREFIX_ENV))}"
+    ]
+    for number in sorted(m_data - r_data):
+        clauses = _clauses_for_ref(text, vocab.PREFIX_DATA, number)
+        lines.append(
+            f"  - M_DATA - R_DATA 原分句：{vocab.PREFIX_DATA}{number}｜"
+            f"分句={('；'.join(clauses) if clauses else '（未定位分句）')}"
+        )
+    for number in sorted(m_env - r_env):
+        clauses = _clauses_for_ref(text, vocab.PREFIX_ENV, number)
+        lines.append(
+            f"  - M_ENV - R_ENV 原分句：{vocab.PREFIX_ENV}{number}｜"
+            f"分句={('；'.join(clauses) if clauses else '（未定位分句）')}"
+        )
+    return lines
+
+
+def _group7_token_hits(ctx: _Context, text: str) -> list[str]:
+    hits: list[str] = []
+    for item in ctx.data:
+        item = _as_dict(item)
+        item_id = _text(item.get("id"))
+        seen: set[str] = set()
+        for token in _G7_TOKEN_RE.findall(_text(item.get("description"))):
+            if token in seen:
+                continue
+            seen.add(token)
+            if token in text:
+                hits.append(f"{token} → {item_id}")
+    for item in ctx.env:
+        item = _as_dict(item)
+        item_id = _text(item.get("id"))
+        seen = set()
+        for token in _G7_TOKEN_RE.findall(_text(item.get("item_name"))):
+            if token in seen:
+                continue
+            seen.add(token)
+            if token in text:
+                hits.append(f"{token} → {item_id}")
+    return hits
+
+
+def _group7_data_env_ref_diff_section(
+    material: _Material,
+) -> list[str]:
+    ctx = material.ctx
+    lines = ["### g7-data-env-ref-diff", ""]
+    tc_texts: list[tuple[str, str]] = []
+    lines.append("TC：")
+    if ctx.cases:
+        for case in ctx.cases:
+            case = _as_dict(case)
+            tc_id = _text(case.get("id"))
+            text = (
+                _text(case.get("input"))
+                + "\n"
+                + _text(case.get("preconditions"))
+            )
+            tc_texts.append((tc_id, text))
+            lines.extend(
+                _group7_ref_diff_owner_lines(
+                    tc_id,
+                    text,
+                    _str_list(case.get("data_refs")),
+                    _str_list(case.get("env_refs")),
+                )
+            )
+    else:
+        lines.append(vocab.EMPTY_LIST_MARK)
+    lines.append("")
+    tp_texts: list[tuple[str, str]] = []
+    lines.append("TP：")
+    if ctx.procs:
+        for proc in ctx.procs:
+            proc = _as_dict(proc)
+            tp_id = _text(proc.get("id"))
+            text = _text(proc.get("startup"))
+            tp_texts.append((tp_id, text))
+            lines.extend(
+                _group7_ref_diff_owner_lines(
+                    tp_id,
+                    text,
+                    _str_list(proc.get("data_refs")),
+                    _str_list(proc.get("env_refs")),
+                )
+            )
+    else:
+        lines.append(vocab.EMPTY_LIST_MARK)
+    lines.append("")
+    common = _common_preconditions(ctx)
+    lines.append(
+        "common_preconditions｜来源=common_preconditions｜"
+        f"DATA 提及="
+        f"{_list_text(_ref_ids_in_text(common, vocab.PREFIX_DATA))}｜"
+        f"ENV 提及="
+        f"{_list_text(_ref_ids_in_text(common, vocab.PREFIX_ENV))}｜"
+        f"TC 提及="
+        f"{_list_text(_ref_ids_in_text(common, vocab.PREFIX_TC))}"
+    )
+
+    lines.append("")
+    lines.append("token 候选（文本未提任何 DATA/ENV 编号的 TC/TP）：")
+    token_lines: list[str] = []
+    for owner_id, text in tc_texts + tp_texts:
+        if (
+            loader.ref_numbers(text, vocab.PREFIX_DATA)
+            or loader.ref_numbers(text, vocab.PREFIX_ENV)
+        ):
+            continue
+        hits = _group7_token_hits(ctx, text)
+        token_lines.append(
+            f"- {owner_id}｜文本={_squash(text)}｜命中：{_list_text(hits)}"
+        )
+    lines.extend(token_lines if token_lines else [vocab.EMPTY_LIST_MARK])
+
+    lines.append("")
+    lines.append("反向引用清单：")
+    reverse_lines: list[str] = []
+    cases = [_as_dict(case) for case in ctx.cases]
+    procs = [_as_dict(proc) for proc in ctx.procs]
+    for data in ctx.data:
+        data = _as_dict(data)
+        data_id = _text(data.get("id"))
+        number = _tail_number(data_id)
+        ref_tcs = [
+            _text(case.get("id"))
+            for case in cases
+            if data_id in _str_list(case.get("data_refs"))
+        ]
+        ref_tps = [
+            _text(proc.get("id"))
+            for proc in procs
+            if data_id in _str_list(proc.get("data_refs"))
+        ]
+        text_tcs = [
+            owner_id for owner_id, text in tc_texts
+            if number in loader.ref_numbers(text, vocab.PREFIX_DATA)
+        ]
+        text_tps = [
+            owner_id for owner_id, text in tp_texts
+            if number in loader.ref_numbers(text, vocab.PREFIX_DATA)
+        ]
+        reverse_lines.append(
+            f"- {data_id}｜TC refs 引用：{_list_text(ref_tcs)}｜"
+            f"TP refs 引用：{_list_text(ref_tps)}｜"
+            f"文本提及 TC：{_list_text(text_tcs)}｜"
+            f"文本提及 TP：{_list_text(text_tps)}"
+        )
+    for env in ctx.env:
+        env = _as_dict(env)
+        env_id = _text(env.get("id"))
+        number = _tail_number(env_id)
+        ref_tcs = [
+            _text(case.get("id"))
+            for case in cases
+            if env_id in _str_list(case.get("env_refs"))
+        ]
+        ref_tps = [
+            _text(proc.get("id"))
+            for proc in procs
+            if env_id in _str_list(proc.get("env_refs"))
+        ]
+        text_tcs = [
+            owner_id for owner_id, text in tc_texts
+            if number in loader.ref_numbers(text, vocab.PREFIX_ENV)
+        ]
+        text_tps = [
+            owner_id for owner_id, text in tp_texts
+            if number in loader.ref_numbers(text, vocab.PREFIX_ENV)
+        ]
+        reverse_lines.append(
+            f"- {env_id}｜TC refs 引用：{_list_text(ref_tcs)}｜"
+            f"TP refs 引用：{_list_text(ref_tps)}｜"
+            f"文本提及 TC：{_list_text(text_tcs)}｜"
+            f"文本提及 TP：{_list_text(text_tps)}"
+        )
+    lines.extend(
+        reverse_lines if reverse_lines else [vocab.EMPTY_LIST_MARK]
+    )
+
+    lines.append("")
+    lines.append("机械 warn.txt 中未引用提示（单列附注）：")
+    unused_warns = [
+        issue
+        for issue in material.warns
+        if issue.get("rule") == vocab.RULE_UNUSED_DATA_ENV
+    ]
+    if unused_warns:
+        for issue in unused_warns:
+            lines.append(
+                f"- [{issue.get('level', vocab.LEVEL_WARN)}] "
+                f"{issue.get('rule', '')} {issue.get('file', '')} "
+                f"{issue.get('entry_id') or '-'} "
+                f"{issue.get('field') or '-'}：{issue.get('message', '')}"
+            )
+    else:
+        lines.append(vocab.EMPTY_LIST_MARK)
+    lines.append("仅提示，本身不产生不符合")
+    return lines
+
+
+def _group7_env_and_step0_section(ctx: _Context) -> list[str]:
+    lines = ["### ENV 清单与第 0 步 DEC", ""]
+    lines.append("ENV 清单（按 environment_items 声明顺序）：")
+    if ctx.env:
+        for env in ctx.env:
+            env = _as_dict(env)
+            lines.append(
+                f"- {_text(env.get('id'))}｜"
+                f"item_name={_text(env.get('item_name'))}｜"
+                f"description={_text(env.get('description'))}"
+            )
+    else:
+        lines.append(vocab.EMPTY_LIST_MARK)
+    lines.append("")
+    lines.append("第 0 步 DEC：")
+    step0 = [
+        _as_dict(dec)
+        for dec in ctx.decs
+        if _text(_as_dict(dec).get("step")) == "第 0 步"
+    ]
+    if step0:
+        for dec in step0:
+            lines.append(
+                f"- {_text(dec.get('id'))}｜"
+                f"step={_squash(_text(dec.get('step')))}｜"
+                f"source={_squash(_text(dec.get('source')))}｜"
+                f"decision={_squash(_text(dec.get('decision')))}｜"
+                f"rationale={_squash(_text(dec.get('rationale')))}｜"
+                f"alternatives={_squash(_text(dec.get('alternatives')))}"
+            )
+    else:
+        lines.append(vocab.EMPTY_LIST_MARK)
+    return lines
+
+
+def _group7_attachment(material: _Material) -> list[str]:
+    ctx = material.ctx
+    sections = [
+        _group7_tp_tc_context_section(ctx),
+        _group7_pre_ref_candidates_section(ctx),
+        _group7_tp_pair_matrix_section(ctx),
+        _group7_data_reset_pairs_section(ctx),
+        _group7_data_env_ref_diff_section(material),
+        _group7_env_and_step0_section(ctx),
+    ]
+    lines: list[str] = []
+    for section in sections:
+        if lines:
+            lines.append("")
+        lines.extend(section)
+    return lines
+
+
+def _group8_chain_section(ctx: _Context) -> list[str]:
+    lines = ["### 订正链末端对照表", ""]
+    chains = _decision_chains(ctx)
+    if not chains:
+        lines.append(vocab.EMPTY_LIST_MARK)
+        return lines
+    for dec_id in sorted(chains, key=_id_sort_key):
+        info = chains[dec_id]
+        chain_text = " → ".join(info["chain"])
+        status = _text(info["status"])
+        tail = _text(info["tail"])
+        tail_entry = _as_dict(info.get("tail_entry"))
+        tail_decision = _squash(_text(tail_entry.get("decision")))
+        lines.append(
+            f"{dec_id}：链 {chain_text}；末端 {tail}（{status}）｜"
+            f"末端 decision={_value_text(tail_decision)}"
+        )
+    return lines
+
+
+def _group8_reverse_section(ctx: _Context) -> list[str]:
+    lines = ["### DEC 文本互提反向索引", ""]
+    entries: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for dec in ctx.decs:
+        dec = _as_dict(dec)
+        dec_id = dec.get("id")
+        if isinstance(dec_id, str) and dec_id not in seen:
+            seen.add(dec_id)
+            entries.append(dec)
+    if not entries:
+        lines.append(vocab.EMPTY_LIST_MARK)
+        return lines
+    ordered = sorted(
+        entries, key=lambda item: _id_sort_key(_text(item.get("id")))
+    )
+    for dec in ordered:
+        dec_id = _text(dec.get("id"))
+        match = _DEC_ID_RE.match(dec_id)
+        if match is None:
+            lines.append(f"{dec_id}：{vocab.EMPTY_LIST_MARK}")
+            continue
+        number = int(match.group(1))
+        hits: list[dict[str, Any]] = []
+        for other in ordered:
+            other_id = _text(other.get("id"))
+            other_match = _DEC_ID_RE.match(other_id)
+            if other_match is None:
+                continue
+            if int(other_match.group(1)) <= number:
+                continue
+            texts = [
+                _text(other.get(field))
+                for field in ("decision", "alternatives", "rationale")
+            ]
+            if any(
+                number in loader.ref_numbers(text, vocab.PREFIX_DEC)
+                for text in texts
+            ):
+                hits.append(other)
+        if not hits:
+            lines.append(f"{dec_id}：{vocab.EMPTY_LIST_MARK}")
+            continue
+        lines.append(f"{dec_id}：")
+        for other in hits:
+            lines.append(
+                f"- {dec_id} ← {_text(other.get('id'))}："
+                f"{_squash(_text(other.get('decision')))}"
+            )
+    return lines
+
+
+def _group8_baseline_section(material: _Material) -> list[str]:
+    lines = ["### baseline_diff 与 DEC 变更清单", ""]
+    baseline = material.baseline
+    if baseline is None:
+        lines.append(
+            "未提供基线 diff（全量首轮或空树全量不因缺 diff 报不符合）"
+        )
+        lines.append(
+            "本轮新增 model_decisions / 本轮修改 user_decisions 清单："
+            "未提供（不因缺 diff 报不符合）"
+        )
+        return lines
+    lines.append(
+        f"- 基线 diff 绝对路径：{_abs_path(baseline.get('path'))}"
+    )
+    base_rev = baseline.get("base_rev")
+    base_rev_text = "未标注" if base_rev is None else str(base_rev)
+    lines.append(f"- base_rev={base_rev_text}")
+    empty_tree = baseline.get("empty_tree")
+    if empty_tree is None:
+        empty_text = "未标注"
+    elif empty_tree:
+        empty_text = "true"
+    else:
+        empty_text = "false"
+    lines.append(f"- empty_tree={empty_text}")
+    lines.append(
+        "仅为基线以来累计差异，非逐条 DEC 改法记录；"
+        "8.1 不得因此要求每条历史 DEC 都能在 diff 中找到对应；"
+        "本轮新增/修改 DEC 清单见该文件，subagent 可按需只读核对"
+    )
+    return lines
+
+
+def _group8_user_summary_section(material: _Material) -> list[str]:
+    return ["### 用户输入摘要", "", _user_summary_display(material)]
+
+
+def _group8_attachment(material: _Material) -> list[str]:
+    sections = [
+        _group8_chain_section(material.ctx),
+        _group8_reverse_section(material.ctx),
+        _group8_baseline_section(material),
+        _group8_user_summary_section(material),
+    ]
+    lines: list[str] = []
+    for section in sections:
+        if lines:
+            lines.append("")
+        lines.extend(section)
+    return lines
+
+
 def _attach_group(group: int, material: _Material) -> list[str]:
-    """本组专属附件：组 1～6 已实现，组 7～8 由后续任务补齐。"""
+    """本组专属附件：组 1～8 全部按设计生成。"""
     if group == 1:
         return _group1_attachment(material)
     if group == 2:
@@ -2871,6 +3795,10 @@ def _attach_group(group: int, material: _Material) -> list[str]:
         return _group5_attachment(material)
     if group == 6:
         return _group6_attachment(material)
+    if group == 7:
+        return _group7_attachment(material)
+    if group == 8:
+        return _group8_attachment(material)
     return [vocab.EMPTY_LIST_MARK]
 
 
