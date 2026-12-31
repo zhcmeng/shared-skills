@@ -46,7 +46,9 @@
 
 无补充技能建议（理由：本阶段只按 shared-skills:architecture-design 的模板与判据写架构设计文档，所需技能已由 coding-workflow 流程指定，无其它已安装且相关的补充技能）
 
-### 阶段 2：高层设计（全局）
+### 阶段 2：高层设计（全局）（已完成）
+
+> 2026-12-31 结论文档 [high-level-design.md](high-level-design.md) 按「不适用模板」写四项依据（场景数据流、通信协议、持久化、事务边界均不适用）、`Status: frozen`，用户确认；提交 78df4ea。
 
 **类型**：高层设计
 
