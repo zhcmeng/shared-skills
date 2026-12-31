@@ -162,7 +162,7 @@ def _collect_procedures(
     collected: list[tuple[str, int, str, list[tuple[int, str]]]] = []
     seen: set[int] = set()
     for index, item in enumerate(procedures):
-        data = item if isinstance(item, dict) else {}
+        data = item
         label = (
             data["id"]
             if isinstance(data.get("id"), str)
@@ -209,7 +209,9 @@ def cmd_names(root: Path, out: Optional[Path]) -> int:
         procedures = (
             raw_proc.get("procedures") if isinstance(raw_proc, dict) else None
         )
-        if not isinstance(procedures, list):
+        if not isinstance(procedures, list) or not all(
+            isinstance(item, dict) for item in procedures
+        ):
             raise loader.InputError(
                 f"{loader.FILE_PROC} 的 procedures 结构不对"
             )

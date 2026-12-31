@@ -50,7 +50,10 @@ def write_json(path: Path, data: Any) -> None:
         try:
             handle = os.fdopen(fd, "w", encoding="utf-8", newline="\n")
         except BaseException:
-            os.close(fd)
+            try:
+                os.close(fd)
+            except OSError:
+                pass
             raise
         with handle:
             handle.write(text)

@@ -460,7 +460,7 @@ class NamesTests(unittest.TestCase):
         )
         check(
             "proc_item_not_dict",
-            "procedures[0] 的 id、executor 或 ordered_tc_refs 不合法",
+            "Test Procedure Specification.json 的 procedures 结构不对",
             {loader.FILE_CASE: ok_case, loader.FILE_PROC: {"procedures": [1]}},
         )
         check(
