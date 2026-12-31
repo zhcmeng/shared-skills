@@ -64,3 +64,94 @@ def write_json(path: Path, data: Any) -> None:
         except OSError:
             pass
         raise
+
+
+class Issue:
+    """一条机械检查问题记录：需求固定的报告六要素。"""
+
+    __slots__ = ("file", "entry_id", "field", "rule", "level", "message")
+
+    def __init__(
+        self,
+        file: str,
+        entry_id: str,
+        field: str,
+        rule: str,
+        level: str,
+        message: str,
+    ) -> None:
+        self.file = file
+        self.entry_id = entry_id
+        self.field = field
+        self.rule = rule
+        self.level = level
+        self.message = message
+
+    def to_dict(self) -> dict[str, str]:
+        """按下发顺序输出六键字典。"""
+        return {
+            "file": self.file,
+            "entry_id": self.entry_id,
+            "field": self.field,
+            "rule": self.rule,
+            "level": self.level,
+            "message": self.message,
+        }
+
+
+class Report:
+    """一次检查的 issue 追加容器，产出人读文本与 JSON 报告。"""
+
+    def __init__(self) -> None:
+        self.issues: list[Issue] = []
+
+    def err(
+        self,
+        file: str,
+        entry_id: str,
+        field: str,
+        rule: str,
+        message: str,
+    ) -> None:
+        self.issues.append(Issue(file, entry_id, field, rule, "err", message))
+
+    def warn(
+        self,
+        file: str,
+        entry_id: str,
+        field: str,
+        rule: str,
+        message: str,
+    ) -> None:
+        self.issues.append(Issue(file, entry_id, field, rule, "warn", message))
+
+    @property
+    def has_errors(self) -> bool:
+        return any(issue.level == "err" for issue in self.issues)
+
+    def exit_code(self) -> int:
+        return EXIT_ISSUES if self.has_errors else EXIT_OK
+
+    def format_text(self) -> str:
+        errs = [issue for issue in self.issues if issue.level == "err"]
+        warns = [issue for issue in self.issues if issue.level == "warn"]
+        lines = [f"机械检查：{len(errs)} 个错误，{len(warns)} 个提示。"]
+        for issue in errs:
+            lines.append(
+                f"[err] {issue.rule} {issue.file} "
+                f"{issue.entry_id or '-'} {issue.field or '-'}："
+                f"{issue.message}"
+            )
+        if warns:
+            lines.append("")
+            lines.append("[提示]")
+            for issue in warns:
+                lines.append(
+                    f"[warn] {issue.rule} {issue.file} "
+                    f"{issue.entry_id or '-'} {issue.field or '-'}："
+                    f"{issue.message}"
+                )
+        return "\n".join(lines) + "\n"
+
+    def to_json(self) -> dict[str, Any]:
+        return {"issues": [issue.to_dict() for issue in self.issues]}
