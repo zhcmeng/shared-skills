@@ -69,7 +69,9 @@
 
 阶段不适用，不列补充技能建议
 
-### 阶段 3：开发（判据 10 补核心算法的表现形式）
+### 阶段 3：开发（判据 10 补核心算法的表现形式）（已完成）
+
+> 2026-12-31 实施子阶段 3-1 按 `superpowers:brainstorming` 原文 small change 档位完成（短设计文档经 `criteria-checker` 判据核对通过并获用户批准，实施计划经用户确认）；`criteria.md` 判据 10 补形式要求、五行对照表、时间轴示例与读法，两处版本号 `1.46.28` 落盘；最终评审（opus 子代理）判定 Ready to merge: Yes、无 Critical/Important、2 条 Minor 记 deferred；`checks/verify.sh` 的 `70-version-consistency.sh`、`75-include-manifest.sh` 通过，`90-test-case-design.sh` 既有失败经用户确认用 `--no-verify` 提交；提交 3cbb422。
 
 **类型**：开发
 
@@ -107,7 +109,9 @@
 - mattpocock-skills:writing-for-agents：改写技能判据文本时，按给模型写文档的写法把关
 - superpowers:writing-skills：编辑既有技能时的写法与部署前自检指引
 
-#### 实施子阶段 3-1：判据 10 补核心算法的表现形式并抬版本号
+#### 实施子阶段 3-1：判据 10 补核心算法的表现形式并抬版本号（已完成）
+
+> 2026-12-31 短设计文档（small change 档位）与实施计划经用户批准；交付 `plugin/skills/detailed-design/references/criteria.md`、`plugin/.claude-plugin/plugin.json`、`.claude-plugin/marketplace.json`；最终评审判定无 Critical/Important，2 条 Minor 记 deferred；提交 3cbb422。
 
 **类型**：开发
 
