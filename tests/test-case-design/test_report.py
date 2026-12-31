@@ -284,9 +284,8 @@ class VocabTests(unittest.TestCase):
         self.assertIn("--base", rules_by_id["B27"][3])
         self.assertEqual(rules_by_id["W1"][1], vocab.LEVEL_WARN)
 
-        self.assertEqual(
-            vocab.N_SWITCH_RE.fullmatch("1-switch").group(1), "1"
-        )
+        self.assertIsNotNone(vocab.N_SWITCH_RE.fullmatch("1-switch"))
+        self.assertEqual(vocab.N_SWITCH_RE.pattern, r"^[1-9]\d*-switch$")
         self.assertIsNone(vocab.N_SWITCH_RE.fullmatch("0-switch"))
         self.assertEqual(vocab.NSWITCH_ENUM_MAX, 100000)
         self.assertEqual(vocab.REROUTE_TC_LIMIT, 20)

@@ -555,8 +555,7 @@ STATE_VARIANT_RE = re.compile(r"^(全状态|全转移|0-switch|[1-9]\d*-switch)$
 STATE_VARIANT_ALL = "全状态"
 STATE_VARIANT_FULL = "全转移"
 STATE_VARIANT_ZERO = "0-switch"
-# 捕获组 1 是 N-switch 的 N（B37 取组 1 解析整数）；--rules 按设计原文展示去括号形式。
-N_SWITCH_RE = re.compile(r"^([1-9]\d*)-switch$")
+N_SWITCH_RE = re.compile(r"^[1-9]\d*-switch$")
 BOUNDARY_METHODS = ("二值边界", "三值边界")
 BOUNDARY_BINARY = "二值边界"
 BOUNDARY_TERTIARY = "三值边界"

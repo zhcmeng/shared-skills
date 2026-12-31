@@ -170,10 +170,7 @@ def _field_section() -> list[str]:
     lines.append(f"    ENGLISH_NAME_RE：{vocab.ENGLISH_NAME_RE.pattern}")
     lines.append(f"    DEC_STEP_RE：{vocab.DEC_STEP_RE.pattern}")
     lines.append(f"    STATE_VARIANT_RE：{vocab.STATE_VARIANT_RE.pattern}")
-    lines.append(
-        "    N_SWITCH_RE："
-        + vocab.N_SWITCH_RE.pattern.replace("(", "").replace(")", "")
-    )
+    lines.append(f"    N_SWITCH_RE：{vocab.N_SWITCH_RE.pattern}")
     lines.append(f"    TABLE_WILDCARD：{vocab.TABLE_WILDCARD}")
     lines.append(
         "    TABLE_ACTIONS_FEASIBLE："
