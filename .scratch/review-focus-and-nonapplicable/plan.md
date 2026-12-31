@@ -165,7 +165,7 @@
 
 ### 阶段 4：skill-judge（已完成）
 
-> 2026-12-31 派一个 `general-purpose` 子代理加载 `shared-skills:skill-judge` 审五个技能包（`requirements-doc`、`nonfunctional-requirements`、`architecture-design`、`high-level-design`、`coding-workflow`）：首轮报 6 条问题（中 1 条：`coding-workflow` 第 7 条非功能整份不适用分支两条相抵的规则；低 5 条：`coding-workflow` 写死 `checks/verify.sh` 的推送前校验、非功能模板两栏缺清单条目落点、架构模板改动频率示例「中」与判据「高/低」不一致、架构模板栏目数口径不一致、四门技能章节提示与 `Status` 说明重复；`requirements-doc` 与 `high-level-design` 无问题）；主代理逐条修复后经 `SendMessage` 交同一子代理复审两轮（第二轮报 `coding-workflow` 第 7 条首句仍无条件标 `ready`，再改后第三轮判定没发现问题）；`checks/verify.sh` 的 `75-include-manifest.sh`、`95-coding-workflow-skill.sh` 通过；`70-version-consistency.sh` 通过并提示「版本号还没抬」（本批版本已在 427b05c 抬到 `1.46.29`，脚本只比对提交先后，阶段 4 修复随同批共用该号）；`90-test-case-design.sh` 既有失败同前；提交 ae058df。
+> 2026-12-31 派一个 `general-purpose` 子代理加载 `shared-skills:skill-judge` 审五个技能包（`requirements-doc`、`nonfunctional-requirements`、`architecture-design`、`high-level-design`、`coding-workflow`）：首轮报 6 条问题（中 1 条：`coding-workflow` 第 7 条非功能整份不适用分支两条相抵的规则；低 5 条：`coding-workflow` 写死 `checks/verify.sh` 的推送前校验、非功能模板两栏缺清单条目落点、架构模板改动频率示例「中」与判据「高/低」不一致、架构模板栏目数口径不一致、四门技能章节提示与 `Status` 说明重复；`requirements-doc` 与 `high-level-design` 无问题）；主代理逐条修复后经 `SendMessage` 交同一子代理复审两轮（第二轮报 `coding-workflow` 第 7 条首句仍无条件标 `ready`，再改后第三轮判定没发现问题）；`checks/verify.sh` 的 `75-include-manifest.sh`、`95-coding-workflow-skill.sh` 通过；`70-version-consistency.sh` 通过并提示「版本号还没抬」（本批版本已在 427b05c 抬到 `1.46.29`，脚本只比对提交先后，阶段 4 修复随同批共用该号）；`90-test-case-design.sh` 既有失败同前；提交 ae058df。随后按用户指示移除四门技能正文里的同源维护说明（提交 dd157bc），C1 的同源标注随之撤回，未加自动一致性检查。
 
 **类型**：skill-judge
 
