@@ -137,7 +137,9 @@
 
 本实施子阶段详细设计已批准（走不写设计文档档位的按原文完成相应确认）加本实施子阶段实现与验证通过：`coding-workflow/SKILL.md` 与 `references/criteria-checker-dispatch.md` 的规则改动满足 `requirements.md`「怎么算做完」中属于开发交付的验收条件；`plugin.json` 与 `marketplace.json` 版本号均为 `1.46.26`；`bash checks/verify.sh` 通过。
 
-### 阶段 4：skill-judge 审查与修复
+### 阶段 4：skill-judge 审查与修复（已完成）
+
+> 2026-12-31 派一个 `general-purpose` 子代理加载 `shared-skills:skill-judge` 审 `plugin/skills/coding-workflow/`（`SKILL.md` 与 `references/`，4 个 Markdown 文件），首轮报 4 条问题（中 2 条：跨面重复定义、关键禁令未写原因与施压应对；低 2 条：总流程图夹带正文规则与编号引用、交叉引用不明确）；主代理逐条修复后经 `SendMessage` 交同一子代理复审，判定无剩余问题、无新引入问题（`check_links.py` 无坏链）；`checks/verify.sh` 的 `95-coding-workflow-skill.sh`、`70-version-consistency.sh`、`75-include-manifest.sh` 通过；提交 b8a8742。
 
 **类型**：skill-judge
 
@@ -158,6 +160,9 @@
 同一个子代理复审判定全部目标没有问题；本阶段改动已随本阶段结束本地提交（仅本地提交，不推送）。
 
 **补充技能清单**
+
+- mattpocock-skills:writing-for-agents：修复审查问题时改写技能文本，按给模型写文档的写法把关（沿用）
+- superpowers:writing-skills：修复审查问题时的写法与部署前自检指引（沿用）
 
 ## 依赖关系
 
