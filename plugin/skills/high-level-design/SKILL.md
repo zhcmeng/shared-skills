@@ -33,7 +33,7 @@ description: 当要按阶段定跨组件、跨模块的场景步骤段、场景�
 
 派 `criteria-checker` 核对判据：被审文档为总文档 `high-level-design.md` 或场景步骤段子文档 `high-level-design/stage-N.md`，判据文件 `references/criteria.md`，适用文档规则照 `references/criteria.md` 总则；依据文档：总文档给 `requirements.md`、`nonfunctional-requirements.md`、`architecture-design.md`，场景子文档给被审子文档、总文档 `high-level-design.md`、`requirements.md`、`nonfunctional-requirements.md`、`architecture-design.md`。派单方式、不符合项的分拣与判据导出照 `shared-skills:coding-workflow` 的「各阶段通用规则」第 1 条。
 
-写完文档后，在交用户核对（或批准）的对话回复里列出最多 3 个章节标题：挑用户读完就能决定这份文档是否通过的章节；项是文档里带标题的章节（含子小节）；只在一两节里有实质内容就给 1–2 节，不凑数；只有复述、格式的章节不给。不适用时写的结论文档不给。不加「如果只审 3 项」这句说明，不加理由与位置；提示只在对话里，不写进文档。
+写完文档后，在交用户核对（或批准）的对话回复里列出最多 3 个章节标题。项是文档里带标题的章节（含子小节）；只从有实质内容的章节里挑出用户读完就能决定这份文档是否通过的章节（只有复述、格式的章节不算有实质内容），有实质内容的只有一两节时就只列这一两节。只列章节标题本身，不加「如果只审 3 项」这句说明，也不加理由与位置；提示放在对话回复里，不写进文档。这条只用于适用时写的文档，不适用时写的结论文档不列。
 
 ## 判据与模板路径
 
