@@ -812,7 +812,7 @@ class PrepHappyPathTests(unittest.TestCase):
             )
             self.assertIn(HARD_BOUNDARY_SNIPPET, text)
             attachments = section_between(text, "## 本组专属附件")
-            if group in (1, 2, 3):
+            if group in (1, 2, 3, 4, 5, 6):
                 self.assertTrue(
                     attachments.lstrip().startswith("### "), f"brief-{group}"
                 )
@@ -1297,6 +1297,627 @@ class Group123Tests(unittest.TestCase):
             "启动服务",
         ):
             self.assertIn(token, sec33)
+
+
+def write_group456_root(
+    tmp: Path,
+    models=None,
+    tcovs=None,
+    cases=None,
+    procs=None,
+    data=None,
+    env=None,
+    user_decs=None,
+    model_decs=None,
+    coverage_map=None,
+    common_preconditions: str = "",
+) -> Path:
+    """写组 4～6 测试用的六份 JSON 夹具。"""
+    root = Path(tmp)
+    root.mkdir(parents=True, exist_ok=True)
+    write_json(root / MODEL_FILE, {"models": models or []})
+    write_json(
+        root / CASE_FILE,
+        {
+            "coverage_items": tcovs or [],
+            "cases": cases or [],
+            "common_preconditions": common_preconditions,
+            "coverage_map": coverage_map or [],
+        },
+    )
+    write_json(root / PROC_FILE, {"procedures": procs or []})
+    write_json(root / DATA_FILE, {"data_items": data or []})
+    write_json(root / ENV_FILE, {"environment_items": env or []})
+    write_json(
+        root / DECISION_FILE,
+        {
+            "user_decisions": user_decs or [],
+            "model_decisions": model_decs or [],
+        },
+    )
+    return root
+
+
+def make_case(tc_id: str, **overrides):
+    case = {
+        "id": tc_id,
+        "english_name": "case_" + tc_id.lower().replace("-", "_"),
+        "goal": "验证 " + tc_id,
+        "preconditions": "",
+        "input": "运行 " + tc_id,
+        "expected": "退出码 0",
+        "assertion_layer": "落在输出上",
+        "data_refs": [],
+        "env_refs": [],
+        "pre_tc_refs": [],
+    }
+    case.update(overrides)
+    return case
+
+
+def make_dec(dec_id: str, decision: str, **overrides):
+    dec = {
+        "id": dec_id,
+        "step": "第 1 步",
+        "decision": decision,
+        "alternatives": "考虑过其他方案",
+        "rationale": "理由说明",
+        "source": "技能定的",
+    }
+    dec.update(overrides)
+    return dec
+
+
+def run_group456_prep(
+    case_dir: Path,
+    root: Path,
+    basis: tuple = (),
+    sources: tuple = (),
+):
+    case_dir.mkdir(parents=True, exist_ok=True)
+    out = case_dir / "out"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / vocab.RULES_TXT).write_text("规则占位\n", encoding="utf-8")
+    if not basis:
+        basis = (tmp_basis_file(case_dir),)
+    request = prepare.PrepReviewRequest(
+        root=root,
+        out_dir=out,
+        basis=tuple(basis),
+        sources=tuple(sources),
+        user_summary=None,
+        mech_report=tmp_mech_report([], case_dir),
+        baseline_diff=None,
+    )
+    code, stdout = run_prep(request)
+    return code, stdout, out
+
+
+class Group456Tests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.tmp = Path(self._tmp.name)
+
+    def _brief(self, out: Path, group: int) -> str:
+        return (
+            out / vocab.BRIEF_MD_TEMPLATE.format(group)
+        ).read_text(encoding="utf-8")
+
+    def _attachment(self, out: Path, group: int) -> str:
+        return section_between(self._brief(out, group), "## 本组专属附件")
+
+    def test_group4_literal_positions_and_no_src(self):
+        basis = self.tmp / "basis-literals.txt"
+        basis.write_text(
+            "第一行：订单退出码为 2，错误码 E_AUTH。\n"
+            "第二行：标记 RESET-OK 重复 RESET-OK。\n",
+            encoding="utf-8",
+        )
+        root = write_group456_root(
+            self.tmp / "lit-root",
+            cases=[
+                make_case(
+                    "TC-1",
+                    input="运行命令",
+                    expected="退出码 2，错误码 E_AUTH，标记 `RESET-OK`，另见 NOTFOUND",
+                )
+            ],
+        )
+        code, stdout, out = run_group456_prep(
+            self.tmp / "lit-case", root, basis=(basis,)
+        )
+        self.assertEqual(code, 0, stdout)
+        attach = self._attachment(out, 4)
+        self.assertIn("### 预期结果字面值 ↔ 依据出现位置", attach)
+        section = _section(
+            attach, "### 预期结果字面值 ↔ 依据出现位置", "### "
+        )
+
+        def row_for(value: str, category: str) -> str:
+            for line in section.splitlines():
+                if f"｜{category}｜" in line and f"值={value}｜" in line:
+                    return line
+            return ""
+
+        exit_row = row_for("2", "退出码")
+        self.assertIn("值=2", exit_row)
+        self.assertIn("出现次数=1", exit_row)
+        self.assertIn("basis-literals.txt", exit_row)
+        self.assertIn(":1", exit_row)
+        code_row = row_for("E_AUTH", "错误码")
+        self.assertIn("出现次数=1", code_row)
+        self.assertIn(":1", code_row)
+        literal_row = row_for("RESET-OK", "字面量")
+        self.assertIn("出现次数=2", literal_row)
+        self.assertIn(":2", literal_row)
+        missing_row = row_for("NOTFOUND", "错误码")
+        self.assertIn("出现次数=0", missing_row)
+        self.assertIn("（无）", missing_row)
+        src_section = _section(attach, "### 源码静态索引", "### ")
+        self.assertIn("（未提供源码路径，本附件不生成）", src_section)
+
+    def test_source_index_static_only(self):
+        work = self.tmp / "src-case"
+        src = work / "src"
+        src.mkdir(parents=True)
+        marker = work / "marker.txt"
+        sample = (
+            "import sys\n"
+            "from pathlib import Path\n"
+            f"MARKER = Path({str(marker)!r})\n"
+            "RC = 3\n"
+            'MARKER.write_text("ran", encoding="utf-8")\n'
+            "def f(x):\n"
+            "    if x > 1:\n"
+            "        return RC\n"
+            "    sys.exit(2)\n"
+            '    print("payload")\n'
+        )
+        (src / "sample.py").write_text(sample, encoding="utf-8")
+        (src / "broken.py").write_text("def f(:", encoding="utf-8")
+        (src / "bad.py").write_bytes(b"\xff\xfe\x00bad")
+        (src / "note.bin").write_bytes(b"\xff\xfe\x00not utf8")
+        root = write_group456_root(work / "root")
+        code, stdout, out = run_group456_prep(
+            work / "case", root, sources=(src,)
+        )
+        self.assertEqual(code, 0, stdout)
+        attach = self._attachment(out, 4)
+        section = _section(attach, "### 源码静态索引", "### ")
+        self.assertIn("sample.py", section)
+        self.assertIn("sys.exit", section)
+        self.assertIn("2", section)
+        self.assertTrue("RC" in section or "3" in section)
+        self.assertIn("x > 1", section)
+        self.assertIn("payload", section)
+        self.assertIn("broken.py", section)
+        self.assertIn("跳过无法解析的文件", section)
+        self.assertIn("bad.py", section)
+        self.assertIn("note.bin", section)
+        self.assertIn("按扩展名跳过", section)
+        self.assertFalse(marker.exists())
+
+    def test_group4_dec_related(self):
+        user_dec = make_dec(
+            "DEC-1",
+            "用户要求退出码为 2",
+            step="第 0 步",
+            source="用户给的",
+            alternatives="可以考虑退出码为 1",
+            rationale="需求里写了退出码",
+        )
+        model_dec = make_dec(
+            "DEC-2",
+            "TC-1 覆盖支付主路径",
+            rationale="TC-1 是关键路径",
+        )
+        root = write_group456_root(
+            self.tmp / "dec-root",
+            cases=[make_case("TC-1")],
+            user_decs=[user_dec],
+            model_decs=[model_dec],
+        )
+        code, stdout, out = run_group456_prep(self.tmp / "dec-case", root)
+        self.assertEqual(code, 0, stdout)
+        attach = self._attachment(out, 4)
+        self.assertIn("### DEC 关联摘录", attach)
+        section = _section(attach, "### DEC 关联摘录", "### ")
+        for token in (
+            "DEC-1",
+            "DEC-2",
+            "第 0 步",
+            "用户要求退出码为 2",
+            "可以考虑退出码为 1",
+            "需求里写了退出码",
+            "用户给的",
+            "TC-1 覆盖支付主路径",
+            "TC-1 是关键路径",
+            "技能定的",
+            "source",
+        ):
+            self.assertIn(token, section)
+
+        root_no_name = write_group456_root(
+            self.tmp / "dec-root-2",
+            cases=[make_case("TC-1")],
+            model_decs=[make_dec("DEC-1", "与用例无关的说明")],
+        )
+        code2, stdout2, out2 = run_group456_prep(
+            self.tmp / "dec-case-2", root_no_name
+        )
+        self.assertEqual(code2, 0, stdout2)
+        section2 = _section(
+            self._attachment(out2, 4), "### DEC 关联摘录", "### "
+        )
+        self.assertIn("（无）", section2)
+
+    def test_group5_tail_and_forbid(self):
+        combo_model = {
+            "id": "TM-1",
+            "english_name": "combo_model",
+            "goal": "验证组合",
+            "model_form": "组合",
+            "risk_level": "高",
+            "strength": "成对",
+            "strategy": {
+                "techniques": ["组合测试"],
+                "note": "组合说明",
+                "variant": "",
+            },
+            "parameters": [
+                {"id": "P1", "name": "A", "values": ["x", "y"]},
+                {"id": "P2", "name": "B", "values": ["p", "q"]},
+            ],
+            "constraints": [
+                {
+                    "id": "C1",
+                    "forbid": {"A": "x"},
+                    "reason": "A=x 与场景冲突",
+                }
+            ],
+        }
+        state_model = {
+            "id": "TM-2",
+            "english_name": "state_model",
+            "goal": "验证状态",
+            "model_form": "状态转移",
+            "risk_level": "中",
+            "strategy": {
+                "techniques": ["状态转移测试"],
+                "note": "状态说明",
+                "variant": "全状态",
+            },
+            "states": ["待支付", "已支付"],
+            "events": ["支付"],
+            "transitions": [],
+        }
+
+        def make_tcov(tcov_id, elements, reason=""):
+            return {
+                "id": tcov_id,
+                "english_name": tcov_id.lower().replace("-", "_"),
+                "description": "覆盖 " + tcov_id,
+                "technique": "组合测试",
+                "variant": "成对",
+                "trace_refs": [
+                    {"tm_ref": "TM-1", "element_ids": list(elements)}
+                ],
+                "infeasible_reason": reason,
+            }
+
+        tcovs = [
+            make_tcov("TCOV-1", ["A=x", "B=p"]),
+            make_tcov("TCOV-2", ["A=x", "B=q"]),
+            make_tcov("TCOV-3", ["A=y", "B=p"], "组合本身不可能"),
+            make_tcov("TCOV-4", ["A=y", "B=q"]),
+        ]
+        coverage_map = [
+            {"tcov": "TCOV-1", "tc_refs": ["TC-1"]},
+            {"tcov": "TCOV-2", "tc_refs": ["TC-1"]},
+            {"tcov": "TCOV-3", "tc_refs": []},
+            {"tcov": "TCOV-4", "tc_refs": ["TC-1"]},
+        ]
+        model_decs = [
+            make_dec(
+                "DEC-1",
+                "风险中等，状态模型选全状态，组合选成对",
+                step="第 0 步",
+            ),
+            make_dec("DEC-2", "订正 DEC-1：组合档位改为 成对 并保留理由"),
+            make_dec("DEC-3", "订正 DEC-2：组合档位改为 2-switch"),
+        ]
+        root = write_group456_root(
+            self.tmp / "g5-root",
+            models=[combo_model, state_model],
+            tcovs=tcovs,
+            cases=[make_case("TC-1")],
+            model_decs=model_decs,
+            coverage_map=coverage_map,
+        )
+        code, stdout, out = run_group456_prep(self.tmp / "g5-case", root)
+        self.assertEqual(code, 0, stdout)
+        attach = self._attachment(out, 5)
+        self.assertIn(
+            "完成准则统一为所选档位全部可行覆盖项 100% 覆盖；"
+            "有档位的三门先按风险等级（models[].risk_level，只用于选档）"
+            "选定档位，再覆盖该档全部可行覆盖项。",
+            attach,
+        )
+        risk = _section(
+            attach, "### 风险定级与选档 DEC（订正链末端）", "### "
+        )
+        self.assertIn("DEC-3", risk)
+        self.assertIn("2-switch", risk)
+        self.assertNotIn("DEC-1｜", risk)
+        self.assertNotIn("DEC-2｜", risk)
+        forbid = _section(
+            attach, "### forbid 命中与未命中不可行清单", "### "
+        )
+        self.assertIn("C1", forbid)
+        self.assertIn("命中 TCOV=TCOV-1、TCOV-2", forbid)
+        self.assertIn("未命中任何 forbid 的不可行 TCOV", forbid)
+        unmatched = forbid.split("未命中任何 forbid 的不可行 TCOV", 1)[1]
+        self.assertIn("TCOV-3", unmatched)
+        risk_table = _section(attach, "### 有档位模型选档对照表", "### ")
+        self.assertIn("TM-1", risk_table)
+        self.assertIn("成对", risk_table)
+        self.assertIn("全方案有档位模型数=2", risk_table)
+        tech_table = _section(
+            attach, "### 全方案技术组合结构表", "### "
+        )
+        self.assertIn("strategy.techniques", tech_table)
+        self.assertIn("TM-2", tech_table)
+
+    def test_group6_pairs_boundary_and_scenario(self):
+        boundary_model = {
+            "id": "TM-1",
+            "english_name": "boundary_model",
+            "goal": "验证金额边界",
+            "model_form": "边界值",
+            "strategy": {
+                "techniques": ["边界值分析"],
+                "note": "边界说明",
+                "variant": "",
+            },
+            "boundary_method": "三值边界",
+            "classes": [
+                {
+                    "id": "CL-1",
+                    "name": "金额",
+                    "param": "金额",
+                    "min": 0.1,
+                    "max": 0.3,
+                    "step": 0.1,
+                }
+            ],
+            "boundaries": [
+                {
+                    "id": "B1",
+                    "class_id": "CL-1",
+                    "side": "lower",
+                    "value": 0.1,
+                },
+                {
+                    "id": "B2",
+                    "class_id": "CL-1",
+                    "side": "upper",
+                    "value": 0.3,
+                },
+            ],
+        }
+        scenario_model = {
+            "id": "TM-2",
+            "english_name": "scenario_model",
+            "goal": "验证下单场景",
+            "model_form": "场景",
+            "strategy": {
+                "techniques": ["场景测试"],
+                "note": "场景说明",
+                "variant": "",
+            },
+            "actors": [{"id": "ACT-1", "name": "用户"}],
+            "steps": [
+                {"id": "S1", "actor": "ACT-1", "action": "提交订单"},
+                {"id": "S2", "actor": "ACT-1", "action": "确认支付"},
+            ],
+            "scenarios": [
+                {
+                    "id": "SC-1",
+                    "kind": "主场景",
+                    "title": "下单",
+                    "step_ids": ["S1", "S2"],
+                }
+            ],
+        }
+        combo_model = {
+            "id": "TM-3",
+            "english_name": "combo_model",
+            "goal": "验证组合",
+            "model_form": "组合",
+            "risk_level": "高",
+            "strength": "成对",
+            "strategy": {
+                "techniques": ["组合测试"],
+                "note": "组合说明",
+                "variant": "",
+            },
+            "parameters": [
+                {"id": "P1", "name": "A", "values": ["x", "y"]},
+                {"id": "P2", "name": "B", "values": ["p", "q"]},
+            ],
+            "constraints": [
+                {
+                    "id": "C1",
+                    "forbid": {"A": "x"},
+                    "reason": "A=x 不允许",
+                }
+            ],
+        }
+        tcovs = [
+            {
+                "id": "TCOV-1",
+                "english_name": "boundary_lower",
+                "description": "金额下界",
+                "technique": "边界值分析",
+                "variant": "",
+                "trace_refs": [{"tm_ref": "TM-1", "element_ids": ["B1"]}],
+                "infeasible_reason": "",
+                "target_value": 0.2,
+            },
+            {
+                "id": "TCOV-2",
+                "english_name": "scenario_main",
+                "description": "主场景覆盖",
+                "technique": "场景测试",
+                "variant": "",
+                "trace_refs": [{"tm_ref": "TM-2", "element_ids": ["SC-1"]}],
+                "infeasible_reason": "",
+            },
+            {
+                "id": "TCOV-3",
+                "english_name": "combo_pair",
+                "description": "组合项",
+                "technique": "组合测试",
+                "variant": "成对",
+                "trace_refs": [
+                    {"tm_ref": "TM-3", "element_ids": ["A=x", "B=p"]}
+                ],
+                "infeasible_reason": "",
+            },
+        ]
+        cases = [
+            make_case(
+                "TC-1",
+                goal="验证金额边界",
+                preconditions="账户可用",
+                input="输入金额 0.1 到 0.3",
+                expected="接受 0.2",
+                data_refs=["DATA-1"],
+                env_refs=["ENV-1"],
+            ),
+            make_case(
+                "TC-2",
+                goal="验证主场景",
+                preconditions="已登录",
+                input="提交订单",
+                expected="下单成功",
+                pre_tc_refs=["TC-1"],
+            ),
+            make_case(
+                "TC-3",
+                goal="验证组合",
+                preconditions="无",
+                input="组合输入",
+                expected="通过",
+            ),
+        ]
+        data = [
+            {
+                "id": "DATA-1",
+                "english_name": "boundary_data",
+                "description": "边界数据说明",
+                "body": "金额样本正文",
+                "reset_requirement": "每个用例前重置",
+            }
+        ]
+        env = [
+            {
+                "id": "ENV-1",
+                "english_name": "boundary_env",
+                "item_name": "测试主机",
+                "description": "本机运行",
+            }
+        ]
+        coverage_map = [
+            {"tcov": "TCOV-1", "tc_refs": ["TC-1"]},
+            {"tcov": "TCOV-2", "tc_refs": ["TC-2"]},
+            {"tcov": "TCOV-3", "tc_refs": ["TC-3"]},
+        ]
+        root = write_group456_root(
+            self.tmp / "g6-root",
+            models=[boundary_model, scenario_model, combo_model],
+            tcovs=tcovs,
+            cases=cases,
+            data=data,
+            env=env,
+            coverage_map=coverage_map,
+        )
+        code, stdout, out = run_group456_prep(self.tmp / "g6-case", root)
+        self.assertEqual(code, 0, stdout)
+        attach = self._attachment(out, 6)
+        self.assertIn("### 逐对 (TC, TCOV) 合并对照", attach)
+        self.assertIn("TC-1|TCOV-1", attach)
+
+        def block_for(key: str) -> str:
+            lines = attach.splitlines()
+            start = lines.index(f"#### {key}")
+            block = [lines[start]]
+            for line in lines[start + 1:]:
+                if line.startswith("#### "):
+                    break
+                block.append(line)
+            return "\n".join(block)
+
+        block1 = block_for("TC-1|TCOV-1")
+        for token in (
+            "输入金额 0.1 到 0.3",
+            "账户可用",
+            "DATA-1",
+            "ENV-1",
+            "body",
+            "item_name",
+            "Decimal 边界候选点提示集",
+            "target_value",
+        ):
+            self.assertIn(token, block1)
+        self.assertNotIn("0.30000000000000004", block1)
+        self.assertNotIn("0.10000000000000001", block1)
+        block2 = block_for("TC-2|TCOV-2")
+        self.assertIn("场景步骤", block2)
+        self.assertIn("提交订单", block2)
+        self.assertIn("确认支付", block2)
+        block3 = block_for("TC-3|TCOV-3")
+        self.assertIn("constraints", block3)
+        self.assertIn("命中情况", block3)
+        self.assertIn("C1", block3)
+
+    def test_group4_6_empty_lists_stay_safe(self):
+        root = write_group456_root(
+            self.tmp / "empty-root",
+            cases=[make_case("TC-1", expected="")],
+        )
+        code, stdout, out = run_group456_prep(self.tmp / "empty-case", root)
+        self.assertEqual(code, 0, stdout)
+        attach4 = self._attachment(out, 4)
+        src_section = _section(attach4, "### 源码静态索引", "### ")
+        self.assertIn("（未提供源码路径，本附件不生成）", src_section)
+        dec_section = _section(attach4, "### DEC 关联摘录", "### ")
+        self.assertIn("（无）", dec_section)
+        literal_section = _section(
+            attach4, "### 预期结果字面值 ↔ 依据出现位置", "### "
+        )
+        self.assertIn("（无）", literal_section)
+        attach5 = self._attachment(out, 5)
+        for heading in (
+            "### 风险定级与选档 DEC（订正链末端）",
+            "### 模型元素与 trace_refs 对照",
+            "### TCOV 不可行清单",
+            "### forbid 命中与未命中不可行清单",
+            "### 有档位模型选档对照表",
+            "### 全方案技术组合结构表",
+        ):
+            self.assertIn(heading, attach5)
+            section = _section(attach5, heading, "### ")
+            self.assertIn("（无）", section)
+        basis_sec = _section(attach5, "### 依据与完成准则", "### ")
+        self.assertIn("未提供源码路径", basis_sec)
+        self.assertIn("未提供用户输入摘要", basis_sec)
+        attach6 = self._attachment(out, 6)
+        self.assertIn("### 逐对 (TC, TCOV) 合并对照", attach6)
+        self.assertEqual(
+            attach6.strip(), "### 逐对 (TC, TCOV) 合并对照\n\n（无）"
+        )
 
 
 if __name__ == "__main__":
