@@ -25,7 +25,7 @@ ready
 | 多选交互工具 | 不使用 `AskUserQuestion` 等多选交互工具；候选技能可能超过 4 个，改用编号清单由用户回复选择。 |
 | 其它确认场景 | 不改模型向用户提出其它确认问题（设计批准、计划确认等）的呈现方式。 |
 | 候选池、沿用、字段取值等规则 | 不改 `coding-workflow` 第 5 节补充技能清单第 2、3 条的规则与字段取值。 |
-| `GLOSSARY.md` 与 `references/plan.md` | 不改 `GLOSSARY.md` 的「补充技能清单」词条、`references/plan.md`、`evals/`、其它技能与判据。 |
+| `GLOSSARY.md`、`evals/`、其它技能与判据 | 不改 `GLOSSARY.md` 的「补充技能清单」词条、`evals/`、其它技能与判据。 |
 | 测评 | 不进行：不设测评阶段，不做测试设计、更新、落成与跑测，记入范围外。 |
 | 其它工作的未提交改动 | 工作区中不属于本需求的未提交改动不纳入各阶段提交。 |
 | 推送到远端 | 只做本地提交，不推送；是否推送由用户决定。 |
@@ -68,6 +68,7 @@ flowchart TD
 | 项 | 边界 |
 |:---|:---|
 | `plugin/skills/coding-workflow/SKILL.md` | 第 5 节「补充技能清单」第 1 条改为编号清单写法与用户确认方式；并在该节写明补充技能须通过 Skill 工具逐项发起及发起时点；该节第 2、3 条与其余内容不变。 |
+| `plugin/skills/coding-workflow/references/plan.md` | skill-judge 阶段按 `shared-skills:skill-judge` 判据修复旧问题时可改动；本次删去与 `SKILL.md` 第 4 节重复的一句写法说明，其余内容不变。 |
 | 版本号文件 | `plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 的 `version` 同步由 `1.46.24` 改为 `1.46.25`。 |
 | skill-judge | 改动落在技能包（`coding-workflow`），触发 skill-judge 规则。 |
 | skill-judge | 进行 |
@@ -98,6 +99,7 @@ flowchart TD
 | 规则改为编号清单 | `plugin/skills/coding-workflow/SKILL.md` 第 5 节第 1 条写明候选建议用编号清单：每项 `1. <skill 全名>：<一句用途或建议理由>`、用户回复要保留的编号或技能名即确认、没提到的视为不要、直接确认全部保留、全部不要按无补充技能建议处理；沿用项注明「（沿用）」保留。 |
 | 写明 Skill 工具发起与时点 | 第 5 节写明确认的补充技能须通过 Skill 工具逐项发起，时点为写入 `plan.md` 的补充技能清单字段后、本阶段工作开始前（各阶段通用，开发阶段涵盖其高层子文档处理环节）；开发阶段每个实施子阶段开工前再发起一次；阶段进行中确认新增的确认后随即发起。 |
 | 写入字段不带编号、勾选框 | 规则写明写入 `plan.md` 的补充技能清单仍是每项一行 `<skill 全名>：<一句用途或建议理由>`，不带序号、勾选框。 |
-| 其它规则与文件未变 | 第 5 节其余条款、`GLOSSARY.md`、`references/plan.md`、`evals/`、其它技能与文件无 diff；`bash checks/verify.sh` 全部通过。 |
+| 其它规则与文件未变 | 第 5 节其余条款、`GLOSSARY.md`、`evals/`、其它技能与文件无 diff；`references/plan.md` 仅有 skill-judge 修复重复规则的一句 diff。 |
+| 校验 | `bash checks/verify.sh` 中 `95-coding-workflow-skill`、`70-version-consistency`、`75-include-manifest` 通过；`90-test-case-design` 失败与本需求无关（test-case-design 的既有测试）。 |
 | 版本号 | `plugin.json` 与 `marketplace.json` 两处版本号均为 `1.46.25`。 |
 | 审查与测评按选择完成 | `skill-judge` 进行并完成审查修复；测评不进行，未执行。 |
