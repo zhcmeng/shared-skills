@@ -36,7 +36,7 @@ cw_has() {   # cw_has <名字> <文件>
 for cw_name in map.md issues/ requirements.md nonfunctional-requirements.md \
                architecture-design.md high-level-design.md \
                high-level-design/stage-N.md plan.md \
-               stage-design-N.md stage-plan-N.md; do
+               'stage-design-<子编号>.md' 'stage-plan-<子编号>.md'; do
   cw_has "$cw_name" "$skill_md" \
     || fail "SKILL.md 里没有产物文件名 ${cw_name}"
 done

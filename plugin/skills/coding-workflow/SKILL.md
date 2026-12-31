@@ -31,7 +31,7 @@ mattpocock-skills:wayfinder（用户输入 /mattpocock-skills:wayfinder 发起�
    │  没有待定决策时可能不建地图
    │  本流程 wayfinder 阶段向用户提问：每次只问一个问题，等回答再问下一个，每题给推荐答案
    ▼
-需求环节（当前会话的模型主持）
+需求环节（当前会话主持）
    │  读 shared-skills:nonfunctional-requirements 的清单，只问缺项
    │  按 shared-skills:requirements-doc 的模板整理 requirements.md
    │  按 shared-skills:nonfunctional-requirements 的模板整理 nonfunctional-requirements.md
@@ -75,7 +75,7 @@ plan.md（阶段计划：按设计依赖排阶段，每个开发阶段一个改�
    │       → 做完当前实施子阶段再做下一个；全部实施子阶段完成且覆盖本阶段范围后本开发阶段完成
    ├── skill-judge 阶段（全部开发阶段之后，改动落在 skill-judge 目标且选择进行时，见第 5 节 skill-judge 段）
    │     → 派一个通用子代理触发 shared-skills:skill-judge 审全部目标，出问题清单
-   │     → 主代理按清单修复 → 同一子代理复审 → 直到没有问题
+   │     → 当前会话按清单修复 → 同一子代理复审 → 直到没有问题
    ├── 测评阶段（有测评且选择进行时）：shared-skills:test-case-design
    │     → 测试项是技能、规则等给模型使用的内容：/skill-upper 落成与跑测
    │     → 其它测试项：不调用 /skill-upper
@@ -104,14 +104,14 @@ plan.md（阶段计划：按设计依赖排阶段，每个开发阶段一个改�
 
 **需求环节**
 
-1. **位置**：mattpocock-skills:wayfinder 之后、`plan.md` 之前。由当前会话的模型主持，不通过设计流程技能（需求环节没有设计文档）。核对与产物见本条。
+1. **位置**：mattpocock-skills:wayfinder 之后、`plan.md` 之前。由当前会话主持，不通过设计流程技能（需求环节没有设计文档）。核对与产物见本条。
 2. **核对维度**：范围内外、触发条件、输入与取值范围、改动项与改动边界、正常与异常结果、怎么算做完。
 3. **只问缺项**：显式读取 `shared-skills:nonfunctional-requirements` 的清单，只问缺项。
 4. **两份文档**：都放 `.scratch/<effort>/` 下。`requirements.md` 按 `shared-skills:requirements-doc` 的模板整理；`nonfunctional-requirements.md` 按 `shared-skills:nonfunctional-requirements` 的模板整理。
 5. **完成条件**：筛出的条目全部有答案，两份文档的 Status 都是 `ready`，才进入 `plan.md` 与设计阶段；缺项不进设计。整份不适用时照第 7 条；其余情形以结论文档经用户核对为准。**缺口指核对维度（范围内外、触发条件、输入与取值范围、改动项与改动边界、正常与异常结果、怎么算做完）整项缺失、明确标着待定，或维度已写但某个输入情形、对外可观察的行为没有规定且有不同的合理做法；文档已写明的维度只是叙述不够具体的，不算缺口；用户明确说没有缺口、内容已核对过的，按用户说法为准，不再按前两条追问。Status 为 `ready` 的文档，视为这些维度已经确认，本轮不再向用户追问它的内容，直接进入下一步。**
 6. **缺口回退**：设计或实现阶段发现需求缺口，停止当前设计或实现，回需求环节重新核对并补齐两份文档；需要用户定夺的缺口（多方案取舍、影响范围边界），请用户输入 `/mattpocock-skills:wayfinder` 补一张决策 ticket 并等待，模型不能自行调用该技能。设计技能不自行补写需求。用户直接给出、不涉及取舍的需求变更，不回 `mattpocock-skills:wayfinder`：需求环节直接更新受影响的文档，把它退回 `needs-info`；更新后的文档经用户核对后才能恢复 `ready`，核对前停在需求环节，不进设计。退回 `needs-info` 时写明受变更影响的条目或判断依据；判断不受影响的文档保持 `ready`，同样写明依据。需求变更影响已冻结的全局设计时，受影响的全局设计文档（`architecture-design.md`、高层设计总文档 `high-level-design.md` 或某份子文档 `high-level-design/stage-N.md`）按第 5 节架构设计段、高层设计段的状态规则退回 `draft`，重新走检查与用户批准。
 7. **非功能约束整份不适用**：清单筛完没有适用条目时，`nonfunctional-requirements.md` 仍建，正文按 `shared-skills:nonfunctional-requirements` 模板的「模板说明：不适用时的写法」一节写；写前读该节，不在这里抄表格与维度。`Status` 标 `ready`。用户核对后明确说一项都不涉及的，按这条写结论文档，`Status` 直接标 `ready`，不再逐条追问，也不停下等用户确认结论文档，写完接着进入 `plan.md` 与设计阶段；只有用户没有明确表态、或清单与用户说法明显冲突且用户未核对时，才按适用处理，照常逐条问，筛完没有适用条目的，结论文档经用户核对后标 `ready`。
-8. **文档状态**：Status 每次只填一个值。`requirements.md` 与 `nonfunctional-requirements.md` 的 `needs-info` 表示适用条目或范围仍有缺口，不能作为设计输入；`ready` 表示条目全部确定且用户核对过。非功能清单筛完没有适用条目时，结论文档也标 `ready`（照第 7 条），不新增取值。出现缺口或需求变更时，受影响的那一份退回 `needs-info`，另一份未受影响就保持 `ready`；需求环节重新核对时两份一起过一遍，确认没有连带缺口，再恢复 `ready`。需求文档归需求环节的宿主。
+8. **文档状态**：Status 每次只填一个值。`requirements.md` 与 `nonfunctional-requirements.md` 的 `needs-info` 表示适用条目或范围仍有缺口，不能作为设计输入；`ready` 表示条目全部确定且用户核对过。非功能清单筛完没有适用条目时，结论文档也标 `ready`（照第 7 条），不新增取值。出现缺口或需求变更时，受影响的那一份退回 `needs-info`，另一份未受影响就保持 `ready`；需求环节重新核对时两份一起过一遍，确认没有连带缺口，再恢复 `ready`。需求文档归需求环节的当前会话。
 
 9. **skill-judge 目标与询问**：核对「改动项与改动边界」时，对全需求的改动文件做一次判断：是否有落在以下三类目标上的文件——技能包（`plugin/skills/<技能>/` 内影响模型使用的文件：`SKILL.md`、`references/`、`scripts/`、`assets/` 与正文要求读取的其它文件，只排除 `README.md`；一个包内文件合在一起作为一个目标）、规则文件（`plugin/rules/` 与 `.claude/rules/` 下的规则文件）、agent 提示词（`plugin/agents/*.md`）。有即本需求触发本规则，只约束涉及目标的部分；同一需求里的编码、文档等其它改动照原流程。判断在需求级做一次，不按阶段重判；判断结果写进 `requirements.md` 的「改动项与改动边界」栏；执行中途新增落在这些目标上的改动，按第 6 条缺口回退处理，回需求环节更新文档后重新判断、重新询问。
    - 不触发：只改技能包内 `README.md`、删除技能、不落在三类目标上的改动，都不询问 skill-judge、不建 skill-judge 阶段、不读判据；`requirements.md` 的「改动项与改动边界」栏 `skill-judge` 项写「不触发」。
@@ -151,7 +151,7 @@ plan.md（阶段计划：按设计依赖排阶段，每个开发阶段一个改�
 
 类型按阶段的主要动作判：落成或改动交付物（代码、技能、规则、文档等）的实施阶段算「开发」，涉及编码、技能调整的一律算「开发」，不能标成「其它」；其中改动落在 skill-judge 目标（技能包、规则文件、agent 提示词）上的审查与修复阶段标 `skill-judge`，不归「开发」；架构设计、高层设计、测评阶段按各自的类型标，产出设计文档不算「开发」；既有测评方案随实现更新与按既有测评方案编排的测试运行器归测评阶段，不标「开发」；只有检查、复查、准备、记录这类不产出交付物改动的阶段，才用「其它」。
 
-`plan.md` 有五个栏目：目标、前提、阶段、依赖关系、范围外。阶段栏里每个阶段一个小节，字段是类型加四项：类型放在最前，然后是目的、改哪些文件、关键实现点、完成判据；四项照填，内容可以粗，到该阶段再细化；四项之后加 `补充技能清单` 项（写法见第 5 节「补充技能清单」，内层实施子阶段小节不写此项、沿用外层开发阶段），另可附设计文档与结论来源两项。开发阶段分内外两层小节：外层标题 `### 阶段 N：<阶段名>`（小数开发子阶段如 `### 阶段 4.1：<阶段名>`），内层标题 `#### 实施子阶段 <子编号>：<名>`（如 `#### 实施子阶段 4.1-1：……`，写在所属开发阶段小节之内）。两层小节的五字段（类型 `开发`、目的、改哪些文件、关键实现点、完成判据）在高层子文档已建、未建与高层不适用三种情形下的写法、`references/plan.md` 骨架（外层与内层）、「依赖关系」栏留外部依赖并把实施子阶段串行顺序写在开发阶段小节「关键实现点」的规则、「已完成」标记与提交记录、阶段 2 的「目的」写法，全部见 `references/plan.md` 的写法说明，写之前读它；内层小节在划分时按写法说明补写到对应开发阶段小节内。
+`plan.md` 的栏目、阶段小节字段（含 `补充技能清单` 项，写法见第 5 节「补充技能清单」）与开发阶段内外两层小节的格式和写法见 `references/plan.md`，写之前读它；内层实施子阶段小节在划分时按写法说明补写到对应开发阶段小节内。
 
 ## 5. 各个阶段如何进行
 
@@ -171,8 +171,8 @@ plan.md（阶段计划：按设计依赖排阶段，每个开发阶段一个改�
 本小节只适用于架构设计、高层设计、开发三节。
 
 1. 技术检查：阶段 1、2 派 `criteria-checker`（阶段 2 适用时核对总文档 `high-level-design.md`，不适用时不核对文档、不派）；高层设计适用时，各开发阶段开工前对新建或内容有变的高层子文档 `high-level-design/stage-N.md` 派 `criteria-checker`；小档位与高层设计不适用时的子文档处理照「高层设计」第 3、4 条。开发阶段的技术检查以各实施子阶段的设计文档为单位分别进行（外层开发阶段本身不做详细设计技术检查），实施子阶段照 `superpowers:brainstorming` 原文的规模分档（按该实施子阶段自身改动大小判定）做技术检查：原文不写设计文档的档位不做技术检查，按原文直接做；写了设计文档的档位，把详细层判据交 `criteria-checker` 核对；其中原文要求 builder check 的，照原文做 builder check，并与 `criteria-checker` 同一条消息同时派出。做技术检查时读 [references/criteria-checker-dispatch.md](references/criteria-checker-dispatch.md)，照它派单、分拣与判据导出。不新增流程节点，不新增审查技能：阶段 1、2 技术检查用 `criteria-checker`，开发阶段按原文分档用 brainstorming builder check 与 `criteria-checker`。
-   - 阶段 1、2、高层子文档与开发阶段有设计文档的档位，每份被审文档只派一次核对（总文档、每份子文档、每份实施子阶段设计文档各自一次）；②档同步修改高层对应位置时的另派照 [references/criteria-checker-dispatch.md](references/criteria-checker-dispatch.md)。不符合项按分拣规则处理完后交用户批准，不以 `判据核对通过` 为通过依据；原文要求 builder check 的档位还须完成 builder check 原文的流程，两边都回来后统一处理、不重派不复检。开发阶段派 `criteria-checker` 时，判据文件、被审文档与依据文档清单按 `shared-skills:detailed-design` 的「怎么用」派单说明给齐（含所属开发阶段已冻结高层子文档路径——高层适用且已建时给，以及本设计引用到的全部定稿文档具体路径），派单前核对每个传入路径存在可读；核对时按 `shared-skills:detailed-design` 的 `references/criteria.md` 把精确引用的定稿并入被审设计核对并核对一致性。
-   - 开发阶段原文要求 builder check 的档位统一处理：先按原文把 builder check 的问题分三堆（已回答的写进文档、Minor 主模型自己定并在文档里标注、Theirs 留作问题），再按分拣规则处理 `criteria-checker` 的不符合项；两边的文档修改合并写入当前实施子阶段的设计文档 `stages/stage-design-<子编号>.md`。之后先一条消息把 Theirs 问题连同主模型自己定的事项、`criteria-checker` 的处理说明交用户，用户回答后把答案与余下修改一起落进文档，再交最终文档与修改清单请求批准（Theirs 为空时跳过这一步，直接交最终文档与修改清单请求批准）。同一处两边说法不一致时，按判据与依据定，并在修改清单里写明取舍与理由。
+   - 阶段 1、2、高层子文档与开发阶段有设计文档的档位，每份被审文档只派一次核对（总文档、每份子文档、每份实施子阶段设计文档各自一次）；②档同步修改高层对应位置时的另派照 [references/criteria-checker-dispatch.md](references/criteria-checker-dispatch.md)。不符合项按分拣规则处理完后交用户批准，不以 `判据核对通过` 为通过依据；原文要求 builder check 的档位还须完成 builder check 原文的流程，两边都回来后统一处理、不重派不复检。开发阶段派 `criteria-checker` 时，判据文件、被审文档与依据文档清单按 `shared-skills:detailed-design` 的「怎么用」派单说明给齐（含所属开发阶段已冻结高层子文档路径——高层适用且已建时给，以及本设计引用到的全部定稿文档具体路径），派单前核对每个传入路径存在可读；核对时按 `shared-skills:detailed-design` 的「怎么用」一节给出的判据文件把精确引用的定稿并入被审设计核对并核对一致性。
+   - 开发阶段原文要求 builder check 的档位统一处理：先按原文把 builder check 的问题分三堆（已回答的写进文档、Minor 当前会话自己定并在文档里标注、Theirs 留作问题），再按分拣规则处理 `criteria-checker` 的不符合项；两边的文档修改合并写入当前实施子阶段的设计文档 `stages/stage-design-<子编号>.md`。之后先一条消息把 Theirs 问题连同当前会话自己定的事项、`criteria-checker` 的处理说明交用户，用户回答后把答案与余下修改一起落进文档，再交最终文档与修改清单请求批准（Theirs 为空时跳过这一步，直接交最终文档与修改清单请求批准）。同一处两边说法不一致时，按判据与依据定，并在修改清单里写明取舍与理由。
    - 不另存审查报告，不建 `reviews/` 目录，因为审查发现会写回设计文档并随修改清单交用户批准，另存一份报告会在设计再改后过期，也会变成第二份要同步的副本。
 2. 状态（阶段 1、2 与高层子文档）：Status 每次只填一个值；`draft` 表示正在写、修改，或技术检查与用户核对未完成；`frozen` 表示技术检查通过且用户批准。两项都完成才能冻结；缺一项保持 `draft` 并说明缺哪项。用户要求跳过检查或批准、要求冻结内容修改后仍保持 `frozen`、或要求跳过退回 `draft` 时都不能照做；后两个情形先把 `Status` 改回 `draft`，再说明要重走技术检查与用户批准。不加版本标记。
    总文档与每份子文档各自有 `Status`。总文档在阶段 2 一次写完冻结，场景清单里各场景的子文档预定路径与步骤起止在阶段 2 写定，子文档的创建不让总文档退回 `draft`；子文档写完、过技术检查与用户批准后冻结。
@@ -211,7 +211,7 @@ plan.md（阶段计划：按设计依赖排阶段，每个开发阶段一个改�
    - 随后（高层子文档处理完成之后、发起首个实施子阶段 `superpowers:brainstorming` 之前）统一按第 4 节写 `plan.md` 一条划分至少 1 个实施子阶段并写入 `plan.md`。
    - 之后以实施子阶段为单位、按子编号顺序依次执行下述开发内循环，做完一个再做下一个（「高层设计」第 4 条「直接进入 `superpowers:brainstorming`」与「各阶段通用规则」第 3 条「开发阶段照常走 `superpowers:brainstorming` 与 `superpowers:writing-plans`」均指外层不经过子文档环节，统一先完成上述实施子阶段划分，再进入各实施子阶段的技能流程）。
    - 每个实施子阶段一律先通过 Skill 工具发起 `superpowers:brainstorming`，配 `shared-skills:detailed-design`，语言判据来源按「各阶段通用规则」第 5 条（取自本阶段补充技能清单中确认的编码规范类技能），再按 `superpowers:brainstorming` 原文对该实施子阶段自身改动大小判定规模档位。
-   - 原文不写设计文档的档位，在已发起上述技能并按原文完成展示与确认（征得同意）后照原文直接实现并做开发自带验证，不写 `stages/stage-design-<子编号>.md`、不发起 `mattpocock-skills:domain-modeling`、不做技术检查、不写实施计划（`shared-skills:detailed-design` 的完整详细设计前置与判据只约束完整详细设计，该档位不做完整详细设计）。写设计文档的档位继续依次走第 2–7 条。
+   - 原文不写设计文档的档位，在已发起上述技能并按原文完成展示与确认（征得同意）后照原文直接实现并做开发自带验证，不写 `stages/stage-design-<子编号>.md`、不发起 `mattpocock-skills:domain-modeling`、不做技术检查、不写实施计划（`shared-skills:detailed-design` 的完整详细设计前置与判据只约束完整详细设计，该档位不做完整详细设计）。写设计文档的档位继续依次走第 2–10 条。
    - 这里的「跑」与「发起」均指通过 Skill 工具发起；只读技能目录下的 `SKILL.md` 或 `builder-check-prompt.md`、照着它的产出格式写，都不算发起了技能。设计在前面阶段已经实现过、产出形态已经由决策 ticket 确认，或者从计划的中途接着走，都不免除该实施子阶段的技能调用。
 2. 当前实施子阶段的设计文档 `stages/stage-design-<子编号>.md` 写之前先读 `superpowers:brainstorming` 的 The Written Design 一节；一级栏目名、顺序、每栏内容与头部照原文，栏目名用英文原文，正文中文。`shared-skills:detailed-design` 判据的内容必须写进对应的原文栏目，只写在别的栏目里不算落进对应类：「设计范围」写进 `goals, non-goals, anti-goals`；「上层约束的承接」「非功能约束的详细层应对」写进 `constraints`；「公开接口清单」「输入输出契约」「错误表达」「并发安全」「接口宽度」「数据结构」「状态与转换」「算法与判断顺序」「错误处理」「模块内部抽象」按接口、数据结构与状态、处理逻辑与错误、抽象四组写进 `the parts of the how they decided, as they decided them`；「只写意图，模式写代价」「层级分界」不设栏目，是全文要求。实施子阶段的设计文档照 `superpowers:brainstorming` 原文按该实施子阶段自身改动大小的规模分档与 Written Design 写，只写本实施子阶段增量，引用既有定稿必须写到「`<文档路径>` 的 `<小节标题 / 条目名 / 接口名或步骤号>`」精确位置（「同前」「见前文」「沿用前面」不合格），并按「各阶段通用规则」第 1 条做技术检查；阶段 1、2 的全局设计文档不套这个结构。
 3. 术语与 ADR：照「各阶段通用规则」第 4 条。
@@ -222,7 +222,7 @@ plan.md（阶段计划：按设计依赖排阶段，每个开发阶段一个改�
    - 固定引用 `architecture-design.md`、高层设计总文档 `high-level-design.md`；
    - 所属开发阶段已冻结高层子文档（`high-level-design/stage-N.md` 或 `stage-N.1.md` 等）：高层适用且按现行规则已建子文档时引用该子文档；所属开发阶段未建子文档时引用实际承载步骤段的前序已冻结子文档（总文档标为「既有入口，本次不改，不展开」等无步骤编号行写场景名与清单行位置并引用需求条目与既有定稿契约位置）；高层不适用时写高层不适用依据与需求条目位置；
    - 引用到的前序已批准实施子阶段详细设计定稿。
-   执行技能顺着引用读这些设计文档与定稿，不把它们都塞进 `Spec` 字段。宿主在发起 `superpowers:writing-plans` 与执行技能（`superpowers:executing-plans` 或 `superpowers:subagent-driven-development`）时，须说明或提供当前实施子阶段详细设计文档内精确引用的定稿文档路径与具体小节/条目位置（沿本设计及被引用定稿中的引用关系收集引用链上实际引用到的定稿、去重后写具体文件路径），使写计划方与执行方把被引用定稿当作本设计的正式内容读取并执行，不只读当前设计文档的增量文字（引用位置格式与并入核对口径同 `shared-skills:detailed-design` 判据总则）。
+   执行技能顺着引用读这些设计文档与定稿，不把它们都塞进 `Spec` 字段。当前会话在发起 `superpowers:writing-plans` 与执行技能（`superpowers:executing-plans` 或 `superpowers:subagent-driven-development`）时，须说明或提供当前实施子阶段详细设计文档内精确引用的定稿文档路径与具体小节/条目位置（沿本设计及被引用定稿中的引用关系收集引用链上实际引用到的定稿、去重后写具体文件路径），使写计划方与执行方把被引用定稿当作本设计的正式内容读取并执行，不只读当前设计文档的增量文字（引用位置格式与并入核对口径同 `shared-skills:detailed-design` 判据总则）。
 8. 实现中发现设计缺陷（对象为当前实施子阶段的设计文档 `stages/stage-design-<子编号>.md`）：按 `superpowers:executing-plans` 与 `superpowers:subagent-driven-development` 原文处理。七项判据是公开接口、模块边界、依赖方向、跨组件数据流、通信协议、数据库结构、状态转换，在 `Ruling:` 里写明改了哪一项，并据此判断是否已到执行技能的停止条件；发现要改高层设计时先按「各阶段通用规则」第 2 条的两档处理，退回或同步修订所属开发阶段那份已冻结高层子文档（`high-level-design/stage-N.md` 或 `stage-N.1.md` 等；涉及总文档时按现行规则处理对应总文档）：
    - ① 档停下回对应层改、退受影响的那份高层文档 `draft` 重走技术检查与批准，退回期间暂停本开发阶段尚未批准的后续实施子阶段（已开始实现的本实施子阶段同样停下等高层重新冻结），重新检查批准并冻结后再继续；
    - ② 档在当前实施子阶段设计里定并同步改高层对应位置（该高层文档 `Status` 保持 `frozen`），随本实施子阶段设计重新检查、批准。
@@ -236,7 +236,7 @@ plan.md（阶段计划：按设计依赖排阶段，每个开发阶段一个改�
 2. 执行：派单、复审与结束条件照 [references/skill-judge-dispatch.md](references/skill-judge-dispatch.md)。阶段完成判据就是同一个子代理复审判定没有问题。
 3. 问题范围：判据适用照 [references/skill-judge-dispatch.md](references/skill-judge-dispatch.md) 的派单模板；审出的问题全部修到没有问题：本次改动新引入的问题与目标原有的旧问题不区分，不交用户挑。
 4. 本阶段不写设计文档、不写实施计划、不做技术检查、不设状态字段；不调用 `mattpocock-skills:domain-modeling`、`superpowers:brainstorming`、`superpowers:writing-plans`、`shared-skills:detailed-design` 与 `criteria-checker`，不照「各阶段通用规则」执行。
-5. 错误处理：子代理回报无法加载或调用 `shared-skills:skill-judge`（技能缺失或文件不可读）时，照第 4 节总则：主代理直说哪个技能不可用及原因，停止这一步，不静默跳过；子代理回报读不到某个目标文件时，按 skill-judge 的规则写明未覆盖的文件、不出完整结论，主流程停下并说明。两种情形下 `skill-judge` 阶段都未完成，后续阶段不开始，等用户处理。
+5. 错误处理：子代理回报无法加载或调用 `shared-skills:skill-judge`（技能缺失或文件不可读）时，照第 4 节总则：当前会话直说哪个技能不可用及原因，停止这一步，不静默跳过；子代理回报读不到某个目标文件时，按 skill-judge 的规则写明未覆盖的文件、不出完整结论，主流程停下并说明。两种情形下 `skill-judge` 阶段都未完成，后续阶段不开始，等用户处理。
 
 ### 测评
 
@@ -275,7 +275,7 @@ plan.md（阶段计划：按设计依赖排阶段，每个开发阶段一个改�
 ```
 
 - 本流程的设计文档与实施计划放上面的产物树位置，不放第三方技能的默认目录。
-- 实施产物命名对照：实施子阶段产物统一用横杠子编号 `stages/stage-design-<子编号>.md` 与 `stages/stage-plan-<子编号>.md`，不再直接使用原开发阶段级 `stage-design-N.md`、`stage-plan-N.md` 作实施产物文件名（本句保留 `stage-design-N.md`、`stage-plan-N.md` 旧名字面供静态检查匹配与对照阅读）；高层子文档仍按开发阶段编号命名 `high-level-design/stage-N.md`（小数开发子阶段如 `high-level-design/stage-4.1.md`），实施子阶段只引用不新建。
+- 实施产物命名：实施子阶段产物统一用横杠子编号 `stages/stage-design-<子编号>.md` 与 `stages/stage-plan-<子编号>.md`；高层子文档仍按开发阶段编号命名 `high-level-design/stage-N.md`（小数开发子阶段如 `high-level-design/stage-4.1.md`），实施子阶段只引用不新建。
 - skill-judge 阶段的问题清单在对话里出，不落盘；不新建产物文件。
 - 测评方案不在本树内：六份按 `shared-skills:test-case-design` 的产出表，第七份落地方案按需；目录在发起该技能时由用户指定、没给就先问。
 - 术语表与 ADR 不在本树内：由 `mattpocock-skills:domain-modeling` 维护。
