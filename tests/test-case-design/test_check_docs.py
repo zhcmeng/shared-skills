@@ -44,7 +44,7 @@ def minimal_docs():
                     "strategy": {
                         "techniques": ["状态转移测试"],
                         "note": "覆盖支付与取消两条主路径，检查状态与输出符合预期",
-                        "variant": "1-switch",
+                        "variant": "全状态",
                     },
                     "states": ["待支付", "已支付"],
                     "events": ["支付"],
@@ -57,7 +57,16 @@ def minimal_docs():
                             "to": "已支付",
                             "action": "写支付记录",
                             "valid": True,
-                        }
+                        },
+                        {
+                            "id": "T2",
+                            "from": "已支付",
+                            "event": "支付",
+                            "guard": "",
+                            "to": "已支付",
+                            "action": "记录重复支付",
+                            "valid": True,
+                        },
                     ],
                 }
             ],
@@ -69,15 +78,26 @@ def minimal_docs():
             "coverage_items": [
                 {
                     "id": "TCOV-1",
+                    "english_name": "order_waiting",
+                    "description": "待支付状态是订单支付流转的起点",
+                    "technique": "状态转移测试",
+                    "variant": "全状态",
+                    "trace_refs": [
+                        {"tm_ref": "TM-1", "element_ids": ["待支付"]}
+                    ],
+                    "infeasible_reason": "",
+                },
+                {
+                    "id": "TCOV-2",
                     "english_name": "order_paid",
                     "description": "支付后订单进入已支付状态",
                     "technique": "状态转移测试",
-                    "variant": "",
+                    "variant": "全状态",
                     "trace_refs": [
-                        {"tm_ref": "TM-1", "element_ids": ["T1"]}
+                        {"tm_ref": "TM-1", "element_ids": ["已支付"]}
                     ],
                     "infeasible_reason": "",
-                }
+                },
             ],
             "cases": [
                 {
@@ -94,7 +114,10 @@ def minimal_docs():
                 }
             ],
             "common_preconditions": "",
-            "coverage_map": [{"tcov": "TCOV-1", "tc_refs": ["TC-1"]}],
+            "coverage_map": [
+                {"tcov": "TCOV-1", "tc_refs": ["TC-1"]},
+                {"tcov": "TCOV-2", "tc_refs": ["TC-1"]},
+            ],
         },
         PROC_FILE: {
             "procedures": [
@@ -376,9 +399,9 @@ class EntryUsageTests(unittest.TestCase):
         )
         for word in ("B1", "B29", "--legacy-keyword", "Decision Basis.json"):
             self.assertIn(word, out)
-        for rule_id, _level, title, _description in vocab.RULES:
+        for rule_id, level, title, _description in vocab.RULES:
             self.assertIn(f"  {rule_id} [", out)
-            self.assertIn(f"  {rule_id} [err] {title}：", out)
+            self.assertIn(f"  {rule_id} [{level}] {title}：", out)
         for line in check_docs.USAGE.splitlines():
             self.assertIn(line, out)
 

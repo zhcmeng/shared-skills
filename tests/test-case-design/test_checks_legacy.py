@@ -43,7 +43,7 @@ def minimal_docs():
                     "strategy": {
                         "techniques": ["状态转移测试"],
                         "note": "覆盖支付与取消两条主路径，检查状态与输出符合预期",
-                        "variant": "1-switch",
+                        "variant": "全状态",
                     },
                     "states": ["待支付", "已支付"],
                     "events": ["支付"],
@@ -56,7 +56,16 @@ def minimal_docs():
                             "to": "已支付",
                             "action": "写支付记录",
                             "valid": True,
-                        }
+                        },
+                        {
+                            "id": "T2",
+                            "from": "已支付",
+                            "event": "支付",
+                            "guard": "",
+                            "to": "已支付",
+                            "action": "记录重复支付",
+                            "valid": True,
+                        },
                     ],
                 }
             ],
@@ -68,15 +77,26 @@ def minimal_docs():
             "coverage_items": [
                 {
                     "id": "TCOV-1",
+                    "english_name": "order_waiting",
+                    "description": "待支付状态是订单支付流转的起点",
+                    "technique": "状态转移测试",
+                    "variant": "全状态",
+                    "trace_refs": [
+                        {"tm_ref": "TM-1", "element_ids": ["待支付"]}
+                    ],
+                    "infeasible_reason": "",
+                },
+                {
+                    "id": "TCOV-2",
                     "english_name": "order_paid",
                     "description": "支付后订单进入已支付状态",
                     "technique": "状态转移测试",
-                    "variant": "",
+                    "variant": "全状态",
                     "trace_refs": [
-                        {"tm_ref": "TM-1", "element_ids": ["T1"]}
+                        {"tm_ref": "TM-1", "element_ids": ["已支付"]}
                     ],
                     "infeasible_reason": "",
-                }
+                },
             ],
             "cases": [
                 {
@@ -93,7 +113,10 @@ def minimal_docs():
                 }
             ],
             "common_preconditions": "",
-            "coverage_map": [{"tcov": "TCOV-1", "tc_refs": ["TC-1"]}],
+            "coverage_map": [
+                {"tcov": "TCOV-1", "tc_refs": ["TC-1"]},
+                {"tcov": "TCOV-2", "tc_refs": ["TC-1"]},
+            ],
         },
         F_PROC: {
             "procedures": [
@@ -364,6 +387,8 @@ class ChecksCommandTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("B1", out)
         self.assertIn("  B1 [err] ", out)
+        self.assertIn("B58", out)
+        self.assertIn("W1", out)
         self.assertIn('""（空串）', out)
         self.assertTrue(out.endswith("\n"))
 
@@ -371,6 +396,19 @@ class ChecksCommandTests(unittest.TestCase):
         code, out = self.run_check(self.root)
         self.assertEqual(code, 0)
         self.assertEqual(out.splitlines()[0], "机械检查：0 个错误，0 个提示。")
+        self.assertIn("覆盖率：", out)
+        self.assertIn("  TM-1 状态转移[全状态]：T=2，N=2，C=100%", out)
+
+    def test_cmd_check_nswitch_limit_exit_2_no_report(self):
+        data = minimal_docs()
+        data[F_MODEL]["models"][0]["strategy"]["variant"] = "1000000000-switch"
+        write_docs(self.root, data)
+        report_path = self.tmp / "report_nswitch.json"
+        code, out = self.run_check(self.root, json_report=report_path)
+        self.assertEqual(code, 2)
+        self.assertIn("N-switch 枚举候选超过 10 万", out)
+        self.assertNotIn("机械检查：", out)
+        self.assertFalse(report_path.exists())
 
     def test_cmd_check_error_exit_1_and_json_report(self):
         data = minimal_docs()

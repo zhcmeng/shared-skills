@@ -4,7 +4,24 @@ from pathlib import Path
 from typing import Optional, Sequence
 
 from .. import loader, report
-from . import _rules, decisions, legacy, refs, schema, text
+from . import (
+    _rules,
+    coverage,
+    cross,
+    decisions,
+    legacy,
+    model_boundary,
+    model_common,
+    model_combo,
+    model_equiv,
+    model_scenario,
+    model_state,
+    model_table,
+    model_tree,
+    refs,
+    schema,
+    text,
+)
 
 
 def cmd_check(
@@ -27,12 +44,26 @@ def cmd_check(
             report.emit(str(exc))
             return report.EXIT_USAGE
     rep = report.Report()
-    schema.run(docs, rep)
-    refs.run(docs, rep)
-    decisions.run(docs, rep, baseline)
-    text.run(docs, rep)
-    if legacy_keywords:
-        legacy.run(docs, legacy_keywords, rep)
+    try:
+        schema.run(docs, rep)
+        refs.run(docs, rep)
+        decisions.run(docs, rep, baseline)
+        text.run(docs, rep)
+        model_common.run(docs, rep)
+        model_state.run(docs, rep)
+        model_table.run(docs, rep)
+        model_tree.run(docs, rep)
+        model_equiv.run(docs, rep)
+        model_combo.run(docs, rep)
+        model_boundary.run(docs, rep)
+        model_scenario.run(docs, rep)
+        coverage.run(docs, rep)
+        cross.run(docs, rep)
+        if legacy_keywords:
+            legacy.run(docs, legacy_keywords, rep)
+    except loader.InputError as exc:
+        report.emit(str(exc))
+        return report.EXIT_USAGE
     report.emit(rep.format_text())
     if json_report is not None:
         try:
