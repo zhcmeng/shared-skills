@@ -194,6 +194,7 @@ plan.md（阶段计划：按设计依赖排阶段；判断阶段 1、阶段 2 �
 3. 术语与 ADR：照「各阶段通用规则」第 4 条。
 4. 技术检查：照「各阶段通用规则」第 1 条，各实施子阶段有设计文档的档位以实施子阶段为单位在各自的 `superpowers:writing-plans` 之前做。
 5. 实施子阶段写了设计文档的档位，该实施子阶段设计文档经用户批准后，用 `superpowers:writing-plans` 写本实施子阶段实施计划，计划确认后执行；实施子阶段设计文档不设状态字段，以用户批准为准；实施计划路径为 `stages/stage-plan-<子编号>.md`（如 `stages/stage-plan-4-1.md`），不套状态字段。
+   - 执行实施计划时（`superpowers:executing-plans` / `superpowers:subagent-driven-development`），任务评审与最终评审报出的 Minor 默认全部修掉（不再照原文记 `minor (deferred)` 不修），修复方式照 superpowers 原文的修复 pass。只有修某个 Minor 要改上游文档时才停下问用户是否处理：要改 `requirements.md` 或 `nonfunctional-requirements.md`（按现行规则退回 `needs-info`，重新交用户确认），或要改已冻结的 `architecture-design.md`、`high-level-design.md`、`high-level-design/stage-N.md`（① 档退回 `draft`，或 ② 档保持 `frozen` 的同步修订）；用户可只处理其中一部分：选中的处理，没选的照原文记 `minor (deferred)`、列入收尾的「Deferred minors」清单、不转成 `Ruling:`。修当前实施子阶段设计文档 `stages/stage-design-<子编号>.md`、实施计划、代码或测试的 Minor 直接修，不问用户。
 6. 开发阶段不涉及测评：测评方案（`shared-skills:test-case-design` 的六份，新建或随实现更新既有六份都算）、落成与跑测、覆盖项覆盖率统计都由独立的测评阶段做，开发阶段不做；按既有测评方案编排的测试运行器（如 `tests/run_tests.py`）归测评阶段，开发阶段不改，开发阶段的完成判据不要求它通过。开发自带的验证不属于测评：按实施计划做 TDD、写或改单元测试代码、跑这些测试确认本次代码改动，开发阶段照做。
 7. 实施子阶段实施计划的 `Spec` 字段写当前实施子阶段的设计文档 `stages/stage-design-<子编号>.md`；该设计文档在开头按「`<文档路径>` 的 `<小节标题 / 条目名 / 接口名或步骤号>`」精确引用它依赖的定稿：
    - 固定引用 `architecture-design.md`、高层设计总文档 `high-level-design.md`；

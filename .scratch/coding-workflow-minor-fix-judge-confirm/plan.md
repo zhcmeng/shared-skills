@@ -78,7 +78,7 @@
 
 交付改动结果一：给 `plugin/skills/coding-workflow/SKILL.md` 加规则——开发阶段执行实施计划时（`superpowers:executing-plans` / `superpowers:subagent-driven-development`），任务评审与最终评审报出的 Minor 等级发现默认全部修掉（不再照原文记 `minor (deferred)` 不修）；只有修某个 Minor 需要改上游文档时才停下问用户是否处理——需要改 `requirements.md` 或 `nonfunctional-requirements.md`（要退回 `needs-info`、重新交用户确认），或需要改已冻结的 `architecture-design.md` 或高层设计文档（`high-level-design.md`、`high-level-design/stage-N.md`：① 档退回 `draft`，或 ② 档保持 `frozen` 的同步修订）；用户可只处理其中一部分，选中的处理，没选的照原文记 `minor (deferred)`、列入收尾的「Deferred minors」清单、不转成 `Ruling:`；修当前实施子阶段设计文档、实施计划、代码或测试的 Minor 直接修、不问；修复方式照 superpowers 原文的修复 pass（TDD、不派二次复审），不在 `coding-workflow` 重述。
 
-高层设计不适用，无场景步骤段编号；本开发阶段对应的需求改动范围是 `requirements.md`「改动项与改动边界」栏中 `plugin/skills/coding-workflow/SKILL.md` 的 Minor 修复规则部分。本阶段在高层不适用处理完成后划分实施子阶段，实施子阶段清单（编号、需求范围、串行顺序）划分后补入本小节。
+高层设计不适用，无场景步骤段编号；本开发阶段对应的需求改动范围是 `requirements.md`「改动项与改动边界」栏中 `plugin/skills/coding-workflow/SKILL.md` 的 Minor 修复规则部分。本阶段划分 1 个实施子阶段：实施子阶段 3-1（`plugin/skills/coding-workflow/SKILL.md` 的 Minor 修复规则；需求范围：`coding-workflow/SKILL.md` 的一行改动），按 3-1 执行。
 
 **改哪些文件**
 
@@ -89,7 +89,7 @@
 **关键实现点**
 
 - 本开发阶段在 `plan.md` 中作为分组小节，负责高层子文档（高层不适用，不建）并统筹下属实施子阶段，本身不直接写详细设计或实施计划、不直接执行。
-- 划分实施子阶段后补入：各实施子阶段编号、需求范围、串行顺序。
+- 实施子阶段清单：3-1（Minor 默认修复与停问规则；需求范围：`coding-workflow/SKILL.md` 的开发段规则），按 3-1 执行。
 - 核心实现要点（供实施子阶段设计承接，完整口径以 `requirements.md` 为准）：
   - `coding-workflow/SKILL.md` 的开发段加「评审 Minor 默认修复」规则：默认全部修掉；修它要改上游文档时停下问用户（用户可只处理其中一部分）；其余直接修；用户不处理的照原文记 deferred、列「Deferred minors」清单；
   - 只写与 superpowers 原文不同的规则，不重述修复 pass、TDD、不派二次复审等原文细节；
@@ -100,6 +100,30 @@
 本阶段高层侧前置已满足（高层不适用已按现行不适用规则完成）；下属全部实施子阶段完成且合起来覆盖本阶段全部需求改动范围（`coding-workflow/SKILL.md` 的 Minor 修复规则，验收见 `requirements.md`「怎么算做完」）。
 
 **补充技能清单**
+
+- mattpocock-skills:writing-for-agents：改写技能规则文本时，按给模型写文档的写法把关
+- superpowers:writing-skills：编辑既有技能时的写法与部署前自检指引
+
+#### 实施子阶段 3-1：Minor 默认修复与停问规则
+
+**类型**：开发
+
+**目的**
+
+覆盖 `requirements.md`「改动项与改动边界」中 `plugin/skills/coding-workflow/SKILL.md` 的改动：加「开发阶段评审报出的 Minor 默认全部修复；修它要改上游文档时停下问用户、用户可只处理其中一部分」规则（完整口径见 `requirements.md`「范围内」「正常结果」「异常结果」）。高层设计不适用，对应需求改动范围即本实施子阶段全部范围。
+
+**改哪些文件**
+
+- `plugin/skills/coding-workflow/SKILL.md`
+- `stages/stage-design-3-1.md`、`stages/stage-plan-3-1.md`（写设计文档与实施计划的档位填此两份产物；若按 `superpowers:brainstorming` 原文分档属不写文档档位则不产出不列）
+
+**关键实现点**
+
+本实施子阶段范围即「目的」所列条目；高层设计不适用，不新建、不修改高层子文档，实施产物引用阶段 2 已冻结高层不适用结论（`high-level-design.md`）。按 `requirements.md`「改动项与改动边界」改 `coding-workflow/SKILL.md` 的开发段：加「评审 Minor 默认修复」规则——默认全部修掉；修它要改上游文档（需求文档、非功能需求文档要重新确认；已冻结的架构设计、高层设计 ① 档或 ② 档）时停下问用户（用户可只处理其中一部分）；修当前实施子阶段设计文档、实施计划、代码或测试的 Minor 直接修、不问；用户不处理的照原文记 deferred、列「Deferred minors」清单、不转 `Ruling:`；修复方式照 superpowers 原文不重述；不改其它流程规则。按 `superpowers:brainstorming` 原文规模分档走对应档位流程，并做开发自带验证（改后规则文本对照 `requirements.md`「怎么算做完」核对、其它文件无 diff、`bash checks/verify.sh` 通过）。
+
+**完成判据**
+
+本实施子阶段详细设计已批准（走不写设计文档档位的按原文完成相应确认）加本实施子阶段实现与验证通过：`coding-workflow/SKILL.md` 的 Minor 修复规则满足 `requirements.md`「怎么算做完」中属于开发交付的验收条件；`bash checks/verify.sh` 相关检查通过。
 
 ### 阶段 4：开发（skill-judge 反馈后交用户确认）
 
