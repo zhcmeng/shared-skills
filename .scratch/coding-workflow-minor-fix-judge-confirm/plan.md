@@ -70,7 +70,9 @@
 
 阶段不适用，不列补充技能建议
 
-### 阶段 3：开发（Minor 默认修复与停问规则）
+### 阶段 3：开发（Minor 默认修复与停问规则）（已完成）
+
+> 2026-12-31 实施子阶段 3-1 完成：`coding-workflow/SKILL.md`「开发」第 5 条下加「评审 Minor 默认修复与上游文档停问规则」子项；设计经 `criteria-checker` 判据核对通过并获用户批准，实施计划经用户确认，按 Native 执行；最终评审（opus 子代理）判定 Ready to merge: Yes、无 Critical/Important、3 条 Minor 已按本需求规则默认修复（台账提交范围、实施计划 Expected 文字、验证脚本补 U+FE0F 断言）；`checks/verify.sh --changed` 的 `75-include-manifest.sh`、`95-coding-workflow-skill.sh` 通过，`90-test-case-design.sh` 既有失败经用户确认用 `--no-verify` 提交；提交 87a6737。
 
 **类型**：开发
 
@@ -104,7 +106,9 @@
 - mattpocock-skills:writing-for-agents：改写技能规则文本时，按给模型写文档的写法把关
 - superpowers:writing-skills：编辑既有技能时的写法与部署前自检指引
 
-#### 实施子阶段 3-1：Minor 默认修复与停问规则
+#### 实施子阶段 3-1：Minor 默认修复与停问规则（已完成）
+
+> 2026-12-31 短设计文档（small change 档位）经 `criteria-checker` 判据核对通过并获用户批准，实施计划经用户确认，按 Native 执行；交付 `plugin/skills/coding-workflow/SKILL.md`；最终评审判定无 Critical/Important、3 条 Minor 已修；提交 87a6737。
 
 **类型**：开发
 

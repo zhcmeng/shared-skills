@@ -70,6 +70,7 @@ grep -qF '只有修某个 Minor 要改上游文档时才停下问用户是否处
 grep -qF '修当前实施子阶段设计文档 `stages/stage-design-<子编号>.md`、实施计划、代码或测试的 Minor 直接修，不问用户。' "$CW" && \
 ! grep -q '二次复审' "$CW" && \
 ! grep -qP '[^\x00-\x{FFFF}]' "$CW" && \
+! grep -qP '\x{FE0F}' "$CW" && \
 echo TASK1_PASS || echo TASK1_FAIL
 ```
 
@@ -84,4 +85,4 @@ git -C C:/Study/shared-skills diff --stat -- plugin/skills/coding-workflow/SKILL
 git -C C:/Study/shared-skills diff -- plugin/skills/coding-workflow/SKILL.md
 ```
 
-Expected: 只有 `coding-workflow/SKILL.md` 第 196 行处删 1 行、增 2 行（原第 5 条整句 + 一行子项）；没有其它行被改。
+Expected: 只有 `coding-workflow/SKILL.md` 第 196 行后插入 1 行（numstat 1 / 0：原第 5 条整句未动 + 一行子项）；没有其它行被改。
