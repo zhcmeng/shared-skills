@@ -8,7 +8,7 @@ import tempfile
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Optional, Sequence
 
 from . import loader, report, vocab
 
@@ -40,6 +40,69 @@ _GROUP_HEADING_RE = re.compile(
 _MECH_ISSUE_FIELDS = ("file", "entry_id", "field", "rule", "level", "message")
 _WHITESPACE_RE = re.compile(r"\s+")
 _BACKTICK_RUN_RE = re.compile(r"`+")
+
+# 高相关簇表与组 1～3 附件
+_SENTENCE_SPLIT_RE = re.compile(r"[。；;\n①-⑩]|\d+[）)]")
+_LITERAL_RES = tuple(
+    re.compile(pattern) for pattern in vocab.LITERAL_PATTERNS
+)
+_CLUSTER_FLAG_RE = re.compile(r"(?:^|\s)--?[A-Za-z][\w-]*")
+_CLUSTER_CMD_WORD_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_.-]*$")
+_CLUSTER_PREFIX_LEN = 16
+_CLUSTER_EXIT_RES = (
+    re.compile(r"退出码[为是]?\s*(\d+)"),
+    re.compile(r"exit(?:\s+code)?\s*[=:]?\s*(\d+)"),
+    re.compile(r"exit\s+(\d+)"),
+)
+_CLUSTER_CODE_RE = re.compile(r"\b[A-Z][A-Z0-9_]{2,}\b")
+_TRANSCRIBE_WORDS = (
+    "用户提出",
+    "用户要求",
+    "用户说",
+    "测试者",
+    "测试人员",
+    "让其",
+    "让被测",
+    "先进入",
+    "随后用户",
+    "接着用户",
+    "再让",
+    "模拟用户",
+)
+_ANAPHORA_WORDS = (
+    "这段",
+    "这一段",
+    "上面那段",
+    "上面这段",
+    "下面那段",
+    "下面这段",
+    "那段",
+    "该段",
+    "此段",
+    "这段文字",
+    "上述这段",
+    "上面那份",
+    "上面那份样本",
+    "那份样本",
+    "这篇",
+    "那篇",
+    "该文件",
+    "上述文件",
+    "上面提到的",
+    "如前所述",
+    "上述",
+    "前文",
+    "下文",
+    "它",
+)
+_DATA_FIELDS = (
+    "id",
+    "english_name",
+    "description",
+    "body",
+    "reset_requirement",
+)
+_ENV_FIELDS = ("id", "english_name", "item_name", "description")
 
 
 @dataclass(frozen=True)
@@ -804,6 +867,39 @@ def _cell_list(items: list[str]) -> str:
     return _escape_cell("、".join(items))
 
 
+def _list_text(items: list[str]) -> str:
+    return "、".join(items) if items else vocab.EMPTY_LIST_MARK
+
+
+def _value_text(value: str) -> str:
+    return value if value != "" else "（空）"
+
+
+def _raw_block(text: str) -> str:
+    return _code_block(text) if text != "" else "（空）"
+
+
+def _sentences(text: str) -> list[str]:
+    """按句号、分号、换行、圈码与序号切分句，去空串并去首尾空白。"""
+    if not text:
+        return []
+    return [
+        part.strip()
+        for part in _SENTENCE_SPLIT_RE.split(text)
+        if part.strip()
+    ]
+
+
+def _clause_hits(text: str, words: Sequence[str]) -> list[tuple[str, str]]:
+    """逐分句返回 (命中词, 分句原文)；同分句多命中按 words 顺序产出。"""
+    hits: list[tuple[str, str]] = []
+    for sentence in _sentences(text):
+        for word in words:
+            if word in sentence:
+                hits.append((word, sentence))
+    return hits
+
+
 def _shared_paths_lines(material: _Material) -> list[str]:
     request = material.request
     lines = ["## 材料绝对路径", ""]
@@ -972,9 +1068,174 @@ def _overview_section_lines(material: _Material) -> list[str]:
     return lines
 
 
+def _tc_codes(expected: str) -> set[str]:
+    """expected 中退出码数字与大写错误码 token 的并集。"""
+    codes: set[str] = set()
+    for pattern in _CLUSTER_EXIT_RES:
+        for match in pattern.finditer(expected):
+            codes.add(match.group(1))
+    for match in _CLUSTER_CODE_RE.finditer(expected):
+        codes.add(match.group(0))
+    return codes
+
+
+def _clusters_by_category(
+    ctx: _Context,
+) -> list[tuple[str, list[tuple[str, list[str]]]]]:
+    """按 a/b/c/d 类别生成 (类别, [(键说明, 成员 TC 列表)])，仅成员 ≥2。"""
+    cases = [
+        (case["id"], case)
+        for case in ctx.cases
+        if isinstance(case.get("id"), str)
+    ]
+    current = {tc_id for tc_id, _case in cases}
+
+    flag_groups: dict[tuple[str, ...], list[str]] = {}
+    cmd_groups: dict[str, list[str]] = {}
+    prefix_groups: dict[str, list[str]] = {}
+    for tc_id, case in cases:
+        input_text = _text(case.get("input"))
+        flags = tuple(
+            sorted({
+                match.strip()
+                for match in _CLUSTER_FLAG_RE.findall(input_text)
+            })
+        )
+        if flags:
+            flag_groups.setdefault(flags, []).append(tc_id)
+        squashed = _squash(input_text)
+        command = ""
+        for token in squashed.split(" "):
+            if token and _CLUSTER_CMD_WORD_RE.fullmatch(token):
+                command = token
+                break
+        if command:
+            cmd_groups.setdefault(command, []).append(tc_id)
+        if squashed:
+            prefix_groups.setdefault(
+                squashed[:_CLUSTER_PREFIX_LEN], []
+            ).append(tc_id)
+
+    a_blocks: list[tuple[str, list[str]]] = []
+    for flags in sorted(flag_groups):
+        members = flag_groups[flags]
+        if len(members) >= 2:
+            a_blocks.append(("旗标集合=" + " ".join(flags), members))
+    for command in sorted(cmd_groups):
+        members = cmd_groups[command]
+        if len(members) >= 2:
+            a_blocks.append((f"命令主词={command}", members))
+    for prefix in sorted(prefix_groups):
+        members = prefix_groups[prefix]
+        if len(members) >= 2:
+            a_blocks.append((f"input 前缀={prefix}", members))
+
+    data_groups: dict[str, list[str]] = {}
+    for tc_id, case in cases:
+        seen: set[str] = set()
+        for data_id in _str_list(case.get("data_refs")):
+            if data_id in seen:
+                continue
+            seen.add(data_id)
+            data_groups.setdefault(data_id, []).append(tc_id)
+    b_blocks = [
+        (f"data_refs={data_id}", data_groups[data_id])
+        for data_id in sorted(data_groups, key=_id_sort_key)
+        if len(data_groups[data_id]) >= 2
+    ]
+
+    tcov_to_tcs = _tcov_to_tcs(ctx)
+    c_blocks: list[tuple[str, list[str]]] = []
+    for tcov_id in _sorted_ids(_tcov_ids(ctx)):
+        members = [
+            tc_id
+            for tc_id in tcov_to_tcs.get(tcov_id, [])
+            if tc_id in current
+        ]
+        if len(members) >= 2:
+            c_blocks.append((f"覆盖同一 TCOV={tcov_id}", members))
+
+    tcov_by_id: dict[str, Any] = {}
+    for tcov in ctx.tcovs:
+        tcov_id = tcov.get("id")
+        if isinstance(tcov_id, str):
+            tcov_by_id[tcov_id] = tcov
+    tc_to_tcovs = _tc_to_tcovs(ctx)
+    d_groups: dict[tuple[str, str], list[str]] = {}
+    for tc_id, case in cases:
+        codes = _tc_codes(_text(case.get("expected")))
+        tms: set[str] = set()
+        for tcov_id in tc_to_tcovs.get(tc_id, []):
+            tcov = _as_dict(tcov_by_id.get(tcov_id))
+            for ref in _as_list(tcov.get("trace_refs")):
+                tm_ref = _as_dict(ref).get("tm_ref")
+                if isinstance(tm_ref, str):
+                    tms.add(tm_ref)
+        for code in codes:
+            for tm_id in tms:
+                d_groups.setdefault((code, tm_id), []).append(tc_id)
+    d_blocks = [
+        (f"代码或退出码={code}，TM={tm_id}", d_groups[(code, tm_id)])
+        for code, tm_id in sorted(
+            d_groups, key=lambda item: (item[0], _id_sort_key(item[1]))
+        )
+        if len(d_groups[(code, tm_id)]) >= 2
+    ]
+    return [
+        ("a", a_blocks),
+        ("b", b_blocks),
+        ("c", c_blocks),
+        ("d", d_blocks),
+    ]
+
+
+def _render_cluster_block(
+    ctx: _Context, key: str, members: list[str]
+) -> list[str]:
+    lines = [f"### 簇 {key}", "", "成员：" + "、".join(members)]
+    for tc_id in members:
+        case = _as_dict(_find_case(ctx, tc_id))
+        for field in ("input", "preconditions", "expected"):
+            lines.append("")
+            lines.append(f"{tc_id}｜{field}：")
+            lines.append(_raw_block(_text(case.get(field))))
+    data_ids: list[str] = []
+    for tc_id in members:
+        case = _as_dict(_find_case(ctx, tc_id))
+        for data_id in _str_list(case.get("data_refs")):
+            if data_id not in data_ids:
+                data_ids.append(data_id)
+    data_ids = sorted(data_ids, key=_id_sort_key)
+    if data_ids:
+        lines.append("")
+        lines.append("data_refs 指向的 DATA.description 原文：")
+        for data_id in data_ids:
+            lines.append("")
+            lines.append(f"{data_id}｜description：")
+            item = _find_in_list(ctx.data, data_id)
+            if item is None:
+                lines.append("（未找到）")
+                continue
+            lines.append(_raw_block(_text(item.get("description"))))
+    return lines
+
+
 def _render_clusters(material: _Material) -> list[str]:
-    """高相关簇表：本任务占位，Task 3 替换。"""
-    return [vocab.EMPTY_LIST_MARK]
+    """高相关簇表：a/b/c/d 四类，只输出成员数 ≥2 的簇。"""
+    categories = _clusters_by_category(material.ctx)
+    lines: list[str] = []
+    for category, entries in categories:
+        for index, (description, members) in enumerate(entries, start=1):
+            if lines:
+                lines.append("")
+            lines.extend(
+                _render_cluster_block(
+                    material.ctx,
+                    f"{category}{index}：{description}",
+                    members,
+                )
+            )
+    return lines if lines else [vocab.EMPTY_LIST_MARK]
 
 
 def _render_shared(material: _Material) -> str:
@@ -1168,8 +1429,408 @@ def _brief_paths_block(material: _Material, group: int) -> str:
     return "\n".join(lines)
 
 
+def _field_lines(item: Any, fields: Sequence[str]) -> list[str]:
+    item = _as_dict(item)
+    return [
+        f"- {field}：{_value_text(_text(item.get(field)))}"
+        for field in fields
+    ]
+
+
+def _fixture_lines(
+    ctx: _Context, data_ids: list[str], env_ids: list[str]
+) -> list[str]:
+    lines: list[str] = []
+    for data_id in _sorted_ids(data_ids):
+        item = _find_in_list(ctx.data, data_id)
+        lines.append(f"{data_id}：")
+        if item is None:
+            lines.append("- （未找到）")
+            continue
+        lines.extend(_field_lines(item, _DATA_FIELDS))
+    for env_id in _sorted_ids(env_ids):
+        item = _find_in_list(ctx.env, env_id)
+        lines.append(f"{env_id}：")
+        if item is None:
+            lines.append("- （未找到）")
+            continue
+        lines.extend(_field_lines(item, _ENV_FIELDS))
+    return lines
+
+
+def _literal_parts(text: str) -> tuple[list[str], str]:
+    """返回引号/反引号内片段（去定界符）与外文本（删片段后压缩空白）。"""
+    inners: list[str] = []
+    outside = text
+    for pattern in _LITERAL_RES:
+        for match in pattern.finditer(text):
+            inners.append(match.group(0)[1:-1])
+        outside = pattern.sub("", outside)
+    return inners, _squash(outside)
+
+
+def _colon_line_counts(text: str) -> list[tuple[int, str, int]]:
+    """每行含全角或半角冒号时，返回 (行号, 行原文, 其后非空行数)。"""
+    raw_lines = text.splitlines()
+    rows: list[tuple[int, str, int]] = []
+    for index, line in enumerate(raw_lines):
+        if "：" in line or ":" in line:
+            count = sum(
+                1
+                for later in raw_lines[index + 1:]
+                if later.strip() != ""
+            )
+            rows.append((index + 1, line, count))
+    return rows
+
+
+def _group1_attachment(material: _Material) -> list[str]:
+    request = material.request
+    ctx = material.ctx
+    lines = ["### 依据路径", ""]
+    for path in request.basis:
+        lines.append(f"- {_abs_path(path)}")
+    if not request.basis:
+        lines.append(vocab.EMPTY_LIST_MARK)
+    lines.append("以上依据路径是 1.2 交付方式判定的尺子。")
+    lines.extend(["", "### TC 上下文", ""])
+    tc_to_tcovs = _tc_to_tcovs(ctx)
+    if ctx.cases:
+        for case in ctx.cases:
+            tc_id = _text(case.get("id"))
+            lines.append(
+                f"{tc_id}｜goal={_squash(_text(case.get('goal')))}｜"
+                f"assertion_layer="
+                f"{_squash(_text(case.get('assertion_layer')))}｜"
+                f"data_refs={_list_text(_str_list(case.get('data_refs')))}｜"
+                f"env_refs={_list_text(_str_list(case.get('env_refs')))}｜"
+                f"覆盖 TCOV={_list_text(tc_to_tcovs.get(tc_id, []))}"
+            )
+    else:
+        lines.append(vocab.EMPTY_LIST_MARK)
+    lines.extend(["", "### TC ↔ TCOV ↔ 模型元素展开", ""])
+    lines.extend(_expand_models(ctx))
+    lines.extend(["", "### 规则文件", ""])
+    lines.append(f"- {_abs_path(request.out_dir / vocab.RULES_TXT)}")
+    lines.append("机械项已由脚本检查，不查不报。")
+    return lines
+
+
+def _group2_attachment(material: _Material) -> list[str]:
+    ctx = material.ctx
+    host_map = _tc_host_tps(ctx)
+    lines = ["### 逐条 TC 上下文卡", ""]
+    if ctx.cases:
+        for case in ctx.cases:
+            tc_id = _text(case.get("id"))
+            if lines[-1] != "":
+                lines.append("")
+            lines.append(f"{tc_id}：")
+            for field in (
+                "goal",
+                "preconditions",
+                "input",
+                "expected",
+                "assertion_layer",
+            ):
+                lines.append(
+                    f"- {field}：{_value_text(_text(case.get(field)))}"
+                )
+            for field in ("data_refs", "env_refs", "pre_tc_refs"):
+                lines.append(
+                    f"- {field}：{_list_text(_str_list(case.get(field)))}"
+                )
+    else:
+        lines.append(vocab.EMPTY_LIST_MARK)
+
+    lines.extend(["", "### 公共前置与前置闭包", ""])
+    lines.append(_raw_block(_common_preconditions(ctx)))
+    if ctx.cases:
+        for case in ctx.cases:
+            tc_id = _text(case.get("id"))
+            closure = _pre_tc_closure(ctx, tc_id)
+            lines.append(
+                f"{tc_id}：直接前置="
+                f"{_list_text(_str_list(case.get('pre_tc_refs')))}；"
+                f"传递闭包={_list_text(closure)}"
+            )
+            for ref in closure:
+                ref_case = _as_dict(_find_case(ctx, ref))
+                lines.append(
+                    f"{ref}：goal={_squash(_text(ref_case.get('goal')))}；"
+                    f"preconditions="
+                    f"{_squash(_text(ref_case.get('preconditions')))}；"
+                    f"input={_squash(_text(ref_case.get('input')))}；"
+                    f"expected={_squash(_text(ref_case.get('expected')))}"
+                )
+    else:
+        lines.append(vocab.EMPTY_LIST_MARK)
+
+    lines.extend(["", "### 关联 TP 上下文", ""])
+    if ctx.cases:
+        for case in ctx.cases:
+            tc_id = _text(case.get("id"))
+            host_rows = host_map.get(tc_id, [])
+            if not host_rows:
+                lines.append(f"{tc_id}：无宿主 TP")
+                continue
+            lines.append(f"{tc_id}：")
+            for tp_id, executor, _pos in host_rows:
+                proc = _as_dict(_find_in_list(ctx.procs, tp_id))
+                lines.append(
+                    f"- {tp_id}｜executor={executor}｜"
+                    f"startup={_value_text(_text(proc.get('startup')))}｜"
+                    f"stop_and_teardown="
+                    f"{_value_text(_text(proc.get('stop_and_teardown')))}｜"
+                    f"data_refs="
+                    f"{_list_text(_str_list(proc.get('data_refs')))}｜"
+                    f"env_refs={_list_text(_str_list(proc.get('env_refs')))}"
+                )
+    else:
+        lines.append(vocab.EMPTY_LIST_MARK)
+
+    data_ids: list[str] = []
+    env_ids: list[str] = []
+    for case in ctx.cases:
+        tc_id = _text(case.get("id"))
+        data_ids.extend(_str_list(case.get("data_refs")))
+        env_ids.extend(_str_list(case.get("env_refs")))
+        for tp_id, _executor, _pos in host_map.get(tc_id, []):
+            proc = _as_dict(_find_in_list(ctx.procs, tp_id))
+            data_ids.extend(_str_list(proc.get("data_refs")))
+            env_ids.extend(_str_list(proc.get("env_refs")))
+    lines.extend(["", "### 夹具原文", ""])
+    fixtures = _fixture_lines(ctx, data_ids, env_ids)
+    lines.extend(fixtures if fixtures else [vocab.EMPTY_LIST_MARK])
+
+    lines.extend(["", "### TC → 提及它的 DEC 反向索引", ""])
+    if ctx.cases:
+        for case in ctx.cases:
+            tc_id = _text(case.get("id"))
+            number = _tail_number(tc_id)
+            hits = [
+                dec for dec in ctx.decs
+                if any(
+                    number in loader.ref_numbers(
+                        _text(dec.get(field)), vocab.PREFIX_TC
+                    )
+                    for field in ("decision", "rationale", "alternatives")
+                )
+            ]
+            if not hits:
+                lines.append(f"{tc_id}：（无）")
+                continue
+            lines.append(f"{tc_id}：")
+            for dec in hits:
+                lines.append(
+                    f"  - {_text(dec.get('id'))}｜"
+                    f"{_squash(_text(dec.get('source')))}｜"
+                    f"{_squash(_text(dec.get('step')))}｜"
+                    f"{_squash(_text(dec.get('decision')))}｜"
+                    f"{_squash(_text(dec.get('rationale')))}"
+                )
+    else:
+        lines.append(vocab.EMPTY_LIST_MARK)
+    return lines
+
+
+def _group3_attachment(material: _Material) -> list[str]:
+    ctx = material.ctx
+    host_map = _tc_host_tps(ctx)
+    lines = ["### 3.1 输入与转述候选", ""]
+    if ctx.cases:
+        for case in ctx.cases:
+            tc_id = _text(case.get("id"))
+            if lines[-1] != "":
+                lines.append("")
+            lines.append(f"{tc_id}：")
+            lines.append("input：")
+            lines.append(_raw_block(_text(case.get("input"))))
+            lines.append("preconditions：")
+            lines.append(_raw_block(_text(case.get("preconditions"))))
+            lines.append("引用 DATA 全文：")
+            data_ids = _str_list(case.get("data_refs"))
+            if data_ids:
+                lines.extend(_fixture_lines(ctx, data_ids, []))
+            else:
+                lines.append(vocab.EMPTY_LIST_MARK)
+            lines.append("引用 ENV 全文：")
+            env_ids = _str_list(case.get("env_refs"))
+            if env_ids:
+                lines.extend(_fixture_lines(ctx, [], env_ids))
+            else:
+                lines.append(vocab.EMPTY_LIST_MARK)
+            host_rows = host_map.get(tc_id, [])
+            if host_rows:
+                for tp_id, executor, _pos in host_rows:
+                    lines.append(f"宿主 TP：{tp_id}｜executor={executor}")
+            else:
+                lines.append("宿主 TP：无宿主 TP")
+            lines.append(
+                "附注：`executor` 是测试执行器，非被测是否靠模型跑的"
+                "充要判据；被测形态看测试依据与测试项本身。"
+            )
+            for word, sentence in _clause_hits(
+                _text(case.get("input")), _TRANSCRIBE_WORDS
+            ):
+                if any(
+                    sentence.startswith(prefix)
+                    for prefix in vocab.TRANSCRIBE_PREFIXES
+                ):
+                    continue
+                lines.append(
+                    f"{tc_id}｜候选词={word}｜分句={sentence}"
+                )
+    else:
+        lines.append(vocab.EMPTY_LIST_MARK)
+    lines.extend(
+        [
+            "",
+            "候选提示非结论，由模型判断是否为转述。",
+            "",
+            "### 3.2 指代候选卡",
+            "",
+        ]
+    )
+    if ctx.cases:
+        for case in ctx.cases:
+            tc_id = _text(case.get("id"))
+            if lines[-1] != "":
+                lines.append("")
+            lines.append(f"{tc_id}：")
+            for label, field in (
+                ("input", "input"),
+                ("preconditions", "preconditions"),
+            ):
+                inners, outside = _literal_parts(_text(case.get(field)))
+                lines.append(f"{label} 栏：")
+                lines.append(
+                    "  引号/反引号内片段："
+                    + ("、".join(inners) if inners else vocab.EMPTY_LIST_MARK)
+                )
+                lines.append(
+                    "  引号/反引号外文本：" + _value_text(outside)
+                )
+            lines.append("指代候选：")
+            hits = [
+                (field, word, sentence)
+                for field in ("input", "preconditions")
+                for word, sentence in _clause_hits(
+                    _text(case.get(field)), _ANAPHORA_WORDS
+                )
+            ]
+            if hits:
+                for field, word, sentence in hits:
+                    lines.append(
+                        f"  {field}｜候选词={word}｜分句={sentence}"
+                    )
+            else:
+                lines.append("  " + vocab.EMPTY_LIST_MARK)
+            lines.append("冒号后行数：")
+            colon_rows = _colon_line_counts(_text(case.get("input")))
+            if colon_rows:
+                for line_no, line_text, count in colon_rows:
+                    lines.append(
+                        f"  第 {line_no} 行｜行原文={_squash(line_text)}｜"
+                        f"冒号后非空行数：{count}"
+                    )
+            else:
+                lines.append("  " + vocab.EMPTY_LIST_MARK)
+            lines.append("关联样本来源：")
+            sample_ids = _str_list(case.get("data_refs"))
+            if sample_ids:
+                for data_id in _sorted_ids(sample_ids):
+                    item = _as_dict(_find_in_list(ctx.data, data_id))
+                    lines.append(
+                        f"  {data_id}｜description="
+                        f"{_value_text(_text(item.get('description')))}｜"
+                        f"body={_value_text(_text(item.get('body')))}"
+                    )
+            else:
+                lines.append("  DATA：" + vocab.EMPTY_LIST_MARK)
+            lines.append("  input 分段：")
+            segments = _sentences(_text(case.get("input")))
+            if segments:
+                for segment in segments:
+                    lines.append(f"  - {segment}")
+            else:
+                lines.append("  " + vocab.EMPTY_LIST_MARK)
+    else:
+        lines.append(vocab.EMPTY_LIST_MARK)
+    lines.extend(
+        [
+            "",
+            "候选提示非结论，由模型判所指是否唯一。",
+            "",
+            "### 3.3 已挂 refs 对照卡",
+            "",
+        ]
+    )
+    if ctx.cases:
+        for case in ctx.cases:
+            tc_id = _text(case.get("id"))
+            if lines[-1] != "":
+                lines.append("")
+            lines.append(f"{tc_id}：")
+            lines.append("data_refs：")
+            data_ids = _str_list(case.get("data_refs"))
+            if data_ids:
+                for data_id in _sorted_ids(data_ids):
+                    item = _as_dict(_find_in_list(ctx.data, data_id))
+                    lines.append(f"  {data_id}：")
+                    for field in ("body", "description", "reset_requirement"):
+                        lines.append(
+                            f"  - {field}："
+                            f"{_value_text(_text(item.get(field)))}"
+                        )
+            else:
+                lines.append("  " + vocab.EMPTY_LIST_MARK)
+            lines.append("env_refs：")
+            env_ids = _str_list(case.get("env_refs"))
+            if env_ids:
+                for env_id in _sorted_ids(env_ids):
+                    item = _as_dict(_find_in_list(ctx.env, env_id))
+                    lines.append(f"  {env_id}：")
+                    for field in ("item_name", "description"):
+                        lines.append(
+                            f"  - {field}："
+                            f"{_value_text(_text(item.get(field)))}"
+                        )
+            else:
+                lines.append("  " + vocab.EMPTY_LIST_MARK)
+            lines.append("宿主 TP：")
+            host_rows = host_map.get(tc_id, [])
+            if host_rows:
+                for tp_id, _executor, _pos in host_rows:
+                    proc = _as_dict(_find_in_list(ctx.procs, tp_id))
+                    lines.append(f"  {tp_id}：")
+                    lines.append(
+                        "  - data_refs："
+                        f"{_list_text(_str_list(proc.get('data_refs')))}"
+                    )
+                    lines.append(
+                        "  - env_refs："
+                        f"{_list_text(_str_list(proc.get('env_refs')))}"
+                    )
+                    lines.append(
+                        "  - startup："
+                        f"{_value_text(_text(proc.get('startup')))}"
+                    )
+            else:
+                lines.append("  无宿主 TP")
+    else:
+        lines.append(vocab.EMPTY_LIST_MARK)
+    return lines
+
+
 def _attach_group(group: int, material: _Material) -> list[str]:
-    """本组专属附件：本任务占位，Task 3～5 逐组替换。"""
+    """本组专属附件：组 1～3 已实现，组 4～8 由后续任务补齐。"""
+    if group == 1:
+        return _group1_attachment(material)
+    if group == 2:
+        return _group2_attachment(material)
+    if group == 3:
+        return _group3_attachment(material)
     return [vocab.EMPTY_LIST_MARK]
 
 

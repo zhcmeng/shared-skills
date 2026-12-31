@@ -308,6 +308,20 @@ def section_between(text: str, start: str, end: Optional[str] = None) -> str:
     return "\n".join(lines[begin + 1:stop])
 
 
+def _section(text: str, heading: str, next_prefix: str = "### ") -> str:
+    """取 heading 独立行之后到下一个以 next_prefix 开头的行之前的正文。"""
+    lines = text.splitlines()
+    if heading not in lines:
+        raise AssertionError("缺少标题：" + heading)
+    begin = lines.index(heading)
+    stop = len(lines)
+    for index in range(begin + 1, len(lines)):
+        if lines[index].startswith(next_prefix):
+            stop = index
+            break
+    return "\n".join(lines[begin + 1:stop])
+
+
 def make_docs(
     models=None,
     tcovs=None,
@@ -798,7 +812,12 @@ class PrepHappyPathTests(unittest.TestCase):
             )
             self.assertIn(HARD_BOUNDARY_SNIPPET, text)
             attachments = section_between(text, "## 本组专属附件")
-            self.assertEqual(attachments.strip(), vocab.EMPTY_LIST_MARK)
+            if group in (1, 2, 3):
+                self.assertTrue(
+                    attachments.lstrip().startswith("### "), f"brief-{group}"
+                )
+            else:
+                self.assertEqual(attachments.strip(), vocab.EMPTY_LIST_MARK)
 
         brief1 = (self.out / vocab.BRIEF_MD_TEMPLATE.format(1)).read_text(
             encoding="utf-8"
@@ -830,6 +849,7 @@ class PrepHappyPathTests(unittest.TestCase):
         self.assertIn("TM-1", line_54)
 
         shared = (self.out / vocab.SHARED_MD).read_text(encoding="utf-8")
+        # 单 TC 夹具没有成员 ≥2 的簇，高相关簇表仍写（无）。
         clusters = section_between(shared, "## 高相关簇表")
         self.assertEqual(clusters.strip(), vocab.EMPTY_LIST_MARK)
 
@@ -850,9 +870,12 @@ class PrepHappyPathTests(unittest.TestCase):
             text = (self.out / name).read_text(encoding="utf-8")
             texts[name] = text
             self.assertNotIn(NON_BMP, text, name)
-        # 本任务的 brief-3 附件还是占位（无），TC input 只出现在 shared.md
-        # 的总览表里；所有生成文件都不得含原字符，替换结果在 shared.md 断言。
+        # brief-3 的 3.1/3.2 附件内嵌 TC input，safe_text 替换结果在此断言；
+        # 所有生成文件都不得含原字符。
         self.assertIn("<U+1F600>", texts[vocab.SHARED_MD])
+        self.assertIn(
+            "<U+1F600>", texts[vocab.BRIEF_MD_TEMPLATE.format(3)]
+        )
 
     def _make_failure_case(self, case_dir: Path, kind: str):
         root = make_review_root(case_dir / "root")
@@ -977,6 +1000,303 @@ class PrepHappyPathTests(unittest.TestCase):
         self.assertEqual(code, 2, stdout)
         self.assertIn(str(prepare.review_dir(self.root)), stdout)
         self.assertIn("rules.txt", stdout)
+
+
+GROUP123_TC1_INPUT = (
+    "提交 --dry-run 支付\n"
+    "用户提出：点击提交\n"
+    "测试人员先打开 `订单-1` 页面\n"
+    "上面那段说明需要核对\n"
+    "备注：\n"
+    "下一行内容"
+)
+
+
+def make_group123_root(tmp: Path) -> Path:
+    """组 1～3 的小夹具：TM-1 全转移（TCOV-1 覆盖 T1），两条 TC，四个 DEC。"""
+    root = make_review_root(tmp)
+
+    model_path = root / MODEL_FILE
+    model_data = json.loads(model_path.read_text(encoding="utf-8"))
+    # 组 1 附件断言「T1: from=待支付」需要转换展开；全状态档只会展开为
+    # 「状态「待支付」」，故用全转移档并让 TCOV-1 指向 T1。
+    model_data["models"][0]["strategy"]["variant"] = "全转移"
+    write_json(model_path, model_data)
+
+    case_path = root / CASE_FILE
+    case_data = json.loads(case_path.read_text(encoding="utf-8"))
+    case_data["coverage_items"] = [
+        {
+            "id": "TCOV-1",
+            "english_name": "order_waiting",
+            "description": "待支付状态是订单支付流转的起点",
+            "technique": "状态转移测试",
+            "variant": "全转移",
+            "trace_refs": [{"tm_ref": "TM-1", "element_ids": ["T1"]}],
+            "infeasible_reason": "",
+        }
+    ]
+    case_data["cases"] = [
+        {
+            "id": "TC-1",
+            "english_name": "order_pay_ok",
+            "goal": "验证支付后订单状态变为已支付",
+            "preconditions": "处于待支付",
+            "input": GROUP123_TC1_INPUT,
+            "expected": "退出码 1 错误码 E_AUTH",
+            "assertion_layer": "落在输出上",
+            "data_refs": ["DATA-1"],
+            "env_refs": ["ENV-1"],
+            "pre_tc_refs": [],
+        },
+        {
+            "id": "TC-2",
+            "english_name": "order_pay_fail",
+            "goal": "验证支付失败",
+            "preconditions": "处于待支付",
+            "input": "提交 --dry-run 支付",
+            "expected": "退出码 1 错误码 E_AUTH",
+            "assertion_layer": "落在输出上",
+            "data_refs": ["DATA-1"],
+            "env_refs": ["ENV-1"],
+            "pre_tc_refs": [],
+        },
+    ]
+    case_data["common_preconditions"] = "所有用例前重置订单表"
+    case_data["coverage_map"] = [
+        {"tcov": "TCOV-1", "tc_refs": ["TC-1", "TC-2"]}
+    ]
+    write_json(case_path, case_data)
+
+    proc_path = root / PROC_FILE
+    proc_data = json.loads(proc_path.read_text(encoding="utf-8"))
+    proc = proc_data["procedures"][0]
+    proc["startup"] = "启动服务"
+    proc["relation"] = "接着执行"
+    proc["ordered_tc_refs"] = ["TC-1", "TC-2"]
+    write_json(proc_path, proc_data)
+
+    data_path = root / DATA_FILE
+    data_data = json.loads(data_path.read_text(encoding="utf-8"))
+    data_data["data_items"][0]["body"] = "订单表初始三行数据"
+    write_json(data_path, data_data)
+
+    decision_path = root / DECISION_FILE
+    decision_data = json.loads(decision_path.read_text(encoding="utf-8"))
+    decision_data["user_decisions"] = []
+    decision_data["model_decisions"] = [
+        {
+            "id": dec_id,
+            "step": "第 1 步",
+            "decision": decision,
+            "alternatives": "考虑过只列单条用例，未能覆盖状态迁移",
+            "rationale": "状态迁移是需求的核心行为",
+            "source": "技能定的",
+        }
+        for dec_id, decision in (
+            ("DEC-1", "TC-1 至 TC-2 的顺序约定"),
+            ("DEC-2", "TC-10 与 TC-1 无关"),
+            ("DEC-3", "TC-2 的单条说明"),
+            ("DEC-4", "TC-10 的单条说明"),
+        )
+    ]
+    write_json(decision_path, decision_data)
+    return root
+
+
+class Group123Tests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.tmp = Path(self._tmp.name)
+        self.root = make_group123_root(self.tmp / "root")
+        self.out = self.tmp / "out"
+        self.out.mkdir()
+        (self.out / vocab.RULES_TXT).write_text("规则占位\n", encoding="utf-8")
+        self.basis = tmp_basis_file(self.tmp)
+        self.request = prepare.PrepReviewRequest(
+            root=self.root,
+            out_dir=self.out,
+            basis=(self.basis,),
+            sources=(),
+            user_summary=None,
+            mech_report=tmp_mech_report([], self.tmp),
+            baseline_diff=None,
+        )
+        code, stdout = run_prep(self.request)
+        self.assertEqual(code, 0, stdout)
+
+    def _brief(self, group: int) -> str:
+        return (
+            self.out / vocab.BRIEF_MD_TEMPLATE.format(group)
+        ).read_text(encoding="utf-8")
+
+    def _attachment(self, group: int) -> str:
+        return section_between(self._brief(group), "## 本组专属附件")
+
+    def test_high_related_clusters(self):
+        shared = (self.out / vocab.SHARED_MD).read_text(encoding="utf-8")
+        clusters = _section(shared, "## 高相关簇表", "## ")
+        self.assertIn("TC-1", clusters)
+        self.assertIn("TC-2", clusters)
+        blocks = clusters.split("### 簇 ")[1:]
+        self.assertTrue(blocks)
+        for category in "abcd":
+            self.assertTrue(
+                any(block.startswith(category) for block in blocks),
+                category,
+            )
+        for block in blocks:
+            self.assertIn("TC-1", block)
+            self.assertIn("TC-2", block)
+        d_blocks = [block for block in blocks if block.startswith("d")]
+        self.assertTrue(
+            any("E_AUTH" in block and "TM-1" in block for block in d_blocks)
+        )
+        self.assertIn("订单支付所需的数据规格", clusters)
+
+        single_root = make_review_root(self.tmp / "single-root")
+        single_out = self.tmp / "single-out"
+        single_out.mkdir()
+        (single_out / vocab.RULES_TXT).write_text(
+            "规则占位\n", encoding="utf-8"
+        )
+        code, stdout = run_prep(make_request(single_root, single_out))
+        self.assertEqual(code, 0, stdout)
+        single_shared = (single_out / vocab.SHARED_MD).read_text(
+            encoding="utf-8"
+        )
+        single_clusters = _section(
+            single_shared, "## 高相关簇表", "## "
+        )
+        self.assertEqual(single_clusters.strip(), vocab.EMPTY_LIST_MARK)
+
+    def test_group1_attachment(self):
+        attach = self._attachment(1)
+        for heading in (
+            "### 依据路径",
+            "### TC 上下文",
+            "### TC ↔ TCOV ↔ 模型元素展开",
+            "### 规则文件",
+        ):
+            self.assertIn(heading, attach)
+        self.assertIn(str(self.basis.resolve()), attach)
+        context = _section(attach, "### TC 上下文", "### ")
+        self.assertIn("TC-1", context)
+        self.assertIn("assertion_layer", context)
+        expansion = _section(
+            attach, "### TC ↔ TCOV ↔ 模型元素展开", "### "
+        )
+        self.assertIn("T1: from=待支付", expansion)
+        rules = _section(attach, "### 规则文件", "### ")
+        self.assertIn("rules.txt", rules)
+        self.assertIn("机械项已由脚本检查，不查不报", rules)
+
+    def test_group2_reverse_index_and_fixtures(self):
+        attach = self._attachment(2)
+        for heading in (
+            "### 逐条 TC 上下文卡",
+            "### 公共前置与前置闭包",
+            "### 关联 TP 上下文",
+            "### 夹具原文",
+            "### TC → 提及它的 DEC 反向索引",
+        ):
+            self.assertIn(heading, attach)
+        common = _section(attach, "### 公共前置与前置闭包", "### ")
+        self.assertIn("所有用例前重置订单表", common)
+        tp_section = _section(attach, "### 关联 TP 上下文", "### ")
+        for token in (
+            "TP-1",
+            "executor=脚本",
+            "startup",
+            "stop_and_teardown",
+        ):
+            self.assertIn(token, tp_section)
+        fixtures = _section(attach, "### 夹具原文", "### ")
+        for token in (
+            "DATA-1",
+            "body",
+            "reset_requirement",
+            "订单表初始三行数据",
+            "每个用例前重置",
+            "ENV-1",
+            "item_name",
+            "订单服务",
+        ):
+            self.assertIn(token, fixtures)
+        reverse = _section(
+            attach, "### TC → 提及它的 DEC 反向索引", "### "
+        )
+
+        def block_for(tc_id: str) -> str:
+            lines = reverse.splitlines()
+            start = next(
+                index
+                for index, line in enumerate(lines)
+                if line.startswith(tc_id + "：")
+            )
+            block = [lines[start]]
+            for line in lines[start + 1:]:
+                if line.startswith("TC-"):
+                    break
+                block.append(line)
+            return "\n".join(block)
+
+        tc1 = block_for("TC-1")
+        self.assertIn("DEC-1", tc1)
+        self.assertIn("DEC-2", tc1)
+        self.assertNotIn("DEC-3", tc1)
+        self.assertNotIn("DEC-4", tc1)
+        tc2 = block_for("TC-2")
+        self.assertIn("DEC-1", tc2)
+        self.assertIn("DEC-3", tc2)
+        self.assertNotIn("DEC-2", tc2)
+        self.assertNotIn("DEC-4", tc2)
+
+    def test_group3_transcription_and_reference_cards(self):
+        attach = self._attachment(3)
+        for heading in (
+            "### 3.1 输入与转述候选",
+            "### 3.2 指代候选卡",
+            "### 3.3 已挂 refs 对照卡",
+        ):
+            self.assertIn(heading, attach)
+        sec31 = _section(attach, "### 3.1 输入与转述候选", "### ")
+        self.assertNotIn("TC-1｜候选词=用户提出", sec31)
+        self.assertIn("TC-1｜候选词=测试人员", sec31)
+        self.assertIn("候选提示非结论", sec31)
+        sec32 = _section(attach, "### 3.2 指代候选卡", "### ")
+        self.assertIn("上面那段", sec32)
+        self.assertIn("冒号后", sec32)
+        self.assertIn("候选提示非结论", sec32)
+        inside = [
+            line
+            for line in sec32.splitlines()
+            if "引号/反引号内片段" in line
+        ]
+        outside = [
+            line
+            for line in sec32.splitlines()
+            if "引号/反引号外文本" in line
+        ]
+        self.assertTrue(any("订单-1" in line for line in inside))
+        self.assertFalse(any("订单-1" in line for line in outside))
+        sec33 = _section(attach, "### 3.3 已挂 refs 对照卡", "### ")
+        for token in (
+            "DATA-1",
+            "body",
+            "description",
+            "reset_requirement",
+            "订单表初始三行数据",
+            "每个用例前重置",
+            "ENV-1",
+            "item_name",
+            "订单服务",
+            "TP-1",
+            "startup",
+            "启动服务",
+        ):
+            self.assertIn(token, sec33)
 
 
 if __name__ == "__main__":
