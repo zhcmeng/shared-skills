@@ -91,7 +91,7 @@
 **关键实现点**
 
 - 本开发阶段在 `plan.md` 中作为分组小节，负责高层子文档并统筹下属实施子阶段，本身不直接写详细设计或实施计划、不直接执行。高层设计不适用（依阶段 2 已冻结不适用结论，不建高层子文档、不写「无需补写」子文档）。
-- 实施子阶段划分待阶段 3 开工时按切分标准划定并补入下方内层小节。
+- 实施子阶段划分（已在阶段 3 开工时、首个实施子阶段发起 `superpowers:brainstorming` 之前按切分标准划定并补入下方内层小节）：只有 1 个实施子阶段 `3-1`，对应本阶段唯一改动结果，单独串行执行。全部改动落在同一份规则文本、派单说明与两处版本号，共用同一份定稿，强耦合，不硬拆。
 - 核心实现要点（供实施子阶段设计承接，完整口径以 `requirements.md` 为准）：
   - `coding-workflow/SKILL.md` 通用规则第 2 条改为：已冻结的架构设计文档、高层文档（含需求变更引起的修改）要改时，必须重新交用户批准；是否派 `criteria-checker`、派全量还是限定范围（只核被改位置）由当前会话按改动判断，交批准时说明改动位置与所选检查方式（含不派理由）；首次冻结规则不变（技术检查通过且用户批准，首次仍强制派 `criteria-checker`）；修改后 `frozen` 以用户批准为准，保留不能跳过用户批准、不能修改后仍保持 `frozen`、不能跳过退回 `draft`。
   - 保留高层 ①、② 档区分作为职责边界（① 档退回受影响的一份、无关文档不退回；② 档保持 `frozen`、修订写修订记录），两档重审走总则。
@@ -105,6 +105,33 @@
 本阶段高层侧前置已满足（阶段 2 已按不适用规则完成且结论文档 `Status: frozen`）；下属全部实施子阶段完成（各实施子阶段按原文规模分档完成相应确认、实现与开发自带验证通过）且合起来覆盖本阶段全部需求改动范围（即 `requirements.md`「改动项与改动边界」所列全部交付文件改动）；`requirements.md`「怎么算做完」中属于开发交付的验收条件全部满足。
 
 **补充技能清单**
+
+- mattpocock-skills:writing-for-agents：改写技能提示词与规则文本时，按给模型写文档的写法把关
+- superpowers:writing-skills：编辑既有技能时的写法与部署前自检指引
+
+#### 实施子阶段 3-1：设计文档修改后的重核规则放宽并抬版本号
+
+**类型**：开发
+
+**目的**
+
+把 `coding-workflow` 的已冻结设计文档修改后的重核规则改为由当前会话判断技术检查方式（全量 / 限定范围 / 不派）并重新交用户批准，同步需求变更退回口径与相关引用表述，抬版本号（高层设计不适用，对应需求条目为 `requirements.md`「改动项与改动边界」中 `plugin/skills/coding-workflow/SKILL.md`、`plugin/skills/coding-workflow/references/criteria-checker-dispatch.md`、版本号文件三项）。
+
+**改哪些文件**
+
+- `plugin/skills/coding-workflow/SKILL.md`
+- `plugin/skills/coding-workflow/references/criteria-checker-dispatch.md`
+- `plugin/.claude-plugin/plugin.json`
+- `.claude-plugin/marketplace.json`
+- `stages/stage-design-3-1.md`、`stages/stage-plan-3-1.md`（写设计文档与实施计划的档位填此两份产物；若按 `superpowers:brainstorming` 原文分档属不写文档档位则不产出不列）
+
+**关键实现点**
+
+本实施子阶段范围即「目的」所列条目，与阶段 3 全部需求改动范围一致；高层设计不适用，不新建、不修改高层子文档，实施产物引用阶段 2 已冻结高层不适用结论（`high-level-design.md`）。按 `requirements.md`「改动项与改动边界」改：`coding-workflow/SKILL.md` 通用规则第 1 条（每份被审文档只派一次核对与 ② 档另派）、第 2 条（状态与冻结条件、架构设计要改、高层两档、需求变更退回口径）、第 4 条（术语与 ADR 中对退回规则的括号引用）、第 4 节需求环节第 6 条；`coding-workflow/references/criteria-checker-dispatch.md`「高层设计文档的派单」② 档另派一段与自行判断口径对齐；两处版本号 `1.46.25` → `1.46.26`。按 `superpowers:brainstorming` 原文规模分档走对应档位流程，并做开发自带文本验证（规则文本核对、其余文件无 diff、两处版本号一致、`bash checks/verify.sh` 通过）；不改 `evals/`。
+
+**完成判据**
+
+本实施子阶段详细设计已批准（走不写设计文档档位的按原文完成相应确认）加本实施子阶段实现与验证通过：`coding-workflow/SKILL.md` 与 `references/criteria-checker-dispatch.md` 的规则改动满足 `requirements.md`「怎么算做完」中属于开发交付的验收条件；`plugin.json` 与 `marketplace.json` 版本号均为 `1.46.26`；`bash checks/verify.sh` 通过。
 
 ### 阶段 4：skill-judge 审查与修复
 
