@@ -16,7 +16,7 @@ Label: wayfinder:map
 ## Decisions so far
 
 - [写文档后列出最多 3 个章节标题](issues/01-review-focus-sections.md)：四门技能写完文档后在对话里列出最多 3 个章节标题，挑「用户读完就能决定这份文档是否通过」的章节（带标题），不凑数；不适用时写的结论文档不给；只改四门技能的 `SKILL.md`。
-- [不适用文档不找用户确认](issues/02-nonapplicable-no-confirm.md)：阶段 1、2 不适用时的结论文档、非功能约束整份不适用的结论文档、改判为不适用，都不再找用户确认，结论文档直接冻结或标 `ready`；阶段 1、2 的适用性判断仍随阶段划分交用户确认。
+- [不适用文档不找用户确认](issues/02-nonapplicable-no-confirm.md)：阶段 1、2 不适用时的结论文档、非功能约束整份不适用的结论文档、改判为不适用，都不再找用户确认，结论文档直接冻结或标 `ready`，也不单独确认适用性判断；`plan.md` 写完后停下来交用户确认（用户可调整某个阶段）；只改五份 `SKILL.md`。
 
 ## Not yet specified
 
