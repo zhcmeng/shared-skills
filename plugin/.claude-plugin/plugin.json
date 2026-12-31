@@ -1,7 +1,7 @@
 {
   "name": "shared-skills",
   "description": "跨工程共享的 Agent Skill 集合，同时是一个 Claude Code 插件",
-  "version": "1.46.21",
+  "version": "1.46.22",
   "author": { "name": "zhcmeng" },
   "homepage": "https://github.com/zhcmeng/shared-skills",
   "repository": "https://github.com/zhcmeng/shared-skills",
