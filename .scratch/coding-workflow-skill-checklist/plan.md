@@ -118,7 +118,9 @@
 
 本实施子阶段按对应规模档位完成设计确认与实现，开发自带验证通过：`coding-workflow/SKILL.md` 第 5 节第 164 行写明候选建议用 `- [x]` 打勾清单、默认打勾、用户取消勾选或增删后确认、写入 `plan.md` 的清单不带勾选框；第 5 节其余条款与 `references/plan.md`、`GLOSSARY.md`、其它技能无改动；`plugin.json` 与 `marketplace.json` 版本号均为 `1.46.23`；`evals/` 未被改动。
 
-### 阶段 4：skill-judge 审查与修复
+### 阶段 4：skill-judge 审查与修复（已完成）
+
+> 2026-12-31 子代理首轮报 5 条问题（中 2、低 3），全部修复后用 `SendMessage` 交同一子代理复审，复审判定没有问题；修复了 `plugin/skills/coding-workflow/SKILL.md`、`references/criteria-checker-dispatch.md`、`references/plan.md`、`references/skill-judge-dispatch.md` 与 `checks/verify.d/95-coding-workflow-skill.sh`（旧名静态匹配改为现行文件名），`bash checks/verify.sh` 全部通过；提交 13a9c38。
 
 **类型**：skill-judge
 
