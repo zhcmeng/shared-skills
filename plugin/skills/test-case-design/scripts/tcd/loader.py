@@ -1,5 +1,6 @@
 """六个固定 JSON 文件的读入、条目索引、编号引用解析与输入错误。"""
 
+import functools
 import json
 import re
 from pathlib import Path
@@ -22,12 +23,17 @@ SIX_FILES = (
     FILE_DECISION,
 )
 
+# 来源数组与结构化引用共用的数组名，只定义一次。
+_ARRAY_COVERAGE_ITEMS = "coverage_items"
+_ARRAY_CASES = "cases"
+_ARRAY_PROCEDURES = "procedures"
+
 # 条目来源数组按固定顺序扫描：(文件名, 来源数组名)。
 _ENTRY_SOURCES = (
     (FILE_MODEL, "models"),
-    (FILE_CASE, "coverage_items"),
-    (FILE_CASE, "cases"),
-    (FILE_PROC, "procedures"),
+    (FILE_CASE, _ARRAY_COVERAGE_ITEMS),
+    (FILE_CASE, _ARRAY_CASES),
+    (FILE_PROC, _ARRAY_PROCEDURES),
     (FILE_DATA, "data_items"),
     (FILE_ENV, "environment_items"),
     (FILE_DECISION, "user_decisions"),
@@ -37,17 +43,17 @@ _ENTRY_SOURCES = (
 # 固定结构化引用位置：(文件名, 键路径, 末段是否为数组)。
 _STRUCTURED_REF_PATHS = (
     (FILE_MODEL, ("model_trace", "tm_refs"), True),
-    (FILE_CASE, ("coverage_items", "trace_refs", "tm_ref"), False),
-    (FILE_CASE, ("coverage_items", "trace_refs", "element_ids"), True),
+    (FILE_CASE, (_ARRAY_COVERAGE_ITEMS, "trace_refs", "tm_ref"), False),
+    (FILE_CASE, (_ARRAY_COVERAGE_ITEMS, "trace_refs", "element_ids"), True),
     (FILE_CASE, ("coverage_map", "tcov"), False),
     (FILE_CASE, ("coverage_map", "tc_refs"), True),
-    (FILE_CASE, ("cases", "data_refs"), True),
-    (FILE_CASE, ("cases", "env_refs"), True),
-    (FILE_CASE, ("cases", "pre_tc_refs"), True),
-    (FILE_PROC, ("procedures", "ordered_tc_refs"), True),
-    (FILE_PROC, ("procedures", "pre_tp_refs"), True),
-    (FILE_PROC, ("procedures", "data_refs"), True),
-    (FILE_PROC, ("procedures", "env_refs"), True),
+    (FILE_CASE, (_ARRAY_CASES, "data_refs"), True),
+    (FILE_CASE, (_ARRAY_CASES, "env_refs"), True),
+    (FILE_CASE, (_ARRAY_CASES, "pre_tc_refs"), True),
+    (FILE_PROC, (_ARRAY_PROCEDURES, "ordered_tc_refs"), True),
+    (FILE_PROC, (_ARRAY_PROCEDURES, "pre_tp_refs"), True),
+    (FILE_PROC, (_ARRAY_PROCEDURES, "data_refs"), True),
+    (FILE_PROC, (_ARRAY_PROCEDURES, "env_refs"), True),
 )
 
 
@@ -160,13 +166,20 @@ def iter_strings(value: Any) -> Iterator[str]:
             yield from iter_strings(item)
 
 
-def ref_numbers(text: str, prefix: str) -> set[int]:
-    """文本中该前缀的编号数字集合；写成 a 至 b 的区间在限内展开。"""
+@functools.lru_cache(maxsize=None)
+def _ref_patterns(prefix: str) -> tuple[re.Pattern, re.Pattern]:
+    """按前缀编译单点与区间两个正则，供 ref_numbers 复用。"""
     spelled = re.escape(prefix)
     single = re.compile(spelled + r"(\d+)")
     span = re.compile(
         spelled + r"(\d+)\s*(?:至|[～~])\s*" + spelled + r"(\d+)"
     )
+    return single, span
+
+
+def ref_numbers(text: str, prefix: str) -> set[int]:
+    """文本中该前缀的编号数字集合；写成 a 至 b 的区间在限内展开。"""
+    single, span = _ref_patterns(prefix)
     numbers = {int(m.group(1)) for m in single.finditer(text)}
     for m in span.finditer(text):
         a, b = int(m.group(1)), int(m.group(2))

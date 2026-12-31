@@ -14,6 +14,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 SCRIPTS = HERE.parent.parent / "plugin" / "skills" / "test-case-design" / "scripts"
@@ -62,6 +63,26 @@ class EntryUsageTests(unittest.TestCase):
                 self.assertEqual(code, 2)
                 self.assertIn("用法", out)
                 self.assertIn(check_docs.USAGE.splitlines()[0], out)
+
+    def test_main_prefers_utf8_streams(self):
+        buf = io.StringIO()
+        with mock.patch.object(check_docs.report, "prefer_utf8") as prefer:
+            with contextlib.redirect_stdout(buf):
+                code = check_docs.main([])
+        self.assertEqual(code, 2)
+        self.assertEqual(
+            [call.args[0] for call in prefer.call_args_list],
+            [buf, sys.stderr],
+        )
+        self.assertIn("用法：", buf.getvalue())
+
+        with mock.patch.object(check_docs.report, "prefer_utf8"):
+            with mock.patch.object(sys, "argv", ["check_docs.py"]):
+                buf2 = io.StringIO()
+                with contextlib.redirect_stdout(buf2):
+                    code = check_docs.main()
+        self.assertEqual(code, 2)
+        self.assertIn("用法：", buf2.getvalue())
 
     def test_issue_dispatch_and_arg_errors(self):
         write_docs(self.tmp, {MODEL_FILE: {"models": [{"id": "TM-1"}]}})

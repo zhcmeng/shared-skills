@@ -20,6 +20,19 @@ def safe_text(text: str) -> str:
     return _UNSAFE_RE.sub(lambda m: f"<U+{ord(m.group(0)):04X}>", text)
 
 
+def prefer_utf8(stream: Any) -> None:
+    """非终端且编码不是 UTF-8 时，把流改成按 UTF-8 输出；无法 reconfigure 的放过。"""
+    isatty = getattr(stream, "isatty", None)
+    if callable(isatty) and isatty():
+        return
+    encoding = (getattr(stream, "encoding", "") or "").lower().replace("-", "")
+    if encoding == "utf8":
+        return
+    reconfigure = getattr(stream, "reconfigure", None)
+    if reconfigure is not None:
+        reconfigure(encoding="utf-8")
+
+
 def emit(text: str) -> None:
     """经 safe_text 后写到 stdout；不以换行结尾时补一个换行。"""
     result = safe_text(text)
@@ -34,7 +47,12 @@ def write_json(path: Path, data: Any) -> None:
     text = safe_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".tcd-", suffix=".tmp")
     try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
+        try:
+            handle = os.fdopen(fd, "w", encoding="utf-8", newline="\n")
+        except BaseException:
+            os.close(fd)
+            raise
+        with handle:
             handle.write(text)
         os.replace(tmp, path)
     except BaseException:

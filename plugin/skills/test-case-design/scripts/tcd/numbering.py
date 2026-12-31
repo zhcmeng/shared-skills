@@ -11,6 +11,7 @@ _CONFIG_NAME = "numbering.json"
 
 _TC_ID_RE = re.compile("^" + re.escape(vocab.PREFIX_TC) + r"([1-9]\d*)$")
 _TP_ID_RE = re.compile("^" + re.escape(vocab.PREFIX_TP) + r"([1-9]\d*)$")
+_SCRIPT_EXECUTOR = vocab.EXECUTORS[0]
 
 
 def _load_config(root: Path) -> list[str]:
@@ -136,12 +137,14 @@ def _collect_cases(cases: list[Any]) -> dict[int, str]:
     """校验用例并建 数字号 -> english_name 表。"""
     table: dict[int, str] = {}
     for index, item in enumerate(cases):
-        if isinstance(item, dict) and isinstance(item.get("id"), str):
-            label = item["id"]
-        else:
-            label = f"cases[{index}]"
-        tc_id = item.get("id") if isinstance(item, dict) else None
-        name = item.get("english_name") if isinstance(item, dict) else None
+        data = item if isinstance(item, dict) else {}
+        label = (
+            data["id"]
+            if isinstance(data.get("id"), str)
+            else f"cases[{index}]"
+        )
+        tc_id = data.get("id")
+        name = data.get("english_name")
         match = _TC_ID_RE.fullmatch(tc_id) if isinstance(tc_id, str) else None
         if match is None or not isinstance(name, str) or name == "":
             raise loader.InputError(f"用例 {label} 缺合法 id 或 english_name")
@@ -159,15 +162,15 @@ def _collect_procedures(
     collected: list[tuple[str, int, str, list[tuple[int, str]]]] = []
     seen: set[int] = set()
     for index, item in enumerate(procedures):
-        if isinstance(item, dict) and isinstance(item.get("id"), str):
-            label = item["id"]
-        else:
-            label = f"procedures[{index}]"
-        tp_id = item.get("id") if isinstance(item, dict) else None
-        executor = item.get("executor") if isinstance(item, dict) else None
-        refs = (
-            item.get("ordered_tc_refs") if isinstance(item, dict) else None
+        data = item if isinstance(item, dict) else {}
+        label = (
+            data["id"]
+            if isinstance(data.get("id"), str)
+            else f"procedures[{index}]"
         )
+        tp_id = data.get("id")
+        executor = data.get("executor")
+        refs = data.get("ordered_tc_refs")
         match = _TP_ID_RE.fullmatch(tp_id) if isinstance(tp_id, str) else None
         if (
             match is None
@@ -206,9 +209,7 @@ def cmd_names(root: Path, out: Optional[Path]) -> int:
         procedures = (
             raw_proc.get("procedures") if isinstance(raw_proc, dict) else None
         )
-        if not isinstance(procedures, list) or not all(
-            isinstance(item, dict) for item in procedures
-        ):
+        if not isinstance(procedures, list):
             raise loader.InputError(
                 f"{loader.FILE_PROC} 的 procedures 结构不对"
             )
@@ -224,7 +225,7 @@ def cmd_names(root: Path, out: Optional[Path]) -> int:
         width = max(2, len(str(width_base)))
         items = []
         for tp_id, tp_num, executor, resolved in collected:
-            if executor == "脚本":
+            if executor == _SCRIPT_EXECUTOR:
                 dir_name: list[str] = []
             else:
                 dir_name = [
@@ -247,5 +248,6 @@ def cmd_names(root: Path, out: Optional[Path]) -> int:
         report.emit(str(exc))
         return report.EXIT_USAGE
     except OSError as exc:
-        report.emit(f"写不了文件：{out}（{exc}）")
+        target = "标准输出" if out is None else str(out)
+        report.emit(f"写不了文件：{target}（{exc}）")
         return report.EXIT_USAGE

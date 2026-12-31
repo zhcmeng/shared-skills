@@ -92,6 +92,8 @@ def _run_names(rest: list[str]) -> int:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    report.prefer_utf8(sys.stdout)
+    report.prefer_utf8(sys.stderr)
     args = list(sys.argv[1:] if argv is None else argv)
     if not args:
         report.emit(USAGE)

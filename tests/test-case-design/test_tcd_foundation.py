@@ -84,6 +84,46 @@ class ReportTests(unittest.TestCase):
             report.emit("line\n")
         self.assertEqual(buf.getvalue(), "line\n")
 
+    def test_prefer_utf8(self):
+        class FakeStream:
+            def __init__(self, encoding="cp936", tty=False):
+                self.encoding = encoding
+                self._tty = tty
+                self.calls = []
+
+            def isatty(self):
+                return self._tty
+
+            def reconfigure(self, **kwargs):
+                self.calls.append(kwargs)
+
+        stream = FakeStream()
+        report.prefer_utf8(stream)
+        self.assertEqual(stream.calls, [{"encoding": "utf-8"}])
+
+        tty_stream = FakeStream(tty=True)
+        report.prefer_utf8(tty_stream)
+        self.assertEqual(tty_stream.calls, [])
+
+        for encoding in ("utf-8", "UTF-8"):
+            with self.subTest(encoding=encoding):
+                utf8_stream = FakeStream(encoding=encoding)
+                report.prefer_utf8(utf8_stream)
+                self.assertEqual(utf8_stream.calls, [])
+
+        class NoReconfigure:
+            encoding = "cp936"
+
+            def isatty(self):
+                return False
+
+        report.prefer_utf8(NoReconfigure())
+
+        class BareEncoding:
+            encoding = "cp936"
+
+        report.prefer_utf8(BareEncoding())
+
     def test_write_json_atomic_and_cleanup(self):
         p = self.tmp / "out.json"
         report.write_json(p, {"名称": "中文", "x": chr(0x1F600)})
@@ -106,6 +146,7 @@ class ReportTests(unittest.TestCase):
             sorted(x.name for x in self.tmp.iterdir()),
             ["out.json", "subdir"],
         )
+        self.assertEqual(json.loads(p.read_text(encoding="utf-8")), {"v": 2})
 
 
 class LoaderTests(unittest.TestCase):

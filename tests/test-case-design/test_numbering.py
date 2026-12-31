@@ -13,6 +13,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 SCRIPTS = HERE.parent.parent / "plugin" / "skills" / "test-case-design" / "scripts"
@@ -366,6 +367,22 @@ class NamesTests(unittest.TestCase):
         self.assertIn("写不了文件：", text)
         self.assertFalse(bad_out.exists())
 
+    def test_names_stdout_oserror_message(self):
+        self._write_full_base()
+        calls = []
+
+        def fake_emit(text):
+            calls.append(text)
+            if len(calls) == 1:
+                raise OSError("boom")
+
+        with mock.patch.object(
+            numbering.report, "emit", side_effect=fake_emit
+        ):
+            code = numbering.cmd_names(self.root, None)
+        self.assertEqual(code, 2)
+        self.assertEqual(calls[-1], "写不了文件：标准输出（boom）")
+
     def test_names_validation_errors(self):
         ok_case = {"cases": [{"id": "TC-1", "english_name": "登录成功"}]}
         ok_proc = {
@@ -440,6 +457,16 @@ class NamesTests(unittest.TestCase):
                 },
                 loader.FILE_PROC: ok_proc,
             },
+        )
+        check(
+            "proc_item_not_dict",
+            "procedures[0] 的 id、executor 或 ordered_tc_refs 不合法",
+            {loader.FILE_CASE: ok_case, loader.FILE_PROC: {"procedures": [1]}},
+        )
+        check(
+            "case_item_not_dict",
+            "用例 cases[0] 缺合法 id 或 english_name",
+            {loader.FILE_CASE: {"cases": [1]}, loader.FILE_PROC: ok_proc},
         )
         check(
             "proc_bad_id",
