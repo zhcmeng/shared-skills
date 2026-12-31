@@ -4,7 +4,7 @@ import functools
 import json
 import re
 from pathlib import Path
-from typing import Any, Iterator, Optional
+from typing import Any, Iterator, Optional, Sequence
 
 RANGE_SPAN_MAX = 10000
 
@@ -164,6 +164,75 @@ def iter_strings(value: Any) -> Iterator[str]:
     elif isinstance(value, dict):
         for item in value.values():
             yield from iter_strings(item)
+
+
+def iter_string_fields(
+    docs: Docs,
+    files: Optional[Sequence[str]] = None,
+    include_keys: bool = False,
+) -> Iterator[tuple[str, str, str, str]]:
+    """递归产出字符串字段（及可选键名）(file, path, text, entry_id)。
+
+    entry_id 对八个条目数组元素取元素的字符串 id，并向整个子树传递；
+    其它位置（含 model_trace、coverage_map、顶层）为空串。
+    """
+    names = SIX_FILES if files is None else files
+    entry_arrays = {array for _file, array in _ENTRY_SOURCES}
+
+    def walk(
+        file_name: str,
+        value: Any,
+        path: str,
+        entry_id: str,
+        is_top: bool,
+    ) -> Iterator[tuple[str, str, str, str]]:
+        if isinstance(value, str):
+            yield (file_name, path, value, entry_id)
+        elif isinstance(value, list):
+            for index, item in enumerate(value):
+                yield from walk(
+                    file_name,
+                    item,
+                    f"{path}[{index}]",
+                    entry_id,
+                    False,
+                )
+        elif isinstance(value, dict):
+            for key, child in value.items():
+                key_path = f"{path}.{key}" if path else key
+                if include_keys:
+                    key_mark = (
+                        f"{path}.<{key}>" if path else f"<{key}>"
+                    )
+                    yield (file_name, key_mark, key, entry_id)
+                if (
+                    is_top
+                    and key in entry_arrays
+                    and isinstance(child, list)
+                ):
+                    for index, item in enumerate(child):
+                        child_entry = ""
+                        if (
+                            isinstance(item, dict)
+                            and isinstance(item.get("id"), str)
+                        ):
+                            child_entry = item["id"]
+                        yield from walk(
+                            file_name,
+                            item,
+                            f"{key_path}[{index}]",
+                            child_entry,
+                            False,
+                        )
+                else:
+                    yield from walk(
+                        file_name, child, key_path, entry_id, False
+                    )
+
+    for file_name in names:
+        if file_name not in docs.data:
+            continue
+        yield from walk(file_name, docs.raw(file_name), "", "", True)
 
 
 @functools.lru_cache(maxsize=None)
