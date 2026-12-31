@@ -98,6 +98,11 @@
 **关键实现点**
 
 - 本开发阶段在 `plan.md` 中作为分组小节，负责高层子文档并统筹下属实施子阶段，本身不直接写详细设计或实施计划、不直接执行。高层设计不适用，不建高层子文档。
+- 实施子阶段划分（已按切分标准在首个实施子阶段发起 `superpowers:brainstorming` 前统一划分并补入下方内层小节，随首个实施子阶段设计提交用户批准时一并说明）：
+  - 实施子阶段 `3-1`（六个 JSON 字段 schema 与文档模板）：改 `references/文档模板.md`，先定死六个 JSON 的字段 schema、枚举与填写口径、`DEC.step` 归属与订正前缀、第 0 步运行环境口径。
+  - 实施子阶段 `3-2`（文档示例与流程文档）：改 `references/文档示例.md` 与 `references/流程.md`，引用 `3-1` 已批准定稿的字段 schema。
+  - 实施子阶段 `3-3`（覆盖率与完成准则及技术参考文档）：改 `references/覆盖率与完成准则.md`、`references/技术选型与组合.md` 与 `references/技术/*.md`，引用 `3-1` 已批准定稿的字段名。
+  - 串行顺序：先执行 `3-1`，`3-1` 全部完成后再执行 `3-2`，`3-2` 完成后再执行 `3-3`；`3-2` 与 `3-3` 只依赖已完成的 `3-1` 定稿，各自设计、实现与验证独立，内容各自内聚。实施子阶段不新建、不修改高层子文档。
 - 核心要点（完整口径以 `requirements.md` 为准）：
   - 六个 JSON 的确切文件名、通用特征、各对象字段白名单与枚举值域（`model_form` 七值、`strength`/`variant`、`executor` 裸三值、`change_scope`、`assertion_layer`、`risk_level`、`source`、`english_name`）、`strategy` 3 键与 `model_variant_of`、`risk_level` 只在三门有档位模型、覆盖率 100% 两层硬查；
   - 判定表 5 键与桩键完备、状态转移 `events`/`valid`/四档 `E`、等价类 1 类 1 TCOV 双射、场景双射与分类树最小化/最大化、组合结构与 `forbid`、边界值 `param`/`target_value`/点值生成与 `P`；
@@ -113,6 +118,74 @@
 高层侧前置已满足（阶段 2 不适用结论文档 `Status: frozen`）；下属全部实施子阶段完成且合起来覆盖本阶段全部需求改动范围；`requirements.md`「怎么算做完」中字段与格式落实的文档侧验收条件满足。
 
 **补充技能清单**
+
+- mattpocock-skills:writing-for-agents：本阶段重写技能参考文档（文档模板、流程、覆盖率准则等），参照它写清给模型读的技能文档
+
+#### 实施子阶段 3-1：六个 JSON 字段 schema 与文档模板
+
+**类型**：开发
+
+**目的**
+
+落地六个 JSON 的字段模板与填写口径（`references/文档模板.md` 改写）：按 `requirements.md`「范围内」格式条目写六个文件名、通用特征、各对象字段白名单与枚举值域、`strategy` 3 键与 `model_variant_of`、`risk_level` 只在三门有档位模型、覆盖率 100% 两层硬查、判定表桩键完备、状态转移 `events`/`valid`/四档 `E`、等价类 1 类 1 TCOV 双射、场景与分类树、组合结构与 `forbid`、边界值 `param`/`target_value`/点值生成与 `P`、`procedures[]` 12 键（`pre_tp_refs`、`stop_and_teardown`、`goal`/`startup`）、`data_items[]` 5 键含 `body`、`DEC` 两数组/6 字段/连号/订正与撤销前缀、`DEC.step` 生产端归属规则、第 0 步测试运行环境口径、第五节落成形态并进 `executor` 栏。高层设计不适用，对应需求条目为 `requirements.md`「改动项与改动边界」中 `references/文档模板.md` 项。
+
+**改哪些文件**
+
+- `plugin/skills/test-case-design/references/文档模板.md`
+- `stages/stage-design-3-1.md`、`stages/stage-plan-3-1.md`（写设计文档与实施计划的档位填此两份产物；若按 `superpowers:brainstorming` 原文分档属不写文档档位则不产出不列）
+
+**关键实现点**
+
+本实施子阶段需求范围即「目的」所列条目（与 `3-2`、`3-3` 合起来正好覆盖开发阶段 3 全部需求改动范围）；高层设计不适用，不新建、不修改高层子文档。写前读 `superpowers:brainstorming` 的 The Written Design 一节与 `shared-skills:detailed-design` 判据；本阶段补充技能清单含 `mattpocock-skills:writing-for-agents`，写文档时参照它（写清给模型读的技能文档）；语言判据来源按通用规则第 5 条（清单中无编码规范类技能，不指定外部语言判据来源）；写后按档位做技术检查（写文档档位派 `criteria-checker`，达 builder check 档位同消息并派 builder check）并交用户批准，随后 `superpowers:writing-plans` 写计划确认后执行。
+
+**完成判据**
+
+本实施子阶段详细设计已批准（走不写设计文档档位的按原文完成相应确认）加本实施子阶段实现与验证通过：`文档模板.md` 的六个 JSON 字段 schema、白名单、枚举与填写口径与 `requirements.md` 格式条目一致，`DEC.step` 生产端归属与订正前后缀、第 0 步运行环境口径、第五节 `executor` 落成形态写清；本实施子阶段未改动 `3-2`、`3-3` 负责的文件。
+
+#### 实施子阶段 3-2：文档示例与流程文档
+
+**类型**：开发
+
+**目的**
+
+引用 `3-1` 已批准定稿的字段 schema，改 `references/文档示例.md` 为六个 JSON 新格式示例（以原型基线六份 JSON 为底），改 `references/流程.md` 的「栏/表/对应表/覆盖率自检表」等说法为 JSON 键名与对应关系、落点只标 `executor` 决定落成形态、排序只按依赖与状态隔离、覆盖子集段按风险选档 + 该档 100% 覆盖、TD2 等价类合并示例按 1 类 1 TCOV 双射重写。高层设计不适用，对应需求条目为 `references/文档示例.md` 与 `references/流程.md` 项。
+
+**改哪些文件**
+
+- `plugin/skills/test-case-design/references/文档示例.md`
+- `plugin/skills/test-case-design/references/流程.md`
+- `stages/stage-design-3-2.md`、`stages/stage-plan-3-2.md`（写文档档位填此两份产物；若属不写文档档位则不产出不列）
+
+**关键实现点**
+
+本实施子阶段需求范围即「目的」所列条目；引用 `3-1` 已批准定稿的字段 schema（精确引用格式为「`<文档路径>` 的 `<小节标题 / 条目名>`」），不改 `3-1` 已落定的字段定义；高层设计不适用，不新建、不修改高层子文档。写前读 `superpowers:brainstorming` 与 `shared-skills:detailed-design` 判据，参照本阶段补充技能清单中的 `mattpocock-skills:writing-for-agents`；写后按档位做技术检查并交用户批准，再 `superpowers:writing-plans` 写计划确认后执行。
+
+**完成判据**
+
+本实施子阶段详细设计已批准（走不写设计文档档位的按原文完成相应确认）加本实施子阶段实现与验证通过：`文档示例.md` 与 `流程.md` 已按 `3-1` 字段 schema 与 `requirements.md` 对应条目改写，未残留旧「栏/表/覆盖率自检表」说法；本实施子阶段未改动 `3-1`、`3-3` 负责的文件。
+
+#### 实施子阶段 3-3：覆盖率与完成准则及技术参考文档
+
+**类型**：开发
+
+**目的**
+
+引用 `3-1` 已批准定稿的字段名，改 `references/覆盖率与完成准则.md`（完成准则为所选档位全部可行覆盖项 100% 由脚本检测、`risk_level` 只驱动模型选档、保留 `C=N÷T`、各门 `T` 算式补齐）、`references/技术选型与组合.md` 与 `references/技术/*.md`（引用产出文件名/栏名处改 JSON 字段名，算例简表注明产出照 JSON schema）。高层设计不适用，对应需求条目为 `references/覆盖率与完成准则.md`、`references/技术选型与组合.md` 与 `references/技术/*.md` 项。
+
+**改哪些文件**
+
+- `plugin/skills/test-case-design/references/覆盖率与完成准则.md`
+- `plugin/skills/test-case-design/references/技术选型与组合.md`
+- `plugin/skills/test-case-design/references/技术/*.md`（分类树方法、判定表测试、场景测试、状态转移测试、等价类划分、组合测试、边界值分析）
+- `stages/stage-design-3-3.md`、`stages/stage-plan-3-3.md`（写文档档位填此两份产物；若属不写文档档位则不产出不列）
+
+**关键实现点**
+
+本实施子阶段需求范围即「目的」所列条目；引用 `3-1` 已批准定稿的字段名（精确引用格式为「`<文档路径>` 的 `<小节标题 / 条目名>`」），不改 `3-1` 已落定的字段定义；高层设计不适用，不新建、不修改高层子文档。写前读 `superpowers:brainstorming` 与 `shared-skills:detailed-design` 判据，参照本阶段补充技能清单中的 `mattpocock-skills:writing-for-agents`；写后按档位做技术检查并交用户批准，再 `superpowers:writing-plans` 写计划确认后执行。
+
+**完成判据**
+
+本实施子阶段详细设计已批准（走不写设计文档档位的按原文完成相应确认）加本实施子阶段实现与验证通过：`覆盖率与完成准则.md` 完成准则与各门 `T` 算式按 `requirements.md` 改写，`技术选型与组合.md` 与技术文件引用字段名改为 JSON 字段名并与 `3-1` 一致；本实施子阶段未改动 `3-1`、`3-2` 负责的文件。
 
 ### 阶段 4：开发（语义判据文件重写）
 
