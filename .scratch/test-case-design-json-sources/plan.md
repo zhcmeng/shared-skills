@@ -351,6 +351,8 @@
 
 #### 实施子阶段 5-3：默认机械检查：模型结构、覆盖率与跨项一致性
 
+> 2026-12-31 实施子阶段 5-3 完成并经技术检查、用户批准与终审：详细设计与实施计划见 `stages/stage-design-5-3.md`、`stages/stage-plan-5-3.md`；代码提交 b78c152（规则常量、覆盖率报告与共享辅助）、e9b9316（按设计恢复 `N_SWITCH_RE` 与 `--rules` 展示）、5b0ce41（B30–B34 模型公共检查）、daa6b4f（B35–B37 状态转移与 N-switch）、aeaa7b1（B38–B40 判定表）、8b760cd（B41–B42 分类树与等价类）、028680b（B45–B47 组合）、902a7e9（B48–B49 边界值）、200ce34（B43–B44 场景与 B50–B52 覆盖率）、06c6b3f（B53–B58 与 W1）、d781618（接入编排与夹具适配）；终审 opus 结论「With fixes」（0 Critical / 1 Important：`model_scenario` 畸形 `element_ids` 守卫），终审修复提交 5536a32 并经定点复审全部 11 项 ADDRESSED、无新 Critical/Important；20 份测试 181 项全过（不含 5-5 重写的 `test_example.py`）。
+
 **类型**：开发
 
 **目的**
