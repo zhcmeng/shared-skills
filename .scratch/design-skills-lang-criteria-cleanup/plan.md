@@ -60,7 +60,9 @@
 
 `high-level-design.md` 按「不适用模板」写明不适用依据，不适用判断与依据经用户确认，`Status: frozen`；未建任何高层子文档。
 
-### 阶段 3：开发（删除三个设计技能重复的语言判据描述）
+### 阶段 3：开发（删除三个设计技能重复的语言判据描述）（已完成）
+
+> 2026-12-31 实施子阶段 3-1 按 `superpowers:brainstorming` 原文「整篇改动可一条消息展示」档位完成（用户同意后直接改，无设计文档与实施计划）；验证通过（三份 SKILL.md 无「语言判据」、判据总则与主流程无 diff、`bash checks/verify.sh` 全部通过、版本号 1.46.22 两处一致）；提交 913bc09。
 
 **类型**：开发
 
@@ -96,7 +98,9 @@
 
 本阶段高层侧前置已满足（阶段 2 已按不适用规则完成且结论文档 `Status: frozen`）；下属全部实施子阶段完成（各实施子阶段设计已批准或按原文规模分档完成相应确认、实现与开发自带验证通过）且合起来覆盖本阶段全部需求改动范围（即 `requirements.md`「改动项与改动边界」所列全部交付文件改动）；`requirements.md`「怎么算做完」中属于开发交付的验收条件全部满足。
 
-#### 实施子阶段 3-1：删除三个设计技能重复的语言判据描述并抬版本号
+#### 实施子阶段 3-1：删除三个设计技能重复的语言判据描述并抬版本号（已完成）
+
+> 2026-12-31 改动获用户同意（showed whole 档位，不写设计文档与实施计划），文本断言 RED→GREEN；交付 5 个文件（`architecture-design/SKILL.md`、`high-level-design/SKILL.md`、`detailed-design/SKILL.md`、`plugin/.claude-plugin/plugin.json`、`.claude-plugin/marketplace.json`）；提交 913bc09。
 
 **类型**：开发
 
