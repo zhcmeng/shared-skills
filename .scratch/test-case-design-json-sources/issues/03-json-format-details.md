@@ -1,42 +1,232 @@
 # 六个 JSON 格式基线与待定的格式细节
 
 Type: grilling
-Status: open
+Status: resolved
 
 ## Question
 
-六个 JSON 的精确格式基线：以哪份格式为基础、字段上做什么修正、哪些扩展字段不加，以及还剩几处字段写法细节（`batches` 落点写法、组合档位词统一、判定表不可行双处表示）定不下来。处理本票时先读地图 `map.md` 的 Notes 和 [context/prototype-json-formats.md](../context/prototype-json-formats.md)。按 `grilling` 方式一次只问一个问题、每题给推荐答案。
+六个 JSON 的精确格式基线：以原型六份 JSON 格式为基础复用（方向已定），拍定已确认修正之外的字段细节子问题（原子问题 1 `batches`、2 档位词、3 `infeasible` 布尔、5 `risk_level`（连带第 4 题 `required_coverage` 调整）、6 `tp_refs`（改 `pre_tp_refs`）、7 `DATA.body`、8 `stop_condition`（改 `stop_and_teardown`）、9 `executor`（定裸三值）、10 判定表桩键完备与 `actions` 值域、11 状态转移 `events`/`valid`（含格子完备与 `valid:false`≠不可行）、12 等价类 1:1 双射、13 组合不可行 TCOV 留清单扣除、14 边界值 `param`/`target_value` 与点值去重口径均已拍定移入已确认第 8～21 条；**无待确认子问题**）。处理本票时先读地图 `map.md` 的 Notes 和 [context/prototype-json-formats.md](../context/prototype-json-formats.md)（注意该文件顶部「阅读前必看」索引列出的已定覆盖修正，表格里 `excluded_reason` 等原型残留不采用）。按 `grilling` 方式一次只问一个问题、每题给推荐答案。
 
-### 已确认的子决策（用户已在 Q2、Q13 拍板，不需再问）
+### 已确认的子决策（用户在 Q2、Q13 及票 08 拍板，不需再问）
 
-1. **以原型基线六份 JSON 格式为基础复用**：来源为被删原型 `prototype-7tech/prototype.html`（父提交 `3cfc5e89594c7391f38d57f38b73b38a23bdb30d~1` 内 `.scratch/test-design-redesign/prototype-7tech/prototype.html`）末尾 `<h2>11. 附：基线六份 JSON 源文件全文…</h2>` 下的 6 个 `<details><summary>…</summary><pre>…</pre>` 块。完整字段表与最小骨架示例已保存在 `context/prototype-json-formats.md`，不要再读原型其它部分。用户明确说「这 6 份格式还是可以利用的」，并在 Q13 回答「两个都OK」确认以此为基础复用。
+1. **以原型基线六份 JSON 格式为基础复用**：来源为被删原型 `prototype-7tech/prototype.html`（父提交 `3cfc5e89594c7391f38d57f38b73b38a23bdb30d~1` 内 `.scratch/test-design-redesign/prototype-7tech/prototype.html`）末尾 `<h2>11. 附：基线六份 JSON 源文件全文…</h2>` 下的 6 个 `<details><summary>…</summary><pre>…</pre>` 块。完整字段表与最小骨架示例已保存在 `context/prototype-json-formats.md`，不要再读原型其它部分。用户明确说「这 6 份格式还是可以利用的」，并在 Q13 回答「两个都OK」确认以此为基础复用。六个产出文件的确切文件名（与票 02 一一对应原六份文档，不含扩展名差异）：`Test Model Specification.json`（测试模型规格说明）、`Test Case Specification.json`（测试用例规格说明）、`Test Procedure Specification.json`（测试规程规格说明）、`Test Data Requirements.json`（测试数据需求）、`Test Environment Requirements.json`（测试环境需求）、`Decision Basis.json`（决策依据）。
 2. **原型格式的通用特征（随基线采用）**：
    - 键名全英文 `snake_case`，自由文本值中文；枚举按原型取值。
    - 引用其它条目一律用编号字符串或编号字符串数组（如 `"TM-1"`、`["TC-1"]`），不内嵌被引用对象（`trace_refs` 等已定义的结构除外）。
    - 编号前缀 `TM-`、`TCOV-`、`TC-`、`TP-`、`DATA-`、`ENV-`、`DEC-`；`english_name` 形如 `^[a-z][a-z0-9_]*$`。
    - 模型本体是**结构化 JSON 字段而非字符串**，由 `models[].model_form`（7 值：`状态转移`、`判定表`、`分类树`、`等价类`、`组合`、`边界值`、`场景`）决定启用哪组结构字段；可导出模型元素用元素 id 标识（转换 `T1`、规则 `R1`、分类树叶节点 `id`、等价类 `EC-1`、组合 `"参数名=值"`、边界 `B-…`、场景 `SC-…`）。
    - `coverage_items[].trace_refs` 为 `[{"tm_ref": "TM-1", "element_ids": [...]}]`，直接指向来源模型元素。
-   - `TC` 有结构化 `data_refs`、`env_refs`、`pre_tc_refs`（前置用例编号数组）；`TP` 有 `ordered_tc_refs`（有序 TC 编号数组）、`tp_refs`、`data_refs`、`env_refs`。
+   - `TC` 有结构化 `data_refs`、`env_refs`、`pre_tc_refs`（前置用例编号数组）；`TP` 有 `ordered_tc_refs`（有序 TC 编号数组）、`pre_tp_refs`（前序依赖规程数组，原名 `tp_refs` 按下方第 13 条改名）、`data_refs`、`env_refs`。
    - `DEC` 顶层分 `user_decisions`、`model_decisions` 两个数组，条目 6 字段：`id`（跨两数组 1 起连号）、`step`（如 `"第 0 步"`）、`decision`、`alternatives`（字符串）、`rationale`、`source`（`用户给的`/`技能定的`/`从测试项推的`）。
    - **JSON 里没有「覆盖率自检」字段**：覆盖率 `T/N/C` 由脚本算出写在运行报告里，不写进六个 JSON。
 3. **四处修正在 Q13 已获用户认可（方向已定，具体写法见下面待确认项）**：
    - 去掉 `coverage_map[].status` 双处冗余：`coverage_map` 只存 `{tcov, tc_refs}`（`tcov` 单字符串、`tc_refs` 为 TC 编号数组）；是否不可行看 `coverage_items[].infeasible_reason` 非空；覆盖状态（已覆盖 / 不可行 / 未覆盖）由脚本按规则推导，不靠人填 `status`。
-   - `batches[].target` 落地方式中立化（不保留 `"tests/"`、`"cases/"` 这种具体落点目录——现行 `SKILL.md`「六份里不许出现的东西」规定通用稿不认落地方式、不写落地目录；具体怎么改见待确认子问题 1）。
-   - 组合档位词统一（`strength` 现用 `成对测试`，`覆盖率与完成准则.md` 用 `成对`；具体统一成哪个词见待确认子问题 2）。
-   - `variant` 明确写所选档位：有档位的三门（分类树方法、组合测试、状态转移测试）写所选档位名（取值与 `覆盖率与完成准则.md` 档位名一致），无档位的四门写 `""`；脚本核对 `coverage_items[].technique` + `variant` 与模型 `strategy` 声明对应一致。`strength`（模型级组合档位）与 `variant`（覆盖项级档位）的关系由脚本核对一致（同组合同一模型下口径一致，具体校验规则在设计阶段细化）。
+   - `batches[].target` 落地方式中立化（不保留 `"tests/"`、`"cases/"` 这种具体落点目录——现行 `SKILL.md`「六份里不许出现的东西」规定通用稿不认落地方式、不写落地目录；**后续已在下方第 8 条拍定更彻底方案：整个删除 `batches` 顶层键，`target` 随之删除**）。
+   - 组合档位词统一（`strength` 原型用 `成对测试`，`覆盖率与完成准则.md` 用 `成对`；**已在下方第 9 条拍定统一为 `成对`**）。
+   - `variant` 明确写所选档位：有档位的三门（分类树方法、组合测试、状态转移测试）写所选档位名（取值与 `覆盖率与完成准则.md` 档位名一致；状态转移 `N-switch` 代称的具体取值写法见下方第 9 条定稿），无档位的四门写 `""`；脚本核对 `coverage_items[].technique` + `variant` 与模型 `strategy` 声明对应一致。`strength`（模型级组合档位，模型顶层字段）与 `variant`（覆盖项级档位）的关系由脚本核对一致（组合模型硬查 `TCOV.variant == models[].strength`）。
 4. **不加两类字段（用户在 Q13 明确认可不加）**：
    - 不给 `TC` 加结构化参数取值字段：`input`、`preconditions`、`expected` 保持字符串。理由：输入是自然语言原话时参数值要模型自己抽，脚本拿模型抽的值核对模型写的输入等于自证，不增加独立证据；「输入是否走到该覆盖项」归语义子代理判。
    - 不给 `DEC` 加「决策类别」字段：模型自己贴类别只能查到贴了标签，还会逼出空壳标签；`DEC` 只用已有的 `step`、`source` 做机械检查。
-5. **`excluded_reason` 作为排除说明保留**：可导出模型元素上可选 `excluded_reason`（非空字符串表示有意不导出为覆盖项）。脚本的机械判定规则为：可导出模型元素若没有 `TCOV` 的 `trace_refs` 指向它，则该元素必须有非空 `excluded_reason`；有 TCOV 指向但 `trace_refs.element_ids` 引用不存在的元素 id 或 `tm_ref` 不存在，脚本报悬空。`excluded_reason` 理由是否成立交语义判据审（见票 08 组 5），防止拿排除当绕过覆盖的出口。
+5. ~~**`excluded_reason` 作为排除说明保留**：可导出模型元素上可选 `excluded_reason`（非空字符串表示有意不导出为覆盖项）。脚本的机械判定规则为：可导出模型元素若没有 `TCOV` 的 `trace_refs` 指向它，则该元素必须有非空 `excluded_reason`；有 TCOV 指向但 `trace_refs.element_ids` 引用不存在的元素 id 或 `tm_ref` 不存在，脚本报悬空。`excluded_reason` 理由是否成立交语义判据审（见票 08 组 5），防止拿排除当绕过覆盖的出口。~~ **（本条已在票 08 经用户拍板作废，废除 `excluded_reason`，见下方第 6 条；原「`trace_refs` 指向的 `tm_ref` 与 `element_ids` 真实存在（不悬空）」部分仍有效。）**
+6. **废除 `excluded_reason`（票 08 定稿，用户回「全部按刚才列出来的子代理审核建议」确认）**：六个 JSON 中**彻底取消 `excluded_reason` 字段**——模型公共/专属字段、各模型元素子字段（`transitions`、`rules`、`classes`、`boundaries`、`scenarios`、分类树节点等）的白名单均**不含 `excluded_reason`**。第 5 条「无 TCOV 指向必须有 `excluded_reason`」作废，改为票 08 第 2.2 条的「按 `model_form` + 档位核对期望 TCOV 键集合 == 实际键集合且无重复」；不可行剔除只走 `infeasible_reason`（规则级在 `rules[].infeasible_reason`、覆盖项级在 `coverage_items[].infeasible_reason`）；低于 100% 砍子集机制已按第 5 题决定在下方第 12 条一并废除（覆盖率统一按所选档位 100% 由脚本检测，降强度走按风险选较低模型档位）。`context/prototype-json-formats.md` 第 47 行行尾与第 57 行（1.3 节）的 `excluded_reason` 属于原型抽取残留，实施时按本条不采用（该抽取文件是原型事实快照，不改其抽取原文，以本票字段清单为准）。
+7. **票 08 定稿确认的格式与注释修正（不需重问，作为基线修正执行）**：
+   - **不可行规则不导 TCOV 直接生效**：`rules[].infeasible_reason` 非空的规则**不导出为 TCOV、不被任何 TCOV `trace_refs` 指向**（与技术文件一致；`rules[].infeasible` 布尔已在下方第 10 条拍定删除）。
+   - **`全状态` 档 `element_ids` 写状态名、`N-switch` 为有序序列**：状态转移模型 `model_form == 状态转移` 且档位为 `全状态` 时，`trace_refs.element_ids` 写 `states` 中的**状态名字符串本身**（如 `"S1"`）；`N-switch` 档 `element_ids` 为**有序转换 `id` 列表**（长度 N+1，允许同一转换 id 重复出现如自环，故该档豁免「数组内不重复」）。`context/prototype-json-formats.md:116` 注释只写「转换 `"T1"`」是概括不全，以本条为准。第 2 条可导出元素标识相应补「状态转移 `全状态` 档用状态名」。
+   - **字段注释与模板语义对齐（实施写字段字典/schema 时照此写）**：
+     - `change_scope`：注释改为「跑这条规程会不会改动测试项本体：`只读`/`会写`（判测试项程序/脚本/技能本体文件与配置规则，非测试环境；搭场子准备、正常业务输入驱动的运行态变化与输入样本原地改写、收尾复位均不算——完整口径见票 08 `7.2-b`）」。废除原型抽取第 209 行「环境改动范围」错误注释。
+     - `rationale`：注释改为「对应模板第九节『依据』栏：凭哪一条定的事实凭据与出处（测试项哪一处、用户哪一句或依循口径），非泛义主观理由」。键名保留 `rationale` 不改。
+     - `stop_and_teardown`（原 `stop_condition` 键按下方第 15 条拍定改名）：语义必须包含模板「停止与结束」栏全部内容（有序停止操作 + 规程执行完毕后的收尾/复位/清理动作，或如实写明无需停止/无残留的事实说明），不得只写中止触发阈值条件。
+   - **`DEC` 生产端订正与 `step` 写法配套（不改 `DEC` 的 6 字段结构、不加类别字段）**：后续订正或撤销既有 `DEC` 时新增一条（`model_decisions` 按 `模板:283` 不改旧条目，或用户拍板写 `user_decisions`），其 `decision` 以 `订正 DEC-<n>：` 或 `撤销 DEC-<n>：` 固定前缀起头；`step` 按票 08 第 7.2 条写唯一归属（第 6 步复查触发的补用例/补覆盖项/判不可行统一记 `第 6 步`，只改第 0～5 步自身主题才写回走所改主题那步）；实施时 `文档模板.md:271` 第 0 步补「测试运行环境口径」并消除档位/子集跨步重叠。脚本据此可机械建订正链并在组 8 brief 给出订正末端对照表。
+8. **彻底删除 `batches` 顶层键，落成形态只由 `procedures[].executor` 决定（本票第 1 题用户先问「还需要吗」、核实后回「OK」拍板，替代原第 3 条 `target` 单独改法）**：
+   - **字段结构**：`Test Procedure Specification.json` **顶层只有 `procedures` 一个数组键**（顶层字段白名单仅 `{"procedures"}`）；`batches`（含 `batch`/`tp_ref`/`target`/`note`）整键取消，脚本不设任何 `batches` 字段或值检查。理由：`batches` 四键均无独立事实（`tp_ref` 照抄 `TP.id`、`batch` 由 `executor` 映射推出、`target` 绑具体落地目录违反通用稿边界、`note` 复述分批准则），留着只会制造「表与 `executor` 抄错不一致」的错误类别，且票 02 已拍不产 Markdown、旧表本来就不在交付物里。
+   - **落成形态规则（一句话，不写表）**：由 `procedures[].executor` 唯一决定——`脚本` 落成可跑测试脚本，`控制器`/`子代理` 落成评测用例（模型驱动执行）；一条规程整体归一类、不劈开，顺序按 `ordered_tc_refs`。**具体落在哪个文件/目录不进通用方案**，由落地方案的「通用稿的编号落到哪」逐编号对账表决定。
+   - **给落成与审核用的 `names` 输出契约（不进六个 JSON）**：脚本 `names <产出目录>` 子命令（默认打 stdout，支持 `--out <路径>` 写文件；写文件时写进本次临时材料/落成材料，不写进通用六份 JSON）输出 JSON 数组，按 `procedures` 顺序每 TP 一项，固定三键 **`{"tp_ref": <TP.id>, "executor": <TP.executor>, "dir_name": <string 数组>}`**——`dir_name` 类型恒为数组：`executor == "脚本"` 时为空数组 `[]`；`executor` 为 `控制器`/`子代理` 时 `dir_name` 为按 `ordered_tc_refs` 执行顺序排列的目录名字符串数组。目录名单个元素的格式：`tp<规程号段>-<位次段>-TC-<用例号>-<english_name>`：
+     - 两个数字段统一补零宽度 `W = max(2, len(str(M)))`（`M` = 全部 TP 数字号最大值与所有 TP `len(ordered_tc_refs)` 最大值中的较大者；99 以内 `W=2`，出现 100 整套升 `W=3`，保证目录名字典序 == 先 TP 号、再 TP 内位次的执行顺序）；
+     - 位次按该 TP `ordered_tc_refs` 顺序从 1 数；`<用例号>` 写 `TC.id` 去掉 `TC-` 后的数字（即 `TC-` 前缀 + 不补零数字，如 `TC-42`）；`<english_name>` 取该 `TC.english_name` 原样；同一 `TC` 被不同 TP 排到时各按所在 TP 算各名。
+   - **实施时同步清理旧「各批落到哪」表依赖（写进实施范围）**：`文档模板.md` 第五节删「### 各批落到哪」6 栏表与 B10/B11 表规则，把「`executor` 怎么决定落成形态」并进「执行器」栏说明；`流程.md` 第五节与 `SKILL.md` 第 5 步去掉「按落点分批」动作及 `DEC` 必记项里的「分几批」（保留「执行器与改动文件怎么判的」），`SKILL.md:305` 附近「写文末各批落到哪之前」措辞改为「落成前跑 `names` 取目录名清单」；`check_docs.py` 删除 `check_batches`、B10/B11 批次表检查、`_check_dirs_for_row` 对表比对、`BATCH_HEAD` 及表头含「执行器」防误判特殊分支（`check_docs.py:411` 等），保留 `executor`/`assertion_layer` 单向配对检查，`names` 改为直接读 `procedures` 计算；`文档示例.md` 去掉该表。
+   - **下游 `skill-upper` 核查记录（本图不改仓库外文件）**：`skill-upper` 的 `check_landing.py`/`check_landing_spec.py` 机器对账读落地方案的「通用稿的编号落到哪」逐编号对账表与「成品」路径表，不读「各批落到哪」；仅其模板 `implementation-spec-template.md:93` 有一句给人看的说明文字提到「分法写在『各批落到哪』那一块」（位于仓库外 `C:\Users\Administrator\.agents\skills\skill-upper\`），本图边界内不改，交交付汇报时提醒用户知悉（不阻塞它的脚本检查）。
+9. **档位词与 `variant`/`strength` 值域定稿（第 2 题用户回「OK」拍板）**：
+   - 值域表（全部严格全等 `==` 匹配，机械检查与 `prep-review` 筛选共用同一解析函数）：
+     - `models[].strength`（仅 `model_form == "组合"` 的模型在**模型顶层**有此键，不在 `strategy` 内；其它形态模型不含 `strength` 键）：取值 ∈ `{完全组合, 成对, 单一选择, 基本选择}`——原型 `成对测试` 统一改为 `成对`（`基本选择` 为「基本」非「基础」），实施时把 `组合测试.md` 正文档位标题等叙述与 `技术选型与组合.md:127`、`覆盖率与完成准则.md:72` 统一口径（叙述句写「成对测试」作自然语言不受限，凡作 `strength`/`variant` 值与档位标识一律写 `成对`）。
+     - `coverage_items[].variant`（组合）：取值 ∈ `{完全组合, 成对, 单一选择, 基本选择}`，且脚本硬查 **`TCOV.variant == 所属模型 models[].strength`**。
+     - `coverage_items[].variant`（分类树）：取值 ∈ `{最小化, 最大化}`。
+     - `coverage_items[].variant`（状态转移）：全串匹配正则 **`^(全状态|全转移|0-switch|[1-9]\d*-switch)$`**——即写 `全状态`、`全转移`、`0-switch` 或具体 `1-switch`/`2-switch`…；**`"N-switch"` 只是文档里指代这一族档位的统称，不作为 `variant` 实际值**（写了 N 无处可读，脚本无法核对序列长度 N+1 与计算 `T`；`覆盖率与完成准则.md:58` 算例本身写 `1-switch`）。
+     - `coverage_items[].variant`（判定表、等价类、边界值、场景四门）：恒为 `""`（严格空串）。**等价类的「一对一方式 / 最小化方式」是覆盖项导出方式、不是档位，不写进 `variant`**（等价类覆盖方式见第 19 条：一对一/最小化是测试用例覆盖多个 TCOV 的方式、经 `coverage_map` 表达，不是档位，不往 `variant` 塞词）。
+   - `technique` 与 `trace_refs` 模型一致性：`TCOV.technique` 取七门技术全称之一（`状态转移测试`/`判定表测试`/`分类树方法`/`等价类划分`/`组合测试`/`边界值分析`/`场景测试`），与 `model_form` 一一对应（`状态转移`↔`状态转移测试`、`判定表`↔`判定表测试`、`分类树`↔`分类树方法`、`等价类`↔`等价类划分`、`组合`↔`组合测试`、`边界值`↔`边界值分析`、`场景`↔`场景测试`）；`TCOV.technique` 必须与 `trace_refs` 中每一个 `tm_ref` 指向模型的 `model_form` 对应一致，**同一 TCOV 的 `trace_refs` 不跨不同 `model_form` 的模型**（允许指向同 `model_form` 的多个模型，只要技术一致）。
+   - 模型级档位声明位置与 `strategy` 白名单：`strategy` 含 `strategy.variant`（最初第 4 题拍为 4 键含 `required_coverage`，**随后在下方第 12 条按第 5 题决定移除 `required_coverage`、`strategy` 最终白名单为 3 键 `{techniques, note, variant}`**，其余模型级档位单一事实源规则不变）。
+10. **判定表 `rules[]` 删除 `infeasible` 布尔、`infeasible_reason` 空值口径统一与判定表 `T` 定稿（第 3 题用户回「OK」拍板）**：
+    - `rules[]` 子字段白名单固定为 **5 键 `{id, conditions, actions, infeasible_reason, merged_note}`**，**删除 `infeasible` 布尔键**（出现 `infeasible` 报未知字段机械错；判不可行统一看 `infeasible_reason`）。
+    - **`infeasible_reason` 空/非空共用判定函数（`TCOV.infeasible_reason` 与 `rules[].infeasible_reason` 同一函数）**：可行项必须严格等于 `""`（写 `" "` 等纯空白串报机械错，防钻空子）；不可行项要求 `len(s.strip()) > 0`，且去首尾空白后整串不落在空壳词表 `{无, 没有, 不适用, N/A}`（外加小写 `n/a` 一并拒，词表进常量）且去首尾空白与末尾句号/感叹号后整串 `fullmatch` 不命中票 08 第 2.3.2 条借口词表。`conditions` 任一值含 `"-"` 时要求 `merged_note.strip() != ""`（写明覆盖哪几种组合）。
+    - **判定表覆盖与 `T` 核对**：设 `R_ok = {r.id | r.infeasible_reason == ""}`（`infeasible_reason` 非空的 `R_bad` 不导 TCOV、不被任何 TCOV `trace_refs` 指向，违者报机械错）；清单中 `trace_refs` 含该模型 `tm_ref` 的判定表 TCOV 均视为该模型导出项，每条 `trace_refs` 对应该模型的 `element_ids` 长度 1 且值 ∈ 该模型 `rules[].id`，所有对应 `R_ok` 的 TCOV 键集恰等于 `R_ok` 且两两不重复（1 条可行规则 = 1 条 TCOV）。**判定表 `T = len(R_ok)`**（规则层不可行已不导出 TCOV，`T` 直接等于可行规则条数，不从 TCOV 清单再减），`N` 为这些 TCOV 中 `coverage_map.tc_refs` 非空的行数。理由是否成立由组 5 `5.2` 审（`条目` 写所属 `TM-n`、`字段` 写 `rules[下标].infeasible_reason`）。
+    - `rules[].conditions`/`actions` 键完备性（强制全键或允许缺键补 `"-"`）归子问题 10 拍，与删除 `infeasible` 布尔互不影响（已由下方第 17 条拍定：强制桩键完备、脚本绝不补 `"-"`、可行规则 `actions` 禁 `"-"`）。
+11. **`strategy` 白名单、模型级档位单一事实源与 `techniques` 单值定稿（第 4 题用户回「OK」拍板，其中 `required_coverage` 一项随后在第 12 条按第 5 题决定移除）**：
+    - **`strategy` 子字段白名单最终为 3 键**：`{techniques, note, variant}`（原第 4 题含 `required_coverage` 共 4 键，第 5 题用户拍定覆盖率按 100% 由脚本检测后于第 12 条删掉该数值键；`note` 非空且继续受票 08 第 2.3.4 条「纯技术名拼接空壳」硬报错约束）。
+    - **完成准则不靠 `strategy` 数值键表达**：固定按所选档位全部可行覆盖项 100% 覆盖由脚本检测（详见第 12 条）；`strategy.note` 只写策略分工与配合说明文字，**机械脚本绝不解析 `note` 里的百分数**（也不硬禁 `note` 出现 `%` 字样）。
+    - **模型级档位单一事实源（脚本统一函数 `model_variant_of(m)`）**：
+      - `m.model_form == "组合"`：模型档位取 **`m.strength`**（模型顶层专属字段），`m.strategy.variant` 必须严格等于 `""`；
+      - `m.model_form == "分类树"`：`strategy.variant` ∈ `{最小化, 最大化}`，模型档位取它；
+      - `m.model_form == "状态转移"`：`strategy.variant` 全串匹配 `^(全状态|全转移|0-switch|[1-9]\d*-switch)$`，模型档位取它；
+      - 其余四门（判定表、等价类、边界值、场景）：`strategy.variant` 严格等于 `""`。
+      - 脚本用 `model_variant_of(m)` ①核对指向该模型的每条 `TCOV.variant == model_variant_of(m)`（含无档位四门两边均为 `""`）②按它构造期望覆盖键集合 `E` 与公式 `T`（对接票 08 第 2.2.2 条各形态段——各形态段提到的「模型档位」一律指 `model_variant_of(m)`）。
+    - **`strategy.techniques` 固定单元素数组**：`len(strategy.techniques) == 1`，且唯一元素等于该模型 `model_form` 对应的七门技术全称（映射同第 9 条：`状态转移`↔`状态转移测试` 等），并核对 `TCOV.technique == m.strategy.techniques[0]`（结合第 9 条 `TCOV.technique` 与 `trace_refs` 各模型 `model_form` 一致，三者完全闭合）。跨技术配合（如先用等价类选类再用组合档导出）通过各自建模型并在 `strategy.note` 写明配合来源表达，不在 `techniques` 里混装多门。
+12. **`risk_level` 只用于有档位模型的档位选择；其余全部移除；覆盖率统一按所选档位 100% 由脚本检测（第 5 题用户原话拍板：「risk_level 需要作用于测试模型档位选择。其他的地方可以都移除掉，包括覆盖率，因为本来就是按100%（由脚本检测）。」同时派两个子代理独立核查实际作用后形成）**：
+    - **`risk_level` 保留范围（只保留有档位三门模型层，其余四处全删）**：
+      - **保留**：仅 `model_form` ∈ `{分类树, 组合, 状态转移}`（分类树方法、组合测试、状态转移测试——全方案仅有覆盖档位的三门，`覆盖率与完成准则.md:35`）的 `models[].risk_level` 键保留，**必填、非空、严格全等 `高` / `中` / `低`**（空串、`"高风险"`、`"高 "` 等报机械错；值与字段说明禁用「优先级」字样，`SKILL.md:340`）。这三类模型顶层保留原型 6 键结构。
+      - **删除（各自字段白名单均不含 `risk_level`，写了报「未知字段」机械错）**：① 无档位四门模型（`判定表`、`等价类`、`边界值`、`场景`）的 `models[].risk_level`（没有档位可选就不放死字段，这四类模型顶层白名单为去掉 `risk_level` 的 5 个公共键 + 各形态专属键）；② `coverage_items[].risk_level`；③ `cases[].risk_level`；④ `procedures[].risk_level`。随之删除 `TC.risk_level ∈ 覆盖 TCOV 等级集合` 等全部跨层等级一致性规则。
+      - **唯一职责**：`models[].risk_level` 只作为该模型**选择覆盖档位**的风险依据标签（对应 `SKILL.md:82`「有覆盖档位的三门档位按风险级别选；选低档不等于降准则，那一档识别出的覆盖项照样全部覆盖」、`组合测试.md:55`、`技术选型与组合.md:126-128`）。不参与模型粒度公式、不参与多导用例规则、不参与规程/用例排序（排序只按前置/后置依赖、状态隔离与启动准备）、不参与覆盖率子集取舍。
+    - **覆盖率统一 100% 由脚本检测（移除覆盖率中的 `risk_level` 与低准则子集机制）**：
+      - 完成准则统一为：**所选档位识别出的全部可行覆盖项 100% 有用例覆盖**（想降低覆盖强度走「按风险选较低档位」，选定档位后该档照样全取全覆，不在档内砍子集）。
+      - **撤销原 `5.3`（低准则下覆盖子集的风险取舍）判据**：编号 `5.3` 保留不再使用（组 5 判据定为 `5.1`、`5.2`、`5.4`、`5.5`，N=8 组不变）。
+      - **移除 `strategy.required_coverage` 字段**（避免留一个只能填 `100` 的摆设数字键），`strategy` 白名单按第 11 条更新后为 3 键 `{techniques, note, variant}`。
+      - **脚本机械覆盖检查分两层（写死，无 `<100%` 分支）**：
+        - 第①层（**所有模型一律硬查**）：不可行 TCOV（`infeasible_reason` 非空）`coverage_map.tc_refs` 必须为 `[]`；**每条可行 TCOV（`infeasible_reason == ""`）的 `coverage_map.tc_refs` 必须非空**——只要有一条可行 TCOV `tc_refs` 为空，即报机械覆盖缺口 `err` 并列出这些 TCOV 编号。这条只依赖清单与 `coverage_map`，不依赖公式 `T`。
+        - 第②层（公式 `T` 与应导出覆盖项核对）：全部模型一律按 `model_variant_of(m)` 核对可行 TCOV 键集 == 期望键集 `E` 去不可行键集，并核对公式 `T` 与清单一致，输出 `N`（可行且 `tc_refs` 非空的 TCOV 行数）、`T`、`C = N÷T`（第①②层都过时 `N == T`、`C == 100%`）。**无字段降级档**（原子问题 11、14 均拍包 A：状态转移补 `events`/`valid`、边界值补 `classes[].param` 与 `TCOV.target_value`，无任何跳过第②层的分支）。`N`/`T`/`C` 只写脚本报告，不写进六个 JSON。
+      - **防线完整性说明**：砍掉「档内子集」旁路后，减少覆盖只剩两条路——选较低档位（由下面 `5.4` 审选档与 `risk_level` 是否相符及理由）和标假不可行砍 `T`（由保留的 `5.2` 专审 `infeasible_reason`/`forbid` 真实性），无审查盲区。
+    - **`5.4` 判据改写为「`models[].risk_level` 与模型所选档位相符」（替换票 08 原 `5.4` 全文，原 `5.4` 只报「明显高写低」防不住全填 `中` 空转的问题一并解决）**：只审 `model_form` ∈ `{分类树, 组合, 状态转移}` 模型的 `models[].risk_level` 与 `model_variant_of(m)`（无档位四门无此键、不适用；brief 子清单列出适用 `TM-n`）。判三条：
+      - ① **「高」风险选最低覆盖约束档且无客观理由**：`risk_level == "高"` 且所选档位为该形态最低覆盖约束档（组合为 `单一选择`；分类树为 `最小化`；状态转移为 `全状态`）时，若 brief 所附选档 `DEC`（含订正链末端）与 `strategy.note` 未给出客观成立的理由（如参数组合规模极大且依据无交互要求、模型状态/结构本身极小等具体事实），报不符合。改法：提高所选档位并同步改 `models[].strength` 或 `strategy.variant`、对应 `TCOV.variant` 与补齐覆盖项全集；或在确有依据时新增 `DEC` 写明客观选档理由。
+      - ② **「低」风险选最强广度档无依据支撑**：`risk_level == "低"` 却选最强广度档（组合 `完全组合`、分类树 `最大化`），且选档 `DEC`/`strategy.note` 没写出任何需要该强度的依据时，报不符合（「低」风险选 `成对`、`基本选择`、`全转移`、`N-switch` 等中间或深度档本身**不判违规**）。若根因只是 `DEC` 里写的定级文字与 `risk_level` 字段值写反，**归 `8.1` 报、本条不重报**（分工同原 `8.1` ③）。
+      - ③ **有档位模型全填同一档、未反映风险差异（防一刀切）**：方案中有档位三门模型数 **≥ 3**，且它们的 `models[].risk_level` **全部相同**，而第 0 步风险信息原文或各模型 `goal` 明确包含风险轻重不同的对象（如既点名核心故障源/资金与登录锁定风险，又有纯界面提示或格式文案检查）时，判「`risk_level` 全部填同一值、未区分模型间风险差异，不能作为选档依据」报不符合。若全部有档位模型本就处于同一处同质风险功能面（从第 0 步风险事实可看出），则不报。
+      - **边界说明（写进 `5.4` 防误报）**：不拿子代理个人偏好指定唯一档位（`技术选型与组合.md:175` 明写覆盖广度次序不等于检出率数学严格更高）；组合 `单一选择` 与 `基本选择` 同为基础取值档，不互判强弱颠倒；状态转移 `N-switch` 多步序列档与 `全转移` 属不同维度加强，不硬排先后；`risk_level` 三值值域与 `variant`/`strength` 一致性交脚本查。
+    - **生产端选档参考倾向（写进模板/流程/`技术选型与组合.md` 选档说明，供主控制定档，偏离写 `DEC`）**：`高` 风险模型倾向组合 `成对`/`完全组合`、分类树 `最大化`（组合爆炸选 `最小化` 时在 `DEC` 写理由）、状态转移 `全转移` 或多步 `N-switch`（至少 `0-switch`）；`中` 风险按依据复杂度取中间档；`低` 风险可选基础档（组合 `单一选择`/`基本选择`、分类树 `最小化`、状态转移 `全状态`/`0-switch`）。档位选择决定与理由写入第 1/3 步选档 `DEC`。
+    - **第 0/1/3 步 `DEC` 来源修正与组 5 备料、对账清单更新**：
+      - 主控制根据风险信息判模型风险等级的 `DEC` 写 **`model_decisions`**（`source` 为 `从测试项推的` 或 `技能定的`，`rationale` 指明凭哪条风险事实），**只有用户明确指定了等级才写 `user_decisions`**（`文档示例.md:26` 把模型定级 `DEC-2` 标 `用户给的` 的旧写法作废修正；`文档模板.md:271` 第 0 步说明同步改准）。
+      - 组 5 brief 备料更新：保留第 0 步风险信息原文、各 `TCOV` 的 `infeasible_reason`/`description` 列表与 `forbid` 统计清单（供 `5.2`）；`step == "第 0 步"` 的 `DEC` 附件改为附**第 0 步定级与第 1/3 步选档相关 `DEC` 的订正链末端文本**（被后续 `订正 DEC-<n>` 改过的以末端为准，修掉原只筛 `step` 会拿过期口径的问题）；删除 `TCOV.risk_level` 列表、`TM`/`TCOV`/`TC` 等级分布表、「`TC.risk_level` 低于最高 `TCOV`」候选清单、未覆盖可行 TCOV 清单；新增「有档位三门模型选档对照表」（`TM-n` | `model_form` | `risk_level` | `model_variant_of(m)` | 该模型可行覆盖项数）。
+      - **组 5 `reconcile` 应审并集改为 `全部 TM-n ∪ 全部 TCOV-n`**：`5.3` 撤销后组 5 剩余判据均不以 `TC` 为判据对象，故 `TC-n` 不进组 5 对账清单（`TC` 仍由组 1、3、4、6、7 全部正常审核，不少审一条用例）。
+    - **实施时 `plugin/` 内同步清理范围（本图只记决策，落实在后续实施）**：
+      - `文档模板.md`：覆盖项清单、用例表、规程块删掉「风险等级」栏（及 104/114 行「排执行顺序时取用」句）；模型层写明「分类树、组合、状态转移三门有档位模型的『风险等级』栏必填 `高`/`中`/`低` 用于选档，无档位四门模型不设该栏」（同步改模型「六栏」统称措辞）；第 0 步 `DEC` 说明写明模型自判定级记 `model_decisions`。
+      - `流程.md`：清理第 53、75、93、111、119 行「优先级 / 风险优先级 / 按风险暴露级别定优先顺序」表述，写死「用例与规程排序只按前置/后置依赖、状态隔离与启动准备，跨规程先后写 `relation`」，消除与 `SKILL.md:340` 禁用词「优先级」的正面冲突；覆盖项取子集相关段落改为「按风险选模型档位 + 该档 100% 覆盖」。
+      - `技术选型与组合.md`：126-128 行「由什么决定」写明结合 `models[].risk_level` 与完成准则选档并记 `DEC`；第 129 行「覆盖项取全还是按风险取子集」改为「所选档位可行覆盖项统一全取 100% 覆盖」；第 130 行「高风险多导用例」改为按具体失效模式与历史缺陷事实决定、不依赖已删的 `TCOV.risk_level`；第 131 行「模型里加风险等级信息」保留并注明仅用于三门档位选择。
+      - `SKILL.md` 与 `覆盖率与完成准则.md`：第 0 步完成准则口径（`SKILL.md:78,82`、`覆盖率与完成准则.md:19-25,89-93`）统一为「本技能完成准则按所选档位全部可行覆盖项 100% 由脚本检测；外部项目测试计划给出口径时在第 0 步 `DEC` 记录映射为本技能档位选择与全量覆盖的方式」，删「低于 100% 按风险挑子集」段与「覆盖率自检表」流程描述；第 5 步「排序取用风险」同步删。
+      - 仓库自维护测试与 eval 判据文字：「每个模型六栏含风险等级」（如 `evals/test-case-design/cases/tp01-01-TC-1-...yaml:42`）在开发阶段改为按「三门有档位模型含风险等级、四门无档位模型不设该栏」表述，`文档示例.md` 按新字段重写。
 
-### 待确认子问题（新会话按顺序一次问一个，每题带推荐答案）
+13. **`TP` 前序依赖键定名 `pre_tp_refs`（原名 `tp_refs` 废除）与 `relation` 分工（第 6 题用户拍定方案 C：只按效果最好选，不按保留原型键名折中）**：
+    - **字段改名与方向唯一口径**：`procedures[]` 字段白名单用 **`pre_tp_refs`（array[string]）** 取代原型 `tp_refs`——**不存在 `tp_refs` 键**（写了报未知字段机械错），也不另设「关联 TP 全集」数组。`pre_tp_refs` 只装**必须先于本 TP 执行完的前序依赖规程编号**：不含自身 `id`、不含后继规程、不含并行/独立关系规程。命名与 `pre_tc_refs`（用例级前置）严格对齐，避免不带 `pre_` 的 `tp_refs` 被按「`relation` 提到的 TP 引用全集」直觉误填方向（原型骨架 `"relation":"先于 TP-2"` 配 `"tp_refs":["TP-2"]` 即实证）。
+    - **示例方向写死**：`TP-1` 先于 `TP-2` 执行 → `TP-1` 写 `"relation": "先于 TP-2"`、`"pre_tp_refs": []`；`TP-2` 写 `"pre_tp_refs": ["TP-1"]`（`TP-2.relation` 写 `"在 TP-1 之后执行"` 或其它如实说明）。原型快照骨架、`文档模板.md` 字段表与示例 JSON 全部按此改写。
+    - **`relation` 分工**：`TP.relation` 为非空字符串（`strip()` 非空），用自然语言写明本 TP 与其它 TP 的先后、并行或独立关系（如 `"先于 TP-2"`、`"与 TP-3 并行，互不依赖"`、`"独立执行"`），不承载机器排序所需的唯一事实（机器排序与前置核对只读 `pre_tp_refs`）。并行/独立关系不写入 `pre_tp_refs`。
+    - **脚本硬查（零误报机械项）**：`pre_tp_refs` 元素均为当前存在的 `TP-<n>` 编号、不含自身、数组内元素不重复；`pre_tp_refs` 构成的 TP 依赖图**无环**（拓扑排序，成环报机械错）；跨 TP 的 `pre_tc_refs` 顺序按票 08 第 2.3 节第 9 项核对（沿 `pre_tp_refs` 求传递前序闭包 `TP_before(P_x)` 做传递前序豁免，`tc_locations` 多宿主 TP 逐处判）。**明确边界**：单边方向写反只要不成环脚本查不出（如无环图上单独一条反向边），因此靠 `pre_` 键名降低初写反率，并由语义 `7.1-a`/`7.1-b` 审文字与结构一致性，不把「无环」当成「方向已对」。
+    - **语义 `7.1-a`/`7.1-b` 分工**：`7.1-a` 按 `ordered_tc_refs`、`relation`、`pre_tp_refs` 顺序、`startup` 等审前置条件可成立；`7.1-b` 审 `relation` 所述先后/并行方向与实际业务依赖、`pre_tp_refs`、跨 TP `pre_tc_refs` 是否冲突，以及声明并行的 TP 间是否争抢环境/数据；**不得仅因 `relation` 提到某 `TP-n` 而 `pre_tp_refs` 未包含它就报**（否定句、独立性说明合法），`relation` 非空与悬空编号归脚本。
+    - **同步落点（均已落盘）**：票 04 跨 TP 前置条目改已定 `pre_tp_refs` 表述；票 08 全部原 `tp_refs` 机械项/brief 字段/`7.1-a`/`7.1-b`/B5 字段列表改 `pre_tp_refs`，且 `g7-tp-pair-matrix` 配对条件把原「`tp_refs` 有交集」改为「**一方 `pre_tp_refs` 含另一方，或双方 `pre_tp_refs` 有交集**」（确保直接前序对即使无共同前序、无跨 TP `pre_tc_refs`、文本未互提编号也一定进成对矩阵不漏审）；`context/prototype-json-formats.md` 顶部索引补覆盖说明；`map.md` 范围条目同步。
 
-1. **`batches` 最终字段与 `target` 改法**：
-   - 现状（原型）：`batches[]` 有 `batch`（批次名字符串）、`tp_ref`（单个 `"TP-…"`）、`target`（如 `"tests/"`、`"cases/"`）、`note`。没有「用例目录名」字段。
-   - 推荐：`batches[]` 保留 `batch`、`tp_ref`、`note`，**删掉 `target` 键**；并给 `batch` 规定固定取值枚举 `脚本测试` / `模型评测`（对应现行「各批落到哪」分批准则：判据落在命令/退出码/盘上文件、执行器为 `脚本` 的归 `脚本测试`；判据读模型行为、执行器为 `控制器`/`子代理` 的归 `模型评测`），或者让 `batch` 仍为自由批次名、另由脚本按 `executor` 推导批次类别。二选一请用户拍：推荐「删 `target`，`batch` 固定为 `脚本测试` / `模型评测` 两个枚举值，脚本核对批次类别与 `executor` 一致」。
-   - 同时说明（不需问，作为已确定规则）：用例目录名不进六个 JSON，由脚本按 `tp<规程号两位>-<位次两位>-TC-<号>-<英文名>` 规则算出，写在脚本输出/落成材料里供落成读取（与票 05 一致；原型里「用例目录名」本来也不在 JSON 中）。
-2. **组合档位词统一成哪套词**：
-   - 推荐统一为与 `覆盖率与完成准则.md` 第二、三、四节一致的 `完全组合` / `成对` / `单一选择` / `基本选择`；模型 `strength` 用这套词，`coverage_items[].variant` 也用这套词，脚本直接按同一字符串匹配计算分母公式。分类树 `variant` 用 `最小化`/`最大化`，状态转移 `variant` 用 `全状态`/`0-switch`/`全转移`/`N-switch`（与覆盖率文件一致；原型 `strength` 里 `成对测试` 改为 `成对`）。
-3. **判定表 `rules[].infeasible` 布尔与 `infeasible_reason` 的双处表示**：
-   - 现状（原型）：`rules[]` 同时有 `infeasible`（boolean）和 `infeasible_reason`（string），与刚去掉的 `coverage_map.status` 同属「同一事实写两处」。
-   - 推荐：与 `coverage_map` 同一原则去冗余——删掉 `rules[].infeasible` 布尔键，判定规则是否不可行统一只看 `rules[].infeasible_reason` 非空；脚本检查 `infeasible_reason` 非空的规则不导出为覆盖项（或对应项按不可行口径处理，具体跟覆盖项 T 公式对齐），语义组 5 审不可行理由成不成立。备选：保留 `infeasible` 布尔并由脚本强制「`infeasible == true` 当且仅当 `infeasible_reason` 非空」。请用户在两案中拍（推荐删布尔键去冗余）。
+14. **`DATA.body` 正文字段落点与 `description` 职责硬切分（第 7 题用户回「OK」拍定，按只选效果最好口径定稿）**：
+    - **5 键白名单**：`data_items[]` 字段白名单固定 **`{id, english_name, description, body, reset_requirement}`**（新增 `body` 键；比基线 4 键多 `body` 1 键）。**`body` 键每条必有、值类型 string**（不允许缺键、不允许 `null`），`description` 与 `reset_requirement` 均 `strip()` 非空。
+    - **两字段职责硬切分（消除落成照抄误判）**：
+      - **`body` 只放要逐字照抄的数据本体原文**：非文件消息类那段完整文字、或方案里逐字给出的文件全文。**里面不混写给摆出者看的说明句**（不写「本数据用于……」「按 UTF-8 存」「末尾补换行」之类规格说明）。`body` 非空时，落成侧照 `body` 原样使用、一字不改。
+      - **`description` 只放给摆出数据的人看的规格说明**：每个数据元素的特定名称与所需值/范围、匿名化或特殊处理要求；落成存成文件时的编码、末尾换行（CRLF/`0x0A`/无尾换行）等字节规格；未内联全文时的文件来源或精确生成规则。`description` **不写要照抄的正文原文本体**（正文归 `body`）。`description` 不再沿用模板 182 行「描述栏写正文见下面、正文写表下」的 Markdown 写法——JSON 没有表下区域。
+    - **`body` 填不填的统一判据（按「是否在本 JSON 逐字内联给出原文」判，不按「文件/非文件」分类）**：① 方案里逐字给出了正文 → `body` 填该原文（非空）；② 方案里未逐字给出、只给取值范围或来源/生成规则（如按规则生成的大语料、从被测仓库原样复制的现成文件）→ `body` 填 `""`，由 `description` 把规则/字节规格写到能唯一摆出的精度。**非文件消息类数据的 `body` 必须非空且为完整正文**（没有文件可指、又不内联原文就无从摆出）：这一条由生产端模板规则与语义 `7.3-a` 强审，脚本**不**去猜「本条是不是消息类」再硬判 `body` 非空（避免机械误报）。
+    - **脚本机械检查（全部零误报硬报错）**：① `data_items[]` 5 键白名单（含 `body` 必有且为 string、`description`/`reset_requirement` 非空，`id` 前缀格式、数组内唯一、`english_name` 规则照通用项）；② `description.strip()` 严格全等于 `正文见下面` 或 `正文见下` 报机械错（外挂指代空壳）；③ `body` 纳入其余五份 JSON 的 B5 文本提及编号存在性全量扫描（与 `input` 等文本字段同级）；④ **`body` 整份内联检查无条件启用**（票 08 第 2.3 节第 8 项，去掉「若有 `body`」条件分支）：`norm()`（`\r\n`→`\n`、去首尾空白）后 `len(norm(body)) >= 30`（常量写进 `--rules`）且 `norm(body)` 为某 `TC` 的 `norm(input)` 或 `norm(preconditions)` 子串时，若 `d.id ∈ TC.data_refs` 报「已挂 `DATA` 被整份内联重述而未按编号指代」，否则报「内联了已定义 `DATA` 的内容却未挂 `data_refs`」。因 `body` 是纯原文不含说明句，该子串匹配不会因混入规格说明而漏配。
+    - **语义判据落点（写死单一路径，删除「`body` 若有」分支）**：① `7.3-a` 固定读 `description` 审规格/文件字节可摆出性、固定读 `body` 审正文完整性与字段归位——专查并独报三类错位：a. **非文件消息类 `body` 为空或只有范围/规则没给具体正文**（改法：把完整正文原文写进 `body`）；b. **规格说明句写进了 `body` 污染照抄原文**（改法：说明句移回 `description`，`body` 只留原文）；c. **逐字正文原文塞在 `description` 而 `body` 为空或残缺**（改法：原文迁入 `body`，`description` 留规格与字节说明）。`body` 为 `""` 但 `description` 的来源/生成规则已能唯一摆出确定数据时不报。② 组 3 `3.3` 对照卡固定给每条被引用 `DATA` 的 `body`、`description`、`reset_requirement` 三字段全文；`3.3` 规则原文不变（已挂 `refs` 在 `input`/`preconditions` 重述正文判语义重述，脚本 30 字阈值已拦的整份重述 `3.3` 不重报）。
+    - **设计态单一事实源与落成契约（解模板 182 行「两处漂移」）**：设计态六个 JSON 内，正文只在 `DATA.body` 存一份，`TC.input`/`preconditions` 按编号引用（`data_refs` + 编号指代，3.3 禁重述），设计态内部没有第二份正文拷贝。落成阶段把消息正文照抄进用例配置时，以 `DATA.body` 为唯一逐字照抄源；该契约写进 `文档模板.md` 第六节与 `流程.md` 对应说明。
+    - **仓库外下游 `skill-upper` 衔接事项（本图不改仓库外文件，交接时向用户明确提醒）**：`C:\Users\Administrator\.agents\skills\skill-upper\` 当前 `references/landing.md:14-24` 与 `SKILL.md:210` 写死六个 `.md` 文件名且规定缺文件即停；改六个 `.json` 后，落成侧若不改为读 `.json` 将无法落地。同时落成模型需按新契约读取 `Test Data Requirements.json` 的 `data_items[].body`（非空逐字照抄、为空按 `description` 规格摆）。`map.md` 范围节已单列此仓库外依赖记录。
+    - **同步落点（均已落盘）**：票 04 行 40 改为已定 `body` 机械项并补 5 键白名单/非空检查；票 08 第 2.3 节第 7、8 项、B5 字段列表、组 3 备料对照卡、`7.3-a` ① 全部改为固定 `body` 口径；快照顶部索引补 `data_items` 5 键说明并去掉待拍列表中的 `body`；`map.md` 同步。
+
+15. **`stop_condition` 改名为 `stop_and_teardown` 与停止收尾正面审查补入 `7.1-a`（第 8 题用户回「OK」拍定，按只选效果最好口径）**：
+    - **改名与 `procedures[]` 12 键白名单**：`procedures[]` 字段白名单固定为 12 键 **`{id, english_name, goal, executor, change_scope, startup, ordered_tc_refs, relation, stop_and_teardown, env_refs, data_refs, pre_tp_refs}`**（基线 13 键去掉 `risk_level`（第 12 条），`tp_refs` 改名 `pre_tp_refs`（第 13 条），`stop_condition` 改名 `stop_and_teardown`；写 `stop_condition` 或 `tp_refs` 均报未知字段机械错）。同步落点：脚本字段白名单、`文档模板.md` 第五节字段表、`文档示例.md` 骨架与示例、快照顶部索引全部统一用 `stop_and_teardown`（快照文件下方原表格与骨架保留原型字样仅作历史快照）。
+    - **`stop_and_teardown` 值口径**：必有 string 且 `strip()` 非空。写按顺序执行的**有序停止操作步骤**与**规程执行完毕后的收尾/复位/清理操作**；若本规程确实无需中途停止或收尾（如一次性跑完自动退出的只读脚本、无任何后台/外部状态残留），写明确的事实说明（如「一次性只读执行，跑完自动退出、无后台残留」）即为合格，**不强求编造多余清理步骤**。禁止只写「失败 N 次即停 / 超时 T 秒停」这类触发阈值条件来代替停止与收尾动作。
+    - **连带补漏：停止与结束栏正面审查落点定在 `7.1-a` 第二款（不新增判据编号、不改 N=8 与组 7 子编号列表）**：核查发现票 08 原组 7 只在 `7.3-a` 边界审了「与 `reset_requirement` 互斥」、在 `7.2-b` 把它当豁免来源，**没有正面审它写没写停止/收尾动作与残留会不会卡后继**；补在 `7.1-a`（原就审「轮到执行时 `preconditions` 能否成立」，跨 TP 后继首条 TC 前置是同一问题下一环）后，组 7 仍为 `7.1-a`、`7.1-b`、`7.2-a`、`7.2-b`、`7.2-c`、`7.3-a`、`7.3-b`、`7.3-c` 八个编号，判据文件编号清单、报告 `判据` 字段、脚本编号解析统计全不变。`7.1-a` 标题改为「`7.1-a` 规程顺序下前置条件与跨规程停止收尾可成立」：
+      - **第一款（原 `7.1-a` 内容原样保留）**：规程内顺序与 `startup`/`preconditions`/`pre_tc_refs` 下每条 TC 前置能否成立。
+      - **第二款（新增，审 `stop_and_teardown`）**：① **内容类型**：写的是可执行的停止/收尾动作步骤或如实无残留说明，而不是仅写停止触发阈值条件（确需停止/收尾却只写阈值条件的报不符合，改法写明具体停止与收尾操作）。② **跨 TP 后继衔接**：本 TP 执行完并做完 `stop_and_teardown` 后，其**直接后继 TP**（brief 附 `direct_successors`，由 `pre_tp_refs` 反算：其它 TP 的 `pre_tp_refs` 含本 TP 即为其直接后继）首条 TC 的 `preconditions` 与 `startup` 是否仍成立——重点查非 `DATA` 残留（后台进程未停、端口未释放、临时锁文件未删、服务状态被改）破坏后继前置且未写对应收尾动作的，报不符合并写清应补动作。
+      - **与 `7.3-a` 分工防双报**：`DATA.reset_requirement` 本身充分性、以及 `reset_requirement` 与 `stop_and_teardown` 复位口径互斥仍归 `7.3-a` 独报，`7.1-a` 不重报；根因只是 `DATA` 数据未复位的归 `7.3-a`；`7.3-a` 同时声明「`stop_and_teardown` 本身动作内容类型与非 `DATA` 残留跨 TP 衔接归 `7.1-a` 审，本条不重报」。
+    - **brief 备料同步**：`g7-tp-tc-context` 字段名换为 `stop_and_teardown`（去掉旧的「字段旁固定标注含收尾复位动作」纠偏括号），并为每条 TP 附 **`direct_successors`（string 数组，脚本把 `pre_tp_refs` 反向展开得到的直接后继 TP 编号列表，纯机械零误报）**；组 2 brief 关联 TP 上下文、`g7-data-reset-pairs`、`7.2-b` 豁免 c、`7.3-a` 边界中的键名全部同步改为 `stop_and_teardown`（`7.2-b` 豁免 c 去掉「对应模板『停止与结束』栏」补丁说明、直接写 `TP.stop_and_teardown` 里的收尾复位动作）。
+    - **同步落点（均已落盘）**：票 04 增 `procedures` 12 键白名单与 `stop_and_teardown` 非空硬查；票 08 上述各处及 `7.1-a`/`7.3-a` 边界全部更新；快照索引 `TP` 注释条更新；`map.md` `文档模板.md` 范围说明同步。
+
+16. **`executor` 严格裸三值枚举（第 9 题用户回「OK」拍定，按只选效果最好口径）**：
+    - **值域与机械比较口径**：`procedures[].executor` 严格全等于 **`"脚本"` / `"控制器"` / `"子代理"`** 三值之一（`==` 全等，**禁止任何括号后缀说明**；写 `"脚本（pytest）"`、`"脚本测试"`、`null` 等一律报机械值域 `err`）。脚本中**不再使用** `_executor_kind` 剥括号逻辑、`startswith` 或任何正则解析函数识别 `executor`——机械检查脚本、`names` 子命令与 `prep-review`/`prep-rereview` 全部直接对原字符串做 `==` 比较，不需要任何中间规范化函数。
+    - **五处共用同一 `==` 判定的落点**：① `executor` 字段值域白名单硬报错；② `executor == "脚本"` 的 TP 其 `ordered_tc_refs` 内全部 TC 的 `assertion_layer` 必须为 `落在输出上` 的单向配对（`控制器`/`子代理` 内混排 `落在输出上` 合法不报；不照抄 `check_docs.py:92` 死代码 `EXECUTOR_LAYER`）；③ `names` 按 `TP.executor == "脚本"` 给 `dir_name: []`，否则给目录名数组，且 `names` 输出项里的 `"executor"` 字段直接写该裸值（三值之一，下游可放心 `==` 消费）；④ 落成形态分流（`脚本` → 可跑测试，`控制器`/`子代理` → 评测用例，`batches` 已废）；⑤ `prep-review`/`prep-rereview` 按 `executor` 的筛选与 `host_tps` 展示。
+    - **执行方式补充说明的落点**：需要说明具体跑法（如「用 pytest 跑命令比退出码」「主控同轮读规则分流、不派子代理」）时写进该 TP 的 **`goal`（怎么跑、用什么工具/方式）**或 **`startup`（准备与执行动作）**自然语言文本。生产端 `文档模板.md` 第 145 行删去「取值后面可以带一句括号说明」，改为「严格写 `脚本`/`控制器`/`子代理` 三值裸值之一，补充执行方式写进目标或启动栏」。
+    - **语义 `7.2-a` 分工（保留并强化内容审核）**：`7.2-a` 审 `executor` 三值标注与该 TP 实际执行方式是否相符时，明确结合 `goal`、`startup` 与 TC 的 `input`/`expected` 一起核对（例如 `executor` 标 `控制器` 而 `goal` 或 `startup` 明确要求派子代理执行，仍由 `7.2-a` 报不符合）；`7.2-a` 正文删去「含括号说明原文」「或括号说明」表述，边界删去「`executor` 括号说明里含『子代理』字样要先看是不是否定说明」补丁句（括号不再存在，误伤源从结构上消除）。值域非法归脚本、实际执行方式标注不当归 `7.2-a`，分工不变。
+    - **同步落点（均已落盘）**：票 04 第 28 行配对与枚举全等表述改为已定裸三值；票 08 第 86、110、171、184、279、280 行同步去除括号表述并补 `goal` 材料；快照顶部索引加裸三值覆盖说明并去掉待拍列表中 `executor`；`map.md` `文档模板.md` 范围说明同步。
+
+17. **判定表 `rules[]` 强制桩键完备与 `actions` 值域按可行性收紧（第 10 题用户回「OK」拍定整包，按只选效果最好口径）**：
+    - **桩定义与非空（机械硬报错）**：判定表模型的 `condition_stubs` 与 `action_stubs` 均为**非空数组**；`condition_stubs[]` 元素键白名单 `{id, name, values}`、`action_stubs[]` 元素键白名单 `{id, name}`；桩 `id` 非空且在模型内唯一，`name.strip()` 非空；`condition_stubs[].values` 为非空 string 数组且数组内无重复元素（允许布尔桩 `["Y","N"]` 也允许多档桩如 `["低","中","高"]`）。
+    - **强制键完备（核心，消除「漏键被静默补成通配」漏洞）**：对每条规则 `r`（含可行与不可行规则）：
+      - `set(r.conditions.keys()) == {c.id for c in model.condition_stubs}` 严格相等；`set(r.actions.keys()) == {a.id for a in model.action_stubs}` 严格相等。
+      - 缺任何一个桩键、多任何一个未知键均报机械 `err`，报错文案列出具体缺失桩 `id` 列表与多余键列表。**脚本绝不在任何比较、查重、值域校验前给 `conditions`/`actions` 自动补 `"-"`**——缺键是建模遗漏，与作者有意写 `"-"` 通配严格区分（因判定表 `T = len(R_ok)` 直接按规则条数算，静默补 `"-"` 会把漏考虑的条件维度吞进通配而不减少 `T` 的假象之外更无法暴露缺口）。
+    - **值域与 `merged_note`（机械硬报错）**：基础值域 `r.conditions[k] ∈ 对应 condition_stubs[k].values ∪ {"-"}`；**按可行性收紧 `actions` 值域**——① 可行规则（`r.infeasible_reason == ""`）：`r.actions[k]` 严格 ∈ `{"Y","N"}`，**禁止 `"-"`**（违反报机械错「可行规则动作须明确 Y/N，禁止 '-'」），保证动作组合唯一确定、`expected` 能判「做到了/没做到」（对齐 `判定表测试.md:77` 可行规则只有 T/F、模板 118 行预期可判）；② 不可行规则（`infeasible_reason` 非空）：`r.actions[k]` 允许 `{"Y","N","-"}`，其中 `"-"` 对应技术文件的 `*`（条件组合无效、无对应动作），不可行规则不导 TCOV 不被 `trace_refs` 指向故不产生预期歧义。`conditions` 任一值等于 `"-"` 时 `r.merged_note.strip()` 必须非空（既有规则不变）。
+    - **规则查重口径（无需预补齐规范化）**：因键已完备，直接按 `condition_stubs` 数组声明顺序取元组 `key(r) = tuple(r.conditions[c.id] for c in model.condition_stubs)`；任意两条规则（不论可行或不可行）`key(r)` 完全相同即报机械错（重复规则列 / 同条件组合两列冲突）。`rules[].id` 模型内唯一、`R_ok = {r.id | r.infeasible_reason == ""}` 与可行 TCOV 双射、`T = len(R_ok)` 均照第 10 条不变。
+    - **设计语义说明（写入字段字典，脚本不强判文本内容）**：`conditions` 写 `"-"` 表示该条件对本规则结果无影响的合并列（对应模板「—」），必须在 `merged_note` 写明合并了哪几种条件组合；`actions` 可行规则只写 `"Y"`（执行）/`"N"`（不执行），不可行规则动作可全写 `"-"`（无对应动作）或按说明写值。`merged_note` 是否真把合并组合说清楚、非全 `"-"` 不可行规则 `actions` 与理由是否协调等文字语义交组 5（`5.1`/`5.2`）审，不进脚本词表。
+    - **同步落点（均已落盘）**：票 04 第 20 行补桩非空/白名单、强制键完备、可行 `actions` 禁 `"-"` 与元组查重；票 08 第 99 行判定表段与第 108 行 `rules` 段更新为已定口径（删「交票 03/04 确认／若允许缺键先补 '-'」分支）；`rules[]` 5 键白名单 `{id, conditions, actions, infeasible_reason, merged_note}` 不变；快照顶部索引补判定表规则字段说明。
+
+18. **状态转移模型补 `events`、`transitions[].valid` 与状态表格子完备口径（第 11 题用户回「OK」拍定整包，按只选效果最好口径修正原包 A 两处硬伤）**：
+    - **字段增补（状态转移模型四个档位统一）**：① 新增 **`events`（string 数组，事件全集，非空、内部不重复）**；② `transitions[]` 每条 **7 键 `{id, from, event, guard, to, action, valid}`**（原 6 键加布尔 `valid`）——`id` 模型内唯一非空；`from`、`to ∈ states`；`event ∈ events`；`guard` 为 string（无守护写 `""`）；`action` 为非空 string（无动作写 `"-"`）；`valid` 为 boolean。`states` 非空 string 数组、内部不重复。
+    - **格子完备（修正原包 A「恰出现一次」的 `guard` 误杀）**：`{(t.from, t.event)} == {(s, e) | s ∈ states, e ∈ events}`——每个「状态 × 事件」格子**至少有一条** `transitions` 记录，漏格报机械错并列明缺失的 `(状态, 事件)` 对；**不限制格内条数，允许同一 `(from, event)` 因 `guard` 分支不同有多条 `valid: true` 转换**（`状态转移测试.md:7` 明文支持事件守护条件），不要求 `len(transitions) == |states| × |events|`、不查 `(from, event)` 唯一。
+    - **`valid` 语义与审查分工**：`valid: true` = 规格规定的有效转移（`from + event + guard → to`，执行 `action`）；`valid: false` = 状态表里的无效转移/空转移条目（惯例写 `to == from`、`action == "-"`，表示期望停原状态、无输出动作）。**不机械强判 `valid:false` 必须 `to == from`**（允许「保持原状态并输出拒绝提示动作」类写法）；`valid` 划分是否忠于测试依据、`valid:false` 条目的去向/动作是否合理归语义 `5.1` 审。
+    - **各档期望 TCOV 键集 `E` 与 `element_ids` 目标池（按 `model_variant_of(m)`，四档统一 TCOV 层不可行口径：不可行 TCOV 留清单标 `infeasible_reason`、`tc_refs=[]`、从 `T` 扣，可行 TCOV 键集 == `E − 不可行 TCOV 键集`，`T = |E| − 不可行 TCOV 条数`）**：
+      - `全状态`：`element_ids` 写状态名字符串（与 `states` 双射）；该档 `transitions` 不要求被 TCOV 引用（豁免）；目标池为 `states`。
+      - `0-switch`：`E = {t.id | t.valid == true}`（只导有效转换）；模型里 `valid:false` 条目不导 TCOV、不被 `trace_refs` 指向合法且不要求被引用；目标池为 `transitions[].id`。
+      - `全转移`：`E = {t.id | t ∈ transitions}`（**全部条目**：`valid:true` 有效转换与 `valid:false` 无效条目各导一条 TCOV，`element_ids` 长度 1 写该转换 `id`）；目标池为 `transitions[].id`。
+      - `N-switch`（`1-switch`/`2-switch`…）：只在 `valid == true` 的转换上按 `t[i].to == t[i+1].from` 做 DFS 枚举长度 `N+1` 的有序 `id` 序列全集 `E`（`valid:false` 不进序列、不导 TCOV）；每条 TCOV `element_ids` 长度 `N+1`、逐 id 属 `valid:true` 且存在、相邻衔接成立；`element_ids` 豁免数组内不重复、不要求每个有效转换都出现在某条序列中；枚举序列数超 10 万按规模超限退 2 报告说明。
+    - **`valid:false` ≠ `infeasible`（修正原包 A「T = |states|×|events| − 标不可行转换数」的混用风险）**：`全转移` 档的 `valid:false` 转换恰恰是必须实测的负向覆盖项（`状态转移测试.md:17,139-150` 算例：10 个无效空转移全部导 TCOV 并导 TC 验证「停在原状态、输出 `-`」），其对应 TCOV **默认可行（`infeasible_reason == ""`）且必须挂 TC**；**禁止以「它在规格上叫无效转移」为由标 `infeasible_reason`**（只有某条转换在测试上客观无法执行如前置状态不可达时才标不可行并写理由，由 `5.2` 审理由成立性）。字段字典、生产端模板与 `5.1`/`5.2` 审词均写明此区分。
+    - **删除原包 B「长期 T 降级」分支**：`0-switch`/`全转移`/`N-switch` 均按上式公式核对，不再有「不补字段长期降级」选项。
+    - **同步落点（均已落盘）**：票 04 第 20 行状态转移机械项改新口径；票 08 第 87 行（`events` 不重复）、第 95 行（目标池按档）、第 103～106 行四档段全部重写（删包 B 降级文字）；快照顶部索引补状态转移覆盖说明并去掉待拍列表子问题 11；`map.md` 范围说明同步。
+
+19. **等价类强制「1 个等价类 = 1 条 TCOV」双射（第 12 题用户回「OK」拍定，按只选效果最好口径；纠正 `流程.md` 旧示例）**：
+    - **依据事实**：`等价类划分.md:25-27` 明文「测试覆盖项是等价类，每个等价类都识别为一个测试覆盖项」「没有覆盖档位可选，要求全面覆盖所有等价类」；`等价类划分.md:35-53,168` 的「一对一方式 / 最小化方式」说的是**一条测试用例覆盖几个覆盖项**（算例最小化方式仍是 20 个 TCOV，11 条 TC 每条挂 3 个 TCOV），不是合并 TCOV；`流程.md:175-182`（TD2）旧示例 11 个等价类合并成 8 条 TCOV 并把 TCOV-7/8 嵌套在 TCOV-1 区间内，是把「一条 TC 覆盖多个类」错写成「一条 TCOV 覆盖多个类」，与技术文件矛盾，按本条的 1:1 双射重写该示例（每个 PART 等价类一条 TCOV，最小化方式用一条 TC 在 `coverage_map` 挂多条 TCOV 的 `tc_refs` 演示）。
+    - **双射规则（机械硬报错）**：每条等价类模型的 TCOV（不论可行或不可行）`trace_refs` 指向单个模型、`element_ids` 长度 1 写单个 `classes[].id`；模型内全部等价类 TCOV 的单元素集合严格等于 `classes[].id` 全集（无重复、无多余、无遗漏，**不可行类也保留一条 `infeasible_reason` 非空的 TCOV 占双射位置**、`coverage_map.tc_refs` 为 `[]`）。`TCOV.variant` 恒为 `""`、`TCOV.technique == "等价类划分"` 照旧。
+    - **覆盖口径（统一 TCOV 层不可行）**：可行 TCOV 键集 == `classes[].id` 全集 − 不可行 TCOV 键集；`T = len(classes) − 不可行 TCOV 条数`；`N` 照 2.2.8 口径（一条 TC 可经 `coverage_map` 同时挂多条 TCOV 的 `tc_refs`，即最小化方式，无需合并 TCOV）。等价类可重叠（`等价类划分.md:15`）不查跨 TCOV 元素互斥，沿用原规则。
+    - **同步落点（均已落盘）**：票 04 补等价类双射机械项；票 08 第 96 行等价类段改为定稿双射口径（删「或合并口径」「本票推荐」字样）；`map.md` 的 `流程.md` 范围补 TD2 示例纠正、`覆盖率与完成准则.md` 范围补等价类 `T` 文字；快照索引补等价类覆盖说明。
+
+20. **组合测试不可行 TCOV 留清单标 `infeasible_reason`、四档统一 `T = |E| − 不可行 TCOV 条数`（第 13 题用户回「OK」拍定，按只选效果最好口径）**：
+    - **全集与清单**：按档位构造组合键全集 `E`（键为 `"参数名=值"` 集合的规范排序元组；`完全组合` 笛卡尔积、`成对` 跨参数二元对、`单一选择` 全部 P-V 对、`基本选择` 全基本值组合 + 各参数非基准变体）；`coverage_items` 中组合 TCOV（可行与不可行都算）的键集**严格等于 `E`**（无重复、无多余、无遗漏）；不可行 TCOV 留在清单、`infeasible_reason` 非空、`coverage_map.tc_refs = []`。
+    - **撞 `forbid` 必标不可行与命中判定**：与任一 `constraints[].forbid` 命中的键必须在不可行 TCOV 键集内且 `infeasible_reason` 非空。命中判定：组合键的参数-取值对集合**包含 `forbid` 对象的全部键值对**即命中（`forbid` 可只指定部分参数）；`forbid` 为空对象、或参数名不在 `parameters`、取值不在对应 `values` 的报机械错。反向不强求：未命中 `forbid` 的键也可因测试依据里的客观约束标不可行（理由真实性由 `5.2` 审）。
+    - **可行键集与 `T`**：可行 TCOV 键集 == `E − 不可行 TCOV 键集`；**`T = |E| − 不可行 TCOV 条数`**（四档通用，每条组合只算一次，天然无多 `forbid` 交叉重复扣问题）。
+    - **文件文字同步**：`覆盖率与完成准则.md:56` 组合 `T` 四档公式文字统一补「减去判为不可行（含禁配）的组合数」；`文档模板.md`/`流程.md` 相应合计说明同步。
+    - **同步落点（均已落盘）**：票 04 第 37 行组合结构前提补 `forbid` 命中判定/空对象报错与 `T` 口径；票 08 第 100 行组合段更新为定稿口径（删「若存在于清单」「见票 03 待确认项」字样）；快照顶部索引补组合不可行口径；`map.md` 已含组合 T 文字同步说明。
+
+21. **边界值模型补 `classes[].param`、`TCOV.target_value` 与点值分组去重口径（第 14 题用户回「OK」拍定包 A 整包并补强）**：
+    - **`classes[]` 6 键白名单**：边界值模型 `classes[]` 字段白名单固定 `{id, name, min, max, step, param}`（增 `param`）；`param` 为 `strip()` 非空的 string（物理输入参数标识，同一物理参数的全部区间共用同一字符串；`name` 仍写类名如 `EP1`，不承担分组职责）；`min`/`max`/`step` 为 number 且 `min <= max`、`step > 0`（`step` 语义写死为增量距离：边界外/内侧一个增量距离的值 = 边界值 ± `step`）。仅边界值模型 `classes[]` 加 `param`，等价类/分类树 `classes[]` 不受影响。`boundary_method` 仍读模型层字段，`TCOV.variant` 仍为 `""`。
+    - **边界值 `coverage_items[]` 增 `target_value`（number，必填）**：本 TCOV 的目标边界点值。仅边界值 TCOV 有此键：边界值 TCOV 缺该键报缺字段，非边界值 TCOV 写该键报未知字段。这是由模型结构派生的覆盖项身份键，不给 `TC.input` 加结构化取值（不违反已确认第 4 条）。
+    - **`boundaries[].value` 等式口径**：`side == "lower"` → `value == classes[class_id].min`；`side == "upper"` → `value == classes[class_id].max`（保留 `value` 字段并对 class 端点做机械等式校验）。同一 `class_id` 同一 `side` 出现两条 `boundaries[]` 报重复机械错；每个边界值 `classes[]` 至少被一条 `boundaries[]` 引用（不强制上、下两边界都有，`边界值分析.md` 注 1 允许某划分只识别一条边界）。
+    - **点值生成与期望全集 `P`（脚本算期望点集的唯一口径）**：对每个 boundary `B`（所属 class 的 `min`/`max`/`step`）：二值边界 `lower → {min, min − step}`、`upper → {max, max + step}`；三值边界 `lower → {min − step, min, min + step}`、`upper → {max − step, max, max + step}`。全部边界按 `param`（经 `class_id` 取）分组并集去重，得期望点值全集 `P`（以 `(param, 点值)` 计；同参数内相邻边界重复点只计一次，跨参数同值不合并）。
+    - **核对（机械硬报错）**：每条边界值 TCOV（可行与不可行都算）`trace_refs` 恰指向 1 个边界值模型、`element_ids` 长度 1 写单个 `B`、`target_value` 必须是该 `B` 生成点之一（`target_value ∈ points(B)`，据此确定 `param(B)`；同一重复点可由同参数两个边界生成时挂任一个均合法；挂错边界、写错点值报错）；全部边界值 TCOV 的 `(param(B), target_value)` 两两不同且集合恰等于 `P`（无重复、无多余、无遗漏）；可行 TCOV 键集 == `P − 不可行 TCOV 键集`；**`T = |P| − 不可行 TCOV 条数`**（不可行 TCOV 留清单标 `infeasible_reason`、`tc_refs = []`，同第 12 条第①层）。数值算术与相等比较先 `Decimal(str(x))` 转十进制再做，避免二进制浮点误差误报（如 `min=0.1`、`step=0.2` 时 `0.1 + 0.2 != 0.3`）。
+    - **文件文字同步**：`覆盖率与完成准则.md:55` 边界 `T` 文字改为「按同一物理参数分组，各组全部边界按所选方法（二值：边界上的值与边界外一个增量距离的值；三值：边界上的值与两侧各一个增量距离的值）生成的点值去重后的点数之和；判为不可行的点值减掉」，算例栏改「识别 30（同参数去重后）、剔除 6、T＝24」。
+    - **连带删除「字段降级档」**：原子问题 11、14 均拍包 A，不再存在字段降级档——同步删去第 12 条、票 04、票 08 中所有「字段降级档跳过第②层公式 `T`」分支，全部模型一律执行第②层公式 `T` 与期望键集核对。
+    - **同步落点（均已落盘）**：第 12 条删字段降级档表述；票 04 覆盖率两层与新增边界值机械项；票 08 第 101 行边界值段与第 120、121 行；快照顶部索引；`map.md` 范围说明。
+
+### 待确认子问题（按顺序一次问一个，每题带推荐答案；原子问题 1～14 全部已拍，分别移入已确认第 8～21 条，保留编号以免打断交叉引用）
+
+1. ~~**`batches` 最终字段与 `target` 改法**~~ **（已拍定移入上方已确认第 8 条：整个删除 `batches` 顶层键、落成形态只看 `executor`、`names` 输出 `{tp_ref, executor, dir_name[]}`，不再问；保留编号 1）**
+2. ~~**组合档位词统一成哪套词**~~ **（已拍定移入上方已确认第 9 条：`strength`/组合 `variant` 用 `完全组合`/`成对`/`单一选择`/`基本选择`，分类树 `最小化`/`最大化`，状态转移 `^(全状态|全转移|0-switch|[1-9]\d*-switch)$`，无档位四门 `""`，不再问；保留编号 2）**
+3. ~~**判定表 `rules[].infeasible` 布尔与 `infeasible_reason` 的双处表示**~~ **（已拍定移入上方已确认第 10 条：删 `infeasible` 布尔、`rules[]` 留 5 键白名单、`infeasible_reason` 空值口径统一、判定表 `T = len(R_ok)`，不再问；保留编号 3）**
+4. ~~**`strategy` 增加 `required_coverage` 数值与模型级 `variant` 字段**~~ **（已拍定移入上方已确认第 11 条：`strategy` 含 `variant`、组合档位只读 `strength`、`techniques` 固定 1 项；注：第 4 题拟加的 `required_coverage` 随后在第 5 题按第 12 条一并删除，`strategy` 最终为 3 键，不再问；保留编号 4）**
+5. ~~**`risk_level` 值域写死枚举**~~ **（已拍定移入上方已确认第 12 条：`risk_level` 只保留在有档位三门（分类树/组合/状态转移）的 `models[]` 上、必填 `高`/`中`/`低` 用于选档；无档位四门模型、`TCOV`、`TC`、`TP` 全部删除该键；覆盖率取消低准则子集机制统一 100% 由脚本检测，`5.3` 撤销、`5.4` 重写、`required_coverage` 删除，不再问；保留编号 5）**
+6. ~~**`tp_refs` 方向语义与 `relation` 分工**~~ **（已拍定移入上方已确认第 13 条：只按效果最好选方案 C——`procedures[]` 用 `pre_tp_refs` 取代原 `tp_refs`，只装前序依赖，`relation` 写自然语言先后/并行/独立说明，脚本查无环/存在/非自身/跨 TP `pre_tc_refs` 顺序，`7.1-b` 审 `relation` 一致性，不再问；保留编号 6）**
+7. ~~**`DATA` 非文件类数据的正文落点**~~ **（已拍定移入上方已确认第 14 条：`data_items[]` 固定 5 键含 `body`，`body` 放逐字照抄原文、`description` 放规格说明，`body` 必有 string、为空与否按是否逐字内联原文判，消息类 `body` 非空由模板 + `7.3-a` 强审，2.3.8 内联检查无条件启用，不再问；保留编号 7）**
+8. ~~**`stop_condition` 键名是否改**~~ **（已拍定移入上方已确认第 15 条：键名改为 `stop_and_teardown`（原 `stop_condition` 废除），`procedures[]` 12 键白名单定稿；`stop_and_teardown` 非空写动作步骤或如实无残留说明，其正面审查与跨 TP 后继衔接补入 `7.1-a` 第二款（不新增编号，`7.3-a` 分工不双报），brief 附 `direct_successors`，不再问；保留编号 8）**
+9. ~~**`executor` 是否允许括号后缀说明**~~ **（已拍定移入上方已确认第 16 条：`executor` 严格裸三值 `脚本`/`控制器`/`子代理` 用 `==` 全等、禁括号说明，废 `_executor_kind` 与 `startswith`，五处机械/筛选共用同一 `==`，补充跑法写 `goal`/`startup` 并由 `7.2-a` 审，不再问；保留编号 9）**
+10. ~~**判定表 `conditions`/`actions` 的键完备性**~~ **（已拍定移入上方已确认第 17 条：强制键完备（缺/多键报机械错、脚本绝不补 `"-"`）、桩数组与 `values` 非空不重复、`conditions` 含 `"-"` 须 `merged_note` 非空、按声明顺序元组查重；`actions` 按可行性收紧——可行规则只允许 `Y`/`N` 禁 `"-"`、不可行规则允许 `Y`/`N`/`-`，不再问；保留编号 10）**
+11. ~~**状态转移模型补 `events` 与 `valid`**~~ **（已拍定移入上方已确认第 18 条：状态转移模型增 `events`（非空不重复）与 `transitions[]` 7 键含 `valid` 布尔，`(states × events)` 每格至少一条（允许 `guard` 多分支，不强求恰一次），各档 `E` 全集与目标池按 `model_variant_of(m)` 定，`valid:false` 对应 TCOV 默认可行须挂 TC 不是不可行，原包 B 长期降级分支删除，不再问；保留编号 11）**
+12. ~~**等价类是否强制「1 个等价类 = 1 条 TCOV」双射**~~ **（已拍定移入上方已确认第 19 条：强制 1 类 1 TCOV 双射，`element_ids` 长度 1 写单个 `classes[].id`，含不可行类占位双射全集 == `classes[].id` 全集；最小化方式经 `coverage_map` 一条 TC 挂多条 TCOV；`T = len(classes) − 不可行 TCOV 条数`；`流程.md` TD2 旧合并示例按双射重写，不再问；保留编号 12）**
+13. ~~**组合测试不可行 TCOV 与 `forbid` 在 `T` 中的扣除口径**~~ **（已拍定移入上方已确认第 20 条：组合不可行 TCOV 留清单标 `infeasible_reason`、`tc_refs=[]`；全部组合 TCOV 键集 == `E`，撞 `forbid` 必标不可行（命中 = 组合键包含 `forbid` 全部键值对，`forbid` 空对象或参数/取值不在定义报机械错），`T = |E| − 不可行 TCOV 条数` 四档统一；`覆盖率与完成准则.md` 组合 T 四档文字补「减去判为不可行（含禁配）的组合数」，不再问；保留编号 13）**
+14. ~~**边界值模型补参数标识与目标点值、统一 T 公式去重文字**~~ **（已拍定移入上方已确认第 21 条：包 A 整包并补强——`classes[]` 6 键含 `param`、边界 TCOV 必填 `target_value`、`boundaries[].value` 端点等式口径、点值按 `param` 分组去重生成期望全集 `P`、全部边界 TCOV `(param, target_value)` 与 `P` 一一双射、`T = |P| − 不可行 TCOV 条数`、`Decimal` 精确比较、`覆盖率与完成准则.md:55` 文字修正、删全部字段降级档分支，不再问；保留编号 14）**
+
+## Answer
+
+**状态：已解决。** 全部 14 个原子子问题已由用户逐个回「OK」拍定，无待确认项；答案全文即上方「已确认的子决策」第 1～21 条（每条均含具体字段白名单、值域与机械/语义分工）。拍定过程：第 1～5 题及票 08 传入的修正已在 Q2、Q13 与票 08 拍板（第 1～12 条）；用户随后指示「后续的所有票都按效果好给建议」（只按一次写对率、机械检查漏检/误报、语义审核可判性、下游落成可用性判断，不因沿用原型字段名或改动范围折中），原子问题 6～14（第 13～21 条）逐一按此给推荐并获用户拍「OK」。原子子问题去向：1→第 8 条、2→第 9 条、3→第 10 条、4→第 11 条、5→第 12 条、6→第 13 条、7→第 14 条、8→第 15 条、9→第 16 条、10→第 17 条、11→第 18 条、12→第 19 条、13→第 20 条、14→第 21 条。
+
+### 格式定稿摘要（自包含，供后续票与 coding-workflow 直接引用）
+
+**产出**：六个确切文件名 `Test Model Specification.json`、`Test Case Specification.json`、`Test Procedure Specification.json`、`Test Data Requirements.json`、`Test Environment Requirements.json`、`Decision Basis.json`；以原型基线六份 JSON 格式为基础复用，字段表与原型快照见 `context/prototype-json-formats.md`（其顶部「阅读前必看」索引列出与基线不同的全部覆盖修正，实施以该索引与本摘要为准）。
+
+1. **基线复用**：六份格式取自原型六份 JSON（来源与抽取方式见 `context/prototype-json-formats.md`），六个文件名如上。
+2. **通用特征**：键名英文 `snake_case`、文本中文；引用用编号字符串或数组（`trace_refs` 结构除外）；编号前缀 `TM-`/`TCOV-`/`TC-`/`TP-`/`DATA-`/`ENV-`/`DEC-`，`english_name` 匹配 `^[a-z][a-z0-9_]*$`；模型本体是结构化 JSON 字段，`models[].model_form` 七值 `状态转移`/`判定表`/`分类树`/`等价类`/`组合`/`边界值`/`场景`；`coverage_items[].trace_refs` 为 `[{tm_ref, element_ids}]`；`DEC` 顶层 `user_decisions`/`model_decisions` 两数组，条目 6 字段 `{id, step, decision, alternatives, rationale, source}`（`source` ∈ `用户给的`/`技能定的`/`从测试项推的`，`id` 跨两数组 1 起连号）；覆盖率 `T/N/C` 不写进 JSON。
+3. **`coverage_map` 去 `status`**：只 `{tcov, tc_refs}`，可行性看 `coverage_items[].infeasible_reason`；`batches[].target` 后续按第 8 条整键删除；档位词按第 9 条统一；`variant` 写所选档位（无档位四门 `""`），组合 `TCOV.variant == models[].strength`。
+4. **不加两类字段**：`TC.input`/`preconditions`/`expected` 保持字符串，不加结构化参数取值；`DEC` 不加类别字段。
+5. **原 `excluded_reason` 保留方案已作废**（被第 6 条取代）；`trace_refs` 的 `tm_ref` 与 `element_ids` 必须真实存在不悬空仍有效。
+6. **废除 `excluded_reason`**：六个 JSON 任何字段白名单不含它；改为「按 `model_form` + 档位核对期望 TCOV 键集 == 实际可行键集且无重复」；不可行只走 `infeasible_reason`（规则级 `rules[].infeasible_reason`、覆盖项级 `coverage_items[].infeasible_reason`）。
+7. **票 08 传入的格式与注释修正**：不可行规则不导 TCOV、不被 `trace_refs` 指向；`全状态` 档 `element_ids` 写状态名字符串、`N-switch` 档为有序转换 id 列表（豁免数组内不重复）；`change_scope` 指跑规程是否改动测试项本体（`只读`/`会写`）；`rationale` 写事实依据与出处；订正/撤销旧 `DEC` 新增以 `订正 DEC-<n>：`/`撤销 DEC-<n>：` 起头的条目，`step` 按票 08 第 7.2 条归属。
+8. **`batches` 顶层键整删**：`Test Procedure Specification.json` 顶层白名单仅 `{"procedures"}`；落成形态只由 `procedures[].executor` 决定（`脚本`→可跑测试，`控制器`/`子代理`→评测用例，一条规程不劈开）；`names` 子命令输出 `{tp_ref, executor, dir_name[]}`（`脚本` 给 `[]`，其余给按 `ordered_tc_refs` 排序的目录名数组，格式 `tp<规程号>-<位次>-TC-<用例号>-<english_name>`，补零宽度 `W = max(2, len(str(M)))`）；删旧「各批落到哪」表依赖；下游 `skill-upper` 模板提及该表的一句说明交交付汇报提醒。
+9. **档位词与值域**：`models[].strength`（仅组合模型顶层）∈ `{完全组合, 成对, 单一选择, 基本选择}`（统一用 `成对`）；`TCOV.variant`：组合同 `strength`、分类树 ∈ `{最小化, 最大化}`、状态转移全串匹配 `^(全状态|全转移|0-switch|[1-9]\d*-switch)$`（不用 `"N-switch"` 代称作值）、其余四门严格 `""`；`TCOV.technique` 与 `trace_refs` 各模型 `model_form` 对应一致、同一 TCOV 不跨不同 `model_form`；`strategy` 含 `strategy.variant`。
+10. **判定表 `rules[]` 5 键** `{id, conditions, actions, infeasible_reason, merged_note}`（`infeasible` 布尔废除，写了报未知字段）；`infeasible_reason` 空/非空统一判定函数（可行严格 `""`，不可行 `strip()` 非空且不在空壳词表 `{无, 没有, 不适用, N/A, n/a}`、不命中借口词表）；不可行规则不导 TCOV；`R_ok = {r.id | r.infeasible_reason == ""}`，判定表 `T = len(R_ok)`。
+11. **`strategy` 3 键** `{techniques, note, variant}`（`required_coverage` 已删）；单一事实源 `model_variant_of(m)`（组合取 `m.strength` 且 `strategy.variant == ""`，分类树/状态转移取 `strategy.variant`，其余四门 `""`）；`strategy.techniques` 单元素且等于 `model_form` 对应七门技术全称，`TCOV.technique == strategy.techniques[0]`。
+12. **`risk_level` 与覆盖率 100%**：`risk_level` 只保留在 `分类树`/`组合`/`状态转移` 三门模型的 `models[].risk_level`（必填 `高`/`中`/`低`，只用于选档），无档位四门模型与 `TCOV`/`TC`/`TP` 全部删除该键；覆盖率统一 100% 两层硬查（第①层全部模型：不可行 TCOV `tc_refs == []`、每条可行 TCOV `tc_refs` 非空；第②层全部模型：按 `model_variant_of(m)` 核对可行 TCOV 键集 == 期望键集 `E` 去不可行键集并核对公式 `T`，`N`/`T`/`C` 只写脚本报告）；`5.3` 撤销、`5.4` 改写为审 `risk_level` 与选档相符；**无字段降级档**（原子问题 11、14 均拍包 A）。
+13. **`pre_tp_refs` 取代 `tp_refs`**：`procedures[]` 只装必须先于本 TP 执行的前序依赖规程编号（旧键 `tp_refs` 废除、写了报未知字段）；`relation` 写自然语言先后/并行/独立说明；脚本查引用存在、不含自身、不重复、依赖图无环、跨 TP `pre_tc_refs` 传递前序豁免；`7.1-b` 审 `relation` 与 `pre_tp_refs` 方向是否一致；`g7-tp-pair-matrix` 条件为「一方 `pre_tp_refs` 含另一方，或双方有交集」。
+14. **`data_items[]` 5 键** `{id, english_name, description, body, reset_requirement}`；`body` 必有且为 string，只放逐字照抄原文，`description` 只放规格说明（空/非空按方案内是否逐字内联原文判）；非文件消息类 `body` 非空由生产端模板 + `7.3-a` 强审；`description.strip()` 等于 `正文见下面`/`正文见下` 报机械错；`body` 入 B5 扫描；`body` 整份内联检查无条件启用（`norm` 后 ≥30 字且为某 TC `input`/`preconditions` 子串）；`7.3-a` 固定读 `body`/`description` 审三类错位；`3.3` 对照卡固定给 `body`/`description`/`reset_requirement` 三字段；落成以 `DATA.body` 为唯一逐字照抄源；仓库外 `skill-upper`（`landing.md:14-24`、`SKILL.md:210` 写死六个 `.md` 文件名）已单列 `map.md` 交接提醒。
+15. **`stop_and_teardown` 取代 `stop_condition`**：`procedures[]` 12 键白名单 `{id, english_name, goal, executor, change_scope, startup, ordered_tc_refs, relation, stop_and_teardown, env_refs, data_refs, pre_tp_refs}`（写 `stop_condition`/`tp_refs`/`risk_level`/`batch` 报未知字段）；`stop_and_teardown` 非空 string，写有序停止动作 + 收尾/复位/清理动作或如实无残留说明，禁只写触发阈值条件；`7.1-a` 第二款专审其内容类型与跨 TP 直接后继首条 TC 前置/startup 是否仍成立（brief 附 `direct_successors`）；`DATA.reset_requirement` 充分性与互斥仍归 `7.3-a` 独报。
+16. **`executor` 严格裸三值**：`procedures[].executor` 严格全等 `脚本`/`控制器`/`子代理`（`==` 全等，禁括号说明）；废 `_executor_kind`/`startswith`/正则解析；值域、`executor == "脚本"` 与 `assertion_layer == "落在输出上"` 单向配对、`names`、落成形态分流、`prep-review` 筛选五处共用 `==`；补充跑法写 `goal`/`startup`，`7.2-a` 结合 `goal`/`startup`/TC 字段审。
+17. **判定表桩与规则**：`condition_stubs`/`action_stubs` 非空数组；`condition_stubs[]` 白名单 `{id, name, values}`（`values` 非空不重复 string 数组）、`action_stubs[]` 白名单 `{id, name}`（无 `values`）；桩 `id` 模型内唯一非空、`name.strip()` 非空；每条规则强制桩键完备 `set(conditions.keys()) == {全部 condition_stubs.id}`、`set(actions.keys()) == {全部 action_stubs.id}`（缺/多键报错并列桩 id，**脚本绝不自动补 `"-"`**）；`conditions[k] ∈ 对应桩.values ∪ {"-"}`，含 `"-"` 时 `merged_note.strip()` 非空；可行规则 `actions[k]` 严格 ∈ `{"Y","N"}`（禁 `"-"`），不可行规则 ∈ `{"Y","N","-"}`；按 `condition_stubs` 声明顺序取条件取值元组，两条规则元组相同报重复。
+18. **状态转移模型**：`states`、`events` 均非空不重复 string 数组；`transitions[]` 7 键 `{id, from, event, guard, to, action, valid}`；`(states × events)` 格子完备（每格至少一条，允许 `guard` 多分支多条，不查 `(from,event)` 唯一）；`valid:false` 是无效/空转移条目、**不是不可行**（对应 TCOV 默认可行须挂 TC，禁止标 `infeasible_reason`）；各档 `E` 与目标池：`全状态` 查 `states` 状态名（`transitions` 不被引用豁免）、`0-switch` `E = {t.id | t.valid == true}`、`全转移` `E = 全部 transitions[].id`（含 `valid:false`）、`N-switch` 只在 `valid == true` 转换上 DFS 枚举 `N+1` 步有序 id 序列（超 10 万退 2 报告）；四档 `T = |E| − 不可行 TCOV 条数`；原包 B 长期降级分支删除。
+19. **等价类 1 类 1 TCOV 双射**：每条等价类模型 TCOV（含不可行类）`trace_refs` 指向单个模型、`element_ids` 长度 1 写单个 `classes[].id`；全部 TCOV 的 `element_ids` 单元素集合严格等于 `classes[].id` 全集；`T = len(classes) − 不可行 TCOV 条数`；最小化方式经 `coverage_map` 一条 TC 挂多条 TCOV；类可重叠不查互斥；`流程.md:175-182`（TD2）旧合并示例按双射重写。
+20. **组合不可行 TCOV 留清单**：全部组合 TCOV（可行与不可行）键集严格等于档位全集 `E`；撞 `constraints[].forbid` 的键必须在清单且 `infeasible_reason` 非空、`tc_refs=[]`（命中 = 组合键的参数-取值对集合包含 `forbid` 对象全部键值对；`forbid` 空对象或参数名/取值不在定义报机械错；未命中也可因客观约束标不可行，理由归 `5.2` 审）；可行 TCOV 键集 == `E − 不可行 TCOV 键集`，`T = |E| − 不可行 TCOV 条数` 四档通用；`覆盖率与完成准则.md:56` 组合 `T` 文字补「减去判为不可行（含禁配）的组合数」。
+21. **边界值模型**：`classes[]` 6 键 `{id, name, min, max, step, param}`（`param` 为 `strip()` 非空 string、物理参数标识、同一物理参数全部区间共用；`min <= max`、`step > 0` 且为增量距离）；边界值 TCOV 必填 `target_value`（number，非边界值 TCOV 写它报未知字段）；`boundaries[].value` 等式：`lower` → `value == classes[class_id].min`、`upper` → `value == classes[class_id].max`（同 `class_id` 同 `side` 两条报重复，每个 `classes[]` 至少一条 `boundaries[]` 引用）；点值生成：二值 `lower → {min, min − step}`、`upper → {max, max + step}`，三值 `lower → {min − step, min, min + step}`、`upper → {max − step, max, max + step}`，按 `param` 分组并集去重得期望全集 `P`；每条边界 TCOV（可行与不可行）`trace_refs` 恰指 1 个边界值模型、`element_ids` 长度 1 写单个 `B`、`target_value ∈ points(B)`；全部边界 TCOV 的 `(param(B), target_value)` 两两不同且集合恰等于 `P`；可行 TCOV 键集 == `P − 不可行 TCOV 键集`，`T = |P| − 不可行 TCOV 条数`；数值算术与相等先 `Decimal(str(x))` 转十进制精确比较；`覆盖率与完成准则.md:55` 边界 `T` 文字改「按同一物理参数分组，各组全部边界按所选方法（二值/三值）生成的点值去重后的点数之和；判为不可行的点值减掉」，算例栏改「识别 30（同参数去重后）、剔除 6、T＝24」；同时删除全部「字段降级档」分支。
+
+**同步落点（均已落盘）**：票 03 已确认第 1～21 条、第 12 条删字段降级档、待确认子问题 1～14 全部占位；票 04（覆盖率两层删降级分支、边界值机械项、判定表 17 条定稿）；票 08（各模型结构段、`coverage_map` 两层口径、删字段降级档）；`context/prototype-json-formats.md` 顶部索引（待拍列表清空）；`map.md` 范围节与 `Decisions so far`。

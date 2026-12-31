@@ -21,6 +21,7 @@
 
 - 审核效果优先于审核效率。
 - 修改成本、实现工作量、文件数、耗时都不作选型依据，只看能不能真正满足需求。
+- **后续所有票给建议都只按效果好不好给**（用户原话：「后续的所有票都按效果好给建议」）——推荐以一次写对率、机械检查漏检与误报、语义审核可判性、下游落成可用性为准；当原型键名/结构本身会诱导写错或制造歧义时，直接推荐改名或改结构（首例：第 6 题未沿用 `tp_refs` 改注释，而拍定用 `pre_tp_refs` 取代 `tp_refs`），不因「贴近原型」折中。
 - 把机械能判定的检查全部收给脚本（尽可能纳入脚本，不限于最初列举的几类）；语义复查交给照 SDD 方式工作的通用子代理。
 
 ### 提问与讨论方式
@@ -31,8 +32,8 @@
 ### 新会话接续方法（用户将换会话继续）
 
 1. 用户在新会话输入 `/mattpocock-skills:wayfinder`（`coding-workflow` 规定 wayfinder 必须由用户输入发起），并指明本图路径 `.scratch/test-case-design-json-sources/map.md`。本图已建好，进入 wayfinder 的 **Work through the map** 模式，处理 `Status: open` 的票。
-2. **上次会话停在哪**：上一句对用户发出的问题还没得到回答——**语义判据 8 组与复审「限范围、不限判据」**（即票 [语义判据分组与全量/复审判据用法](issues/08-semantic-criteria-groups.md) 的待确认问题）。新会话开始时应先请用户回答这一题（若用户开场已经主动回答，按用户回答核对记录，不重复追问已答部分），写入票 08 的 `## Answer` 并把票 08 标 `Status: resolved`；同时按 wayfinder 规则把答案一行 gist 加进本文件 `Decisions so far`。
-3. 处理完票 08 后，按 frontier（`Status: open` 且所有 `Blocked by` 列出的票都已 `resolved`）顺序处理剩余 open 票：03、04（票 03 resolved 后解锁）、09（票 08 resolved 后解锁）、10（票 09 resolved 后解锁）。
+2. **上次会话停在哪（票 10 已解决，地图完成）**：票 [审核运行材料、台账、模型参数与第 6/7 步衔接](issues/10-review-runtime-and-model-params.md) 已 `resolved`（3 个原子子问题全部拍定：1 → 第 1 条临时目录/台账/文件清单/扩展名，2 → 第 2 条子代理一律 `model: "sonnet"`，3 → 第 3 条待办清单/每步完成标准/第 6 步完成判据/第 7 步终检/`DEC.step` 归属；答案全文为该票已确认第 1～3 条、票 08 定稿移交输入与票尾 `## Answer`）。关键定稿：临时材料目录 `<系统临时目录>/tcd-review-<产出目录绝对路径的短哈希>/` 及最小必需文件集合、txt/json 与 md 扩展名分配；`ledger.md` 字段与恢复规则；派通用子代理（N 组、整体审查、复审含降级重派）`Agent` 调用一律 `model: "sonnet"`；八步骨架名称不变并用待办工具列八步、回走标正在做；每步完成标准＝该步对应的 JSON 文件已写到产出目录；第 6 步完成判据（机械最后退 0 且此后未改 JSON、全量审核 8 组过 `reconcile` 且整体审查完成统一分拣、不符合项逐条处理、`DEC` 追加连号、复审循环到干净不设上限）；第 7 步终检核对六个 `.json` 并最后跑机械到零错且不要求 Markdown；`DEC.step` 按票 08 第 7.2 条生产端规则。
+3. 全部票（01～10）均 `Status: resolved`、`Not yet specified` 无待定项，地图完成；按第 5 点向用户报告并交接回 `/shared-skills:coding-workflow` 需求环节（两张需求文档以各票 `## Answer` 为已定决策输入）。
 4. wayfinder 原文规则是「一次会话最多 resolve 一张票（research 票除外）」；**若用户明确指示在一个会话里连续处理多张 open 票，按用户当次指示办**。每票解决时：把答案写在票尾 `## Answer` 下、`Status` 改 `resolved`，并在本文件 `Decisions so far` 追加一行链接索引；过程中新浮现的精确问题建新票（先建票再连 blocking 边），不能精确成票的写进 `Not yet specified`。
 5. 全部票 `resolved` 且 `Not yet specified` 无待定项后，向用户报告地图完成，交接回 `/shared-skills:coding-workflow` 需求环节（需求环节仍按 `coding-workflow` 规则写 `requirements.md` 与 `nonfunctional-requirements.md`，并向用户询问 skill-judge 与测评是否进行，本图不代答这两项）。两张需求文档要把本图各票 `## Answer` 作为已定决策输入，不重复问用户已拍板的事项。
 
@@ -62,20 +63,26 @@
 - `checks/verify.d/90-test-case-design.sh`：跑 `tests/test-case-design/test_*.py`（要求至少一份测试）、有 `skill-up` 时对 `evals/*/*.yaml` 跑 `skill-up validate`、禁止测试材料进 `plugin/skills/*/`、检查 `evals/*/test-case-design/` 存在时同批 `eval.yaml` 必须存在。
 - 技能包 README：按用户全局规则 `readme-purpose-only.md`，技能 README 只留一句话写清作用；后续实施涉及 `plugin/skills/test-case-design/README.md` 时照此精简到一句话（它不属于 skill-judge 目标）。
 - 版本号：按仓库 `CLAUDE.md`，改动 `plugin/` 下内容要抬版本号；本次产出文件名与格式改变属于对原有内容的修改（非新增技能/hook/状态栏功能），抬最后那位；交付前把 `plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 两处版本号一起抬一致，一批内容共用一个号。
-- 技能内预计随 JSON 化同步修改的文件（地图只记范围事实，具体行文归 `coding-workflow` 设计与实施）：`SKILL.md`、`references/文档模板.md`（改为六份 JSON 字段 schema 与各字段填写口径，保留原栏目对「前置条件/输入/预期结果」等写法要求——它们是语义判据的依据）、`references/文档示例.md`（可用原型基线六份 JSON 为底改写）、`references/流程.md`（「栏/表/对应表/覆盖率自检表」等说法改 JSON 键名与对应关系）、`references/覆盖率与完成准则.md`（保留 C=N÷T、各门 N/T 算式与 100% 准则口径供脚本实现，删「独立复查子代理计算与返回结果段、写入覆盖率自检表」等流程描述）、`references/review-criteria.md`（重写为纯语义判据文件）、`references/异常处理.md`（第 6 步报错分流同步）、`references/技术选型与组合.md` 与 `references/技术/*.md`（核对引用产出文件名/栏名处改 JSON 字段名；技术文件算例简表注明产出照 JSON schema）、`scripts/check_docs.py`、`scripts/review_prep.py`、`numbering.json`。
+- 技能内预计随 JSON 化同步修改的文件（地图只记范围事实，具体行文归 `coding-workflow` 设计与实施）：`SKILL.md`（第 6 步审核运行材料目录 `<系统临时目录>/tcd-review-<短哈希>/` 与最小必需文件集合、扩展名分配、`ledger.md` 字段与恢复规则按票 10 第 1 条；派通用子代理一律 `model: "sonnet"` 按票 10 第 2 条；八步待办清单、每步完成标准＝该步对应的 JSON 文件已写到产出目录、第 6 步完成判据与第 7 步终检按票 10 第 3 条，`DEC.step` 按票 08 第 7.2 条生产端规则）、`references/文档模板.md`（改为六份 JSON 字段 schema 与各字段填写口径，保留原栏目对「前置条件/输入/预期结果」等写法要求——它们是语义判据的依据；第九节 `step` 归属规则按票 08 第 7.2 条补「第 6 步复查触发的补用例/补覆盖项/判不可行统一记 `第 6 步`」、补 `订正 DEC-<n>：`/`撤销 DEC-<n>：` 固定前缀写法、第 0 步补测试运行环境口径并消除档位跨步重叠，字段注释与键名按票 03 第 7、13、15 条同步 `change_scope`/`rationale`、`pre_tp_refs`（替 `tp_refs`）、`stop_and_teardown`（替 `stop_condition`，写明只写动作步骤或如实无残留说明、不只写中止阈值条件）；第五节 `executor` 改严格三值裸枚举（`脚本`/`控制器`/`子代理` 不带括号说明），补跑法写 `goal`/`startup`（票 03 第 16 条），第五节删「各批落到哪」6 栏表并把落成分流说明并进 `executor` 栏（票 03 第 8 条），各表风险等级栏按票 03 第 12 条只保留在三门有档位模型的模型字段说明中、从覆盖项/用例/规程删去；`TP` 前序字段写 `pre_tp_refs` 替代原 `tp_refs` 并注明只装前序依赖（票 03 第 13 条）；第六节 `data_items` 增 `body` 键（固定 5 键白名单），`body` 写逐字照抄原文、`description` 写规格说明并注明落成时 `body` 非空即照 `body` 逐字照抄（票 03 第 14 条）；边界值模型 `classes[]` 增 `param`（6 键白名单 `{id, name, min, max, step, param}`）、边界 TCOV 必填 `target_value`、`boundaries[].value` 写 `lower→min`/`upper→max` 端点等式口径（票 03 第 21 条））、`references/文档示例.md`（可用原型基线六份 JSON 为底改写）、`references/流程.md`（「栏/表/对应表/覆盖率自检表」等说法改 JSON 键名与对应关系；第五节去掉「按落点分批写各批落到哪表」，只标 `executor` 决定落成形态（票 03 第 8 条）；清理第 53、75、93、111、119 行「优先级/风险优先级/按风险暴露定优先顺序」残留并明确排序只按依赖与状态隔离，覆盖子集段改为按风险选档 + 该档 100% 覆盖（票 03 第 12 条）；TD2（175-182 行）等价类合并示例按票 03 第 19 条 1 类 1 TCOV 双射重写（一条 TC 覆盖多个类改由 `coverage_map` 挂多条 TCOV 表达））、`references/覆盖率与完成准则.md`（完成准则统一为所选档位全部可行覆盖项 100% 由脚本检测（票 03 第 12 条，删除低于 100% 按风险取子集机制，`risk_level` 只驱动模型选档），保留 `C=N÷T` 口径；各门 `T` 算式文字按票 03/08 同步补齐——等价类写「等价类条数减不可行 TCOV 条数（1 类 1 TCOV 双射，票 03 第 19 条）」、边界写「按同一物理参数 `param` 分组，各组全部边界按所选方法（二值/三值）生成的点值去重后的点数之和，减不可行点数」（票 03 第 21 条）、组合写「减去判为不可行（含禁配）的组合数」、状态转移按 `events`/`valid` 的 `E` 全集口径写（`0-switch` 有效转换、`全转移` 全部转换含 `valid:false`、`N-switch` 有效序列，均减不可行 TCOV 条数，`valid:false` 不是不可行，票 03 第 18 条）；`strength`/`variant` 档位词表与 `strategy` 三键（`techniques`/`note`/`variant`）按票 03 第 9、11、12 条定稿，删「独立复查子代理计算与返回结果段、写入覆盖率自检表」流程描述）、`references/review-criteria.md`（重写为纯语义判据文件）、`references/异常处理.md`（第 6 步报错分流同步）、`references/技术选型与组合.md` 与 `references/技术/*.md`（核对引用产出文件名/栏名处改 JSON 字段名；技术文件算例简表注明产出照 JSON schema）、`scripts/check_docs.py`（唯一入口，只做参数解析、子命令分派与退出码映射）与 `scripts/tcd/` 模块包（按票 04 第 8 条拆：`loader`/`vocab`/`report`/`checks`/`numbering`/`prepare`/`review`/`diff`/`rereview`，模块名详细设计可调）、删除 `scripts/review_prep.py`、`numbering.json`（按票 05 精简）。
+- **仓库外下游 `skill-upper` 衔接依赖（本图不改仓库外文件，地图交接时必须向用户明确报告）**：落成技能 `skill-upper` 位于 `C:\Users\Administrator\.agents\skills\skill-upper\`（不在本仓库内），其 `references/landing.md:14-24` 与 `SKILL.md:210` 写死六个 `.md` 文件名并规定任一缺失即停止落成。本图把产出改为六个 `.json` 后，若 `skill-upper` 不同步改为按六个 `.json` 文件名读取，落成会直接卡住；落成规则也需同步 `DATA.body` 契约（`Test Data Requirements.json` 的 `data_items[].body` 非空时逐字照抄进用例配置，为空时按 `description` 规格摆出，票 03 第 14 条）。此项留给用户在交接后决定是否及如何同步（需遵守用户「只改仓库内自有资产/指定范围」的边界要求）。
 - 提交规范：本地 `git commit` 提交信息写中文，不加 `Co-Authored-By` 等 AI 署名；只本地提交，不 `push`。
 
 ## Decisions so far
 
 - [地图终点与改动边界](issues/01-goal-and-scope-boundary.md): 地图只定决策、交后续 coding-workflow 落地；主体改 test-case-design；不管存量、不写转换脚本，不碰第三方与缓存。
 - [方案本体换成六个 JSON、Markdown 不留](issues/02-json-only-six-deliverables.md): 产出只有六个 JSON，一一对应原六份文档；Markdown 不作交付也不作生成件。
+- [六个 JSON 格式基线与待定的格式细节](issues/03-json-format-details.md): 六份 JSON 沿用原型基线格式并拍定 21 条格式定稿（删 `batches`/`excluded_reason`/`infeasible` 布尔，`pre_tp_refs`/`stop_and_teardown`/`DATA.body`/`executor` 裸三值；覆盖率统一 100% 两层硬查且无字段降级档；判定表桩键完备、状态转移 `events`/`valid`、等价类 1 类 1 TCOV 双射、组合与边界值不可行 TCOV 留清单扣 `T`）。
+- [机械检查全部收给脚本一次查完](issues/04-mechanical-script-one-pass.md): 机械检查全部收进唯一入口 `check_docs.py` 一次查完（实现拆模块包、删 `review_prep.py`）；覆盖率两层硬查、`--legacy-keyword 词1 词2 …` 旧口径扫描（跳过 `Decision Basis.json`）；子命令含 `issue`/`overview`/`names`/`prep-review`/`reconcile`/`diff`/`aggregate-reports`/`prep-rereview`（降级全量退约定码 3），材料写 `--out` 临时材料目录。
 - [编号在 test-case-design 内自管](issues/05-numbering-self-managed.md): 取号/查号/派目录名收进 test-case-design 自己的脚本直接读 JSON 的 id，不改 numbering-manager；目录名不存进 JSON。
 - [全量审核与复审两种场景](issues/06-full-review-and-rereview-modes.md): 语义审核只有全量审核与基于审核修改的复审两种；需求补充、按跑测证据改等非复审修改一律全量审。
 - [全量审核采用主控制直派的 N+1 结构](issues/07-full-review-n-plus-1.md): 主控制直派 N 个判据组子代理加 1 个整体审查子代理，文件交接、脚本差集对账查漏审，整体审查回来前主控制不改 JSON。
+- [语义判据分组与全量/复审判据用法](issues/08-semantic-criteria-groups.md): 语义判据定为 8 组（N=8 不变）加 1 整体审查；机械项收脚本并按核查修正（废除 `excluded_reason`、B5 豁免 `Decision Basis.json`、B20 第 2 条按订正链末端核对等）；全量限判据限条目、`reconcile` 对账，复审限闭包范围 `S` 不限判据（超阈值降级全量）。
+- [主控制修复与复审循环的收尾规则](issues/09-fix-and-rereview-loop.md): 主控制核实后自己修、复审前机械零错并普通提交、基线固定 `FIX_BASE`、每次新派 1 个复审子代理；不设复审循环次数上限一直处理到没有问题为止（不设 Minor 分级；误报未采纳条目交下一轮复审独立复核未采纳理由）；`## 范围外观察` 保留但不阻塞；降级全量改走全量 N+1 且不脱离循环；非 git 停止第 6 步不降级。
+- [审核运行材料、台账、模型参数与第 6/7 步衔接](issues/10-review-runtime-and-model-params.md): 临时材料目录固定路径与最小必需文件集合、txt/json 与 md 扩展名分配、`ledger.md` 字段与清理恢复规则；派通用子代理一律 `model: "sonnet"`；八步待办清单与第 7 步终检（每步完成标准＝对应 JSON 已写到产出目录、第 6 步完成判据、第 7 步终检跑机械到零错且不要求 Markdown、`DEC.step` 按票 08 生产端规则）。
 
 ## Not yet specified
 
-暂无尚未能精确写成票的模糊决策：当前已知未决项均已建成 open 票（03、04、08、09、10），其解锁关系见各票 `Blocked by`。若处理 open 票时浮现新的模糊领域，再写入本节；该节清空且全部票 resolved 后地图完成。
+暂无。全部票（01～10）均已 `Status: resolved`，已无待定决策，地图完成。
 
 ## Out of scope
 
