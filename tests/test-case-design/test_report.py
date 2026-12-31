@@ -138,14 +138,66 @@ class ReportTests(unittest.TestCase):
         )
 
 
+class CoverageReportTests(unittest.TestCase):
+    def test_coverage_lines_format_and_order(self):
+        rep = report.Report()
+        rep.coverage("TM-1 状态转移[全转移]：T=4，N=4，C=100%")
+        rep.err(
+            "Test Case Specification.json",
+            "TC-1",
+            "cases[0].input",
+            "B16",
+            "占位。",
+        )
+        rep.warn(
+            "Test Data Requirements.json",
+            "DATA-1",
+            "data_items[0]",
+            "W1",
+            "data_refs 字段未引用（文本是否提及见对照材料）",
+        )
+        self.assertEqual(
+            rep.format_text(),
+            "机械检查：1 个错误，1 个提示。\n"
+            "覆盖率：\n"
+            "  TM-1 状态转移[全转移]：T=4，N=4，C=100%\n"
+            "[err] B16 Test Case Specification.json TC-1 "
+            "cases[0].input：占位。\n"
+            "\n[提示]\n"
+            "[warn] W1 Test Data Requirements.json DATA-1 data_items[0]："
+            "data_refs 字段未引用（文本是否提及见对照材料）\n",
+        )
+
+    def test_coverage_without_errors_keeps_coverage_section(self):
+        rep = report.Report()
+        rep.coverage("TM-2 判定表：T=2，N=2，C=100%")
+        self.assertEqual(
+            rep.format_text(),
+            "机械检查：0 个错误，0 个提示。\n"
+            "覆盖率：\n"
+            "  TM-2 判定表：T=2，N=2，C=100%\n",
+        )
+        self.assertNotIn("[提示]", rep.format_text())
+
+    def test_coverage_does_not_change_exit_code_or_json(self):
+        rep = report.Report()
+        rep.coverage("TM-1 判定表：T=2，N=2，C=100%")
+        self.assertFalse(rep.has_errors)
+        self.assertEqual(rep.exit_code(), report.EXIT_OK)
+        self.assertEqual(rep.to_json(), {"issues": []})
+
+
 class VocabTests(unittest.TestCase):
     def test_rules_registry_matches_constants(self):
         self.assertEqual(
-            [r[0] for r in vocab.RULES], [f"B{i}" for i in range(1, 30)]
+            [r[0] for r in vocab.RULES],
+            [f"B{i}" for i in range(1, 59)] + ["W1"],
         )
         for record in vocab.RULES:
             self.assertEqual(len(record), 4)
-            self.assertEqual(record[1], "err")
+            self.assertEqual(
+                record[1], "warn" if record[0] == "W1" else "err"
+            )
             self.assertIsInstance(record[2], str)
             self.assertTrue(record[2].strip())
             self.assertIsInstance(record[3], str)
@@ -181,6 +233,36 @@ class VocabTests(unittest.TestCase):
             "RULE_APPEND_ONLY": "B27",
             "RULE_ID_FORMAT": "B28",
             "RULE_DEC_SEQ": "B29",
+            "RULE_MODEL_ELEMENT_ID": "B30",
+            "RULE_MODEL_ARRAY_UNIQUE": "B31",
+            "RULE_TRACE_ELEMENT": "B32",
+            "RULE_TRACE_FORM": "B33",
+            "RULE_REF_DUP": "B34",
+            "RULE_STATE_STRUCTURE": "B35",
+            "RULE_STATE_COVERAGE": "B36",
+            "RULE_STATE_NSWITCH": "B37",
+            "RULE_TABLE_STRUCTURE": "B38",
+            "RULE_TABLE_WILDCARD": "B39",
+            "RULE_TABLE_COVERAGE": "B40",
+            "RULE_TREE_COVERAGE": "B41",
+            "RULE_EQUIV_COVERAGE": "B42",
+            "RULE_SCENARIO_REFS": "B43",
+            "RULE_SCENARIO_COVERAGE": "B44",
+            "RULE_COMBO_STRUCTURE": "B45",
+            "RULE_COMBO_SHAPE": "B46",
+            "RULE_COMBO_COVERAGE": "B47",
+            "RULE_BOUNDARY_STRUCTURE": "B48",
+            "RULE_BOUNDARY_COVERAGE": "B49",
+            "RULE_COVERAGE_MAP": "B50",
+            "RULE_COVERAGE_LAYER1": "B51",
+            "RULE_TC_COVERAGE": "B52",
+            "RULE_PROCEDURE_ORDER": "B53",
+            "RULE_PRE_TP": "B54",
+            "RULE_PRE_TC": "B55",
+            "RULE_EXECUTOR_LAYER": "B56",
+            "RULE_MUTEX_MOUNT": "B57",
+            "RULE_MODEL_TRACE": "B58",
+            "RULE_UNUSED_DATA_ENV": "W1",
         }
         for name, rule_id in expected.items():
             self.assertEqual(getattr(vocab, name), rule_id, name)
@@ -189,8 +271,8 @@ class VocabTests(unittest.TestCase):
             for name, value in vars(vocab).items()
             if name.startswith("RULE_") and isinstance(value, str)
         ]
-        self.assertEqual(len(rule_values), 29)
-        self.assertEqual(len(set(rule_values)), 29)
+        self.assertEqual(len(rule_values), 59)
+        self.assertEqual(len(set(rule_values)), 59)
         self.assertEqual(set(rule_values), {r[0] for r in vocab.RULES})
         self.assertEqual(vocab.LEVEL_ERR, "err")
         self.assertEqual(vocab.LEVEL_WARN, "warn")
@@ -200,6 +282,40 @@ class VocabTests(unittest.TestCase):
         self.assertIn("整份豁免", rules_by_id["B5"][3])
         self.assertIn("订正链末端有效条目", rules_by_id["B20"][3])
         self.assertIn("--base", rules_by_id["B27"][3])
+        self.assertEqual(rules_by_id["W1"][1], vocab.LEVEL_WARN)
+
+        self.assertEqual(
+            vocab.N_SWITCH_RE.fullmatch("1-switch").group(1), "1"
+        )
+        self.assertIsNone(vocab.N_SWITCH_RE.fullmatch("0-switch"))
+        self.assertEqual(vocab.NSWITCH_ENUM_MAX, 100000)
+        self.assertEqual(vocab.REROUTE_TC_LIMIT, 20)
+        self.assertEqual(vocab.REROUTE_TC_RATIO, 0.25)
+
+    def test_vocab_5_3_structure_constants(self):
+        self.assertEqual(vocab.STATE_VARIANT_ALL, "全状态")
+        self.assertEqual(vocab.STATE_VARIANT_FULL, "全转移")
+        self.assertEqual(vocab.STATE_VARIANT_ZERO, "0-switch")
+        self.assertEqual(vocab.STRENGTH_FULL, "完全组合")
+        self.assertEqual(vocab.STRENGTH_PAIR, "成对")
+        self.assertEqual(vocab.STRENGTH_SINGLE, "单一选择")
+        self.assertEqual(vocab.STRENGTH_BASIC, "基本选择")
+        self.assertEqual(vocab.COMBO_PAIR_SEP, "=")
+        self.assertEqual(vocab.TREE_VARIANT_MIN, "最小化")
+        self.assertEqual(vocab.TREE_VARIANT_MAX, "最大化")
+        self.assertEqual(vocab.TREE_ROOT_ID, "ROOT")
+        self.assertEqual(vocab.TABLE_WILDCARD, "-")
+        self.assertEqual(vocab.TABLE_ACTION_YES, "Y")
+        self.assertEqual(vocab.TABLE_ACTION_NO, "N")
+        self.assertEqual(vocab.TABLE_ACTIONS_FEASIBLE, ("Y", "N"))
+        self.assertEqual(vocab.TABLE_ACTIONS_INFEASIBLE, ("Y", "N", "-"))
+        self.assertEqual(vocab.BOUNDARY_BINARY, "二值边界")
+        self.assertEqual(vocab.BOUNDARY_TERTIARY, "三值边界")
+        self.assertEqual(vocab.EXECUTOR_SCRIPT, "脚本")
+        self.assertEqual(vocab.ASSERTION_OUTPUT, "落在输出上")
+        self.assertIsNotNone(vocab.N_SWITCH_RE.fullmatch("12-switch"))
+        for bad in ("N-switch", "0-switch", "1-switchx"):
+            self.assertIsNone(vocab.N_SWITCH_RE.fullmatch(bad), bad)
 
     def test_vocab_enums_and_patterns(self):
         self.assertEqual(

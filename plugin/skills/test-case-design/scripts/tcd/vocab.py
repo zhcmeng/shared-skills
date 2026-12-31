@@ -21,6 +21,7 @@ BUILTIN_PREFIXES = (
 )
 
 EXECUTORS = ("脚本", "控制器", "子代理")
+EXECUTOR_SCRIPT = "脚本"
 
 EXTRA_SERIES_KEY = "extra_series"
 
@@ -60,6 +61,36 @@ RULE_LEGACY_KEYWORD = "B26"
 RULE_APPEND_ONLY = "B27"
 RULE_ID_FORMAT = "B28"
 RULE_DEC_SEQ = "B29"
+RULE_MODEL_ELEMENT_ID = "B30"
+RULE_MODEL_ARRAY_UNIQUE = "B31"
+RULE_TRACE_ELEMENT = "B32"
+RULE_TRACE_FORM = "B33"
+RULE_REF_DUP = "B34"
+RULE_STATE_STRUCTURE = "B35"
+RULE_STATE_COVERAGE = "B36"
+RULE_STATE_NSWITCH = "B37"
+RULE_TABLE_STRUCTURE = "B38"
+RULE_TABLE_WILDCARD = "B39"
+RULE_TABLE_COVERAGE = "B40"
+RULE_TREE_COVERAGE = "B41"
+RULE_EQUIV_COVERAGE = "B42"
+RULE_SCENARIO_REFS = "B43"
+RULE_SCENARIO_COVERAGE = "B44"
+RULE_COMBO_STRUCTURE = "B45"
+RULE_COMBO_SHAPE = "B46"
+RULE_COMBO_COVERAGE = "B47"
+RULE_BOUNDARY_STRUCTURE = "B48"
+RULE_BOUNDARY_COVERAGE = "B49"
+RULE_COVERAGE_MAP = "B50"
+RULE_COVERAGE_LAYER1 = "B51"
+RULE_TC_COVERAGE = "B52"
+RULE_PROCEDURE_ORDER = "B53"
+RULE_PRE_TP = "B54"
+RULE_PRE_TC = "B55"
+RULE_EXECUTOR_LAYER = "B56"
+RULE_MUTEX_MOUNT = "B57"
+RULE_MODEL_TRACE = "B58"
+RULE_UNUSED_DATA_ENV = "W1"
 
 RULES = (
     (
@@ -259,6 +290,233 @@ RULES = (
         "user_decisions 与 model_decisions 的 DEC 编号须合起来从 DEC-1 起连续无重号；"
         "改成连续编号。",
     ),
+    (
+        RULE_MODEL_ELEMENT_ID,
+        LEVEL_ERR,
+        "模型内部元素 id 重复",
+        "同一模型内的元素数组（状态转移转换、判定表桩与规则、分类树全树节点、"
+        "等价类、边界值、组合参数与约束、场景的 actors/steps/scenarios）中，"
+        "字符串 id 重复报错并定位第二次出现处；改掉重复 id 或删除重复项。",
+    ),
+    (
+        RULE_MODEL_ARRAY_UNIQUE,
+        LEVEL_ERR,
+        "枚举数组非空不重复",
+        "状态转移的 states、events，判定表每个 condition_stubs[].values，"
+        "组合每个 parameters[].values 不能为空数组，且字符串元素不能重复；"
+        "补齐取值并去掉重复值。",
+    ),
+    (
+        RULE_TRACE_ELEMENT,
+        LEVEL_ERR,
+        "trace_refs 引用与元素存在",
+        "coverage_items 的 trace_refs 与其中 element_ids 不能为空数组；"
+        "tm_ref 指向的模型必须存在，element_ids 的字符串元素必须在对应模型的"
+        "元素池内（组合或结构不可用时跳过元素检查）；补上元素或修正引用。",
+    ),
+    (
+        RULE_TRACE_FORM,
+        LEVEL_ERR,
+        "trace_refs 形态、技术与档位一致",
+        "同一 TCOV 的 trace_refs 不能跨不同 model_form；technique 必须与指向形态的"
+        " TECHNIQUE_BY_FORM 一致，variant 必须与 model_variant_of(模型) 一致；"
+        "改成与指向模型一致。",
+    ),
+    (
+        RULE_REF_DUP,
+        LEVEL_ERR,
+        "引用数组内部重复",
+        "cases/procedures 的引用数组、coverage_map[].tc_refs、model_trace[].tm_refs、"
+        "场景 scenarios[].step_ids 以及 trace_refs[].element_ids（N-switch 档豁免）"
+        "同一数组内不能有重复字符串；去重或改正。",
+    ),
+    (
+        RULE_STATE_STRUCTURE,
+        LEVEL_ERR,
+        "状态转移结构",
+        "状态转移模型的 transitions[].from/to 须在 states 内、event 须在 events 内，"
+        "且 (states × events) 每个格子至少有一条转移；补齐状态、事件或转移。",
+    ),
+    (
+        RULE_STATE_COVERAGE,
+        LEVEL_ERR,
+        "状态转移覆盖（全状态、0-switch、全转移）",
+        "状态转移的全状态、0-switch、全转移档：每条 TCOV 的 element_ids 长度须为 1 "
+        "且键属于期望集合 E（全状态为 states，0-switch 为 valid:true 的转换 id，"
+        "全转移为全部转换 id），并须与 E 双射；补齐、去重或改正覆盖项。",
+    ),
+    (
+        RULE_STATE_NSWITCH,
+        LEVEL_ERR,
+        "状态转移 N-switch 覆盖",
+        "状态转移的 N-switch 档：TCOV 的 element_ids 须为 N+1 个有效转换 id 且"
+        "相邻衔接，与全部长度为 N+1 的合法路径集合 E 双射；累计枚举候选超过 10 万"
+        "或 N 无法解析时按输入错误退 2；修正覆盖项或档位。",
+    ),
+    (
+        RULE_TABLE_STRUCTURE,
+        LEVEL_ERR,
+        "判定表结构",
+        "判定表的 condition_stubs、action_stubs 不能为空；规则的 conditions/actions "
+        '键集须与桩一致，条件值须在桩取值与 "-" 内、含 "-" 时 merged_note 非空，'
+        "可行规则动作只能 Y/N、不可行规则只能 Y/N/-，条件元组不能重复；补齐或修正。",
+    ),
+    (
+        RULE_TABLE_WILDCARD,
+        LEVEL_ERR,
+        "不可行通配覆盖可行规则",
+        '不可行（infeasible_reason 非空）的通配规则若每个条件值为 "-" 或与某条'
+        "具体可行规则相同，视为通配覆盖可行规则并报错；写明不可行理由或去掉通配。",
+    ),
+    (
+        RULE_TABLE_COVERAGE,
+        LEVEL_ERR,
+        "判定表覆盖",
+        "指向判定表模型的 TCOV 的 element_ids 长度须为 1 且写单个规则 id；"
+        "不可行规则不得被指向且判定表 TCOV 必须可行；可行规则集合 R_ok 与覆盖项"
+        "双射；T = len(R_ok)；补齐或改正。",
+    ),
+    (
+        RULE_TREE_COVERAGE,
+        LEVEL_ERR,
+        "分类树结构与覆盖",
+        "分类树根节点 id 须为 ROOT、ROOT 下至少一个顶层分类且每个顶层分类子树至少"
+        "有叶；最小化档要求单叶 id 与叶集合双射，最大化档要求每个顶层分类恰含 1 个"
+        "叶并与笛卡尔积键集双射；补齐或改正。",
+    ),
+    (
+        RULE_EQUIV_COVERAGE,
+        LEVEL_ERR,
+        "等价类覆盖",
+        "等价类 TCOV 的 trace_refs 须恰指 1 个模型，element_ids 长度须为 1 且写"
+        "单个 classes[].id，并与类集合双射；补齐或改正覆盖项。",
+    ),
+    (
+        RULE_SCENARIO_REFS,
+        LEVEL_ERR,
+        "场景引用",
+        "场景模型的 scenarios[].step_ids 元素须在 steps[].id 内，"
+        "steps[].actor 须在 actors[].id 内；补齐步骤或修正引用。",
+    ),
+    (
+        RULE_SCENARIO_COVERAGE,
+        LEVEL_ERR,
+        "场景覆盖",
+        "指向场景模型的 TCOV 的 element_ids 长度须为 1 且写单个 scenarios[].id，"
+        "并与场景集合双射；补齐或改正覆盖项。",
+    ),
+    (
+        RULE_COMBO_STRUCTURE,
+        LEVEL_ERR,
+        "组合结构前提",
+        '组合模型的 parameters 不能为空，参数 name 不能含 "=" 且模型内唯一；'
+        "成对档至少 2 个参数；基本选择档须提供 base_values 且键集等于参数名集、"
+        "取值合法；constraints[].forbid 非空且键值在定义内；补齐或修正。",
+    ),
+    (
+        RULE_COMBO_SHAPE,
+        LEVEL_ERR,
+        "组合 TCOV 形状",
+        "组合 TCOV 的 element_ids 须为合法「参数名=值」（按第一个 = 切分），"
+        "同一 TCOV 参数名不重复，并符合档位形状（单一选择 1 对、成对 2 个不同参数、"
+        "完全组合与基本选择覆盖全部参数且基本选择至多改 1 个）；改覆盖项。",
+    ),
+    (
+        RULE_COMBO_COVERAGE,
+        LEVEL_ERR,
+        "组合覆盖与禁配",
+        "按组合档位构造期望组合键集 E，与形状合法 TCOV 的规范键双射（缺、多、"
+        "重复报错）；命中 constraints 禁配约束的组合键不得标为可行；补齐或改正。",
+    ),
+    (
+        RULE_BOUNDARY_STRUCTURE,
+        LEVEL_ERR,
+        "边界值结构",
+        "边界值模型的 classes[].min 不能大于 max、step 必须大于 0；"
+        "boundaries[].class_id 须在 classes 内、side 合法时 value 等于对应端点、"
+        "同 (class_id, side) 不重复、每个类至少被一条边界引用；补齐或修正。",
+    ),
+    (
+        RULE_BOUNDARY_COVERAGE,
+        LEVEL_ERR,
+        "边界值 target_value 与覆盖",
+        "边界值 TCOV 必须写数字 target_value 且 trace_refs 恰指 1 个边界值模型，"
+        "其他 TCOV 禁止写 target_value；element_ids 长度须为 1 且写单个边界 id；"
+        "target_value 须属于该边界按二值/三值生成的点值，(参数, 点值) 与期望点集"
+        "双射；补齐或修正。",
+    ),
+    (
+        RULE_COVERAGE_MAP,
+        LEVEL_ERR,
+        "coverage_map 与 coverage_items 对应",
+        "每条 TCOV 恰有一行 coverage_map（缺行、多行报错），"
+        "coverage_map.tcov 须指向已存在的 TCOV；补齐或删除重复行。",
+    ),
+    (
+        RULE_COVERAGE_LAYER1,
+        LEVEL_ERR,
+        "覆盖率第①层",
+        "覆盖率第①层：可行 TCOV 的 coverage_map.tc_refs 不能为空"
+        "（挂 TC 或核实后标为不可行），不可行 TCOV 的 tc_refs 必须为空数组；"
+        "按要求挂 TC 或改正可行性。",
+    ),
+    (
+        RULE_TC_COVERAGE,
+        LEVEL_ERR,
+        "TC 覆盖挂载",
+        "每个 TC 须至少出现在一行 coverage_map.tc_refs 中，孤儿 TC 报错；"
+        "挂到对应覆盖项。",
+    ),
+    (
+        RULE_PROCEDURE_ORDER,
+        LEVEL_ERR,
+        "规程排程",
+        "每个规程的 ordered_tc_refs 不能为空，每个 TC 至少被一个规程的"
+        " ordered_tc_refs 排到；补齐排程。",
+    ),
+    (
+        RULE_PRE_TP,
+        LEVEL_ERR,
+        "规程前置无环",
+        "规程 pre_tp_refs 不能包含自身；规程前置依赖图不能成环"
+        "（每个图只报第一个发现的环）；去掉自引用或拆环。",
+    ),
+    (
+        RULE_PRE_TC,
+        LEVEL_ERR,
+        "用例前置顺序与无环",
+        "用例 pre_tc_refs 不能包含自身，依赖图不能成环（有环时跳过顺序检查）；"
+        "无环时前置用例须在同规程的先行位次或任何前序规程（pre_tp_refs 传递闭包）"
+        "内；调整顺序或前置引用。",
+    ),
+    (
+        RULE_EXECUTOR_LAYER,
+        LEVEL_ERR,
+        "执行器与断言层次配对",
+        "executor 为「脚本」的规程，其 ordered_tc_refs 中的用例 assertion_layer "
+        "必须是「落在输出上」；控制器与子代理不检查；改用例层次或执行器。",
+    ),
+    (
+        RULE_MUTEX_MOUNT,
+        LEVEL_ERR,
+        "互斥挂载覆盖项",
+        "同一用例在同一组合模型下不能覆盖同一参数的多个取值，"
+        "在同一分类树模型下不能覆盖同一顶层分类的多个叶节点；拆分或调整覆盖项。",
+    ),
+    (
+        RULE_MODEL_TRACE,
+        LEVEL_ERR,
+        "模型追踪覆盖",
+        "每个模型须被 model_trace 中某一行的 tm_refs 引用，否则报错；"
+        "补上 model_trace。",
+    ),
+    (
+        RULE_UNUSED_DATA_ENV,
+        LEVEL_WARN,
+        "DATA/ENV 字段零引用",
+        "DATA 的 id 未出现在任何用例或规程的 data_refs、ENV 的 id 未出现在任何"
+        " env_refs 时给提示（只 warn，不影响退出码；文本是否提及见对照材料）。",
+    ),
 )
 
 # 枚举与形制
@@ -284,15 +542,36 @@ TECHNIQUE_BY_FORM = {
 RISK_FORMS = ("分类树", "组合", "状态转移")
 RISK_LEVELS = ("高", "中", "低")
 STRENGTHS = ("完全组合", "成对", "单一选择", "基本选择")
+STRENGTH_FULL = "完全组合"
+STRENGTH_PAIR = "成对"
+STRENGTH_SINGLE = "单一选择"
+STRENGTH_BASIC = "基本选择"
+COMBO_PAIR_SEP = "="
 TREE_VARIANTS = ("最小化", "最大化")
+TREE_VARIANT_MIN = "最小化"
+TREE_VARIANT_MAX = "最大化"
+TREE_ROOT_ID = "ROOT"
 STATE_VARIANT_RE = re.compile(r"^(全状态|全转移|0-switch|[1-9]\d*-switch)$")
+STATE_VARIANT_ALL = "全状态"
+STATE_VARIANT_FULL = "全转移"
+STATE_VARIANT_ZERO = "0-switch"
+# 捕获组 1 是 N-switch 的 N（B37 取组 1 解析整数）；--rules 按设计原文展示去括号形式。
+N_SWITCH_RE = re.compile(r"^([1-9]\d*)-switch$")
 BOUNDARY_METHODS = ("二值边界", "三值边界")
+BOUNDARY_BINARY = "二值边界"
+BOUNDARY_TERTIARY = "三值边界"
 BOUNDARY_SIDES = ("lower", "upper")
 EQUIV_STAGES = ("输入处理", "内部处理", "输出处理")
 EQUIV_KINDS = ("有效", "无效")
 SCENARIO_KINDS = ("主场景", "备选场景")
 CHANGE_SCOPES = ("只读", "会写")
 ASSERTION_LAYERS = ("落在输出上", "要读执行过程")
+ASSERTION_OUTPUT = "落在输出上"
+TABLE_WILDCARD = "-"
+TABLE_ACTION_YES = "Y"
+TABLE_ACTION_NO = "N"
+TABLE_ACTIONS_FEASIBLE = ("Y", "N")
+TABLE_ACTIONS_INFEASIBLE = ("Y", "N", "-")
 DEC_SOURCES = ("用户给的", "技能定的", "从测试项推的")
 DEC_USER_SOURCE = "用户给的"
 DEC_MODEL_SOURCES = ("技能定的", "从测试项推的")
@@ -351,6 +630,9 @@ DEC_ALTERNATIVES_SHELL = ("无", "没有", "无其他", "N/A", "-")
 DATA_DESCRIPTION_SHELL = ("正文见下面", "正文见下")
 NOTE_FILLERS = ("", "和", "与", "及", "加")
 BODY_INLINE_MIN_LEN = 30
+NSWITCH_ENUM_MAX = 100000
+REROUTE_TC_LIMIT = 20
+REROUTE_TC_RATIO = 0.25
 
 # B20 句式
 DEC_RANGE_COUNT_BEFORE = re.compile(

@@ -113,6 +113,11 @@ class Report:
 
     def __init__(self) -> None:
         self.issues: list[Issue] = []
+        self.coverage_lines: list[str] = []
+
+    def coverage(self, text: str) -> None:
+        """追加一行覆盖率文本；不创建 Issue，不影响退出码。"""
+        self.coverage_lines.append(text)
 
     def err(
         self,
@@ -145,6 +150,10 @@ class Report:
         errs = [issue for issue in self.issues if issue.level == "err"]
         warns = [issue for issue in self.issues if issue.level == "warn"]
         lines = [f"机械检查：{len(errs)} 个错误，{len(warns)} 个提示。"]
+        if self.coverage_lines:
+            lines.append("覆盖率：")
+            for line in self.coverage_lines:
+                lines.append(f"  {line}")
         for issue in errs:
             lines.append(_format_issue_line(issue))
         if warns:

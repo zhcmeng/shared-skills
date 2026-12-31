@@ -267,10 +267,40 @@ class RulesTextTests(unittest.TestCase):
         self.assertIn(
             "check_docs.py 机械检查规则与词表（与检查同一份常量）", text
         )
-        self.assertEqual(len(vocab.RULES), 29)
-        for rule_id, _level, title, _description in vocab.RULES:
+        self.assertEqual(len(vocab.RULES), 59)
+        for rule_id, level, title, _description in vocab.RULES:
             self.assertIn(rule_id, text)
             self.assertIn(title, text)
+            self.assertEqual(
+                level, vocab.LEVEL_WARN if rule_id == "W1" else vocab.LEVEL_ERR
+            )
+        for marker in ("B30", "B58", "W1"):
+            self.assertIn(marker, text)
+        self.assertIn(r"N_SWITCH_RE：^[1-9]\d*-switch$", text)
+        self.assertIn(
+            "阈值：DATA.body 整份内联字符数下限 30；编号区间展开上限 10000；"
+            "N-switch 枚举累计候选上限 10 万（100000）；"
+            "复审降级 TC 条数阈值常数 20、比例常数 0.25",
+            text,
+        )
+        self.assertIn(
+            "覆盖率 C = N÷T 的百分数保留一位小数、半位取偶，"
+            "整数不写 .0；只写报告不写 JSON",
+            text,
+        )
+        self.assertIn(
+            "N-switch 的 element_ids 豁免内部重复检查"
+            "（有序路径可重复经过同一转换）",
+            text,
+        )
+        for expected_line in (
+            "TABLE_WILDCARD：-",
+            "TABLE_ACTIONS_FEASIBLE：Y、N",
+            "TABLE_ACTIONS_INFEASIBLE：Y、N、-",
+            "TREE_ROOT_ID：ROOT",
+            "COMBO_PAIR_SEP：=",
+        ):
+            self.assertIn(expected_line, text)
         for word in (
             vocab.BANNED_WORDS
             + vocab.ENV_WORDS

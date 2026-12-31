@@ -112,7 +112,13 @@ def _word_section() -> list[str]:
         f"{_render_words(vocab.NOTE_FILLERS)}",
         "  阈值：DATA.body 整份内联字符数下限 "
         f"{vocab.BODY_INLINE_MIN_LEN}；编号区间展开上限 "
-        f"{loader.RANGE_SPAN_MAX}",
+        f"{loader.RANGE_SPAN_MAX}；N-switch 枚举累计候选上限 10 万"
+        f"（{vocab.NSWITCH_ENUM_MAX}）；复审降级 TC 条数阈值常数 "
+        f"{vocab.REROUTE_TC_LIMIT}、比例常数 {vocab.REROUTE_TC_RATIO}",
+        "  覆盖率 C = N÷T 的百分数保留一位小数、半位取偶，"
+        "整数不写 .0；只写报告不写 JSON",
+        "  N-switch 的 element_ids 豁免内部重复检查"
+        "（有序路径可重复经过同一转换）",
         "  词表取舍说明：",
         "  - 模糊词只收高置信完整短语；合理、适当这类两字词干会误中"
         "不合理、不适当、适当性，不收，语义含糊归语义组 1。",
@@ -164,6 +170,21 @@ def _field_section() -> list[str]:
     lines.append(f"    ENGLISH_NAME_RE：{vocab.ENGLISH_NAME_RE.pattern}")
     lines.append(f"    DEC_STEP_RE：{vocab.DEC_STEP_RE.pattern}")
     lines.append(f"    STATE_VARIANT_RE：{vocab.STATE_VARIANT_RE.pattern}")
+    lines.append(
+        "    N_SWITCH_RE："
+        + vocab.N_SWITCH_RE.pattern.replace("(", "").replace(")", "")
+    )
+    lines.append(f"    TABLE_WILDCARD：{vocab.TABLE_WILDCARD}")
+    lines.append(
+        "    TABLE_ACTIONS_FEASIBLE："
+        + "、".join(vocab.TABLE_ACTIONS_FEASIBLE)
+    )
+    lines.append(
+        "    TABLE_ACTIONS_INFEASIBLE："
+        + "、".join(vocab.TABLE_ACTIONS_INFEASIBLE)
+    )
+    lines.append(f"    TREE_ROOT_ID：{vocab.TREE_ROOT_ID}")
+    lines.append(f"    COMBO_PAIR_SEP：{vocab.COMBO_PAIR_SEP}")
     lines.append(f"    DEC_CORRECTION_RE：{vocab.DEC_CORRECTION_RE.pattern}")
     lines.append(f"    DEC_REVOKE_RE：{vocab.DEC_REVOKE_RE.pattern}")
     return lines
