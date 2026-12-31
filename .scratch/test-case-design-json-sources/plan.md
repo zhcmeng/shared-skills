@@ -247,7 +247,7 @@
 
 **目的**
 
-交付改动结果：重写 `scripts/check_docs.py` 为唯一入口并新建 `scripts/tcd/` 模块包，一次查完全部机械检查项，提供 `--rules`、`issue`、`overview`、`names`、`prep-review`、`reconcile`、`diff`、`aggregate-reports`、`prep-rereview` 全部子命令与退出码约定（0/1/2/3），规则常量唯一取数 `vocab.py`；删除 `scripts/review_prep.py`；精简 `numbering.json`；同步 `tests/test-case-design/` 中依赖旧 `.md` 检查的测试断言。依赖阶段 3 的字段与格式口径、阶段 4 的判据分节结构。高层设计不适用。
+交付改动结果：重写 `scripts/check_docs.py` 为唯一入口并新建 `scripts/tcd/` 模块包，一次查完全部机械检查项，提供 `--rules`、`issue`、`overview`、`names`、`prep-review`、`reconcile`、`diff`、`aggregate-reports`、`prep-rereview` 全部子命令与退出码约定（0/1/2/3），规则常量唯一取数 `vocab.py`；删除 `scripts/review_prep.py`；精简 `numbering.json`；同步 `tests/test-case-design/` 中依赖旧 `.md` 检查的测试断言。依赖阶段 3 的字段与格式口径、阶段 4 的判据分节结构。高层设计不适用。本开发阶段划分为 5 个实施子阶段，按 5-1 → 5-2 → 5-3 → 5-4 → 5-5 顺序串行执行，见下文各实施子阶段小节。
 
 **改哪些文件**
 
@@ -260,6 +260,7 @@
 **关键实现点**
 
 - 本开发阶段在 `plan.md` 中作为分组小节，负责统筹下属实施子阶段，本身不直接写详细设计或实施计划、不直接执行；高层设计不适用，不建高层子文档。
+- 实施子阶段（按序串行）：5-1 基础模块、入口框架与编号自管子命令；5-2 默认机械检查：基础项、引用与文本词表类；5-3 默认机械检查：模型结构、覆盖率与跨项一致性；5-4 审核备料、对账与聚合；5-5 结构化差异、复审转派与收尾。每个实施子阶段各自的详细设计、实施计划与本子阶段改动文件见下方小节。
 - 按 `requirements.md`「机械检查脚本」「机械检查范围」「编号自管」「审核运行材料」「复审」「备料」各行实现：
   - 默认检查一次查完全部机械项并输出统一报告与退出码；`--rules` 从 `vocab.py` 打出全部规则与词表；`--legacy-keyword 词1 词2 …` 参数规则；`--json-report <文件>` 六要素；
   - 机械检查范围（基础项 + 结构与引用一致性 + 文本与词表类 + 引用豁免与订正链）全部并入并写进 `--rules`；
@@ -276,6 +277,171 @@
 **补充技能清单**
 
 无补充技能建议（理由：用户取消全部候选）
+
+#### 实施子阶段 5-1：基础模块、入口框架与编号自管子命令
+
+> 2026-12-31 实施子阶段 5-1 完成并经技术检查、用户批准与终审：详细设计与实施计划见 `stages/stage-design-5-1.md`、`stages/stage-plan-5-1.md`；代码提交 768c3a0（基础模块）、aafaecd（编号子命令）、dee1933（入口与测试），终审 opus 指出 1 项 Important（补回 `report.prefer_utf8` 编码职责）并清理 minor 提交 4677c1d，scoped re-review 发现 `procedures` 非 dict 项校验回归后修正提交 378f700；三份测试 14+14+8 项全过。
+
+**类型**：开发
+
+**目的**
+
+交付脚本重写的基础层与编号自管能力：`scripts/tcd/` 的 `loader`、`vocab`、`report` 基础接口，`scripts/check_docs.py` 唯一入口的参数解析、子命令分派、用法与退出码映射骨架，以及 `issue`、`overview`、`names` 子命令和精简后的 `numbering.json`。覆盖 `requirements.md` 的「编号自管」全部行、脚本组织与退出码全局约定，以及 `architecture-design.md` 中脚本入口、`loader`、`vocab`、`report`、`numbering` 的职责与依赖方向。高层设计不适用，需求范围为脚本基础层与编号功能，不含默认机械检查规则与审核辅助材料。
+
+**改哪些文件**
+
+- `plugin/skills/test-case-design/scripts/check_docs.py`
+- `plugin/skills/test-case-design/scripts/tcd/__init__.py`
+- `plugin/skills/test-case-design/scripts/tcd/loader.py`
+- `plugin/skills/test-case-design/scripts/tcd/vocab.py`
+- `plugin/skills/test-case-design/scripts/tcd/report.py`
+- `plugin/skills/test-case-design/scripts/tcd/numbering.py`
+- `plugin/skills/test-case-design/numbering.json`
+- `tests/test-case-design/`（本子阶段对应的基础层与编号测试，替换旧 `.md` 入口测试）
+- `stages/stage-design-5-1.md`
+- `stages/stage-plan-5-1.md`
+
+**关键实现点**
+
+- `loader` 读六个固定文件名 JSON、建立各顶层数组与 `DEC` 两数组的条目索引、提供字段路径定位与跨引用共用的数据访问能力；读入错误与缺失文件按退出码 2 报输入/环境错。
+- `vocab` 集中定义规则编号、词表、枚举、阈值与前缀常量，本子阶段先落编号前缀、基础枚举与公共常量；后续子阶段只向它追加，机械检查与 `--rules` 最终同取一份。
+- `report` 定义问题条目（文件、条目 id、字段路径、规则编号、等级 `err`/`warn`、消息）与文本/JSON 报告、`warn` 段、退出码映射。
+- `check_docs.py` 只做参数解析、子命令分派、用法提示与退出码映射；所有子命令只读六个 JSON、不改产出目录。
+- `numbering.json` 精简为只声明项目自定义额外编号前缀系列的新 schema，默认前缀与前缀规则内置；产出目录不强制放该文件。
+- `issue <产出目录> <前缀> [--count <n>]` 按只读发号水位 `max(A, B) + 1` 打印建议号（A 为当前 JSON 的 id 与冗余编号引用字符串最大号，B 为 `Decision Basis.json` 全文含区间展开的最大号；都没有从 1 起；`DEC-` 取当前最大 DEC 号 + 1），不写文件、不回收空号；`overview` 打出各前缀与 `Decision Basis.json` 的 A/B 水位；`names` 按 `procedures[].executor` 输出 JSON 数组，每 TP 一项 `{tp_ref, executor, dir_name}`，`脚本` 给 `[]`，其余按 `ordered_tc_refs` 顺序给 `tp<号段>-<位次段>-TC-<用例号>-<english_name>`（宽度 `W = max(2, len(str(M)))`，TC 号不补零，english_name 原样，同一 TC 在多 TP 各算各名）。
+- 本子阶段测试覆盖编号水位、`issue`/`overview`/`names` 输出与 `numbering.json` 新 schema；不全量重写后续子阶段才产生的测试。
+
+**完成判据**
+
+本实施子阶段详细设计已批准加实现与验证通过：`issue`、`overview`、`names` 按上述规则输出且退出码符合约定，`numbering.json` 已精简，入口分派与基础模块测试通过，且未改动 `SKILL.md`、`review-criteria.md`、`文档模板.md` 等非本子阶段文件。
+
+#### 实施子阶段 5-2：默认机械检查：基础项、引用与文本词表类
+
+**类型**：开发
+
+**目的**
+
+交付默认机械检查的基础与文本类部分：字段白名单与必填/非空、枚举与值域、英文名形制与唯一性、重复定义、编号引用与悬空检查（含 `Decision Basis.json` 的 B5 豁免、B20 订正链末端过滤、`model_decisions` 只增不改）、文本与词表类检查、`--legacy-keyword`、`--json-report` 与 `--rules` 对应部分，并接入 `check_docs.py` 默认检查的统一报告与退出码。覆盖 `requirements.md`「机械检查脚本」「机械检查范围」中基础项、文本与词表类、引用豁免与订正链各行及 `--rules`/`--json-report`/`--legacy-keyword` 契约；供阶段 5-3 在其上补模型结构、覆盖率与跨项一致性检查。
+
+**改哪些文件**
+
+- `plugin/skills/test-case-design/scripts/check_docs.py`
+- `plugin/skills/test-case-design/scripts/tcd/checks/`（`__init__.py` 与基础项、编号引用、文本词表、旧口径关键词扫描等子模块）
+- `plugin/skills/test-case-design/scripts/tcd/vocab.py`
+- `plugin/skills/test-case-design/scripts/tcd/loader.py`（如需补充引用解析、区间展开、订正链等跨模块数据访问）
+- `plugin/skills/test-case-design/scripts/tcd/report.py`（如需补充报告格式）
+- `tests/test-case-design/`（本子阶段对应测试）
+- `stages/stage-design-5-2.md`
+- `stages/stage-plan-5-2.md`
+
+**关键实现点**
+
+- 默认检查一次运行输出统一报告，报告写清哪个 JSON、条目编号/字段路径、规则编号、等级、问题与期望怎么改；`err` 计退出码 1，`warn` 只进提示段；用法/输入/环境错退 2；`--rules` 从 `vocab.py` 同源打出本子阶段规则与词表；`--json-report <文件>` 每条含文件、条目 id、字段路径、规则编号、等级、消息六项，stdout 仍输出人读报告。
+- 基础项：顶层与各对象字段白名单、必填与非空、`english_name` 形制 `^[a-z][a-z0-9_]*$` 与唯一性、重复定义、枚举严格全等（`model_form`、`executor` 裸三值、`change_scope`、`assertion_layer`、`risk_level` 条件白名单、`variant`/`strength`、`source` 等）、非 BMP 与 U+FE0F 字符扫描、禁用词右列全表与泄露词（仅具体环境名对 `Decision Basis.json` 豁免）。
+- 编号与引用：`TM`/`TCOV`/`TC`/`TP`/`DATA`/`ENV`/`DEC` id 形制、重复与空号容忍、`DEC` 跨两数组 1 起连号；`DEC` 栏位非空、`step` 全串 `^第 [0-6] 步$`、`alternatives` 空壳词与同 `decision` 相同、来源枚举与两数组归属；其余五份 JSON 的结构化引用与文本编号全量查悬空（区间展开与编号边界规则），`Decision Basis.json` 整份豁免 B5；B20「区间+共 N 条」与「顺序为：…」按订正链末端有效条目核对 `TP.ordered_tc_refs`（同一订正链函数供后续复用）；`model_decisions` 只增不改按 `id` 结构化深比较（`--base <FIX_BASE>`，基线读取/解析失败退 2，合法空树基线通过）。
+- 文本与词表：模糊词只作用 `expected` 并先剥离成对同行字面量；固定转述词查 `input` 开头；`input` 占位词；`infeasible_reason` 空/非空统一函数、空壳词与借口词整串 `fullmatch`；`strategy.note` 纯技术名拼接空壳；`DATA.description` 空壳指代；`DATA.body` 整份内联检查（规范化后长度阈值 30）；禁用词/泄露词扫描规则。
+- `--legacy-keyword 词1 词2 …`：一个选项后跟一个或多个空白分隔关键词直到下一个 `-` 开头选项或行尾，`-` 开头词、空串或纯空白词报用法错退 2，重复去重；传了才扫且只扫除 `Decision Basis.json` 外五份 JSON 的全部字符串值、不扫键名，区分大小写字面子串；命中按 `err` 计入退出码 1 并写文件、条目 id、字段路径、命中词与片段；`--rules` 写明参数、匹配口径与豁免。
+- 本子阶段测试覆盖以上每类规则的命中与不误报、`--legacy-keyword` 参数边界、`--json-report` 六要素与 `--rules` 一致性；不触碰阶段 5-3 的结构与覆盖率规则。
+
+**完成判据**
+
+本实施子阶段详细设计已批准加实现与验证通过：默认检查可运行并输出统一报告与约定退出码，基础项、引用与文本词表类规则及 `--legacy-keyword`/`--json-report`/`--rules` 在本子阶段范围按 `requirements.md` 与票 03、04、08 定稿落实，对应测试通过，未改动非本子阶段文件。
+
+#### 实施子阶段 5-3：默认机械检查：模型结构、覆盖率与跨项一致性
+
+**类型**：开发
+
+**目的**
+
+交付默认机械检查余下的全部结构与一致性部分：各 `model_form` 的结构与元素核对、`trace_refs` 与模型内部元素 id 存在性/唯一性、两两双射与期望键集、覆盖率两层 100% 硬查与 `T`/`N`/`C` 计算、判定表桩与规则值域、组合不可行与 `forbid`、边界值 `param` 与 `target_value` 点值全集、`pre_tc_refs`/`pre_tp_refs` 顺序与无环、`ordered_tc_refs` 与孤儿 TC、`executor`/`assertion_layer` 单向配对、`DATA`/`ENV` 未引用 `warn`、互斥挂载等，并补全 `--rules` 与默认报告汇总。覆盖 `requirements.md`「机械检查范围」结构与引用一致性行、覆盖率行与「机械检查脚本」中一次查完全部机械项的验收条件。
+
+**改哪些文件**
+
+- `plugin/skills/test-case-design/scripts/check_docs.py`
+- `plugin/skills/test-case-design/scripts/tcd/checks/`（状态转移、判定表、等价类、分类树、组合、边界值、场景、覆盖率、跨项一致性等子模块）
+- `plugin/skills/test-case-design/scripts/tcd/vocab.py`
+- `plugin/skills/test-case-design/scripts/tcd/loader.py`（如需模型元素展开等共享访问）
+- `plugin/skills/test-case-design/scripts/tcd/report.py`
+- `tests/test-case-design/`（本子阶段对应测试）
+- `stages/stage-design-5-3.md`
+- `stages/stage-plan-5-3.md`
+
+**关键实现点**
+
+- 模型内部元素 id 唯一性与存在性：`transitions`/`rules`/`boundaries`/`scenarios`/`steps`/`actors`/`parameters` 在所属模型内唯一非空，`classes` 在等价类/边界值内唯一、分类树全树节点 id 唯一，`states`/`events` 内部不重复；`trace_refs` 每一项 `element_ids` 在自身 `tm_ref` 指向的模型内存在、一条 TCOV 不跨不同 `model_form`。
+- 状态转移：`transitions[]` 7 键白名单、`from`/`to` ∈ `states`、`event` ∈ `events`、`valid` 布尔、`(states × events)` 格子完备；`全状态`/`0-switch`/`全转移`/`N-switch` 各档期望键集 `E`、`T` 与双射/合法序列核对，`N-switch` 在 `valid == true` 转换上 DFS 枚举 `N+1` 步有序 id 序列（超 10 万退 2），`element_ids` 内部重复仅 `N-switch` 豁免，`valid:false` 不作不可行。
+- 判定表：桩字段白名单与非空、桩键完备（缺/多键列桩 id，不自动补 `"-"`）、`conditions` 值域与 `merged_note`、按可行性收紧的 `actions` 值域、按声明顺序元组查重、不可行通配覆盖可行规则、`R_ok` 与 TCOV 双射、不可行规则不被 `trace_refs` 指向、`T = len(R_ok)`。
+- 等价类 1 类 1 TCOV 双射与 `T`；场景与 `scenarios[].id` 双射及 `step_ids`/`actor` 存在；分类树 `最小化` 叶双射、`最大化` 按顶层分类叶集笛卡尔积核对；组合结构前提、参数名校验、`base_values`、单条 TCOV 形状、全部 TCOV 键集等于档位全集 `E`、撞 `forbid` 必标不可行、`T = |E| − 不可行 TCOV 条数`；边界值 `classes` 6 键与 `param`、`min <= max`/`step > 0`、`boundaries` 端点等式与重复、按 `二值`/`三值` 生成点值并按 `param` 分组去重得 `P`、`target_value ∈ points(B)`、`(param, target_value)` 与 `P` 一一双射、`Decimal(str(x))` 精确比较、`T = |P| − 不可行 TCOV 条数`。
+- 覆盖率两层：第①层不可行 TCOV `tc_refs == []`、每条可行 TCOV `tc_refs` 非空；第②层全部模型按 `model_variant_of(m)` 核对可行 TCOV 键集等于期望键集去不可行键集，`N` = 可行且 `tc_refs` 非空的 TCOV 行数、`T` 按各形态公式、`C = N÷T` 百分数一位小数半位取偶且整数不写 `.0`，结果只进脚本报告不写 JSON；`coverage_map` 与 `coverage_items` 一一对应、`tc_refs` 无悬空、每条 TC 至少出现在一行 `coverage_map.tc_refs`。
+- 规程与跨项：`procedures[]` 12 键白名单与非空、`ordered_tc_refs` 非空无重复且无孤儿 TC、`pre_tp_refs` 存在/非自身/不重复/依赖图无环、`pre_tc_refs` 存在/无自引用/无环（含跨 TP 前置）与同 TP 先后位次及传递前序豁免、`executor == "脚本"` 时下属 TC 全为 `落在输出上`；`model_trace` 引用与每个 `TM` 至少被引用、`tm_refs` 数组内不重复；`data_items` 5 键白名单与非空、`coverage_map`/`data_refs`/`env_refs` 等引用存在；组合/分类树互斥挂载只对规定形态报；`DATA`/`ENV` 字段零引用只报 `warn` 且提示语为「`data_refs`/`env_refs` 字段未引用（文本是否提及见对照材料）」；`strategy` 3 键与 `model_variant_of` 核对、`TCOV.technique`/`variant` 与模型一致。
+- 完成后 `--rules` 列出全部机械规则、词表与阈值（含 `20`、`0.25`、`30`、`10 万`），默认检查一次查完全部机械项；本子阶段测试覆盖全部模型形态正反例、两层覆盖率与退出码。
+
+**完成判据**
+
+本实施子阶段详细设计已批准加实现与验证通过：默认检查一次查完全部机械项并输出统一报告与退出码，`--rules` 完整列出全部机械规则与词表，结构与引用一致性及覆盖率两层规则按 `requirements.md` 与票 03、04、08 定稿落实，对应测试通过，未改动非本子阶段文件。
+
+#### 实施子阶段 5-4：审核备料、对账与聚合
+
+**类型**：开发
+
+**目的**
+
+交付审核辅助的三个子命令：`prep-review` 生成共享对照文件、`warn.txt` 与 `brief-1..8.md` 及各组内嵌附件；`reconcile` 按完整字符串做应审清单差集对账；`aggregate-reports` 解析 8 份报告生成多组共指不符合聚合表及整体审查所需的总览表与高相关簇表材料。覆盖 `requirements.md`「备料」「审核运行材料」脚本侧与「全量审核 N+1」相关行以及票 08 第 3 节附件清单、3.1 子命令时序；为阶段 5-5 的复审材料提供共用事实与判据节抽取能力。
+
+**改哪些文件**
+
+- `plugin/skills/test-case-design/scripts/check_docs.py`
+- `plugin/skills/test-case-design/scripts/tcd/prepare.py`
+- `plugin/skills/test-case-design/scripts/tcd/review.py`
+- `plugin/skills/test-case-design/scripts/tcd/vocab.py`
+- `plugin/skills/test-case-design/scripts/tcd/loader.py`（如需共享引用提取、传递闭包、订正链末端等访问）
+- `tests/test-case-design/`（本子阶段对应测试）
+- `stages/stage-design-5-4.md`
+- `stages/stage-plan-5-4.md`
+
+**关键实现点**
+
+- `prep-review <产出目录> --out <临时材料目录>` 可接收依据路径、可选源码路径、用户输入摘要与机械报告路径等参数（参数名详细设计定）：确认机械检查退 0（或读入已确认退 0 的机械报告抽 `warn` 段），不在未过时继续；只往 `--out` 写材料、不改产出目录；生成 `shared.md`（六个 JSON 与依据绝对路径、工具硬边界、`TC ↔ TCOV ↔ 模型元素` 展开与反向映射、TC 宿主 TP 列表含 `executor` 与位次、`common_preconditions` 原文与 `pre_tc_refs` 传递闭包摘要、跨条目全量一行总览表、高相关簇表）与 `warn.txt`。
+- 从 `review-criteria.md` 按固定二级标题整节抽取组 1～8 判据原文写入 `brief-1.md` … `brief-8.md`，每份含本组 `reconcile` 应审键清单（组 1/2/4 全部 `TC-n`；组 3 全部 `TC-n` ∪ 全部 `TP-n`；组 5 全部 `TM-n` ∪ 全部 `TCOV-n`；组 6 全部可行 `(TC, TCOV)` 对键 `TC-<n>|TCOV-<m>`；组 7 全部 `TP-n` ∪ `TC-n` ∪ `DATA-n` ∪ `ENV-n`；组 8 全部 `DEC-n`）、各判据适用子清单、材料绝对路径清单与各组专属附件（附件直接内嵌进 brief，不另出附件文件）；附件按票 08 第 3.2/3.3 节全部清单生成，组 4 源码静态索引仅在给了源码路径时生成（不执行被测代码），组 7 含 `direct_successors`、TP 对矩阵（一方 `pre_tp_refs` 含另一方或双方 `pre_tp_refs` 有交集）、数据复位相邻对、文本与 refs 差集、ENV 清单与第 0 步 DEC，组 8 含订正链末端对照表与按条件提供的基线 diff；原 `prefilter` 候选扫描按组定向并入对应组附件（转述/指代候选只进组 3、字面值与源码索引只进组 4、前置文本提及候选只进组 7 等），脚本对附件一律不报错、不进退出码。
+- 生成整体审查 brief `overall-brief.md`（含整体审查判据节与材料路径清单），或按详细设计把整体审查材料生成归入 `aggregate-reports`；保证 `shared.md` 的全量总览表与高相关簇表可作为整体审查输入路径提供。
+- `reconcile` 读 brief 的应审键清单与对应报告 `## 已核对条目` 做完整字符串集合差集，支持空应审集合与组 6 `TC-<n>|TCOV-<m>` 对键；全部覆盖退 0，缺报告或差集非空退 1，用法/输入/环境错退 2；支持指定全量 brief 或复审 brief 的应审清单（复审由阶段 5-5 接入）。
+- `aggregate-reports --out <临时材料目录>` 在 8 组全过 `reconcile` 后运行：解析 8 份报告固定不符合块（`判据`、`条目`、`覆盖项`、`字段`、`问题与依据`、`改法要点`、`关联条目`），生成 `table-a.md`（只列被 ≥2 个不同判据组判不符合的主条目编号，每行含涉及组与判据编号、各条问题与依据及改法要点原文，同条目同字段相邻排列，并附注「某组未报某条目 ≠ 该组主张其合格」）；解析失败或缺标准标签的条目附注单列并标「未结构化解析」，不静默丢发现。
+- 本子阶段测试覆盖 `prep-review` 各 brief 的判据节抽取、应审键清单、附件关键内容与只读约束，`reconcile` 的 0/1/2 与空集合/组 6 对键，`aggregate-reports` 的表 A、聚合与未结构化解析附注。
+
+**完成判据**
+
+本实施子阶段详细设计已批准加实现与验证通过：`prep-review`、`reconcile`、`aggregate-reports` 按契约输出材料与退出码，所有输出只写 `--out` 指定目录、不改产出目录，对附件不报错，对应测试通过，未改动非本子阶段文件。
+
+#### 实施子阶段 5-5：结构化差异、复审转派与收尾
+
+**类型**：开发
+
+**目的**
+
+交付 `diff` 结构化差异子命令、`prep-rereview` 复审范围 `S` 与降级全量三触发器及复审 brief，删除旧 `scripts/review_prep.py`，并同步 `tests/test-case-design/` 全部测试（含 `test_example.py`）使阶段 5 全量验证通过。覆盖 `requirements.md`「复审」全部行、「审核运行材料」复审轮追加文件与「机械检查脚本」`diff`/`prep-rereview` 子命令契约；收口阶段 5 的完成判据。
+
+**改哪些文件**
+
+- `plugin/skills/test-case-design/scripts/check_docs.py`
+- `plugin/skills/test-case-design/scripts/tcd/diff.py`
+- `plugin/skills/test-case-design/scripts/tcd/rereview.py`
+- `plugin/skills/test-case-design/scripts/tcd/vocab.py`
+- `plugin/skills/test-case-design/scripts/tcd/loader.py`（如需共享基线读取访问）
+- `plugin/skills/test-case-design/scripts/review_prep.py`（删除）
+- `tests/test-case-design/`（全部测试同步与旧 `.md` 断言清理，含 `test_example.py`）
+- `stages/stage-design-5-5.md`
+- `stages/stage-plan-5-5.md`
+
+**关键实现点**
+
+- `diff <产出目录> --base <提交> [--head <提交或工作区>] --out <文件>`：用 `git -C <产出目录> show <rev>:<六个 JSON 文件名>` 读取两版 JSON（文件不存在按空结构处理），`json.loads` 后按 `id`（`DEC` 合并两数组按 `id`）结构化深比较，输出各系列新增/删除 `id`、字段级前后值变化（有序数组如 `ordered_tc_refs` 按序列比）、`changed_fields`、`coverage_map` 按 `tcov` 比 `tc_refs` 的变化行与新旧 `tc_refs` 并集，写含 `base_rev` 与 `empty_tree` 标注的 JSON 文件；`base` 提交读取失败退 2，不得静默当空集；不使用旧 `review_prep.py` 的 `.md` 路径与行号归属逻辑。
+- `prep-rereview <产出目录> --base <FIX_BASE> --out <临时材料目录>`：读取上轮不符合项文件与修复说明等输入（参数名详细设计定），按票 08 第 6.3 节先算 `S` 与三触发器：`common_preconditions` 变化、任一 `TM.model_form` 变化、`|S ∩ 全部 TC| > min(20, ceil(0.25 × N_TC))`；命中任一则不生成复审 brief，输出 `reroute_to_full: true` 与全部命中原因并退约定码 3；未命中则生成 `rereview-brief.md`（含 1～8 组判据读取说明、`S` 纯列表、`changed_fields` 差异表、跨条目上下文表、改动锚点口径对照附表，附表旧 TC 不进 `S`、不进 `已核对条目`）与复审专用对账清单（只含 `S`，不复用全量 brief 应审清单），退 0；输入/环境/用法错退 2；`S` 按 `changed_ids`、`cov_changed_tcs`、`Imp` 一源扇出（同 TP 后继、`pre_tc_refs` 反向闭包、`DATA`/`ENV`/`pre_tp_refs` 等）、一跳紧邻与 `DEC` 订正链相邻算法并与当前存在编号求交，常数 `20`、`0.25` 在 `--rules`/帮助公示。
+- 删除 `scripts/review_prep.py`；全量同步 `tests/test-case-design/`：替换旧 Markdown 检查断言，覆盖新增模块与子命令，重写 `test_example.py` 以按六个 JSON 节校验 `文档示例.md` 与 `numbering.json`，最终运行 `tests/test-case-design/test_*.py` 与 `checks/verify.d/90-test-case-design.sh` 的测试部分通过；不留测试材料在 `plugin/skills/test-case-design/` 下。
+- 如发现旧测试/示例与阶段 3 已定稿 `文档示例.md` 或 `review-criteria.md` 冲突，属上游文档缺口按缺口回退流程处理，不自行改 `SKILL.md`、`review-criteria.md`、`文档模板.md` 等非本阶段文件。
+
+**完成判据**
+
+本实施子阶段详细设计已批准加实现与验证通过：`diff` 与 `prep-rereview` 按契约输出结构化结果、`S`、复审 brief 与退出码 0/2/3，`scripts/review_prep.py` 已删除，`tests/test-case-design/` 全部测试通过且不再依赖旧 `.md` 检查，阶段 5 完成判据满足。
 
 ### 阶段 6：开发（技能主流程改写与发布收尾）
 
