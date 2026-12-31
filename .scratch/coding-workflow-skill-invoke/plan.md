@@ -134,7 +134,9 @@
 
 本实施子阶段详细设计已批准（走不写设计文档档位的按原文完成相应确认）加本实施子阶段实现与验证通过：`coding-workflow/SKILL.md` 第 5 节写明编号清单、确认方式、Skill 工具发起与发起时点；第 5 节其余条款与 `GLOSSARY.md`、`references/plan.md`、`evals/`、其它技能无改动；`plugin.json` 与 `marketplace.json` 版本号均为 `1.46.25`；`bash checks/verify.sh` 通过。
 
-### 阶段 4：skill-judge 审查与修复
+### 阶段 4：skill-judge 审查与修复（已完成）
+
+> 2026-12-31 子代理首轮报 2 条问题（中 1：`plan.md` 格式与命名规则在 `SKILL.md` 与 `references/plan.md` 两处重复；低 1：外层开发阶段约束与「高层子文档无需补写」多处重复）；修复后交同一子代理复审，剩 1 条低级别重复（`SKILL.md` 第 4 节句尾复述 `references/plan.md` 的写法说明），删去后复审判定没有问题；修复了 `plugin/skills/coding-workflow/SKILL.md` 与 `plugin/skills/coding-workflow/references/plan.md`；提交 b8a6969。
 
 **类型**：skill-judge
 
