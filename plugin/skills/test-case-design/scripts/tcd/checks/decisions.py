@@ -169,42 +169,26 @@ def _check_append_only(
 
 
 def _check_decision_ranges(raw: Any, rep: report.Report) -> None:
+    patterns = (
+        (vocab.DEC_RANGE_COUNT_BEFORE, vocab.PREFIX_TC, (2, 3, 1)),
+        (vocab.DEC_RANGE_COUNT_AFTER, vocab.PREFIX_TC, (1, 2, 3)),
+        (vocab.DEC_RANGE_DATA_AFTER, vocab.PREFIX_DATA, (1, 2, 3)),
+    )
     for array_name, index, item in _iter_decision_items(raw):
         decision = item.get("decision")
         if not isinstance(decision, str):
             continue
         entry_id = _entry_id(item)
         field = f"{array_name}[{index}].decision"
-        for match in vocab.DEC_RANGE_COUNT_BEFORE.finditer(decision):
-            _report_range_count(
-                rep,
-                entry_id,
-                field,
-                vocab.PREFIX_TC,
-                int(match.group(2)),
-                int(match.group(3)),
-                int(match.group(1)),
-            )
-        for match in vocab.DEC_RANGE_COUNT_AFTER.finditer(decision):
-            _report_range_count(
-                rep,
-                entry_id,
-                field,
-                vocab.PREFIX_TC,
-                int(match.group(1)),
-                int(match.group(2)),
-                int(match.group(3)),
-            )
-        for match in vocab.DEC_RANGE_DATA_AFTER.finditer(decision):
-            _report_range_count(
-                rep,
-                entry_id,
-                field,
-                vocab.PREFIX_DATA,
-                int(match.group(1)),
-                int(match.group(2)),
-                int(match.group(3)),
-            )
+        for pattern, prefix, order in patterns:
+            for match in pattern.finditer(decision):
+                values = [
+                    _shared.parse_int(match.group(group)) for group in order
+                ]
+                a, b, n = values
+                if a is None or b is None or n is None:
+                    continue
+                _report_range_count(rep, entry_id, field, prefix, a, b, n)
 
 
 def _report_range_count(
@@ -243,8 +227,8 @@ def _check_decision_order(
     tps = vocab.DEC_ORDER_TP.findall(decision)
     if len(tps) != 1:
         return
-    tp_num = int(tps[0])
-    if tp_num <= 0:
+    tp_num = _shared.parse_int(tps[0])
+    if tp_num is None or tp_num <= 0:
         return
     tp_seq = _procedure_tc_sequence(docs, f"{vocab.PREFIX_TP}{tp_num}")
     if tp_seq is None:
@@ -303,7 +287,7 @@ def _canonical_tc_number(value: Any) -> Optional[int]:
     for char in digits:
         if char not in "0123456789":
             return None
-    return int(digits)
+    return _shared.parse_int(digits)
 
 
 def _parse_order_tail(tail: str) -> Optional[list[int]]:
@@ -324,8 +308,10 @@ def _parse_order_tail(tail: str) -> Optional[list[int]]:
                 return None
             range_match = vocab.DEC_ORDER_RANGE.fullmatch(token)
             if range_match is not None:
-                a = int(range_match.group(1))
-                b = int(range_match.group(2))
+                a = _shared.parse_int(range_match.group(1))
+                b = _shared.parse_int(range_match.group(2))
+                if a is None or b is None:
+                    return None
                 if a > b or b - a > loader.RANGE_SPAN_MAX:
                     return None
                 seq.extend(range(a, b + 1))
@@ -333,7 +319,10 @@ def _parse_order_tail(tail: str) -> Optional[list[int]]:
             one_match = vocab.DEC_ORDER_ONE.fullmatch(token)
             if one_match is None:
                 return None
-            seq.append(int(one_match.group(1)))
+            number = _shared.parse_int(one_match.group(1))
+            if number is None:
+                return None
+            seq.append(number)
     return seq
 
 
@@ -414,7 +403,7 @@ def _read_baseline_json(
         raise loader.InputError(f"基线的 {file_name} 不是 UTF-8")
     try:
         return json.loads(text)
-    except json.JSONDecodeError as exc:
+    except (ValueError, RecursionError) as exc:
         raise loader.InputError(f"基线的 {file_name} 不是合法 JSON：{exc}")
 
 

@@ -162,12 +162,19 @@ def write_docs(root, files):
         )
 
 
+def run_main_capture(*argv):
+    """捕获 stdout 与 stderr 调用 check_docs.main(argv)，返回 (退出码, 标准输出, 标准错误)。"""
+    out_buf = io.StringIO()
+    err_buf = io.StringIO()
+    with contextlib.redirect_stdout(out_buf), contextlib.redirect_stderr(err_buf):
+        code = check_docs.main(list(argv))
+    return code, out_buf.getvalue(), err_buf.getvalue()
+
+
 def run_main(*argv):
     """捕获 stdout 调用 check_docs.main(argv)，返回 (退出码, 输出文本)。"""
-    buf = io.StringIO()
-    with contextlib.redirect_stdout(buf):
-        code = check_docs.main(list(argv))
-    return code, buf.getvalue()
+    code, out, _err = run_main_capture(*argv)
+    return code, out
 
 
 class EntryUsageTests(unittest.TestCase):
@@ -317,18 +324,22 @@ class EntryUsageTests(unittest.TestCase):
                 self.assertIn("用法", out)
 
     def test_input_errors_come_back_as_exit_2(self):
-        code, out = run_main("issue", str(self.tmp / "missing"), "TC-")
+        code, out, err = run_main_capture(
+            "issue", str(self.tmp / "missing"), "TC-"
+        )
         self.assertEqual(code, 2)
         self.assertIn("读不到目录：", out)
+        self.assertNotIn("Traceback", err)
         self.assertNotIn("Traceback", out)
 
         write_docs(
             self.tmp,
             {CASE_FILE: {"cases": [{"id": "TC-1", "english_name": "x"}]}},
         )
-        code, out = run_main("names", str(self.tmp))
+        code, out, err = run_main_capture("names", str(self.tmp))
         self.assertEqual(code, 2)
         self.assertIn("缺文件：Test Procedure Specification.json", out)
+        self.assertNotIn("Traceback", err)
         self.assertNotIn("Traceback", out)
 
     def test_output_safe_text_through_entry(self):
@@ -366,8 +377,8 @@ class EntryUsageTests(unittest.TestCase):
         for word in ("B1", "B29", "--legacy-keyword", "Decision Basis.json"):
             self.assertIn(word, out)
         for rule_id, _level, title, _description in vocab.RULES:
-            self.assertIn(rule_id, out)
-            self.assertIn(title, out)
+            self.assertIn(f"  {rule_id} [", out)
+            self.assertIn(f"  {rule_id} [err] {title}：", out)
         for line in check_docs.USAGE.splitlines():
             self.assertIn(line, out)
 
@@ -566,7 +577,7 @@ class EntryUsageTests(unittest.TestCase):
         )
         self.assertEqual(code, 1, out)
         self.assertIn("[err] B16", out)
-        self.assertIn("机械检查：", out)
+        self.assertEqual(out.splitlines()[0], "机械检查：1 个错误，0 个提示。")
         payload = json.loads(report_path.read_text(encoding="utf-8"))
         self.assertEqual(list(payload.keys()), ["issues"])
         self.assertEqual(len(payload["issues"]), 1)
@@ -588,25 +599,38 @@ class EntryUsageTests(unittest.TestCase):
         self.assertEqual(code, 2, out)
         self.assertIn("写不了报告文件：", out)
         self.assertIn("[err] B16", out)
-        self.assertIn("机械检查：", out)
+        self.assertEqual(out.splitlines()[0], "机械检查：1 个错误，0 个提示。")
         self.assertFalse(bad_path.exists())
 
     def test_default_check_missing_files_exit_2(self):
         report_path = self.tmp / "report.json"
-        code, out = run_main(
+        code, out, err = run_main_capture(
             str(self.tmp), "--json-report", str(report_path)
         )
         self.assertEqual(code, 2, out)
         self.assertIn("缺文件：", out)
+        self.assertNotIn("Traceback", err)
         self.assertNotIn("Traceback", out)
         self.assertFalse(report_path.exists())
 
         partial = self.tmp / "partial"
         partial.mkdir()
         write_docs(partial, {MODEL_FILE: minimal_docs()[MODEL_FILE]})
-        code, out = run_main(str(partial))
+        code, out, err = run_main_capture(str(partial))
         self.assertEqual(code, 2, out)
         self.assertIn("缺文件：", out)
+        self.assertNotIn("Traceback", err)
+        self.assertNotIn("Traceback", out)
+
+    def test_option_value_starting_with_dash(self):
+        docs = self.tmp / "dash_docs"
+        docs.mkdir()
+        write_docs(docs, minimal_docs())
+        code, out, err = run_main_capture(str(docs), "--base", "-x")
+        self.assertEqual(code, 2, out)
+        self.assertIn("读不了基线：-x", out)
+        self.assertNotIn("机械检查：", out)
+        self.assertNotIn("Traceback", err)
         self.assertNotIn("Traceback", out)
 
 

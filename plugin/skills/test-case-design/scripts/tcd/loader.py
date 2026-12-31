@@ -177,7 +177,7 @@ def iter_string_fields(
     其它位置（含 model_trace、coverage_map、顶层）为空串。
     """
     names = SIX_FILES if files is None else files
-    entry_arrays = {array for _file, array in _ENTRY_SOURCES}
+    entry_arrays = set(_ENTRY_SOURCES)
 
     def walk(
         file_name: str,
@@ -207,7 +207,7 @@ def iter_string_fields(
                     yield (file_name, key_mark, key, entry_id)
                 if (
                     is_top
-                    and key in entry_arrays
+                    and (file_name, key) in entry_arrays
                     and isinstance(child, list)
                 ):
                     for index, item in enumerate(child):

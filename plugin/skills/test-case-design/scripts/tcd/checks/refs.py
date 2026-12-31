@@ -3,6 +3,7 @@
 import re
 
 from .. import loader, report, vocab
+from . import _shared
 
 _FIVE_FILES = tuple(
     name for name in loader.SIX_FILES if name != loader.FILE_DECISION
@@ -16,8 +17,18 @@ def _defined_numbers(docs: loader.Docs, prefix: str) -> set[int]:
     for entry in docs.all_entries:
         match = pattern.fullmatch(entry.id)
         if match is not None:
-            numbers.add(int(match.group(1)))
+            number = _shared.parse_int(match.group(1))
+            if number is not None:
+                numbers.add(number)
     return numbers
+
+
+def _ref_numbers(text: str, prefix: str) -> set[int]:
+    """调用 loader.ref_numbers；数字串超过解释器位数上限时按非法跳过。"""
+    try:
+        return loader.ref_numbers(text, prefix)
+    except ValueError:
+        return set()
 
 
 def run(docs: loader.Docs, rep: report.Report) -> None:
@@ -30,12 +41,12 @@ def run(docs: loader.Docs, rep: report.Report) -> None:
         docs, _FIVE_FILES
     ):
         for prefix in vocab.BUILTIN_PREFIXES:
-            missing = loader.ref_numbers(text, prefix) - defined_by_prefix[prefix]
+            missing = _ref_numbers(text, prefix) - defined_by_prefix[prefix]
             for number in sorted(missing):
                 rep.err(
                     file_name,
                     entry_id,
                     path,
                     vocab.RULE_DANGLING_REF,
-                    f"引用的编号 {prefix}{number} 在当前六个 JSON 中没有定义。",
+                    f"引用的编号 {prefix}{number} 在当前六个 JSON 中没有定义",
                 )

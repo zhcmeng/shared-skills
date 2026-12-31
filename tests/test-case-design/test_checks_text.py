@@ -779,8 +779,6 @@ class TextChecksTests(TextTestBase):
             "TC-1",
             "cases[0].<" + emoji + ">",
         )
-        self.assertIn("<", "cases[0].<" + emoji + ">")
-        self.assertIn(">", "cases[0].<" + emoji + ">")
         self.assertNotIn(emoji, message)
         self.assertIn("U+1F600", message)
 
@@ -798,6 +796,46 @@ class TextChecksTests(TextTestBase):
             "含非 BMP 字符或 U+FE0F 变体选择符（码点：U+1F600），"
             "要删掉或换成 BMP 内的符号",
         )
+
+    def test_malformed_shapes_do_not_crash(self):
+        # 顶层非对象、数组不是列表：跳过，不抛异常。
+        data = minimal_docs()
+        data[F_MODEL] = ["not", "dict"]
+        data[F_CASE] = "top"
+        data[F_PROC] = {"procedures": "x"}
+        data[F_DATA] = {"data_items": {"bad": 1}}
+        data[F_ENV] = {"environment_items": [None, 1, "x"]}
+        data[F_DECISION] = []
+        self.assertEqual(run_text(data), [])
+
+        # rules 不是列表、字段不是字符串：跳过，不抛异常。
+        data = minimal_docs()
+        data[F_MODEL]["models"] = [
+            {"id": "TM-1", "model_form": "判定表", "rules": "not a list"},
+            {
+                "id": "TM-2",
+                "model_form": "判定表",
+                "rules": [1, {"infeasible_reason": 5}],
+                "strategy": {"note": 123, "techniques": "x"},
+            },
+            {"id": "TM-3", "strategy": "x"},
+        ]
+        data[F_CASE]["cases"] = [
+            1,
+            {
+                "id": "TC-1",
+                "input": 5,
+                "expected": [],
+                "preconditions": {},
+            },
+        ]
+        data[F_CASE]["coverage_items"] = [
+            {"id": "TCOV-1", "infeasible_reason": 7}
+        ]
+        data[F_DATA]["data_items"] = [
+            {"id": "DATA-1", "body": 9, "description": 8}
+        ]
+        self.assertEqual(run_text(data), [])
 
 
 if __name__ == "__main__":

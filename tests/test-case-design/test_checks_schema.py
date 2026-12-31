@@ -412,6 +412,18 @@ class MinimalAndTopLevelTests(SchemaTestBase):
         # 顶层非对象时不因对象规则继续报错，也不崩溃。
         self.assertEqual(len(run_schema(data)), 1)
 
+        # 顶层值类型不符只报 B4，跳过该字段的深层检查。
+        data = minimal_docs()
+        data[F_MODEL]["models"] = {}
+        self.assert_one(
+            run_schema(data),
+            "B4",
+            F_MODEL,
+            "",
+            "models",
+            "期望 array，实际 object",
+        )
+
 
 class ObjectFieldTests(SchemaTestBase):
     def test_unknown_and_missing_object_fields(self):
@@ -999,6 +1011,21 @@ class ObjectFieldTests(SchemaTestBase):
         issues = run_schema(model_docs(model))
         self.assertEqual([i[0] for i in issues], ["B9"])
 
+        # model_form 非法且 techniques 唯一元素非字符串：B4 报错不崩。
+        model = invalid_form_model()
+        model["strategy"]["techniques"] = [1]
+        issues = run_schema(model_docs(model))
+        self.assert_one(
+            where(issues, rule="B4"),
+            "B4",
+            F_MODEL,
+            "TM-1",
+            "models[0].strategy.techniques[0]",
+            "期望 string，实际 number",
+        )
+        self.assertEqual(where(issues, rule="B11"), [])
+        self.assertEqual(sorted(i[0] for i in issues), ["B4", "B9"])
+
     def test_model_form_whitelists(self):
         for builder in (
             state_model,
@@ -1126,6 +1153,14 @@ class ObjectFieldTests(SchemaTestBase):
         )
 
     def test_entry_id_format_duplicates_and_english_names(self):
+        data = minimal_docs()
+        data[F_CASE]["cases"][0]["id"] = ""
+        issues = run_schema(data)
+        self.assert_one(
+            issues, "B28", F_CASE, "", "cases[0].id", "id「」不符合"
+        )
+        self.assertEqual(where(issues, rule="B8"), [])
+
         data = minimal_docs()
         data[F_CASE]["cases"][0]["id"] = "TC-01"
         self.assert_one(
@@ -1303,6 +1338,72 @@ class ObjectFieldTests(SchemaTestBase):
         self.assertEqual(where(issues, rule="B29"), [])
         self.assertEqual(issues, [])
 
+    def test_huge_digit_id_does_not_crash(self):
+        data = minimal_docs()
+        data[F_DECISION]["model_decisions"][0]["id"] = "DEC-" + "9" * 5000
+        issues = run_schema(data)
+        # 超出 int 位数上限的编号不进 nums，B29 按失配报错而不崩。
+        self.assertEqual([i[0] for i in issues], ["B29"])
+
+    def test_malformed_shapes_do_not_crash(self):
+        data = minimal_docs()
+        data[F_MODEL]["models"] = [
+            1,
+            None,
+            "x",
+            {
+                "id": "TM-1",
+                "english_name": "malformed_state",
+                "goal": "验证异常形态",
+                "model_form": "状态转移",
+                "risk_level": 5,
+                "strategy": "bad",
+                "states": {},
+                "events": [1],
+                "transitions": [None],
+            },
+            {
+                "id": "TM-2",
+                "english_name": "malformed_tree",
+                "goal": "验证异常形态",
+                "model_form": "分类树",
+                "risk_level": "低",
+                "strategy": [],
+                "tree": "x",
+            },
+            {
+                "id": "TM-3",
+                "english_name": "malformed_table",
+                "goal": "验证异常形态",
+                "model_form": "判定表",
+                "strategy": {"techniques": "x", "note": 5, "variant": 1},
+                "condition_stubs": [1],
+                "action_stubs": {},
+                "rules": "x",
+            },
+        ]
+        data[F_CASE]["cases"] = [None, {"id": "TC-1"}, 3]
+        data[F_CASE]["coverage_items"] = [
+            {"id": "TCOV-1", "trace_refs": "x"}
+        ]
+        data[F_CASE]["coverage_map"] = [None]
+        data[F_DATA]["data_items"] = [{"body": 123, "description": 5}]
+        data[F_ENV]["environment_items"] = "x"
+        data[F_DECISION]["user_decisions"] = [{"id": 1}, None]
+        data[F_DECISION]["model_decisions"] = [
+            {
+                "id": "DEC-1",
+                "step": 5,
+                "decision": None,
+                "alternatives": [],
+                "rationale": {},
+                "source": 1,
+            }
+        ]
+        data[F_PROC] = []
+        issues = run_schema(data)
+        self.assertTrue(any(i[0] == "B1" for i in issues))
+
 
 class IterStringFieldsTests(unittest.TestCase):
     def test_iter_string_fields_paths_entry_ids_and_keys(self):
@@ -1398,6 +1499,14 @@ class IterStringFieldsTests(unittest.TestCase):
         self.assertIn((F_DATA, "[0]", "x", ""), out)
         self.assertIn((F_DATA, "[1].a", "b", ""), out)
         self.assertIn((F_ENV, "", "top", ""), out)
+
+        # 只有 (文件名, 数组名) 都在 _ENTRY_SOURCES 里的数组才取条目 id。
+        data = minimal_docs()
+        data[F_DATA]["cases"] = [{"id": "TC-1", "input": "x"}]
+        docs = loaded_docs(data)
+        out = list(loader.iter_string_fields(docs, [F_DATA]))
+        self.assertIn((F_DATA, "cases[0].input", "x", ""), out)
+        self.assertIn((F_DATA, "cases[0].id", "TC-1", ""), out)
 
         docs = loaded_docs()
         before = json.dumps(docs.data, ensure_ascii=False, sort_keys=True)

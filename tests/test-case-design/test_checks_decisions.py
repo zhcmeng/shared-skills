@@ -623,6 +623,46 @@ class DecisionPatternTests(DecisionsTestBase):
         )
 
 
+    def test_huge_digit_decisions_do_not_crash(self):
+        huge = "9" * 5000
+
+        def with_decision(text):
+            return changed(
+                lambda data: data[F_DECISION]["model_decisions"][0].__setitem__(
+                    "decision", text
+                )
+            )
+
+        # 第 1 条三种区间句式的超长数字：跳过，不崩，不误报。
+        for text in (
+            "共 3 条用例，TC-1 至 TC-" + huge,
+            "TC-1 至 TC-" + huge + " 共 3 条",
+            "DATA-1 至 DATA-" + huge + " 共 3 条",
+        ):
+            self.assertEqual(run_decisions(with_decision(text)), [], text)
+
+        # 第 2 条 TP 号、单项 TC 与区间 TC 的超长数字：静默跳过。
+        for text in (
+            "TP-" + huge + " 顺序为：甲（TC-1、TC-2）。",
+            "TP-1 顺序为：甲（TC-" + huge + "）。",
+            "TP-1 顺序为：甲（TC-1 至 TC-" + huge + "）。",
+        ):
+            self.assertEqual(run_decisions(with_decision(text)), [], text)
+
+        # ordered_tc_refs 中的超长 TC 数字：跳过。
+        data = with_decision("TP-1 顺序为：甲（TC-1、TC-2）。")
+        data[F_PROC]["procedures"][0]["ordered_tc_refs"] = ["TC-" + huge]
+        self.assertEqual(run_decisions(data), [])
+
+        # 订正链里超长数字的条目 id：不崩，正常条目照查。
+        data = minimal_docs()
+        data[F_DECISION]["model_decisions"] = [
+            make_model_dec("DEC-" + huge, "订正 DEC-1：原约定作废"),
+            make_model_dec("DEC-1", "TP-1 顺序为：甲（TC-1、TC-2）。"),
+        ]
+        self.assertEqual(run_decisions(data), [])
+
+
 class AppendOnlyTests(DecisionsTestBase):
     def append_only_base(self):
         data = minimal_docs()
@@ -789,26 +829,53 @@ class BaselineTests(DecisionsTestBase):
         root, sha = git_repo_with(minimal_docs())
         self.addCleanup(shutil.rmtree, str(root), ignore_errors=True)
 
-        with self.assertRaises(loader.InputError):
+        with self.assertRaises(loader.InputError) as ctx:
             decisions._baseline_model_decisions(root, "deadbeefdeadbeef")
+        self.assertEqual(
+            str(ctx.exception),
+            "读不了基线：deadbeefdeadbeef（读不到提交）",
+        )
+
+        # 基线对象不是 commit/tree（如路径指向 blob）。
+        blob_spec = f"{sha}:{F_DECISION}"
+        with self.assertRaises(loader.InputError) as ctx:
+            decisions._read_baseline_json(root, F_DECISION, blob_spec)
+        self.assertEqual(
+            str(ctx.exception),
+            f"读不了基线：{blob_spec}（不是提交或树）",
+        )
 
         non_git = Path(tempfile.mkdtemp(prefix="tcd-dec-nongit-"))
         self.addCleanup(shutil.rmtree, str(non_git), ignore_errors=True)
-        with self.assertRaises(loader.InputError):
+        with self.assertRaises(loader.InputError) as ctx:
             decisions._baseline_model_decisions(non_git, "HEAD")
+        self.assertEqual(
+            str(ctx.exception),
+            "读不了基线：HEAD（不是 git 仓库或读不到提交）",
+        )
 
         for bad_revision in ("", "-x", "--help"):
-            with self.assertRaises(loader.InputError):
+            with self.assertRaises(loader.InputError) as ctx:
                 decisions._read_baseline_json(root, F_DECISION, bad_revision)
+            self.assertEqual(
+                str(ctx.exception), f"读不了基线：{bad_revision}"
+            )
 
         # 基线提交里的 Decision Basis.json 是坏 JSON。
         bad_root, _ = git_repo_with(minimal_docs())
         self.addCleanup(shutil.rmtree, str(bad_root), ignore_errors=True)
         (bad_root / F_DECISION).write_text("{not json", encoding="utf-8")
         bad_sha = git_commit_all(bad_root, "bad json")
+        try:
+            json.loads("{not json")
+        except ValueError as parse_exc:
+            expected_parse_message = str(parse_exc)
         with self.assertRaises(loader.InputError) as ctx:
             decisions._baseline_model_decisions(bad_root, bad_sha)
-        self.assertIn("不是合法 JSON", str(ctx.exception))
+        self.assertEqual(
+            str(ctx.exception),
+            f"基线的 {F_DECISION} 不是合法 JSON：{expected_parse_message}",
+        )
 
         # 基线提交里的 Decision Basis.json 不是 UTF-8。
         utf_root, _ = git_repo_with(minimal_docs())
@@ -817,46 +884,74 @@ class BaselineTests(DecisionsTestBase):
         utf_sha = git_commit_all(utf_root, "bad utf8")
         with self.assertRaises(loader.InputError) as ctx:
             decisions._baseline_model_decisions(utf_root, utf_sha)
-        self.assertIn("不是 UTF-8", str(ctx.exception))
+        self.assertEqual(
+            str(ctx.exception), f"基线的 {F_DECISION} 不是 UTF-8"
+        )
+
+        # cat-file -e 认为文件存在但 show 失败：读不了基线文件。
+        replies = [
+            mock.Mock(
+                returncode=0, stdout=str(root.resolve()).encode("utf-8")
+            ),
+            mock.Mock(returncode=0, stdout=b"commit"),
+            mock.Mock(returncode=0, stdout=b""),
+            mock.Mock(returncode=1, stdout=b""),
+        ]
+        with mock.patch("subprocess.run", side_effect=replies):
+            with self.assertRaises(loader.InputError) as ctx:
+                decisions._read_baseline_json(root, F_DECISION, sha)
+        self.assertEqual(
+            str(ctx.exception), f"读不了基线文件：{F_DECISION}"
+        )
 
         # 基线 model_decisions 的结构不对。
         def baseline_docs(decision_doc):
             return {F_DECISION: decision_doc}
 
-        def assert_input_error(decision_doc):
+        def baseline_error(decision_doc):
             doc_root, doc_sha = git_repo_with(baseline_docs(decision_doc))
             self.addCleanup(shutil.rmtree, str(doc_root), ignore_errors=True)
-            with self.assertRaises(loader.InputError):
+            with self.assertRaises(loader.InputError) as error:
                 decisions._baseline_model_decisions(doc_root, doc_sha)
+            return str(error.exception)
 
-        assert_input_error([])
-        assert_input_error({"user_decisions": [], "model_decisions": "x"})
-        assert_input_error(
-            {"user_decisions": [], "model_decisions": [{"step": "第 1 步"}]}
+        self.assertEqual(
+            baseline_error([]),
+            "基线 Decision Basis.json 的 model_decisions 结构不对",
         )
-        assert_input_error(
-            {"user_decisions": [], "model_decisions": [{"id": 1}]}
+        self.assertEqual(
+            baseline_error({"user_decisions": [], "model_decisions": "x"}),
+            "基线 Decision Basis.json 的 model_decisions 结构不对",
         )
-        with self.assertRaises(loader.InputError) as ctx:
-            doc_root, doc_sha = git_repo_with(
-                baseline_docs(
-                    {
-                        "user_decisions": [],
-                        "model_decisions": [{"id": "DEC-1"}, {"id": "DEC-1"}],
-                    }
-                )
-            )
-            self.addCleanup(shutil.rmtree, str(doc_root), ignore_errors=True)
-            decisions._baseline_model_decisions(doc_root, doc_sha)
-        self.assertIn("重复 id", str(ctx.exception))
-        self.assertIn("DEC-1", str(ctx.exception))
+        self.assertEqual(
+            baseline_error(
+                {"user_decisions": [], "model_decisions": [{"step": "第 1 步"}]}
+            ),
+            "基线 Decision Basis.json 的 model_decisions 条目缺字符串 id",
+        )
+        self.assertEqual(
+            baseline_error(
+                {"user_decisions": [], "model_decisions": [{"id": 1}]}
+            ),
+            "基线 Decision Basis.json 的 model_decisions 条目缺字符串 id",
+        )
+        self.assertEqual(
+            baseline_error(
+                {
+                    "user_decisions": [],
+                    "model_decisions": [{"id": "DEC-1"}, {"id": "DEC-1"}],
+                }
+            ),
+            "基线 Decision Basis.json 的 model_decisions 有重复 id：DEC-1",
+        )
 
         # git 启动失败（OSError）转 InputError。
         with mock.patch(
             "subprocess.run", side_effect=FileNotFoundError("git")
         ):
-            with self.assertRaises(loader.InputError):
+            with self.assertRaises(loader.InputError) as ctx:
                 decisions._read_baseline_json(root, F_DECISION, sha)
+        self.assertEqual(str(ctx.exception), f"读不了基线：{sha}（git）")
 
 
 if __name__ == "__main__":

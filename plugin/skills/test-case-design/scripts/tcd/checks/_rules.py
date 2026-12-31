@@ -17,16 +17,6 @@ _USAGE_LINES = (
     "其余子命令在后续子阶段提供。",
 )
 
-_ENTRY_PREFIXES = (
-    vocab.PREFIX_TM,
-    vocab.PREFIX_TCOV,
-    vocab.PREFIX_TC,
-    vocab.PREFIX_TP,
-    vocab.PREFIX_DATA,
-    vocab.PREFIX_ENV,
-    vocab.PREFIX_DEC,
-)
-
 _ENUM_LINES = (
     ("MODEL_FORMS", vocab.MODEL_FORMS),
     ("TECHNIQUES", vocab.TECHNIQUES),
@@ -168,7 +158,7 @@ def _field_section() -> list[str]:
     lines.append(
         "    条目 id 形制："
         + "、".join(
-            f"^{prefix}[1-9]\\d*$" for prefix in _ENTRY_PREFIXES
+            f"^{prefix}[1-9]\\d*$" for prefix in vocab.BUILTIN_PREFIXES
         )
     )
     lines.append(f"    ENGLISH_NAME_RE：{vocab.ENGLISH_NAME_RE.pattern}")

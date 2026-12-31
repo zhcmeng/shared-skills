@@ -25,6 +25,14 @@ def type_name(value: Any) -> str:
     return type(value).__name__
 
 
+def parse_int(digits: str) -> Optional[int]:
+    """把十进制数字串转为整数；超出解释器位数上限等非法数字返回 None。"""
+    try:
+        return int(digits)
+    except ValueError:
+        return None
+
+
 def norm_text(text: str) -> str:
     """把 CRLF 统一为 LF 并去掉首尾空白。"""
     return text.replace("\r\n", "\n").strip()
@@ -90,8 +98,11 @@ def decision_tails(docs: loader.Docs) -> list[loader.Entry]:
         source = _DEC_ID_RE.fullmatch(entry.id)
         if source is None:
             continue
-        target_num = int(match.group(1))
-        rank = (int(source.group(1)), index)
+        target_num = parse_int(match.group(1))
+        source_num = parse_int(source.group(1))
+        if target_num is None or source_num is None:
+            continue
+        rank = (source_num, index)
         if target_num not in kept or rank > kept[target_num]:
             kept[target_num] = rank
     tails: list[loader.Entry] = []
@@ -99,7 +110,10 @@ def decision_tails(docs: loader.Docs) -> list[loader.Entry]:
         own = _DEC_ID_RE.fullmatch(entry.id)
         if own is None:
             continue
-        if int(own.group(1)) in kept:
+        own_num = parse_int(own.group(1))
+        if own_num is None:
+            continue
+        if own_num in kept:
             continue
         if vocab.DEC_REVOKE_RE.match(entry.raw["decision"]):
             continue

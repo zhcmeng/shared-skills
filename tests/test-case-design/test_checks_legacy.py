@@ -333,6 +333,8 @@ class ChecksCommandTests(unittest.TestCase):
         out = buf.getvalue()
         self.assertEqual(code, 0)
         self.assertIn("B1", out)
+        self.assertIn("  B1 [err] ", out)
+        self.assertIn('""（空串）', out)
         self.assertTrue(out.endswith("\n"))
 
     def test_cmd_check_valid_fixture_exit_0(self):
@@ -367,6 +369,7 @@ class ChecksCommandTests(unittest.TestCase):
         )
         self.assertEqual(code, 2)
         self.assertIn("读不到目录：", out)
+        self.assertNotIn("机械检查：", out)
         self.assertFalse(report_path.exists())
 
         partial = self.tmp / "partial"
@@ -376,6 +379,7 @@ class ChecksCommandTests(unittest.TestCase):
         code, out = self.run_check(partial, json_report=report_path2)
         self.assertEqual(code, 2)
         self.assertIn("缺文件：", out)
+        self.assertNotIn("机械检查：", out)
         self.assertFalse(report_path2.exists())
 
     def test_cmd_check_json_report_write_failure_exit_2(self):
@@ -383,7 +387,7 @@ class ChecksCommandTests(unittest.TestCase):
         code, out = self.run_check(self.root, json_report=report_path)
         self.assertEqual(code, 2)
         self.assertIn("写不了报告文件：", out)
-        self.assertIn("机械检查：", out)
+        self.assertIn("机械检查：0 个错误，0 个提示。", out)
         self.assertFalse(report_path.exists())
 
     def test_cmd_check_base_input_error_exit_2(self):
@@ -393,7 +397,15 @@ class ChecksCommandTests(unittest.TestCase):
         )
         self.assertEqual(code, 2)
         self.assertIn("读不了基线：", out)
+        self.assertNotIn("机械检查：", out)
         self.assertFalse(report_path.exists())
+
+    def test_cmd_check_base_option_value_starting_with_dash_exit_2(self):
+        code, out = self.run_check(self.root, base="-x")
+        self.assertEqual(code, 2)
+        self.assertIn("读不了基线：-x", out)
+        self.assertNotIn("机械检查：", out)
+        self.assertNotIn("Traceback", out)
 
     def test_cmd_check_legacy_keyword_through_cmd(self):
         data = minimal_docs()

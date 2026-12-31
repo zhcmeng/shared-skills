@@ -5,6 +5,7 @@ from collections import namedtuple
 from typing import Any, Callable, Optional
 
 from .. import loader, report, vocab
+from . import _shared
 
 Field = namedtuple("Field", ("name", "type", "required", "non_empty", "enum"))
 
@@ -324,23 +325,6 @@ _FORM_OBJECT_ARRAYS = {
 }
 
 
-def _json_type(value: Any) -> str:
-    """JSON 值的类型名：null/boolean/number/string/array/object。"""
-    if value is None:
-        return "null"
-    if isinstance(value, bool):
-        return "boolean"
-    if isinstance(value, (int, float)):
-        return "number"
-    if isinstance(value, str):
-        return "string"
-    if isinstance(value, list):
-        return "array"
-    if isinstance(value, dict):
-        return "object"
-    return type(value).__name__
-
-
 def _type_ok(value: Any, expected: str) -> bool:
     """按类型判定表检查 JSON 值；布尔不算数字。"""
     if expected == "string":
@@ -395,6 +379,8 @@ def _check_object(
                 f"缺少必填字段「{field.name}」",
             )
     field_hooks = hooks or {}
+    # 带专属钩子的枚举字段（risk_level 归 B10、strength 归 B12）由钩子报错，
+    # 通用 B9 跳过，避免重复报告。
     for field in fields:
         if field.name not in obj:
             continue
@@ -406,7 +392,7 @@ def _check_object(
                 entry_id,
                 field_path,
                 vocab.RULE_TYPE,
-                f"期望 {field.type}，实际 {_json_type(value)}",
+                f"期望 {field.type}，实际 {_shared.type_name(value)}",
             )
             continue
         if field.type == "string":
@@ -420,7 +406,7 @@ def _check_object(
                 )
             elif (
                 field.enum is not None
-                and field.name not in ("risk_level", "strength")
+                and field.name not in field_hooks
                 and value not in field.enum
             ):
                 rep.err(
@@ -439,7 +425,7 @@ def _check_object(
                         entry_id,
                         f"{field_path}[{index}]",
                         vocab.RULE_TYPE,
-                        f"期望 string，实际 {_json_type(item)}",
+                        f"期望 string，实际 {_shared.type_name(item)}",
                     )
         hook = field_hooks.get(field.name)
         if hook is not None:
@@ -483,7 +469,7 @@ def _check_tree(
             entry_id,
             path,
             vocab.RULE_TYPE,
-            f"期望 object，实际 {_json_type(node)}",
+            f"期望 object，实际 {_shared.type_name(node)}",
         )
         return
     _check_object(
@@ -519,7 +505,7 @@ def _check_nested_objects(
                 entry_id,
                 item_path,
                 vocab.RULE_TYPE,
-                f"期望 object，实际 {_json_type(item)}",
+                f"期望 object，实际 {_shared.type_name(item)}",
             )
             continue
         _check_object(item, item_path, fields, file_name, entry_id, rep)
@@ -561,9 +547,9 @@ def _check_model_strategy(
                     entry_id,
                     f"{path}.techniques[0]",
                     vocab.RULE_TYPE,
-                    f"期望 string，实际 {_json_type(only)}",
+                    f"期望 string，实际 {_shared.type_name(only)}",
                 )
-            elif valid_form and form is not None and only != vocab.TECHNIQUE_BY_FORM[form]:
+            elif valid_form and only != vocab.TECHNIQUE_BY_FORM[form]:
                 rep.err(
                     file_name,
                     entry_id,
@@ -596,15 +582,6 @@ def _check_model_strategy(
                 vocab.RULE_VARIANT,
                 "strategy.variant 只能是：" + "、".join(vocab.TREE_VARIANTS),
             )
-    elif form == _FORM_COMBO:
-        if variant != "":
-            rep.err(
-                file_name,
-                entry_id,
-                f"{path}.variant",
-                vocab.RULE_VARIANT,
-                f'{_FORM_COMBO}模型的 strategy.variant 必须是空串 ""',
-            )
     else:
         if variant != "":
             rep.err(
@@ -616,38 +593,27 @@ def _check_model_strategy(
             )
 
 
-def _check_risk_value(
-    value: str,
-    path: str,
+def _enum_hook(
     file_name: str,
     entry_id: str,
     rep: report.Report,
-) -> None:
-    if value not in vocab.RISK_LEVELS:
-        rep.err(
-            file_name,
-            entry_id,
-            path,
-            vocab.RULE_RISK_LEVEL,
-            "risk_level 只能是：" + "、".join(vocab.RISK_LEVELS),
-        )
+    rule: str,
+    field_name: str,
+    allowed: tuple[str, ...],
+) -> Callable[[Any, str], None]:
+    """B10/B12 专属枚举钩子：值不在允许集合时报对应规则。"""
 
+    def hook(value: Any, field_path: str) -> None:
+        if value not in allowed:
+            rep.err(
+                file_name,
+                entry_id,
+                field_path,
+                rule,
+                f"{field_name} 只能是：" + "、".join(allowed),
+            )
 
-def _check_strength_value(
-    value: str,
-    path: str,
-    file_name: str,
-    entry_id: str,
-    rep: report.Report,
-) -> None:
-    if value not in vocab.STRENGTHS:
-        rep.err(
-            file_name,
-            entry_id,
-            path,
-            vocab.RULE_VARIANT,
-            "strength 只能是：" + "、".join(vocab.STRENGTHS),
-        )
+    return hook
 
 
 def _form_object_hooks(
@@ -689,7 +655,7 @@ def _check_models(
                 "",
                 path,
                 vocab.RULE_TYPE,
-                f"期望 object，实际 {_json_type(item)}",
+                f"期望 object，实际 {_shared.type_name(item)}",
             )
             continue
         entry_id = _entry_id(item)
@@ -711,30 +677,30 @@ def _check_models(
             )
 
         hooks["strategy"] = strategy_hook
-        if valid_form and form is not None:
+        if valid_form:
             if form in vocab.RISK_FORMS:
-
-                def risk_hook(value: Any, field_path: str) -> None:
-                    _check_risk_value(
-                        value, field_path, file_name, entry_id, rep
-                    )
-
-                hooks["risk_level"] = risk_hook
+                hooks["risk_level"] = _enum_hook(
+                    file_name,
+                    entry_id,
+                    rep,
+                    vocab.RULE_RISK_LEVEL,
+                    "risk_level",
+                    vocab.RISK_LEVELS,
+                )
             if form == _FORM_COMBO:
-
-                def strength_hook(value: Any, field_path: str) -> None:
-                    _check_strength_value(
-                        value, field_path, file_name, entry_id, rep
-                    )
-
-                hooks["strength"] = strength_hook
+                hooks["strength"] = _enum_hook(
+                    file_name,
+                    entry_id,
+                    rep,
+                    vocab.RULE_VARIANT,
+                    "strength",
+                    vocab.STRENGTHS,
+                )
             hooks.update(
                 _form_object_hooks(form, file_name, entry_id, rep)
             )
         skip_required = (
-            ("risk_level",)
-            if valid_form and form in vocab.RISK_FORMS
-            else ()
+            ("risk_level",) if form in vocab.RISK_FORMS else ()
         )
         _check_object(
             item,
@@ -746,7 +712,7 @@ def _check_models(
             hooks=hooks,
             skip_required=skip_required,
         )
-        if valid_form and form in vocab.RISK_FORMS and "risk_level" not in item:
+        if form in vocab.RISK_FORMS and "risk_level" not in item:
             rep.err(
                 file_name,
                 entry_id,
@@ -769,7 +735,6 @@ def _check_object_array(
 ) -> None:
     """检查对象数组；prefix 非空表示条目数组（取元素 id 为 entry_id 并查 B28）。"""
     fields = OBJECT_FIELDS[spec_name]
-    is_entry = prefix is not None
     for index, item in enumerate(items):
         path = f"{array_name}[{index}]"
         if not isinstance(item, dict):
@@ -778,10 +743,10 @@ def _check_object_array(
                 "",
                 path,
                 vocab.RULE_TYPE,
-                f"期望 object，实际 {_json_type(item)}",
+                f"期望 object，实际 {_shared.type_name(item)}",
             )
             continue
-        entry_id = _entry_id(item) if is_entry else ""
+        entry_id = _entry_id(item) if prefix is not None else ""
         hooks: dict[str, Callable[[Any, str], None]] = {}
         if spec_name == "coverage_items":
 
@@ -801,7 +766,7 @@ def _check_object_array(
         _check_object(
             item, path, fields, file_name, entry_id, rep, hooks=hooks
         )
-        if is_entry and prefix is not None:
+        if prefix is not None:
             _check_id_format(
                 file_name, array_name, index, item, prefix, rep
             )
@@ -841,7 +806,7 @@ def _check_top_level(
                 "",
                 key,
                 vocab.RULE_TYPE,
-                f"期望 {expected}，实际 {_json_type(value)}",
+                f"期望 {expected}，实际 {_shared.type_name(value)}",
             )
             continue
         _dispatch_top_value(file_name, key, value, rep)
@@ -1027,8 +992,11 @@ def _run_dec_sequence(docs: loader.Docs, rep: report.Report) -> None:
     nums: list[int] = []
     for value in ids:
         match = _DEC_NUMBER_RE.fullmatch(value)
-        if match is not None:
-            nums.append(int(match.group(1)))
+        if match is None:
+            continue
+        number = _shared.parse_int(match.group(1))
+        if number is not None:
+            nums.append(number)
     count = len(ids)
     if sorted(nums) != list(range(1, count + 1)):
         actual = "、".join(ids) if ids else "无"

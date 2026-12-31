@@ -205,12 +205,15 @@ class DanglingRefTests(RefsTestBase):
         def set_case_input(data):
             data[F_CASE]["cases"][0]["input"] = "按 DATA-9 取"
 
-        self.assert_issue(
+        message = self.assert_issue(
             run_refs(set_case_input),
             F_CASE,
             "TC-1",
             "cases[0].input",
             "DATA-9",
+        )
+        self.assertEqual(
+            message, "引用的编号 DATA-9 在当前六个 JSON 中没有定义"
         )
 
         def set_proc_startup(data):
@@ -430,6 +433,41 @@ class DanglingRefTests(RefsTestBase):
             "cases[0].note",
             "TC-9",
         )
+
+    def test_huge_digit_text_does_not_crash(self):
+        huge = "9" * 5000
+
+        # 五份文件里的超长数字文本跳过、不崩、不误报。
+        def huge_text(data):
+            data[F_CASE]["cases"][0]["expected"] = "见 TC-" + huge
+
+        self.assertEqual(run_refs(huge_text), [])
+
+        # 超长数字的条目 id 不崩；同一字段里的正常悬空编号仍报。
+        def huge_case_id(data):
+            data[F_CASE]["cases"][0]["id"] = "TC-" + huge
+            data[F_CASE]["cases"][0]["expected"] = "见 TC-1"
+            data[F_CASE]["coverage_map"][0]["tc_refs"] = []
+            data[F_PROC]["procedures"][0]["ordered_tc_refs"] = []
+
+        issues = run_refs(huge_case_id)
+        self.assertEqual(len(issues), 1, issues)
+        self.assertEqual(
+            issues[0][0], vocab.RULE_DANGLING_REF
+        )
+        self.assertEqual(issues[0][3], "cases[0].expected")
+        self.assertEqual(
+            issues[0][4], "引用的编号 TC-1 在当前六个 JSON 中没有定义"
+        )
+
+        # Decision Basis.json 豁免 B5；其超长数字 id 不崩。
+        def huge_decision_id(data):
+            data[F_DECISION]["model_decisions"][0]["id"] = "DEC-" + huge
+            data[F_DECISION]["model_decisions"][0]["rationale"] = (
+                "见 DEC-" + huge
+            )
+
+        self.assertEqual(run_refs(huge_decision_id), [])
 
 
 if __name__ == "__main__":

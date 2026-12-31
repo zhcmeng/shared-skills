@@ -99,6 +99,15 @@ class Issue:
         }
 
 
+def _format_issue_line(issue: Issue) -> str:
+    """单条 issue 的人读行：err 与 warn 共用同一格式。"""
+    return (
+        f"[{issue.level}] {issue.rule} {issue.file} "
+        f"{issue.entry_id or '-'} {issue.field or '-'}："
+        f"{issue.message}"
+    )
+
+
 class Report:
     """一次检查的 issue 追加容器，产出人读文本与 JSON 报告。"""
 
@@ -137,20 +146,12 @@ class Report:
         warns = [issue for issue in self.issues if issue.level == "warn"]
         lines = [f"机械检查：{len(errs)} 个错误，{len(warns)} 个提示。"]
         for issue in errs:
-            lines.append(
-                f"[err] {issue.rule} {issue.file} "
-                f"{issue.entry_id or '-'} {issue.field or '-'}："
-                f"{issue.message}"
-            )
+            lines.append(_format_issue_line(issue))
         if warns:
             lines.append("")
             lines.append("[提示]")
             for issue in warns:
-                lines.append(
-                    f"[warn] {issue.rule} {issue.file} "
-                    f"{issue.entry_id or '-'} {issue.field or '-'}："
-                    f"{issue.message}"
-                )
+                lines.append(_format_issue_line(issue))
         return "\n".join(lines) + "\n"
 
     def to_json(self) -> dict[str, Any]:

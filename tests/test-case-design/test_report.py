@@ -272,23 +272,30 @@ class VocabTests(unittest.TestCase):
             self.assertIsNone(vocab.STATE_VARIANT_RE.fullmatch(bad), bad)
 
     def test_vocab_word_lists(self):
+        self.assertEqual(
+            vocab.BANNED_WORDS,
+            (
+                "测试条件",
+                "测试的证据",
+                "被测对象",
+                "覆盖点",
+                "覆盖目标",
+                "测试脚本",
+                "测试流程",
+                "测试用例文档",
+                "正确用例",
+                "错误用例",
+                "逐条方式",
+                "最少用例方式",
+                "测试完备性准则",
+                "测试充分性准则",
+                "未定义行为",
+                "未指定功能",
+                "优先级",
+            ),
+        )
         self.assertEqual(len(vocab.BANNED_WORDS), 17)
         self.assertEqual(len(set(vocab.BANNED_WORDS)), 17)
-        for word in (
-            "测试条件",
-            "测试的证据",
-            "被测对象",
-            "覆盖目标",
-            "测试脚本",
-            "测试用例文档",
-            "正确用例",
-            "逐条方式",
-            "测试完备性准则",
-            "未定义行为",
-            "未指定功能",
-            "优先级",
-        ):
-            self.assertIn(word, vocab.BANNED_WORDS)
         self.assertNotIn("测试用例", vocab.BANNED_WORDS)
         self.assertNotIn("测试数据", vocab.BANNED_WORDS)
         self.assertEqual(vocab.ENV_WORDS, ("WSL2", "Docker", "本机 Windows"))
