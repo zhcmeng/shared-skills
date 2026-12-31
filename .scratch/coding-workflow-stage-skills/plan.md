@@ -65,7 +65,9 @@
 
 `high-level-design.md` 按「不适用模板」写明不适用依据，不适用判断与依据经用户确认，`Status: frozen`；未建任何高层子文档。
 
-### 阶段 3：开发（补充技能清单规则落地与 `language-idioms` 旧规则移除）
+### 阶段 3：开发（补充技能清单规则落地与 `language-idioms` 旧规则移除）（已完成）
+
+> 2026-12-31 实施子阶段 3-1、3-2 完成；全阶段终审（3-1 + 3-2 全部交付改动）Critical 0 / Important 0 / Minor 1（`criteria.md` 第 7 行无来源豁免句已补全）；`bash checks/verify.sh` 全部通过；提交 557a24f。
 
 **类型**：开发
 
@@ -114,7 +116,9 @@
 
 本阶段高层侧前置已满足（阶段 2 已按不适用规则完成且结论文档 `Status: frozen`）；下属全部实施子阶段完成（各实施子阶段详细设计已批准或按原文档位完成确认、实现与开发自带验证通过）且合起来覆盖本阶段全部需求改动范围（即覆盖 `requirements.md`「改动项与改动边界」所列全部交付文件改动）；`requirements.md`「怎么算做完」中属于开发交付的验收条件（清单规则统一生效、只写清单无多余约束、旧语言判据与顶替规则清除、语言判据来源统一、模板与字段自洽、术语与版本一致）全部满足。
 
-#### 实施子阶段 3-1：补充技能清单规则与 `plan.md` 字段模板
+#### 实施子阶段 3-1：补充技能清单规则与 `plan.md` 字段模板（已完成）
+
+> 2026-12-31 设计 [stages/stage-design-3-1.md](stages/stage-design-3-1.md)（小改动档位，`criteria-checker` 核对通过并处理不符合项）与计划 [stages/stage-plan-3-1.md](stages/stage-plan-3-1.md) 经用户批准后执行，终审 Critical 0 / Important 0 / Minor 0；交付 `plugin/skills/coding-workflow/SKILL.md` 与 `plugin/skills/coding-workflow/references/plan.md`；提交 557a24f。
 
 **类型**：开发
 
@@ -136,7 +140,9 @@
 
 本实施子阶段详细设计已批准（走不写设计文档档位的按原文完成相应确认）加本实施子阶段实现与验证通过：`coding-workflow` 存在独立的 `### 补充技能清单` 小节（位于 `### 各阶段通用规则` 之前，覆盖六类阶段、仅阶段 1/2 不适用除外），第 4 节字段规则与 `references/plan.md` 骨架写法同步含 `补充技能清单` 且外层开发阶段写、内层实施子阶段共用外层清单的口径一致，未新增 hook、强制工具调用或完成判据核查条款；本实施子阶段内未改动 `3-2` 负责的段落与文件。
 
-#### 实施子阶段 3-2：移除 `language-idioms` 调用与旧顶替规则并统一语言判据来源
+#### 实施子阶段 3-2：移除 `language-idioms` 调用与旧顶替规则并统一语言判据来源（已完成）
+
+> 2026-12-31 设计 [stages/stage-design-3-2.md](stages/stage-design-3-2.md)（完整档位，builder check「nothing important left」、`criteria-checker`「判据核对通过」）与计划 [stages/stage-plan-3-2.md](stages/stage-plan-3-2.md) 经用户批准后执行；交付 11 个文件（`coding-workflow/SKILL.md`、`coding-workflow/references/criteria-checker-dispatch.md`、`criteria-checker.md`、`architecture-design/SKILL.md`、`high-level-design/SKILL.md`、`detailed-design/SKILL.md`、`detailed-design/references/criteria.md`、`language-idioms/SKILL.md`、`GLOSSARY.md`、`plugin/.claude-plugin/plugin.json`、`.claude-plugin/marketplace.json`）；与 3-1 合并全阶段终审 Critical 0 / Important 0 / Minor 1（已修）；提交 557a24f。
 
 **类型**：开发
 
