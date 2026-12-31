@@ -1,0 +1,1528 @@
+"""审核备料：prep-review 的校验、判据抽取、共享材料与 brief 生成。"""
+
+import hashlib
+import json
+import os
+import re
+import tempfile
+from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
+from typing import Any, Optional
+
+from . import loader, report, vocab
+
+REFERENCES_DIR = Path(__file__).resolve().parents[2] / "references"
+CRITERIA_PATH = REFERENCES_DIR / "review-criteria.md"
+DOC_TEMPLATE_PATH = REFERENCES_DIR / "文档模板.md"
+COVERAGE_DOC_PATH = REFERENCES_DIR / "覆盖率与完成准则.md"
+TECH_SELECTION_PATH = REFERENCES_DIR / "技术选型与组合.md"
+
+# 票 08 第 3.2 节原文：测试项与源码工具硬边界、跨条目阅读的统一解释。
+HARD_BOUNDARY_TEXT = (
+    "只读六个 JSON、测试依据、brief 附件、派单给出的源码与报告路径"
+    "（只用 `Read`/`Grep`/`Glob`）；禁止执行被测程序、禁止运行 python/node "
+    "等临时脚本验证被测行为、禁止修改六个 JSON 与 git 状态、禁止派子代理；"
+    "唯一允许写的文件是本派单指定的报告文件路径。"
+)
+CROSS_ITEM_TEXT = (
+    "子代理**应审判定的对象**严格限 brief 的应审清单（组 6 为对键清单、"
+    "复审为 `S` 清单）；但为判断清单内条目是否违规，**允许且应当阅读 brief "
+    "附件中展开的关联条目事实（前置 TC、后继 TC、`TP` 全文、被引 "
+    "`DATA`/`ENV`、其它 `DEC`、对照附表中的旧 TC）**，只是不得把清单外条目"
+    "当作本组独立不符合对象另开不符合块（O.1 第②类与复审口径对照附表明确"
+    "规定的归属方式除外）。附件已提供事实的，优先读附件，不必满 JSON 翻找。"
+)
+
+_GROUP_HEADING_RE = re.compile(
+    "^" + re.escape(vocab.CRITERIA_GROUP_PREFIX) + r"([0-9]+)：(.*)$"
+)
+_MECH_ISSUE_FIELDS = ("file", "entry_id", "field", "rule", "level", "message")
+_WHITESPACE_RE = re.compile(r"\s+")
+_BACKTICK_RUN_RE = re.compile(r"`+")
+
+
+@dataclass(frozen=True)
+class PrepReviewRequest:
+    """prep-review 的全部输入路径。"""
+
+    root: Path
+    out_dir: Path
+    basis: tuple[Path, ...]
+    sources: tuple[Path, ...]
+    user_summary: Optional[Path]
+    mech_report: Path
+    baseline_diff: Optional[Path]
+
+
+@dataclass
+class _Context:
+    """六 JSON 的只读索引；各列表按声明顺序保存对象。"""
+
+    docs: loader.Docs
+    models: list[Any]
+    tcovs: list[Any]
+    cases: list[Any]
+    procs: list[Any]
+    data: list[Any]
+    env: list[Any]
+    user_decs: list[Any]
+    model_decs: list[Any]
+    decs: list[Any]
+    coverage_map: list[Any]
+
+
+@dataclass
+class _Material:
+    """一次 prep-review 的已校验输入与渲染所需材料。"""
+
+    request: PrepReviewRequest
+    ctx: _Context
+    criteria: dict[str, str]
+    basis_texts: dict[Path, str]
+    user_summary_text: Optional[str]
+    baseline: Optional[dict[str, Any]]
+    warns: list[dict[str, Any]]
+
+
+def _as_dict(value: Any) -> dict[str, Any]:
+    return value if isinstance(value, dict) else {}
+
+
+def _as_list(value: Any) -> list[Any]:
+    return value if isinstance(value, list) else []
+
+
+def _text(value: Any) -> str:
+    return value if isinstance(value, str) else ""
+
+
+def _str_list(value: Any) -> list[str]:
+    return [item for item in _as_list(value) if isinstance(item, str)]
+
+
+def _squash(text: str) -> str:
+    """压缩连续空白为一个空格并去首尾。"""
+    return _WHITESPACE_RE.sub(" ", text).strip()
+
+
+def _num_text(value: Any) -> str:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return _text(value)
+    try:
+        return format(Decimal(str(value)), "f")
+    except InvalidOperation:
+        return str(value)
+
+
+def _decimal_of(value: Any) -> Optional[Decimal]:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    try:
+        return Decimal(str(value))
+    except InvalidOperation:
+        return None
+
+
+def _id_sort_key(identifier: str) -> tuple[int, int, str]:
+    """按 BUILTIN_PREFIXES 前缀顺序、同前缀数字升序；无法解析按字符串兜底。"""
+    for index, prefix in enumerate(vocab.BUILTIN_PREFIXES):
+        if identifier.startswith(prefix):
+            digits = identifier[len(prefix):]
+            if digits.isdigit():
+                return (index, int(digits), identifier)
+            return (index, 1 << 60, identifier)
+    return (len(vocab.BUILTIN_PREFIXES), 0, identifier)
+
+
+def _sorted_ids(identifiers: list[str]) -> list[str]:
+    return sorted(set(identifiers), key=_id_sort_key)
+
+
+def _pair_sort_key(key: str) -> tuple[int, int, str]:
+    tc_part, _sep, tcov_part = key.partition("|")
+    return (_tail_number(tc_part), _tail_number(tcov_part), key)
+
+
+def _tail_number(identifier: str) -> int:
+    match = re.search(r"(\d+)$", identifier)
+    return int(match.group(1)) if match else (1 << 60)
+
+
+def _find_in_list(
+    items: list[Any], identifier: str
+) -> Optional[dict[str, Any]]:
+    for item in items:
+        if isinstance(item, dict) and item.get("id") == identifier:
+            return item
+    return None
+
+
+def _find_model(ctx: _Context, tm_id: str) -> Optional[dict[str, Any]]:
+    return _find_in_list(ctx.models, tm_id)
+
+
+def _find_case(ctx: _Context, tc_id: str) -> Optional[dict[str, Any]]:
+    return _find_in_list(ctx.cases, tc_id)
+
+
+def _case_ids(ctx: _Context) -> list[str]:
+    return [
+        case["id"]
+        for case in ctx.cases
+        if isinstance(case.get("id"), str)
+    ]
+
+
+def _proc_ids(ctx: _Context) -> list[str]:
+    return [proc["id"] for proc in ctx.procs if isinstance(proc.get("id"), str)]
+
+
+def _model_ids(ctx: _Context) -> list[str]:
+    return [
+        model["id"]
+        for model in ctx.models
+        if isinstance(model.get("id"), str)
+    ]
+
+
+def _tcov_ids(ctx: _Context) -> list[str]:
+    return [
+        tcov["id"] for tcov in ctx.tcovs if isinstance(tcov.get("id"), str)
+    ]
+
+
+def _data_ids(ctx: _Context) -> list[str]:
+    return [item["id"] for item in ctx.data if isinstance(item.get("id"), str)]
+
+
+def _env_ids(ctx: _Context) -> list[str]:
+    return [item["id"] for item in ctx.env if isinstance(item.get("id"), str)]
+
+
+def _dec_ids(ctx: _Context) -> list[str]:
+    return [item["id"] for item in ctx.decs if isinstance(item.get("id"), str)]
+
+
+def _tc_to_tcovs(ctx: _Context) -> dict[str, list[str]]:
+    """TC → 所覆盖 TCOV，按 coverage_map 声明顺序去重保序。"""
+    result: dict[str, list[str]] = {}
+    for row in ctx.coverage_map:
+        row = _as_dict(row)
+        tcov = row.get("tcov")
+        if not isinstance(tcov, str):
+            continue
+        for tc_id in _str_list(row.get("tc_refs")):
+            bucket = result.setdefault(tc_id, [])
+            if tcov not in bucket:
+                bucket.append(tcov)
+    return result
+
+
+def _tcov_to_tcs(ctx: _Context) -> dict[str, list[str]]:
+    """TCOV → 覆盖它的 TC，按 coverage_map 声明顺序去重保序。"""
+    result: dict[str, list[str]] = {}
+    for row in ctx.coverage_map:
+        row = _as_dict(row)
+        tcov = row.get("tcov")
+        if not isinstance(tcov, str):
+            continue
+        bucket = result.setdefault(tcov, [])
+        for tc_id in _str_list(row.get("tc_refs")):
+            if tc_id not in bucket:
+                bucket.append(tc_id)
+    return result
+
+
+def _tc_host_tps(
+    ctx: _Context,
+) -> dict[str, list[tuple[str, str, int]]]:
+    """TC → [(tp_id, executor, 位次)]，按 procedures 声明顺序与位次。"""
+    result: dict[str, list[tuple[str, str, int]]] = {}
+    for proc in ctx.procs:
+        proc = _as_dict(proc)
+        tp_id = _text(proc.get("id"))
+        executor = _text(proc.get("executor"))
+        for position, tc_id in enumerate(
+            _str_list(proc.get("ordered_tc_refs")), start=1
+        ):
+            result.setdefault(tc_id, []).append((tp_id, executor, position))
+    return result
+
+
+def _pre_tc_closure(ctx: _Context, tc_id: str) -> list[str]:
+    """pre_tc_refs 传递闭包：不含自身、防环，按编号数字升序。"""
+    edges: dict[str, list[str]] = {}
+    for case in ctx.cases:
+        case_id = case.get("id")
+        if isinstance(case_id, str):
+            edges[case_id] = _str_list(case.get("pre_tc_refs"))
+    visited: set[str] = set()
+    queue: list[str] = []
+    for ref in edges.get(tc_id, []):
+        if ref != tc_id and ref not in visited:
+            visited.add(ref)
+            queue.append(ref)
+    result: list[str] = []
+    index = 0
+    while index < len(queue):
+        current = queue[index]
+        index += 1
+        result.append(current)
+        for ref in edges.get(current, []):
+            if ref != tc_id and ref not in visited:
+                visited.add(ref)
+                queue.append(ref)
+    return sorted(result, key=_id_sort_key)
+
+
+def _common_preconditions(ctx: _Context) -> str:
+    case_doc = _as_dict(ctx.docs.raw(loader.FILE_CASE))
+    return _text(case_doc.get("common_preconditions"))
+
+
+def _build_context(docs: loader.Docs) -> _Context:
+    """从已加载的六 JSON 建立只读索引；畸形值安全跳过。"""
+    model_doc = _as_dict(docs.raw(loader.FILE_MODEL))
+    case_doc = _as_dict(docs.raw(loader.FILE_CASE))
+    proc_doc = _as_dict(docs.raw(loader.FILE_PROC))
+    data_doc = _as_dict(docs.raw(loader.FILE_DATA))
+    env_doc = _as_dict(docs.raw(loader.FILE_ENV))
+    decision_doc = _as_dict(docs.raw(loader.FILE_DECISION))
+
+    def objects(container: dict[str, Any], key: str) -> list[Any]:
+        return [
+            item for item in _as_list(container.get(key))
+            if isinstance(item, dict)
+        ]
+
+    user_decs = objects(decision_doc, "user_decisions")
+    model_decs = objects(decision_doc, "model_decisions")
+    return _Context(
+        docs=docs,
+        models=objects(model_doc, "models"),
+        tcovs=objects(case_doc, "coverage_items"),
+        cases=objects(case_doc, "cases"),
+        procs=objects(proc_doc, "procedures"),
+        data=objects(data_doc, "data_items"),
+        env=objects(env_doc, "environment_items"),
+        user_decs=user_decs,
+        model_decs=model_decs,
+        decs=user_decs + model_decs,
+        coverage_map=objects(case_doc, "coverage_map"),
+    )
+
+
+def _variant_of(model: Any) -> Optional[str]:
+    """与 checks._shared.model_variant_of 同规则的模块内私有实现。"""
+    if not isinstance(model, dict):
+        return None
+    form = model.get("model_form")
+    if not isinstance(form, str) or form not in vocab.MODEL_FORMS:
+        return None
+    strategy = model.get("strategy")
+    if not isinstance(strategy, dict):
+        return None
+    variant = strategy.get("variant")
+    if form == "状态转移":
+        if isinstance(variant, str) and vocab.STATE_VARIANT_RE.fullmatch(
+            variant
+        ):
+            return variant
+        return None
+    if form == "分类树":
+        if isinstance(variant, str) and variant in vocab.TREE_VARIANTS:
+            return variant
+        return None
+    if form == "组合":
+        if not (isinstance(variant, str) and variant == ""):
+            return None
+        strength = model.get("strength")
+        if isinstance(strength, str) and strength in vocab.STRENGTHS:
+            return strength
+        return None
+    if isinstance(variant, str) and variant == "":
+        return ""
+    return None
+
+
+def _boundary_points(boundary: Any, cls: Any, method: str) -> list[str]:
+    """用 Decimal(str(x)) 计算边界点值（二值/三值规则），返回字符串列表。"""
+    boundary = _as_dict(boundary)
+    cls = _as_dict(cls)
+    low = _decimal_of(cls.get("min"))
+    high = _decimal_of(cls.get("max"))
+    step = _decimal_of(cls.get("step"))
+    if low is None or high is None or step is None:
+        return []
+    side = boundary.get("side")
+    if side == "lower":
+        if method == vocab.BOUNDARY_TERTIARY:
+            values = [low - step, low, low + step]
+        else:
+            values = [low, low - step]
+    elif side == "upper":
+        if method == vocab.BOUNDARY_TERTIARY:
+            values = [high - step, high, high + step]
+        else:
+            values = [high, high + step]
+    else:
+        return []
+    return [format(value, "f") for value in dict.fromkeys(values)]
+
+
+def _tree_path(
+    node: Any, target_id: str
+) -> Optional[list[tuple[str, str]]]:
+    node = _as_dict(node)
+    node_id = node.get("id")
+    if not isinstance(node_id, str):
+        return None
+    label = _text(node.get("label"))
+    if node_id == target_id:
+        return [(node_id, label)]
+    for child in _as_list(node.get("children")):
+        sub = _tree_path(child, target_id)
+        if sub is not None:
+            return [(node_id, label)] + sub
+    return None
+
+
+def _tree_counts(tree: Any) -> tuple[int, int]:
+    """返回 (顶层分类数, 叶节点数)。"""
+    tree = _as_dict(tree)
+    children = _as_list(tree.get("children"))
+    top = len(children)
+    leaves = 0
+    stack = list(children)
+    while stack:
+        node = stack.pop()
+        if not isinstance(node, dict):
+            continue
+        sub = _as_list(node.get("children"))
+        if sub:
+            stack.extend(sub)
+        else:
+            leaves += 1
+    return (top, leaves)
+
+
+def _expand_element(model: Any, element_id: str) -> str:
+    """按所属 model_form 与档位展开单个元素 id。"""
+    model = _as_dict(model)
+    form = model.get("model_form")
+    if form == "状态转移":
+        if _variant_of(model) == vocab.STATE_VARIANT_ALL:
+            return f"状态「{element_id}」"
+        transition = _find_in_list(
+            _as_list(model.get("transitions")), element_id
+        )
+        if transition is None:
+            return f"{element_id}（未找到转换）"
+        guard = _text(transition.get("guard")) or "（空）"
+        valid = transition.get("valid")
+        if valid is True:
+            valid_text = "true"
+        elif valid is False:
+            valid_text = "false"
+        else:
+            valid_text = str(valid)
+        return (
+            f"{element_id}: from={_text(transition.get('from'))}，"
+            f"event={_text(transition.get('event'))}，"
+            f"guard={guard}，"
+            f"to={_text(transition.get('to'))}，"
+            f"action={_text(transition.get('action'))}，"
+            f"valid={valid_text}"
+        )
+    if form == "判定表":
+        rule = _find_in_list(_as_list(model.get("rules")), element_id)
+        if rule is None:
+            return f"{element_id}（未找到规则）"
+        condition_stubs = [
+            stub for stub in _as_list(model.get("condition_stubs"))
+            if isinstance(stub, dict)
+        ]
+        action_stubs = [
+            stub for stub in _as_list(model.get("action_stubs"))
+            if isinstance(stub, dict)
+        ]
+        conditions = _as_dict(rule.get("conditions"))
+        actions = _as_dict(rule.get("actions"))
+        condition_parts = []
+        condition_tuple = []
+        for stub in condition_stubs:
+            stub_id = _text(stub.get("id"))
+            stub_name = _text(stub.get("name"))
+            value = conditions.get(stub_id)
+            value_text = value if isinstance(value, str) else "（缺）"
+            condition_parts.append(f"{stub_id}/{stub_name}={value_text}")
+            condition_tuple.append(value_text)
+        action_parts = []
+        for stub in action_stubs:
+            stub_id = _text(stub.get("id"))
+            stub_name = _text(stub.get("name"))
+            value = actions.get(stub_id)
+            value_text = value if isinstance(value, str) else "（缺）"
+            action_parts.append(f"{stub_id}/{stub_name}={value_text}")
+        reason = _text(rule.get("infeasible_reason")) or "（空）"
+        merged = _text(rule.get("merged_note")) or "（空）"
+        return (
+            f"规则 {element_id}：条件[{'，'.join(condition_parts)}]；"
+            f"动作[{'，'.join(action_parts)}]；"
+            f"infeasible_reason={reason}；"
+            f"merged_note={merged}；"
+            f"条件元组=({', '.join(condition_tuple)})"
+        )
+    if form == "分类树":
+        path = _tree_path(model.get("tree"), element_id)
+        if path is None:
+            return f"{element_id}（未找到节点）"
+        return " > ".join(f"{nid}({label})" for nid, label in path)
+    if form == "等价类":
+        cls = _find_in_list(_as_list(model.get("classes")), element_id)
+        if cls is None:
+            return f"{element_id}（未找到等价类）"
+        return (
+            f"{element_id}（{_text(cls.get('kind'))}／"
+            f"{_text(cls.get('stage'))}／{_text(cls.get('group'))}）："
+            f"{_text(cls.get('condition'))}"
+        )
+    if form == "组合":
+        return element_id
+    if form == "边界值":
+        boundary = _find_in_list(
+            _as_list(model.get("boundaries")), element_id
+        )
+        if boundary is None:
+            return f"{element_id}（未找到边界）"
+        class_id = _text(boundary.get("class_id"))
+        cls = _find_in_list(_as_list(model.get("classes")), class_id)
+        cls_dict = _as_dict(cls)
+        method = _text(model.get("boundary_method"))
+        points = _boundary_points(boundary, cls_dict, method)
+        point_text = ", ".join(points) if points else vocab.EMPTY_LIST_MARK
+        return (
+            f"{element_id}：param={_text(cls_dict.get('param'))}，"
+            f"class={class_id}/{_text(cls_dict.get('name'))}，"
+            f"range=[{_num_text(cls_dict.get('min'))}, "
+            f"{_num_text(cls_dict.get('max'))}]，"
+            f"step={_num_text(cls_dict.get('step'))}，"
+            f"side={_text(boundary.get('side'))}，"
+            f"value={_num_text(boundary.get('value'))}；"
+            f"点值集={{{point_text}}}"
+        )
+    if form == "场景":
+        scenario = _find_in_list(
+            _as_list(model.get("scenarios")), element_id
+        )
+        if scenario is None:
+            return f"{element_id}（未找到场景）"
+        actors: dict[str, str] = {}
+        for actor in _as_list(model.get("actors")):
+            if isinstance(actor, dict) and isinstance(actor.get("id"), str):
+                actors[actor["id"]] = _text(actor.get("name"))
+        steps: dict[str, dict[str, Any]] = {}
+        for step in _as_list(model.get("steps")):
+            if isinstance(step, dict) and isinstance(step.get("id"), str):
+                steps[step["id"]] = step
+        step_texts: list[str] = []
+        for step_id in _str_list(scenario.get("step_ids")):
+            step = steps.get(step_id)
+            if step is None:
+                step_texts.append(f"{step_id}（未找到步骤）")
+                continue
+            actor_id = _text(step.get("actor"))
+            actor_text = actors.get(actor_id) or actor_id
+            step_texts.append(
+                f"{step_id}｜{actor_text}：{_text(step.get('action'))}"
+            )
+        return (
+            f"{element_id}（{_text(scenario.get('kind'))}）："
+            f"{_text(scenario.get('title'))}；步骤："
+            + ("；".join(step_texts) if step_texts else vocab.EMPTY_LIST_MARK)
+        )
+    return f"{element_id}（未知形态）"
+
+
+def _expand_elements(model: Any, element_ids: list[str]) -> str:
+    form = _text(_as_dict(model).get("model_form"))
+    expanded = [
+        _expand_element(model, element_id) for element_id in element_ids
+    ]
+    if form == "状态转移" and _variant_of(model) != vocab.STATE_VARIANT_ALL:
+        return " → ".join(expanded)
+    return "、".join(expanded)
+
+
+def _expand_tcov(ctx: _Context, tcov: Any) -> list[str]:
+    """展开一条 TCOV：头行、infeasible_reason、trace_refs 与 target_value。"""
+    tcov = _as_dict(tcov)
+    tcov_id = _text(tcov.get("id"))
+    lines = [
+        f"{tcov_id}｜{_text(tcov.get('technique'))}｜"
+        f"{_text(tcov.get('variant'))}｜{_text(tcov.get('description'))}"
+    ]
+    reason = _text(tcov.get("infeasible_reason"))
+    if reason.strip() != "":
+        lines.append(f"infeasible_reason：{reason}")
+    for ref in _as_list(tcov.get("trace_refs")):
+        ref = _as_dict(ref)
+        tm_ref = _text(ref.get("tm_ref"))
+        element_ids = _str_list(ref.get("element_ids"))
+        ids_text = (
+            "、".join(element_ids) if element_ids else vocab.EMPTY_LIST_MARK
+        )
+        model = _find_model(ctx, tm_ref)
+        if model is None:
+            lines.append(f"trace_ref：{tm_ref}（缺失） → {ids_text}")
+            continue
+        expanded = _expand_elements(model, element_ids) or vocab.EMPTY_LIST_MARK
+        lines.append(f"trace_ref：{tm_ref} → {ids_text}：{expanded}")
+    target = tcov.get("target_value")
+    if target is not None and not isinstance(target, bool):
+        lines.append(f"target_value={_num_text(target)}")
+    return lines
+
+
+def _model_structure_summary(model: dict[str, Any], form: Any) -> str:
+    if form == "状态转移":
+        states = _str_list(model.get("states"))
+        events = _str_list(model.get("events"))
+        transitions = _as_list(model.get("transitions"))
+        return (
+            f"states=[{'、'.join(states)}]；events=[{'、'.join(events)}]；"
+            f"transitions={len(transitions)} 条"
+        )
+    if form == "判定表":
+        condition_stubs = _as_list(model.get("condition_stubs"))
+        action_stubs = _as_list(model.get("action_stubs"))
+        rules = _as_list(model.get("rules"))
+        return (
+            f"condition_stubs={len(condition_stubs)} 个；"
+            f"action_stubs={len(action_stubs)} 个；rules={len(rules)} 条"
+        )
+    if form == "分类树":
+        top, leaves = _tree_counts(model.get("tree"))
+        return f"顶层分类={top} 个；叶={leaves} 个"
+    if form == "等价类":
+        return f"classes={len(_as_list(model.get('classes')))} 个"
+    if form == "组合":
+        parameter_parts = []
+        for param in _as_list(model.get("parameters")):
+            param = _as_dict(param)
+            values = _str_list(param.get("values"))
+            parameter_parts.append(
+                f"{_text(param.get('name'))}=[{'、'.join(values)}]"
+            )
+        parameters_text = "；".join(parameter_parts) or vocab.EMPTY_LIST_MARK
+        constraints = _as_list(model.get("constraints"))
+        base_values = model.get("base_values")
+        if isinstance(base_values, dict) and base_values:
+            base_parts = [
+                f"{key}={_text(value)}" for key, value in base_values.items()
+            ]
+            base_text = "、".join(base_parts)
+        else:
+            base_text = vocab.EMPTY_LIST_MARK
+        return (
+            f"strength={_text(model.get('strength')) or vocab.EMPTY_LIST_MARK}；"
+            f"parameters={parameters_text}；constraints={len(constraints)} 条；"
+            f"base_values={base_text}"
+        )
+    if form == "边界值":
+        class_parts = []
+        for cls in _as_list(model.get("classes")):
+            cls = _as_dict(cls)
+            class_parts.append(
+                f"{_text(cls.get('name'))}"
+                f"[{_num_text(cls.get('min'))}, {_num_text(cls.get('max'))}]"
+                f" step={_num_text(cls.get('step'))}"
+                f" param={_text(cls.get('param'))}"
+            )
+        classes_text = "；".join(class_parts) or vocab.EMPTY_LIST_MARK
+        boundaries = _as_list(model.get("boundaries"))
+        method_text = (
+            _text(model.get("boundary_method")) or vocab.EMPTY_LIST_MARK
+        )
+        return (
+            f"boundary_method={method_text}；"
+            f"classes={classes_text}；boundaries={len(boundaries)} 个"
+        )
+    if form == "场景":
+        return (
+            f"actors={len(_as_list(model.get('actors')))} 个；"
+            f"steps={len(_as_list(model.get('steps')))} 个；"
+            f"scenarios={len(_as_list(model.get('scenarios')))} 个"
+        )
+    return vocab.EMPTY_LIST_MARK
+
+
+def _model_summary_lines(model: Any) -> list[str]:
+    model = _as_dict(model)
+    tm_id = _text(model.get("id"))
+    form = _text(model.get("model_form"))
+    variant = _variant_of(model)
+    if variant is None:
+        variant_text = "无法判定"
+    elif variant == "":
+        variant_text = "无"
+    else:
+        variant_text = variant
+    risk = model.get("risk_level")
+    risk_text = risk if isinstance(risk, str) and risk != "" else "无"
+    lines = [
+        f"{tm_id}｜{form}｜档位 {variant_text}｜risk_level {risk_text}｜"
+        f"goal {_text(model.get('goal'))}"
+    ]
+    strategy = _as_dict(model.get("strategy"))
+    techniques = _str_list(strategy.get("techniques"))
+    note = _text(strategy.get("note"))
+    lines.append(
+        f"strategy.techniques："
+        f"{'、'.join(techniques) if techniques else vocab.EMPTY_LIST_MARK}；"
+        f"strategy.note：{note if note else '（空）'}"
+    )
+    lines.append("结构摘要：" + _model_structure_summary(model, form))
+    return lines
+
+
+def _expand_models(ctx: _Context) -> list[str]:
+    """模型摘要 + 全部 TCOV 展开，供共享材料与附件复用。"""
+    lines: list[str] = []
+    for model in ctx.models:
+        lines.extend(_model_summary_lines(model))
+    for tcov in ctx.tcovs:
+        lines.extend(_expand_tcov(ctx, tcov))
+    return lines
+
+
+def _split_sections(text: str) -> list[tuple[str, str]]:
+    """按 `## ` 二级标题整节切分，返回 (标题行, 含标题的整节原文)。"""
+    sections: list[tuple[str, str]] = []
+    heading: Optional[str] = None
+    buffer: list[str] = []
+    for line in text.splitlines(keepends=True):
+        if line.startswith("## "):
+            if heading is not None:
+                sections.append((heading, "".join(buffer)))
+            heading = line.rstrip("\r\n")
+            buffer = [line]
+        elif heading is not None:
+            buffer.append(line)
+    if heading is not None:
+        sections.append((heading, "".join(buffer)))
+    return sections
+
+
+def _load_criteria(path: Path = CRITERIA_PATH) -> dict[str, str]:
+    """按固定二级标题抽取总则、判据组 1～8 与整体审查判据原文。"""
+    path = Path(path)
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        raise loader.InputError(f"读不了判据文件：{path}")
+    result: dict[str, str] = {}
+    for heading, section in _split_sections(text):
+        key: Optional[str] = None
+        if heading == vocab.CRITERIA_TOTAL_HEADING:
+            key = "总则"
+        elif heading == vocab.CRITERIA_OVERALL_HEADING:
+            key = "整体审查判据"
+        elif heading.startswith(vocab.CRITERIA_GROUP_PREFIX):
+            match = _GROUP_HEADING_RE.match(heading)
+            if match is None:
+                raise loader.InputError(f"判据组标题格式不对：{heading}")
+            number = int(match.group(1))
+            if not 1 <= number <= vocab.GROUP_COUNT:
+                raise loader.InputError(
+                    f"判据组编号超出 1～{vocab.GROUP_COUNT}：{heading}"
+                )
+            key = f"判据组 {number}"
+        else:
+            continue
+        if key in result:
+            raise loader.InputError(f"判据文件标题重复：{heading}")
+        result[key] = section
+    required = (
+        ["总则"]
+        + [f"判据组 {n}" for n in range(1, vocab.GROUP_COUNT + 1)]
+        + ["整体审查判据"]
+    )
+    missing = [name for name in required if name not in result]
+    if missing:
+        raise loader.InputError("判据文件缺节：" + "、".join(missing))
+    return result
+
+
+def _abs_path(path: Path) -> str:
+    try:
+        return str(Path(path).resolve())
+    except OSError:
+        return str(path)
+
+
+def _source_lines(request: PrepReviewRequest, label: str) -> list[str]:
+    if not request.sources:
+        return [
+            f"- {label}：未提供源码路径，对照测试依据审，不因未查源码报不符合"
+        ]
+    lines = [f"- {label}："]
+    for path in request.sources:
+        lines.append(f"  - {_abs_path(path)}")
+    return lines
+
+
+def _user_summary_display(material: _Material) -> str:
+    if material.request.user_summary is None:
+        return "未提供用户输入摘要"
+    return _abs_path(material.request.out_dir / vocab.USER_SUMMARY_MD)
+
+
+def _code_block(text: str) -> str:
+    runs = _BACKTICK_RUN_RE.findall(text)
+    fence_len = max([3] + [len(run) + 1 for run in runs])
+    fence = "`" * fence_len
+    body = text.rstrip("\n")
+    return f"{fence}text\n{body}\n{fence}"
+
+
+def _escape_cell(text: str) -> str:
+    return text.replace("|", "\\|")
+
+
+def _cell_text(text: str) -> str:
+    squashed = _squash(text)
+    if squashed == "":
+        return "（空）"
+    return _escape_cell(squashed)
+
+
+def _cell_list(items: list[str]) -> str:
+    if not items:
+        return vocab.EMPTY_LIST_MARK
+    return _escape_cell("、".join(items))
+
+
+def _shared_paths_lines(material: _Material) -> list[str]:
+    request = material.request
+    lines = ["## 材料绝对路径", ""]
+    lines.append("- 六个 JSON（按 loader.SIX_FILES 顺序）：")
+    for name in loader.SIX_FILES:
+        lines.append(f"  - {name}：{_abs_path(request.root / name)}")
+    lines.append("- 测试依据文件：")
+    for path in request.basis:
+        lines.append(f"  - {_abs_path(path)}")
+    lines.extend(_source_lines(request, "源码路径"))
+    lines.append(
+        f"- {vocab.RULES_TXT}：{_abs_path(request.out_dir / vocab.RULES_TXT)}"
+    )
+    lines.append(
+        f"- {vocab.USER_SUMMARY_MD}：{_user_summary_display(material)}"
+    )
+    lines.append(
+        f"- {vocab.SHARED_MD}：{_abs_path(request.out_dir / vocab.SHARED_MD)}"
+    )
+    return lines
+
+
+def _boundary_lines() -> list[str]:
+    return [
+        "## 工具硬边界与阅读范围",
+        "",
+        "### 测试项与源码工具硬边界",
+        "",
+        HARD_BOUNDARY_TEXT,
+        "",
+        "### 跨条目阅读与限条目的统一解释",
+        "",
+        CROSS_ITEM_TEXT,
+    ]
+
+
+def _models_section_lines(ctx: _Context) -> list[str]:
+    lines = ["## 模型摘要", ""]
+    if not ctx.models:
+        lines.append(vocab.EMPTY_LIST_MARK)
+        return lines
+    for index, model in enumerate(ctx.models):
+        if index:
+            lines.append("")
+        lines.extend(_model_summary_lines(model))
+    return lines
+
+
+def _tcov_section_lines(material: _Material) -> list[str]:
+    ctx = material.ctx
+    lines = ["## TCOV 元素展开与反向映射", ""]
+    if ctx.tcovs:
+        for index, tcov in enumerate(ctx.tcovs):
+            if index:
+                lines.append("")
+            lines.extend(_expand_tcov(ctx, tcov))
+    else:
+        lines.append(vocab.EMPTY_LIST_MARK)
+
+    lines.extend(["", "### TC → 所覆盖 TCOV", ""])
+    tc_to_tcovs = _tc_to_tcovs(ctx)
+    if ctx.cases:
+        for case in ctx.cases:
+            tc_id = _text(case.get("id"))
+            covered = tc_to_tcovs.get(tc_id, [])
+            lines.append(
+                f"{tc_id}："
+                + ("、".join(covered) if covered else vocab.EMPTY_LIST_MARK)
+            )
+    else:
+        lines.append(vocab.EMPTY_LIST_MARK)
+
+    lines.extend(["", "### TCOV → 覆盖它的 TC", ""])
+    tcov_to_tcs = _tcov_to_tcs(ctx)
+    if ctx.tcovs:
+        for tcov in ctx.tcovs:
+            tcov_id = _text(tcov.get("id"))
+            refs = tcov_to_tcs.get(tcov_id, [])
+            lines.append(
+                f"{tcov_id}："
+                + ("、".join(refs) if refs else vocab.EMPTY_LIST_MARK)
+            )
+    else:
+        lines.append(vocab.EMPTY_LIST_MARK)
+
+    lines.extend(["", "### TC 宿主 TP 与位次", ""])
+    host = _tc_host_tps(ctx)
+    if ctx.cases:
+        for case in ctx.cases:
+            tc_id = _text(case.get("id"))
+            entries = host.get(tc_id, [])
+            if entries:
+                parts = [
+                    f"{tp_id}（executor：{executor}，位次：{pos}）"
+                    for tp_id, executor, pos in entries
+                ]
+                lines.append(f"{tc_id}：{'；'.join(parts)}")
+            else:
+                lines.append(f"{tc_id}：无宿主 TP")
+    else:
+        lines.append(vocab.EMPTY_LIST_MARK)
+
+    lines.extend(["", "### common_preconditions 原文", ""])
+    common = _common_preconditions(ctx)
+    if common.strip() == "":
+        lines.append("（空）")
+    else:
+        lines.append(_code_block(common))
+
+    lines.extend(["", "### pre_tc_refs 传递闭包摘要", ""])
+    if ctx.cases:
+        for case in ctx.cases:
+            tc_id = _text(case.get("id"))
+            direct = _str_list(case.get("pre_tc_refs"))
+            closure = _pre_tc_closure(ctx, tc_id)
+            direct_text = (
+                "、".join(direct) if direct else vocab.EMPTY_LIST_MARK
+            )
+            closure_text = (
+                "、".join(closure) if closure else vocab.EMPTY_LIST_MARK
+            )
+            lines.append(
+                f"{tc_id}：直接前置={direct_text}；传递闭包={closure_text}"
+            )
+            for ref in closure:
+                ref_case = _find_case(ctx, ref)
+                if ref_case is None:
+                    continue
+                lines.append(
+                    f"{ref}："
+                    f"goal={_squash(_text(ref_case.get('goal')))}；"
+                    f"preconditions="
+                    f"{_squash(_text(ref_case.get('preconditions')))}；"
+                    f"input={_squash(_text(ref_case.get('input')))}；"
+                    f"expected={_squash(_text(ref_case.get('expected')))}"
+                )
+    else:
+        lines.append(vocab.EMPTY_LIST_MARK)
+    return lines
+
+
+def _overview_section_lines(material: _Material) -> list[str]:
+    ctx = material.ctx
+    tc_to_tcovs = _tc_to_tcovs(ctx)
+    lines = [
+        "## 跨条目全量一行总览表",
+        "",
+        "| id | data_refs | pre_tc_refs | 所属 TCOV | "
+        "input（压缩空白） | preconditions | expected |",
+        "|:---|:---|:---|:---|:---|:---|:---|",
+    ]
+    for case in ctx.cases:
+        tc_id = _text(case.get("id"))
+        cells = [
+            _cell_text(tc_id),
+            _cell_list(_str_list(case.get("data_refs"))),
+            _cell_list(_str_list(case.get("pre_tc_refs"))),
+            _cell_list(tc_to_tcovs.get(tc_id, [])),
+            _cell_text(_text(case.get("input"))),
+            _cell_text(_text(case.get("preconditions"))),
+            _cell_text(_text(case.get("expected"))),
+        ]
+        lines.append("| " + " | ".join(cells) + " |")
+    if not ctx.cases:
+        lines.extend(["", vocab.EMPTY_LIST_MARK])
+    return lines
+
+
+def _render_clusters(material: _Material) -> list[str]:
+    """高相关簇表：本任务占位，Task 3 替换。"""
+    return [vocab.EMPTY_LIST_MARK]
+
+
+def _render_shared(material: _Material) -> str:
+    ctx = material.ctx
+    blocks = [
+        "# 审核共享对照材料",
+        "\n".join(_shared_paths_lines(material)),
+        "\n".join(_boundary_lines()),
+        "\n".join(_models_section_lines(ctx)),
+        "\n".join(_tcov_section_lines(material)),
+        "\n".join(_overview_section_lines(material)),
+        "\n".join(["## 高相关簇表", ""] + list(_render_clusters(material))),
+    ]
+    return "\n\n".join(block.rstrip("\n") for block in blocks) + "\n"
+
+
+def _criteria_block(sections: list[str]) -> str:
+    chunks = [
+        section.strip("\n")
+        for section in sections
+        if section and section.strip("\n")
+    ]
+    body = "\n\n".join(chunks) if chunks else vocab.EMPTY_LIST_MARK
+    return "## 判据原文\n\n" + body
+
+
+def _keys_text(keys: list[str]) -> str:
+    return "、".join(keys) if keys else vocab.EMPTY_LIST_MARK
+
+
+def _pair_keys(ctx: _Context) -> list[str]:
+    """组 6 应审对键：可行 TCOV 在 coverage_map 行的全部 tc_refs。"""
+    tcov_by_id: dict[str, dict[str, Any]] = {}
+    for tcov in ctx.tcovs:
+        tcov_id = tcov.get("id")
+        if isinstance(tcov_id, str):
+            tcov_by_id[tcov_id] = tcov
+    first_rows: dict[str, dict[str, Any]] = {}
+    for row in ctx.coverage_map:
+        tcov_id = row.get("tcov")
+        if isinstance(tcov_id, str) and tcov_id not in first_rows:
+            first_rows[tcov_id] = row
+    pairs: set[str] = set()
+    for tcov_id, tcov in tcov_by_id.items():
+        reason = tcov.get("infeasible_reason")
+        if isinstance(reason, str) and reason.strip() != "":
+            continue
+        row = first_rows.get(tcov_id)
+        if row is None:
+            continue
+        for tc_id in _str_list(row.get("tc_refs")):
+            pairs.add(f"{tc_id}|{tcov_id}")
+    return sorted(pairs, key=_pair_sort_key)
+
+
+def _group_keys(ctx: _Context, group: int) -> list[str]:
+    tc_ids = _sorted_ids(_case_ids(ctx))
+    tp_ids = _sorted_ids(_proc_ids(ctx))
+    tm_ids = _sorted_ids(_model_ids(ctx))
+    if group in (1, 2, 4):
+        return tc_ids
+    if group == 3:
+        return _sorted_ids(tc_ids + tp_ids)
+    if group == 5:
+        return _sorted_ids(tm_ids + _tcov_ids(ctx))
+    if group == 6:
+        return _pair_keys(ctx)
+    if group == 7:
+        return _sorted_ids(
+            tc_ids + tp_ids + _data_ids(ctx) + _env_ids(ctx)
+        )
+    if group == 8:
+        return _sorted_ids(_dec_ids(ctx))
+    return []
+
+
+def _model_has_infeasible(model: dict[str, Any]) -> bool:
+    for rule in _as_list(model.get("rules")):
+        if (
+            isinstance(rule, dict)
+            and _text(rule.get("infeasible_reason")).strip() != ""
+        ):
+            return True
+    return len(_as_list(model.get("constraints"))) > 0
+
+
+def _sublist_lines(ctx: _Context, group: int) -> list[str]:
+    tc_ids = _sorted_ids(_case_ids(ctx))
+    tp_ids = _sorted_ids(_proc_ids(ctx))
+    tm_ids = _sorted_ids(_model_ids(ctx))
+    data_ids = _sorted_ids(_data_ids(ctx))
+    env_ids = _sorted_ids(_env_ids(ctx))
+    dec_ids = _sorted_ids(_dec_ids(ctx))
+    pairs = _pair_keys(ctx)
+
+    def line(code: str, keys: list[str]) -> str:
+        return f"- {code}：{_keys_text(keys)}"
+
+    if group == 1:
+        return [line("1.1", tc_ids), line("1.2", tc_ids)]
+    if group == 2:
+        process_ids = [
+            case["id"]
+            for case in ctx.cases
+            if isinstance(case.get("id"), str)
+            and case.get("assertion_layer") in vocab.ASSERTION_LAYERS
+            and case.get("assertion_layer") != vocab.ASSERTION_OUTPUT
+        ]
+        return [line("2.1", _sorted_ids(process_ids)), line("2.2", tc_ids)]
+    if group == 3:
+        return [
+            line("3.1", tc_ids),
+            line("3.2", tc_ids),
+            line("3.3", _sorted_ids(tc_ids + tp_ids)),
+        ]
+    if group == 4:
+        return [line("4.1", tc_ids), line("4.2", tc_ids), line("4.3", tc_ids)]
+    if group == 5:
+        infeasible_tcovs = [
+            tcov["id"]
+            for tcov in ctx.tcovs
+            if isinstance(tcov.get("id"), str)
+            and _text(tcov.get("infeasible_reason")).strip() != ""
+        ]
+        special_models = [
+            model["id"]
+            for model in ctx.models
+            if isinstance(model.get("id"), str)
+            and _model_has_infeasible(model)
+        ]
+        risk_models = [
+            model["id"]
+            for model in ctx.models
+            if isinstance(model.get("id"), str)
+            and model.get("model_form") in vocab.RISK_FORMS
+        ]
+        return [
+            line("5.1", tm_ids),
+            line("5.2", _sorted_ids(infeasible_tcovs + special_models)),
+            line("5.4", _sorted_ids(risk_models)),
+            line("5.5", tm_ids),
+        ]
+    if group == 6:
+        return [line("6.1", pairs), line("6.2", pairs)]
+    if group == 7:
+        return [
+            line("7.1-a", _sorted_ids(tc_ids + tp_ids)),
+            line("7.1-b", tp_ids),
+            line("7.2-a", tp_ids),
+            line("7.2-b", tp_ids),
+            line("7.2-c", tc_ids),
+            line("7.3-a", data_ids),
+            line("7.3-b", env_ids),
+            line("7.3-c", _sorted_ids(tc_ids + tp_ids)),
+        ]
+    if group == 8:
+        return [line("8.1", dec_ids), line("8.2", dec_ids)]
+    return [vocab.EMPTY_LIST_MARK]
+
+
+def _brief_paths_block(material: _Material, group: int) -> str:
+    request = material.request
+    lines = ["## 材料绝对路径与只读边界", ""]
+    lines.append("- 六个 JSON：")
+    for name in loader.SIX_FILES:
+        lines.append(f"  - {name}：{_abs_path(request.root / name)}")
+    lines.append("- 测试依据文件：")
+    for path in request.basis:
+        lines.append(f"  - {_abs_path(path)}")
+    lines.extend(_source_lines(request, "源码路径"))
+    lines.append(
+        f"- {vocab.RULES_TXT}：{_abs_path(request.out_dir / vocab.RULES_TXT)}"
+    )
+    lines.append(
+        f"- {vocab.SHARED_MD}：{_abs_path(request.out_dir / vocab.SHARED_MD)}"
+    )
+    lines.append(
+        f"- {vocab.USER_SUMMARY_MD}：{_user_summary_display(material)}"
+    )
+    brief_name = vocab.BRIEF_MD_TEMPLATE.format(group)
+    lines.append(f"- 本 brief：{_abs_path(request.out_dir / brief_name)}")
+    report_name = vocab.REPORT_MD_TEMPLATE.format(group)
+    lines.append(
+        f"- {report_name}（本子代理唯一可写文件）："
+        f"{_abs_path(request.out_dir / report_name)}"
+    )
+    lines.append("")
+    lines.append(HARD_BOUNDARY_TEXT)
+    lines.append("")
+    lines.append(CROSS_ITEM_TEXT)
+    return "\n".join(lines)
+
+
+def _attach_group(group: int, material: _Material) -> list[str]:
+    """本组专属附件：本任务占位，Task 3～5 逐组替换。"""
+    return [vocab.EMPTY_LIST_MARK]
+
+
+def _render_brief(material: _Material, group: int) -> str:
+    criteria = material.criteria
+    keys = _group_keys(material.ctx, group)
+    key_lines = [vocab.BRIEF_KEYS_HEADING, ""]
+    if keys:
+        key_lines.extend(keys)
+    else:
+        key_lines.append(vocab.EMPTY_LIST_MARK)
+    blocks = [
+        f"# 判据组 {group} 审核 brief",
+        _criteria_block(
+            [criteria.get("总则", ""), criteria.get(f"判据组 {group}", "")]
+        ),
+        "\n".join(key_lines),
+        "\n".join(
+            ["## 各判据适用子清单", ""] + _sublist_lines(material.ctx, group)
+        ),
+        _brief_paths_block(material, group),
+        "\n".join(
+            ["## 本组专属附件", ""] + list(_attach_group(group, material))
+        ),
+    ]
+    return "\n\n".join(block.rstrip("\n") for block in blocks) + "\n"
+
+
+def _overall_paths_block(material: _Material) -> str:
+    request = material.request
+    lines = ["## 材料绝对路径与只读边界", ""]
+    lines.append("- 六个 JSON：")
+    for name in loader.SIX_FILES:
+        lines.append(f"  - {name}：{_abs_path(request.root / name)}")
+    lines.append("- 测试依据文件：")
+    for path in request.basis:
+        lines.append(f"  - {_abs_path(path)}")
+    lines.extend(_source_lines(request, "源码路径"))
+    lines.append(
+        f"- {vocab.RULES_TXT}：{_abs_path(request.out_dir / vocab.RULES_TXT)}"
+    )
+    lines.append(
+        f"- {vocab.SHARED_MD}（含「跨条目全量一行总览表」「高相关簇表」两节）："
+        f"{_abs_path(request.out_dir / vocab.SHARED_MD)}"
+    )
+    lines.append(
+        f"- {vocab.TABLE_A_MD}：{_abs_path(request.out_dir / vocab.TABLE_A_MD)}"
+    )
+    for group in range(1, vocab.GROUP_COUNT + 1):
+        report_name = vocab.REPORT_MD_TEMPLATE.format(group)
+        lines.append(
+            f"- {report_name}：{_abs_path(request.out_dir / report_name)}"
+        )
+    lines.append(
+        f"- {vocab.USER_SUMMARY_MD}：{_user_summary_display(material)}"
+    )
+    lines.append(
+        f"- {vocab.REPORT_OVERALL_MD}（唯一可写文件）："
+        f"{_abs_path(request.out_dir / vocab.REPORT_OVERALL_MD)}"
+    )
+    lines.append("")
+    lines.append(HARD_BOUNDARY_TEXT)
+    lines.append("")
+    lines.append(CROSS_ITEM_TEXT)
+    return "\n".join(lines)
+
+
+def _render_overall_brief(material: _Material) -> str:
+    criteria = material.criteria
+    notes = [
+        "## 审查说明",
+        "",
+        "- 整体审查不进 `reconcile` 对账，不写 `## 已核对条目`；报告按固定不符合块"
+        "格式写不符合项（供主控制核实），并写明核对过的聚合表行/对照簇范围"
+        "（不作差集补派依据）。",
+        f"- `{vocab.TABLE_A_MD}` 由 `aggregate-reports` 在本 brief 生成后、"
+        "整体审查派单前写出；派单时该路径必须已存在。",
+    ]
+    blocks = [
+        "# 整体审查 brief",
+        _criteria_block(
+            [criteria.get("总则", ""), criteria.get("整体审查判据", "")]
+        ),
+        _overall_paths_block(material),
+        "\n".join(notes),
+    ]
+    return "\n\n".join(block.rstrip("\n") for block in blocks) + "\n"
+
+
+def _render_warn(warns: list[dict[str, Any]]) -> str:
+    lines = ["机械检查 warn 提示（仅提示，不产生不符合）"]
+    if not warns:
+        lines.append(vocab.EMPTY_LIST_MARK)
+    for issue in warns:
+        lines.append(
+            f"[{issue.get('level', vocab.LEVEL_WARN)}] {issue.get('rule', '')} "
+            f"{issue.get('file', '')} {issue.get('entry_id') or '-'} "
+            f"{issue.get('field') or '-'}：{issue.get('message', '')}"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def _write_atomic(path: Path, text: str) -> None:
+    """把 safe_text(text) 写同目录临时文件后 os.replace；失败清理临时文件。"""
+    path = Path(path)
+    content = report.safe_text(text)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".tcd-", suffix=".tmp")
+    try:
+        try:
+            handle = os.fdopen(fd, "w", encoding="utf-8", newline="\n")
+        except BaseException:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+            raise
+        with handle:
+            handle.write(content)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def review_dir(prod_dir: Path) -> Path:
+    """产出目录规范路径的短哈希对应的临时材料目录；不创建目录。"""
+    normalized = os.path.normcase(os.path.realpath(os.fspath(prod_dir)))
+    digest = hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+    return Path(tempfile.gettempdir()) / (
+        vocab.REVIEW_DIR_PREFIX + digest[: vocab.REVIEW_DIR_HASH_LEN]
+    )
+
+
+def _fail(message: str) -> int:
+    report.emit(message)
+    return report.EXIT_USAGE
+
+
+def _read_text_file(
+    path: Path, label: str
+) -> tuple[Optional[str], Optional[str]]:
+    if not path.exists():
+        return None, f"prep-review 输入错误：{label}不存在：{path}"
+    if not path.is_file():
+        return None, f"prep-review 输入错误：{label}不是文件：{path}"
+    try:
+        return path.read_text(encoding="utf-8"), None
+    except (OSError, UnicodeDecodeError):
+        return None, (
+            f"prep-review 输入错误：读不了{label}（读不到或不是 UTF-8）：{path}"
+        )
+
+
+def _read_mech_report(
+    path: Path,
+) -> tuple[Optional[list[dict[str, Any]]], Optional[str]]:
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None, f"读不了机械报告：{path}（读不到或不是 UTF-8）"
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as exc:
+        return None, f"读不了机械报告：{path}（{exc}）"
+    if not isinstance(data, dict):
+        return None, f"读不了机械报告：{path}（不是 JSON 对象）"
+    issues = data.get("issues")
+    if not isinstance(issues, list):
+        return None, f"读不了机械报告：{path}（缺少 issues 数组）"
+    parsed: list[dict[str, Any]] = []
+    for index, item in enumerate(issues):
+        if not isinstance(item, dict):
+            return None, f"读不了机械报告：{path}（issues[{index}] 不是对象）"
+        record: dict[str, Any] = {}
+        for field in _MECH_ISSUE_FIELDS:
+            value = item.get(field)
+            if not isinstance(value, str):
+                return None, (
+                    f"读不了机械报告：{path}"
+                    f"（issues[{index}].{field} 不是字符串）"
+                )
+            record[field] = value
+        if record["level"] not in (vocab.LEVEL_ERR, vocab.LEVEL_WARN):
+            return None, (
+                f"读不了机械报告：{path}"
+                f"（issues[{index}].level 不是 err 或 warn）"
+            )
+        parsed.append(record)
+    errors = [item for item in parsed if item["level"] == vocab.LEVEL_ERR]
+    if errors:
+        return None, (
+            f"机械报告有 {len(errors)} 个错误，机械检查未退 0，未生成审核材料。"
+        )
+    return [item for item in parsed if item["level"] == vocab.LEVEL_WARN], None
+
+
+def cmd_prep_review(request: PrepReviewRequest) -> int:
+    """校验全部输入、渲染材料并写出；成功退 0，任何输入/环境错退 2。"""
+    root = Path(request.root)
+    out_dir = Path(request.out_dir)
+    if not root.is_dir():
+        return _fail(f"prep-review 输入错误：产出目录不存在或不是目录：{root}")
+    try:
+        root_resolved = root.resolve()
+        out_resolved = out_dir.resolve()
+    except OSError as exc:
+        return _fail(f"prep-review 输入错误：读不到路径：{exc}")
+    if (
+        out_resolved == root_resolved
+        or root_resolved in out_resolved.parents
+    ):
+        return _fail(
+            f"prep-review 输入错误：--out 不能等于或位于产出目录内：{out_dir}"
+        )
+    if out_dir.exists():
+        if not out_dir.is_dir():
+            return _fail(
+                f"prep-review 输入错误：--out 已存在但不是目录：{out_dir}"
+            )
+    else:
+        try:
+            out_dir.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            return _fail(
+                f"prep-review 输入错误：创建 --out 目录失败：{out_dir}（{exc}）"
+            )
+
+    rules_path = out_dir / vocab.RULES_TXT
+    if not rules_path.is_file():
+        hint = review_dir(root)
+        return _fail(
+            f"prep-review 输入错误：缺规则文件 {vocab.RULES_TXT}：{rules_path}；"
+            f"请先运行 check_docs.py --rules 写出规则文件到该路径"
+            f"（建议临时材料目录：{hint}）"
+        )
+
+    if not request.basis:
+        return _fail("prep-review 输入错误：--basis 至少需要一个依据文件。")
+    basis_texts: dict[Path, str] = {}
+    for basis_path in request.basis:
+        path = Path(basis_path)
+        text, error = _read_text_file(path, "依据文件")
+        if error is not None:
+            return _fail(error)
+        basis_texts[path.resolve()] = text or ""
+
+    for source in request.sources:
+        path = Path(source)
+        if not path.exists():
+            return _fail(f"prep-review 输入错误：源码路径不存在：{path}")
+
+    user_summary_text: Optional[str] = None
+    if request.user_summary is not None:
+        text, error = _read_text_file(
+            Path(request.user_summary), "用户输入摘要"
+        )
+        if error is not None:
+            return _fail(error)
+        user_summary_text = text
+
+    baseline: Optional[dict[str, Any]] = None
+    if request.baseline_diff is not None:
+        path = Path(request.baseline_diff)
+        text, error = _read_text_file(path, "基线 diff")
+        if error is not None:
+            return _fail(error)
+        try:
+            data = json.loads(text or "")
+        except json.JSONDecodeError as exc:
+            return _fail(
+                f"prep-review 输入错误：基线 diff 不是合法 JSON："
+                f"{path}（{exc}）"
+            )
+        if not isinstance(data, dict):
+            return _fail(
+                f"prep-review 输入错误：基线 diff 不是 JSON 对象：{path}"
+            )
+        base_rev = data.get("base_rev")
+        empty_tree = data.get("empty_tree")
+        baseline = {
+            "path": path.resolve(),
+            "base_rev": base_rev if isinstance(base_rev, str) else None,
+            "empty_tree": empty_tree if isinstance(empty_tree, bool) else None,
+        }
+
+    try:
+        criteria = _load_criteria()
+    except loader.InputError as exc:
+        return _fail(f"判据文件不可用：{exc}")
+    for reference in (DOC_TEMPLATE_PATH, COVERAGE_DOC_PATH, TECH_SELECTION_PATH):
+        if not reference.is_file():
+            return _fail(f"prep-review 输入错误：参考文档不存在：{reference}")
+
+    warns, error = _read_mech_report(Path(request.mech_report))
+    if error is not None:
+        return _fail(error)
+
+    try:
+        docs = loader.load(root)
+    except loader.InputError as exc:
+        return _fail(f"prep-review 输入错误：{exc}")
+
+    material = _Material(
+        request=request,
+        ctx=_build_context(docs),
+        criteria=criteria,
+        basis_texts=basis_texts,
+        user_summary_text=user_summary_text,
+        baseline=baseline,
+        warns=warns or [],
+    )
+
+    warn_text = _render_warn(material.warns)
+    shared_text = _render_shared(material)
+    brief_texts = [
+        _render_brief(material, group)
+        for group in range(1, vocab.GROUP_COUNT + 1)
+    ]
+    overall_text = _render_overall_brief(material)
+
+    targets: list[tuple[Path, str]] = [
+        (out_dir / vocab.WARN_TXT, warn_text),
+        (out_dir / vocab.SHARED_MD, shared_text),
+    ]
+    for group, text in enumerate(brief_texts, start=1):
+        targets.append(
+            (out_dir / vocab.BRIEF_MD_TEMPLATE.format(group), text)
+        )
+    targets.append((out_dir / vocab.OVERALL_BRIEF_MD, overall_text))
+    if request.user_summary is not None:
+        target = out_dir / vocab.USER_SUMMARY_MD
+        try:
+            same = Path(request.user_summary).resolve() == target.resolve()
+        except OSError:
+            same = False
+        if not same:
+            targets.append((target, user_summary_text or ""))
+
+    for path, text in targets:
+        try:
+            _write_atomic(path, text)
+        except OSError as exc:
+            return _fail(f"写不了审核材料：{path}（{exc}）")
+
+    brief_range = (
+        f"{vocab.BRIEF_MD_TEMPLATE.format(1)} .. "
+        f"{vocab.BRIEF_MD_TEMPLATE.format(vocab.GROUP_COUNT)}"
+    )
+    report.emit(
+        f"已生成审核材料：{vocab.SHARED_MD}、{vocab.WARN_TXT}、"
+        f"{brief_range}、{vocab.OVERALL_BRIEF_MD}（目录：{out_dir}）"
+    )
+    return report.EXIT_OK
