@@ -92,7 +92,7 @@
 **关键实现点**
 
 - 本开发阶段在 `plan.md` 中作为分组小节，负责高层子文档并统筹下属实施子阶段，本身不直接写详细设计或实施计划、不直接执行。高层设计不适用（依阶段 2 已冻结不适用结论，不建高层子文档）。
-- 实施子阶段划分：待阶段 3 开工时按切分标准划定并补入下方内层小节。
+- 实施子阶段划分（已在阶段 3 开工时、首个实施子阶段发起 `superpowers:brainstorming` 之前按切分标准划定并补入下方内层小节）：只有 1 个实施子阶段 `3-1`，对应本阶段唯一改动结果，单独串行执行。全部改动共用同一份清单类别与条号定稿，查表、模板与 `SKILL.md` 的栏目、计数、描述互相引用同一套 7 类 26 条定稿，强耦合，不硬拆。
 - 核心实现要点（供实施子阶段设计承接，完整口径以 `requirements.md` 为准）：
   - `references/checklist.md` 重排为 7 类 26 条：1 数据规模（1「每秒多少请求？峰值多少？」、2「响应体多大？单次上传、下载多大？」）；2 数据存储（3「单表多少行？数据保留多久？」、4「数据增长速率：每天、每月增长多少？」、5 表字段长度上限条目、6 索引选取条目，5、6 措辞照 `issues/03`、`issues/04`）；3 性能上限（7–10，原 5–8 原文）；4 并发与超时（11–13，原 9–11 原文）；5 线程安全性（14–17，旧地图 `issues/05` 的四条原文）；6 资源边界（18–20，原 12–14 原文）；7 失败与重试（21–24 原 15–18 原文，25、26 措辞照 `issues/05`）。
   - 模板：7 个内容栏目加 Status（八个栏目标题），顺序 数据规模、数据存储、性能上限、并发与超时、线程安全性、资源边界、失败与重试；数据规模栏说明改「这一栏写请求量，以及响应体大小、单次上传下载大小的约束。」、示例行换「导出接口响应体」行；新增数据存储栏（说明与订单快照示例行照 `issues/07`）；新增线程安全性栏（说明与示例行照旧地图 `issues/06`）；第 3 行改七个内容栏目、八个栏目标题与顺序不动，第 57 行改七个内容栏目、维度列举与代码块维度表在「有无外部调用」之后加「有无多线程」一行，第 75 行结论句列七类。
@@ -105,6 +105,34 @@
 本阶段高层侧前置已满足（阶段 2 已按不适用规则完成且结论文档 `Status: frozen`）；下属全部实施子阶段完成（各实施子阶段设计已批准或按原文规模分档完成相应确认、实现与开发自带验证通过）且合起来覆盖本阶段全部需求改动范围（即 `requirements.md`「改动项与改动边界」所列全部交付文件改动）；`requirements.md`「怎么算做完」中属于开发交付的验收条件全部满足。
 
 **补充技能清单**
+
+- mattpocock-skills:writing-for-agents：改写技能提示词、模板与清单文本时，按给模型写文档的写法把关
+- superpowers:writing-skills：编辑既有技能时的写法与部署前自检指引
+
+#### 实施子阶段 3-1：扩展非功能约束清单并同步模板、`SKILL.md` 与版本号
+
+**类型**：开发
+
+**目的**
+
+把 `nonfunctional-requirements` 技能的清单重排为 7 类 26 条（新增第 2 类「数据存储」：原「数据规模」第 2、4 条移入并加第 5 条表字段长度上限与字段类型选取、第 6 条索引选取；新增第 5 类「线程安全性」4 条沿用旧地图决议；「失败与重试」类末尾加第 25、26 条降级、兼容；「数据规模」类缩为 2 条），同步模板（新增「数据存储」「线程安全性」两栏，改数据规模栏说明与示例行、计数与维度表、结论句）与 `SKILL.md`（description 列七类、筛选依据加「有无多线程」），并把版本号由 `1.46.23` 抬至 `1.46.24`（高层设计不适用，对应需求条目为 `requirements.md`「改动项与改动边界」中 `references/checklist.md`、`references/nonfunctional-requirements-template.md`、`SKILL.md`、版本号文件四项）。
+
+**改哪些文件**
+
+- `plugin/skills/nonfunctional-requirements/references/checklist.md`
+- `plugin/skills/nonfunctional-requirements/references/nonfunctional-requirements-template.md`
+- `plugin/skills/nonfunctional-requirements/SKILL.md`
+- `plugin/.claude-plugin/plugin.json`
+- `.claude-plugin/marketplace.json`
+- `stages/stage-design-3-1.md`、`stages/stage-plan-3-1.md`（写设计文档与实施计划的档位填此两份产物；若按 `superpowers:brainstorming` 原文分档属不写文档档位则不产出不列）
+
+**关键实现点**
+
+本实施子阶段范围即「目的」所列条目，与阶段 3 全部需求改动范围一致；高层设计不适用，不新建、不修改高层子文档，实施产物引用阶段 2 已冻结高层不适用结论（`high-level-design.md`）。按 `requirements.md`「改动项与改动边界」的逐项口径改五处：`references/checklist.md` 7 类 26 条（条 5、6、25、26 措辞照 `issues/03`、`04`、`05`，14–17 条照 `.scratch/nonfunctional-thread-safety/issues/05-thread-safety-checklist-items.md` 原文，其余条目原文不变只顺延编号）；模板 7 个内容栏目加 Status，新增「数据存储」「线程安全性」两栏（说明与示例行照 `issues/07` 与旧地图 `issues/06`），数据规模栏说明与示例行改写，第 3 行、第 57 行、第 75 行计数与维度表按 `issues/07` 改；`SKILL.md` description 与筛选依据按 `issues/07` 改；两处版本号 `1.46.23` → `1.46.24`。不改 `README.md`、`evals/`、其它技能与 `GLOSSARY.md`。按 `superpowers:brainstorming` 原文规模分档走对应档位流程，并做开发自带文本验证（清单类别条号与措辞、模板栏数与计数、`SKILL.md` 描述与筛选依据、两处版本号一致、`bash checks/verify.sh` 通过）。
+
+**完成判据**
+
+本实施子阶段详细设计已批准（走不写设计文档档位的按原文完成相应确认）加本实施子阶段实现与验证通过：`references/checklist.md` 为 7 类 26 条且第 5、6、25、26 条与 14–17 条文字逐字符合定稿；模板 7 个内容栏目加 Status、计数、维度表与结论句已改；`SKILL.md` 的 description 列七类、筛选依据含「有无多线程」；两处版本号均为 `1.46.24`；`bash checks/verify.sh` 通过；`evals/`、`README.md`、`GLOSSARY.md` 与其它技能未被改动。
 
 ### 阶段 4：skill-judge 审查与修复
 
