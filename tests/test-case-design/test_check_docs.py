@@ -397,7 +397,16 @@ class EntryUsageTests(unittest.TestCase):
         self.assertIn(
             "退出码：0 成功；1 有机械错误；2 用法、输入或环境错误。", out
         )
-        for word in ("B1", "B29", "--legacy-keyword", "Decision Basis.json"):
+        for word in (
+            "B1",
+            "B29",
+            "--legacy-keyword",
+            "Decision Basis.json",
+            "prep-review",
+            "reconcile",
+            "aggregate-reports",
+            "机械检查未退 0",
+        ):
             self.assertIn(word, out)
         for rule_id, _level, title, _description in vocab.RULES:
             self.assertIn(f"  {rule_id} [", out)

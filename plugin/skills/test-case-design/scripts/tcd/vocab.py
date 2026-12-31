@@ -650,3 +650,38 @@ DEC_ORDER_GROUP_FULL = re.compile(r"^([^（）()]*)（([^（）()]*)）$")
 DEC_ORDER_GROUP_HALF = re.compile(r"^([^（）()]*)\(([^（）()]*)\)$")
 DEC_ORDER_TP = re.compile(r"TP-(\d+)")
 DEC_ORDER_ITEM_SPLIT = re.compile(r"[、,，]")
+
+# 审核材料（prep-review / reconcile / aggregate-reports）
+REVIEW_DIR_PREFIX = "tcd-review-"
+REVIEW_DIR_HASH_LEN = 12
+SHARED_MD = "shared.md"
+WARN_TXT = "warn.txt"
+RULES_TXT = "rules.txt"
+OVERALL_BRIEF_MD = "overall-brief.md"
+TABLE_A_MD = "table-a.md"
+USER_SUMMARY_MD = "user-summary.md"
+BRIEF_MD_TEMPLATE = "brief-{}.md"
+REPORT_MD_TEMPLATE = "report-{}.md"
+REPORT_OVERALL_MD = "report-overall.md"
+GROUP_COUNT = 8
+BRIEF_KEYS_HEADING = "## reconcile 应审键清单"
+CHECKED_HEADING = "## 已核对条目"
+EMPTY_LIST_MARK = "（无）"
+REPORT_BLOCK_LABELS = (
+    "判据",
+    "条目",
+    "覆盖项",
+    "字段",
+    "问题与依据",
+    "改法要点",
+    "关联条目",
+)
+TABLE_A_NOTE = "某组未报某条目 ≠ 该组主张其合格"
+UNSTRUCTURED_LABEL = "未结构化解析"
+CRITERIA_TOTAL_HEADING = "## 总则"
+CRITERIA_GROUP_PREFIX = "## 判据组 "
+CRITERIA_OVERALL_HEADING = "## 整体审查判据"
+N_SWITCH_TEXT_RE = re.compile(
+    r"(?<![0-9A-Za-z-])[1-9]\d*-switch(?![0-9A-Za-z-])"
+)
+MODEL_FORM_ORDER = MODEL_FORMS

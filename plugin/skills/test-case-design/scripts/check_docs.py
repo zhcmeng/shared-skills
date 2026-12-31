@@ -14,7 +14,13 @@ USAGE = """用法：
   check_docs.py issue <产出目录> <前缀> [--count <n>]
   check_docs.py overview <产出目录>
   check_docs.py names <产出目录> [--out <文件>]
+  check_docs.py prep-review <产出目录> --out <临时材料目录> --basis <依据文件> [--src <路径>]... [--user-summary <文件>] [--mech-report <文件>] [--baseline-diff <文件>]
+  check_docs.py reconcile --out <临时材料目录> [--brief <brief 文件> --report <报告文件>]
+  check_docs.py aggregate-reports --out <临时材料目录>
 退出码：0 成功；1 有机械错误；2 用法、输入或环境错误。
+prep-review 退出码：0 成功；2 用法、输入、环境错误、机械检查未退 0 或规则文件缺失。
+reconcile 退出码：0 全部应审键已核对；1 缺报告、缺已核对段或应审与已核对不一致；2 用法、输入或环境错误。
+aggregate-reports 退出码：0 表 A 已生成（未结构化解析只附注）；2 用法、输入、环境错误或 8 组未全部通过对账。
 其余子命令在后续子阶段提供。
 """
 

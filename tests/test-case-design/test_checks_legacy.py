@@ -363,6 +363,16 @@ class RulesTextTests(unittest.TestCase):
             self.assertIn(value, text)
         self.assertIn("procedures", text)
         self.assertIn("base_values", text)
+        for needle in (
+            "check_docs.py prep-review <产出目录>",
+            "check_docs.py reconcile --out",
+            "check_docs.py aggregate-reports --out",
+            "prep-review 退出码：0 成功；2 用法、输入、环境错误、机械检查未退 0 或规则文件缺失。",
+            "reconcile 退出码：0 全部应审键已核对；1 缺报告、缺已核对段或应审与已核对不一致；2 用法、输入或环境错误。",
+            "aggregate-reports 退出码：0 表 A 已生成（未结构化解析只附注）；2 用法、输入、环境错误或 8 组未全部通过对账。",
+        ):
+            self.assertIn(needle, text)
+        self.assertNotIn("N_SWITCH_TEXT_RE", text)
 
 
 class ChecksCommandTests(unittest.TestCase):
