@@ -35,6 +35,8 @@ description: 当要定系统边界、模块划分、依赖方向、变化范围�
 
 写完文档后，在交用户核对（或批准）的对话回复里列出最多 3 个章节标题：挑用户读完就能决定这份文档是否通过的章节；项是文档里带标题的章节（含子小节）；只在一两节里有实质内容就给 1–2 节，不凑数；只有复述、格式的章节不给。不适用时写的结论文档不给。不加「如果只审 3 项」这句说明，不加理由与位置；提示只在对话里，不写进文档。
 
+（本段与 `Status` 栏说明在 `requirements-doc`、`nonfunctional-requirements`、`architecture-design`、`high-level-design` 四门技能里各有一份，同源；改其中一处时四处同步改。）
+
 ## 判据与模板路径
 
 判据：[references/criteria.md](references/criteria.md)；模板：[references/architecture-design-template.md](references/architecture-design-template.md)。
