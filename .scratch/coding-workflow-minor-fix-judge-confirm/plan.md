@@ -137,7 +137,7 @@
 
 交付改动结果二：改 `plugin/skills/coding-workflow/references/skill-judge-dispatch.md`——skill-judge 子代理返回问题清单后不再自动修改：把问题清单交用户，用户按编号选要修哪些（可只修其中一部分，或全部不修），当前会话只修用户选中的；阶段完成判据改为「用户选中的问题都修完，且复审判定没有待定的新引入问题」，用户没选的问题不要求修、不卡完成，全不选时阶段即完成；复审报出修复带出来的新问题同样交用户确认再修，直到没有新引入问题或用户选择都不修。落点两处：「阶段规则」第 3 条（问题范围：不交用户挑 → 交用户挑）与「复审」「结束条件」。并把两处版本号抬至 `1.46.30`。
 
-高层设计不适用，无场景步骤段编号；本开发阶段对应的需求改动范围是 `requirements.md`「改动项与改动边界」栏中 `plugin/skills/coding-workflow/references/skill-judge-dispatch.md` 的改动与两个版本号文件。本阶段在高层不适用处理完成后划分实施子阶段，实施子阶段清单（编号、需求范围、串行顺序）划分后补入本小节。
+高层设计不适用，无场景步骤段编号；本开发阶段对应的需求改动范围是 `requirements.md`「改动项与改动边界」栏中 `plugin/skills/coding-workflow/references/skill-judge-dispatch.md` 的改动与两个版本号文件。本阶段划分 1 个实施子阶段：实施子阶段 4-1（`skill-judge-dispatch.md` 的 skill-judge 反馈确认规则与两处版本号；需求范围：`requirements.md`「改动项与改动边界」中 `skill-judge-dispatch.md` 一行与两个版本号文件），按 4-1 执行。
 
 **改哪些文件**
 
@@ -150,7 +150,7 @@
 **关键实现点**
 
 - 本开发阶段在 `plan.md` 中作为分组小节，负责高层子文档（高层不适用，不建）并统筹下属实施子阶段，本身不直接写详细设计或实施计划、不直接执行。
-- 划分实施子阶段后补入：各实施子阶段编号、需求范围、串行顺序。
+- 实施子阶段清单：4-1（skill-judge 反馈后交用户确认与版本号；需求范围：`skill-judge-dispatch.md` 的规则改动与两处版本号文件），按 4-1 执行。
 - 核心实现要点（供实施子阶段设计承接，完整口径以 `requirements.md` 为准）：
   - 「阶段规则」第 3 条：问题范围由「审出的问题全部修到没有问题……不交用户挑」改为「问题清单交用户按编号选要修的（可只修一部分或全不修），只修选中的」；
   - 「复审」：复审报出的新引入问题同样交用户确认再修；
@@ -162,6 +162,32 @@
 本阶段高层侧前置已满足（高层不适用已按现行不适用规则完成）；下属全部实施子阶段完成且合起来覆盖本阶段全部需求改动范围（`skill-judge-dispatch.md` 的改动与两个版本号文件，验收见 `requirements.md`「怎么算做完」）。
 
 **补充技能清单**
+
+- mattpocock-skills:writing-for-agents：改写 skill-judge 阶段规则文本时，按给模型写文档的写法把关
+- superpowers:writing-skills：编辑既有技能时的写法与部署前自检指引
+
+#### 实施子阶段 4-1：skill-judge 反馈后交用户确认与版本号
+
+**类型**：开发
+
+**目的**
+
+覆盖 `requirements.md`「改动项与改动边界」中 `plugin/skills/coding-workflow/references/skill-judge-dispatch.md` 的改动与两个版本号文件：skill-judge 子代理返回问题清单后交用户按编号选要修哪些（可只修其中一部分，或全部不修），当前会话只修用户选中的；阶段完成判据改为「用户选中的问题都修完，且复审判定没有待定的新引入问题」；复审报出的新引入问题同样交用户确认再修；两处版本号抬至 `1.46.30`。高层设计不适用，对应需求改动范围即本实施子阶段全部范围。
+
+**改哪些文件**
+
+- `plugin/skills/coding-workflow/references/skill-judge-dispatch.md`
+- `plugin/.claude-plugin/plugin.json`
+- `.claude-plugin/marketplace.json`
+- `stages/stage-design-4-1.md`、`stages/stage-plan-4-1.md`（写设计文档与实施计划的档位填此两份产物；若按 `superpowers:brainstorming` 原文分档属不写文档档位则不产出不列）
+
+**关键实现点**
+
+本实施子阶段范围即「目的」所列条目；高层设计不适用，不新建、不修改高层子文档，实施产物引用阶段 2 已冻结高层不适用结论（`high-level-design.md`）。按 `requirements.md`「改动项与改动边界」改 `coding-workflow/references/skill-judge-dispatch.md` 的「## 阶段规则」第 3 条（问题范围：不交用户挑 → 交用户挑）、「## 复审」与「## 结束条件」：反馈后交用户确认、只修选中的、复审判定新引入问题同样交用户确认、完成判据改为「用户选中的都修完，且复审判定没有待定的新引入问题」；不改其它内容；两处版本号 `1.46.29` → `1.46.30`。按 `superpowers:brainstorming` 原文规模分档走对应档位流程，并做开发自带验证（改后规则文本对照 `requirements.md`「怎么算做完」核对、其它文件无 diff、两处版本号一致、`bash checks/verify.sh` 通过）。
+
+**完成判据**
+
+本实施子阶段详细设计已批准（走不写设计文档档位的按原文完成相应确认）加本实施子阶段实现与验证通过：`skill-judge-dispatch.md` 与版本号改动满足 `requirements.md`「怎么算做完」中属于开发交付的验收条件；两处版本号均为 `1.46.30`；`bash checks/verify.sh` 相关检查通过。
 
 ### 阶段 5：skill-judge
 
