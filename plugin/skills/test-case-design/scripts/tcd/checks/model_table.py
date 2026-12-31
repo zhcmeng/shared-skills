@@ -141,16 +141,19 @@ def _report_key_mismatch(
     )
 
 
-def _analysis(
-    model: dict[str, Any],
-) -> Optional[tuple[
+_Analysis = Optional[tuple[
     list[tuple[str, dict[str, Any]]],
     set[str],
     list[tuple[str, dict[str, Any]]],
     set[str],
     list[tuple[str, dict[str, Any]]],
     list[dict[str, Any]],
-]]:
+]]
+
+
+def _analysis(
+    model: dict[str, Any],
+) -> _Analysis:
     """两组桩与 rules 结构可用时返回检查汇总，否则 None。
 
     返回 (cond_entries, cond_ids, cond_unique, act_ids, act_unique, infos)：
@@ -196,6 +199,7 @@ def _check_structure(
     index: int,
     model: dict[str, Any],
     model_id: str,
+    analysis: _Analysis,
 ) -> None:
     """B38：桩非空、键集、条件值域与 merged_note、动作值域、条件元组查重。"""
     cond_raw = model.get("condition_stubs")
@@ -216,7 +220,6 @@ def _check_structure(
             vocab.RULE_TABLE_STRUCTURE,
             "action_stubs 不能为空数组",
         )
-    analysis = _analysis(model)
     if analysis is None:
         return
     (
@@ -343,9 +346,9 @@ def _check_wildcard(
     index: int,
     model: dict[str, Any],
     model_id: str,
+    analysis: _Analysis,
 ) -> None:
     """B39：不可行通配规则覆盖具体可行规则组合。"""
-    analysis = _analysis(model)
     if analysis is None:
         return
     cond_entries, _cond_ids, _cond_unique, _act_ids, _act_unique, infos = (
@@ -491,6 +494,7 @@ def run(docs: loader.Docs, rep: report.Report) -> None:
     """按设计顺序执行 B38→B39→B40，按模型声明顺序处理判定表模型。"""
     for index, model in _model_objects(docs):
         model_id = _item_id(model)
-        _check_structure(rep, index, model, model_id)
-        _check_wildcard(rep, index, model, model_id)
+        analysis = _analysis(model)
+        _check_structure(rep, index, model, model_id, analysis)
+        _check_wildcard(rep, index, model, model_id, analysis)
         _check_coverage(docs, rep, model, model_id)

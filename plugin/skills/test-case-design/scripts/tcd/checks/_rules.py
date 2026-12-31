@@ -87,6 +87,14 @@ def _rules_section() -> list[str]:
     return lines
 
 
+def _nswitch_limit_text() -> str:
+    """N-switch 枚举累计候选上限的「万」措辞，随 vocab.NSWITCH_ENUM_MAX 派生。"""
+    limit = vocab.NSWITCH_ENUM_MAX
+    if limit % 10000 == 0:
+        return f"{limit // 10000} 万"
+    return str(limit)
+
+
 def _word_section() -> list[str]:
     return [
         "词表与阈值",
@@ -112,8 +120,9 @@ def _word_section() -> list[str]:
         f"{_render_words(vocab.NOTE_FILLERS)}",
         "  阈值：DATA.body 整份内联字符数下限 "
         f"{vocab.BODY_INLINE_MIN_LEN}；编号区间展开上限 "
-        f"{loader.RANGE_SPAN_MAX}；N-switch 枚举累计候选上限 10 万"
-        f"（{vocab.NSWITCH_ENUM_MAX}）；复审降级 TC 条数阈值常数 "
+        f"{loader.RANGE_SPAN_MAX}；N-switch 枚举累计候选上限 "
+        f"{_nswitch_limit_text()}（{vocab.NSWITCH_ENUM_MAX}）；"
+        "复审降级 TC 条数阈值常数 "
         f"{vocab.REROUTE_TC_LIMIT}、比例常数 {vocab.REROUTE_TC_RATIO}",
         "  覆盖率 C = N÷T 的百分数保留一位小数、半位取偶，"
         "整数不写 .0；只写报告不写 JSON",

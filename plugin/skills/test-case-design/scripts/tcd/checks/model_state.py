@@ -113,15 +113,20 @@ def _check_structure(
         _is_string_list(states)
         and _is_string_list(events)
         and isinstance(transitions, list)
-        and all(
-            isinstance(trans, dict)
-            and isinstance(trans.get("from"), str)
-            and isinstance(trans.get("event"), str)
-            for trans in transitions
-        )
     ):
         return
-    actual_cells = {(trans["from"], trans["event"]) for trans in transitions}
+    object_transitions = [
+        trans for trans in transitions if isinstance(trans, dict)
+    ]
+    if not all(
+        isinstance(trans.get("from"), str)
+        and isinstance(trans.get("event"), str)
+        for trans in object_transitions
+    ):
+        return
+    actual_cells = {
+        (trans["from"], trans["event"]) for trans in object_transitions
+    }
     missing: list[tuple[str, str]] = []
     seen: set[tuple[str, str]] = set()
     for state in states:

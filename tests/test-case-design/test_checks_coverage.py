@@ -166,6 +166,32 @@ class B51Layer1Tests(unittest.TestCase):
         self.assertEqual(issues_with(rep, B51), [])
         self.assertEqual(len(issues_with(rep, B50)), 1)
 
+        # 同一 TCOV 多行 coverage_map：B51 取第一行；第一行 tc_refs 为空 -> B51
+        rep = run(
+            [tcov_item("TCOV-1")],
+            [map_row("TCOV-1", ()), map_row("TCOV-1", ("TC-1",))],
+            [{"id": "TC-1"}],
+        )
+        hits = issues_with(rep, B51)
+        self.assertEqual(len(hits), 1)
+        self.assertEqual(hits[0].entry_id, "TCOV-1")
+        self.assertEqual(hits[0].field, "coverage_map[0].tc_refs")
+        self.assertIn(
+            "可行 TCOV TCOV-1 的 coverage_map.tc_refs 不能为空",
+            hits[0].message,
+        )
+        # 多行本身由 B50 报；TC-1 出现在第二行 tc_refs，故不报 B52
+        self.assertEqual(len(issues_with(rep, B50)), 1)
+        self.assertEqual(issues_with(rep, B52), [])
+
+        # 第一行非空、第二行为空：B51 仍只看第一行 -> 不报
+        rep = run(
+            [tcov_item("TCOV-1")],
+            [map_row("TCOV-1", ("TC-1",)), map_row("TCOV-1", ())],
+            [{"id": "TC-1"}],
+        )
+        self.assertEqual(issues_with(rep, B51), [])
+
 
 class B52TcCoverageTests(unittest.TestCase):
     def test_b52_every_tc_in_coverage_map(self):
@@ -237,6 +263,9 @@ class MalformedInputTests(unittest.TestCase):
         cases = ["not-object", {"id": 5}]
         rep = run(items, maps, cases)
         self.assertIsInstance(rep, report.Report)
+        # 畸形项不产生误报的 B51/B52（非字符串 id、非列表 tc_refs、非对象项均跳过）
+        self.assertEqual(issues_with(rep, B51), [])
+        self.assertEqual(issues_with(rep, B52), [])
 
         # coverage_items 非列表时整体跳过
         docs_bad = loader.Docs(
@@ -254,6 +283,8 @@ class MalformedInputTests(unittest.TestCase):
         rep_bad = report.Report()
         coverage.run(docs_bad, rep_bad)
         self.assertEqual(rep_bad.issues, [])
+        self.assertEqual(issues_with(rep_bad, B51), [])
+        self.assertEqual(issues_with(rep_bad, B52), [])
 
         # cases 非列表 / coverage_map 非列表不抛异常
         docs_bad2 = loader.Docs(
@@ -271,6 +302,8 @@ class MalformedInputTests(unittest.TestCase):
         rep_bad2 = report.Report()
         coverage.run(docs_bad2, rep_bad2)
         self.assertIsInstance(rep_bad2, report.Report)
+        self.assertEqual(issues_with(rep_bad2, B51), [])
+        self.assertEqual(issues_with(rep_bad2, B52), [])
 
         docs_bad3 = loader.Docs(
             Path("."),
@@ -287,6 +320,8 @@ class MalformedInputTests(unittest.TestCase):
         rep_bad3 = report.Report()
         coverage.run(docs_bad3, rep_bad3)
         self.assertEqual(rep_bad3.issues, [])
+        self.assertEqual(issues_with(rep_bad3, B51), [])
+        self.assertEqual(issues_with(rep_bad3, B52), [])
 
 
 if __name__ == "__main__":

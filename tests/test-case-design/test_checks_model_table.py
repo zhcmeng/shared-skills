@@ -175,20 +175,38 @@ class B38StructureTests(unittest.TestCase):
         self.assertIn("缺少 C2", b38[0].message)
         self.assertIn("多出 C9", b38[0].message)
 
-        # conditions 键集不等时仍独立检查 actions 键集（缺 A2）
+        # conditions 键集不等（缺 C2）时仍独立检查 actions 键集（缺 A2）
         model = table_model(
-            condition_stubs=[cond_stub("C1", ["a", "b"])],
+            condition_stubs=[
+                cond_stub("C1", ["a", "b"]),
+                cond_stub("C2", ["x", "y"]),
+            ],
             action_stubs=[action_stub("A1"), action_stub("A2")],
             rules=[rule("R1", {"C1": "a"}, actions={"A1": "Y"})],
         )
         rep = run([model])
         b38 = issues_with(rep, B38)
-        self.assertEqual(len(b38), 1)
-        self.assertEqual(b38[0].field, "models[0].rules[0].actions")
-        self.assertIn(
-            "规则 R1 的 actions 键与 action_stubs 不一致", b38[0].message
+        self.assertEqual(len(b38), 2)
+        by_field = {issue.field: issue for issue in b38}
+        self.assertEqual(
+            set(by_field),
+            {
+                "models[0].rules[0].conditions",
+                "models[0].rules[0].actions",
+            },
         )
-        self.assertIn("缺少 A2", b38[0].message)
+        self.assertIn(
+            "规则 R1 的 conditions 键与 condition_stubs 不一致",
+            by_field["models[0].rules[0].conditions"].message,
+        )
+        self.assertIn(
+            "缺少 C2", by_field["models[0].rules[0].conditions"].message
+        )
+        self.assertIn(
+            "规则 R1 的 actions 键与 action_stubs 不一致",
+            by_field["models[0].rules[0].actions"].message,
+        )
+        self.assertIn("缺少 A2", by_field["models[0].rules[0].actions"].message)
 
         # 条件值不在桩 values 与 "-" 内 -> B38
         model = table_model(rules=[rule("R1", {"C1": "c", "C2": "x"})])

@@ -294,6 +294,61 @@ class B44ScenarioCoverageTests(unittest.TestCase):
             )
         )
 
+    def test_b44_malformed_element_ids_not_counted(self):
+        # element_ids 含非字符串、全非字符串或非列表：跳过该 TCOV 的键比较（B32/B4 负责形态），
+        # 不报长度错误，也不计作已覆盖
+        model = scenario_model(
+            scenarios=[
+                {
+                    "id": "SC1",
+                    "kind": "正常",
+                    "title": "t",
+                    "step_ids": ["S1"],
+                },
+                {"id": "SC2", "kind": "异常", "title": "t", "step_ids": []},
+            ]
+        )
+        items = [
+            tcov("TCOV-1", ["SC1"])[0],
+            tcov(
+                "TCOV-2",
+                None,
+                trace_refs=[{"tm_ref": "TM-1", "element_ids": ["SC1", 5]}],
+            )[0],
+            tcov(
+                "TCOV-3",
+                None,
+                trace_refs=[{"tm_ref": "TM-1", "element_ids": [5]}],
+            )[0],
+            tcov(
+                "TCOV-4",
+                None,
+                trace_refs=[{"tm_ref": "TM-1", "element_ids": "bad"}],
+            )[0],
+            tcov(
+                "TCOV-5",
+                None,
+                trace_refs=[{"tm_ref": "TM-1", "element_ids": None}],
+            )[0],
+        ]
+        maps = [
+            {"tcov": f"TCOV-{i}", "tc_refs": ["TC-1"]} for i in range(1, 6)
+        ]
+        rep = run([model], items, maps)
+        b44 = issues_with(rep, B44)
+        self.assertEqual(len(b44), 1)
+        self.assertEqual(b44[0].file, loader.FILE_CASE)
+        self.assertEqual(b44[0].entry_id, "TM-1")
+        self.assertEqual(b44[0].field, "coverage_items")
+        self.assertIn("覆盖项缺少：SC2", b44[0].message)
+        self.assertNotIn("覆盖项重复", b44[0].message)
+        self.assertNotIn("TCOV-2", b44[0].message)
+        self.assertNotIn("TCOV-3", b44[0].message)
+        # N 口径按 TCOV 行计（5 条可行且 tc_refs 非空），与畸形元素的键比较无关
+        self.assertEqual(
+            rep.coverage_lines, ["TM-1 场景：T=2，N=5，C=250%"]
+        )
+
 
 class MalformedInputTests(unittest.TestCase):
     def test_scenario_malformed_inputs_skip_safely(self):

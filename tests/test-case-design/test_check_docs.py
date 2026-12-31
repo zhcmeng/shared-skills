@@ -399,9 +399,10 @@ class EntryUsageTests(unittest.TestCase):
         )
         for word in ("B1", "B29", "--legacy-keyword", "Decision Basis.json"):
             self.assertIn(word, out)
-        for rule_id, level, title, _description in vocab.RULES:
+        for rule_id, _level, title, _description in vocab.RULES:
             self.assertIn(f"  {rule_id} [", out)
-            self.assertIn(f"  {rule_id} [{level}] {title}：", out)
+            expected_level = "warn" if rule_id == "W1" else "err"
+            self.assertIn(f"  {rule_id} [{expected_level}] {title}：", out)
         for line in check_docs.USAGE.splitlines():
             self.assertIn(line, out)
 

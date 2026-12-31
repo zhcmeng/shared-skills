@@ -166,15 +166,39 @@ class B45StructureTests(unittest.TestCase):
         self.assertEqual(b45[0].field, "models[0].strength")
         self.assertIn("成对档要求参数数不少于 2", b45[0].message)
 
-        # 基本选择缺 base_values -> B45
+        # 基本选择缺 base_values -> B45；跳过 B46/B47 与覆盖率行
         model = combo_model(
             [param("P1", "A", ["1", "2"])], strength=vocab.STRENGTH_BASIC
         )
-        rep = run([model])
+        rep = run([model], *split([tcov("TCOV-1", ["A=1"])]))
         b45 = issues_with(rep, B45)
         self.assertEqual(len(b45), 1)
         self.assertEqual(b45[0].field, "models[0].base_values")
         self.assertEqual(b45[0].message, "基本选择档必须提供 base_values")
+        self.assertEqual(issues_with(rep, B46), [])
+        self.assertEqual(issues_with(rep, B47), [])
+        self.assertEqual(rep.coverage_lines, [])
+
+        # parameters=[] 且带 base_values：只报空数组，不级联 base_values 键集/取值错误
+        model = combo_model(
+            [], strength=vocab.STRENGTH_BASIC, base_values={"A": "1"}
+        )
+        rep = run([model])
+        b45 = issues_with(rep, B45)
+        self.assertEqual(len(b45), 1)
+        self.assertEqual(b45[0].field, "models[0].parameters")
+        self.assertIn("parameters 不能为空数组", b45[0].message)
+        self.assertEqual(rep.coverage_lines, [])
+
+        # parameters 非列表时跳过 forbid 校验与成对参数数检查，不级联未知参数
+        model = combo_model(
+            "bad-params",
+            strength=vocab.STRENGTH_PAIR,
+            constraints=[{"id": "K1", "forbid": {"A": "1"}, "reason": "无"}],
+        )
+        rep = run([model])
+        self.assertEqual(issues_with(rep, B45), [])
+        self.assertEqual(rep.coverage_lines, [])
 
         # base_values 显式为 None 同样报缺少
         model = combo_model(

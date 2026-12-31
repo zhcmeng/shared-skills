@@ -192,6 +192,19 @@ class B54PreTpTests(unittest.TestCase):
         )
         self.assertEqual(issues_with(rep, B54), [])
 
+    def test_b54_multiple_self_refs_reported_once(self):
+        # 同一规程多次自引用只报一条 B54
+        rep = run(
+            proc={"procedures": [
+                {"id": "TP-1", "pre_tp_refs": ["TP-1", "TP-1", "TP-1"]},
+            ]}
+        )
+        hits = issues_with(rep, B54)
+        self.assertEqual(len(hits), 1)
+        self.assertEqual(hits[0].entry_id, "TP-1")
+        self.assertEqual(hits[0].field, "procedures[0].pre_tp_refs")
+        self.assertIn("不能包含自身", hits[0].message)
+
 
 class B55PreTcTests(unittest.TestCase):
     def test_b55_pre_tc_order_cycle_and_cross_tp(self):
@@ -367,6 +380,81 @@ class B55PreTcTests(unittest.TestCase):
             ]},
         )
         self.assertEqual(issues_with(rep, B55), [])
+
+    def test_b55_cross_tp_cycle(self):
+        # 跨规程的用例前置成环：TC-1(TP-1) <-> TC-2(TP-2)
+        rep = run(
+            proc={"procedures": [
+                {"id": "TP-1", "ordered_tc_refs": ["TC-1"]},
+                {"id": "TP-2", "ordered_tc_refs": ["TC-2"]},
+            ]},
+            case={"cases": [
+                {"id": "TC-1", "pre_tc_refs": ["TC-2"]},
+                {"id": "TC-2", "pre_tc_refs": ["TC-1"]},
+            ]},
+        )
+        hits = issues_with(rep, B55)
+        self.assertEqual(len(hits), 1)
+        self.assertEqual(hits[0].file, loader.FILE_CASE)
+        self.assertEqual(hits[0].entry_id, "TC-1")
+        self.assertEqual(hits[0].field, "cases[0].pre_tc_refs")
+        self.assertEqual(
+            hits[0].message, "用例前置成环：TC-1 → TC-2 → TC-1"
+        )
+
+        # DFS 从环外的较早顶点进入：entry_id 取环中声明顺序最靠前的 TC id
+        rep = run(
+            proc={"procedures": [
+                {"id": "TP-1", "ordered_tc_refs": ["TC-1", "TC-2", "TC-3"]},
+            ]},
+            case={"cases": [
+                {"id": "TC-1", "pre_tc_refs": ["TC-2"]},
+                {"id": "TC-2", "pre_tc_refs": ["TC-3"]},
+                {"id": "TC-3", "pre_tc_refs": ["TC-2"]},
+            ]},
+        )
+        hits = issues_with(rep, B55)
+        self.assertEqual(len(hits), 1)
+        self.assertEqual(hits[0].entry_id, "TC-2")
+        self.assertEqual(hits[0].field, "cases[1].pre_tc_refs")
+        self.assertEqual(
+            hits[0].message, "用例前置成环：TC-2 → TC-3 → TC-2"
+        )
+
+    def test_b55_duplicate_pre_tc_refs_reported_once(self):
+        # 同一 (TC_x, 宿主 TP, TC_y) 只报一次，不因 pre_tc_refs 重复出现叠加
+        rep = run(
+            proc={"procedures": [
+                {"id": "TP-1", "ordered_tc_refs": ["TC-1", "TC-2"]}
+            ]},
+            case={"cases": [
+                {"id": "TC-1", "pre_tc_refs": ["TC-2", "TC-2"]},
+                {"id": "TC-2"},
+            ]},
+        )
+        hits = issues_with(rep, B55)
+        self.assertEqual(len(hits), 1)
+        self.assertEqual(hits[0].entry_id, "TC-1")
+        self.assertEqual(hits[0].field, "cases[0].pre_tc_refs")
+        self.assertIn("前置 TC-2 在规程 TP-1 中不满足顺序", hits[0].message)
+
+    def test_b55_duplicate_tp_ids_distinct_hosts(self):
+        # 两个规程对象同 id TP-1：宿主按规程索引区分，各检查、各报一条
+        rep = run(
+            proc={"procedures": [
+                {"id": "TP-1", "ordered_tc_refs": ["TC-1", "TC-2"]},
+                {"id": "TP-1", "ordered_tc_refs": ["TC-1", "TC-2"]},
+            ]},
+            case={"cases": [
+                {"id": "TC-1", "pre_tc_refs": ["TC-2"]},
+                {"id": "TC-2"},
+            ]},
+        )
+        hits = issues_with(rep, B55)
+        self.assertEqual(len(hits), 2)
+        for hit in hits:
+            self.assertEqual(hit.entry_id, "TC-1")
+            self.assertIn("在规程 TP-1 中不满足顺序", hit.message)
 
 
 class B56ExecutorLayerTests(unittest.TestCase):
@@ -686,6 +774,74 @@ class B57MutexMountTests(unittest.TestCase):
             },
         )
         self.assertEqual(issues_with(rep, B57), [])
+
+    def test_b57_same_tcov_multiple_rows_counted_once(self):
+        # 同一 TCOV 经多行 coverage_map 挂到 TC-1：只计一次，仍报一条 B57
+        proc, case_doc = one_proc_one_tc()
+        case_doc.update({
+            "coverage_items": [
+                tcov_item("TCOV-1", [trace_ref("TM-1", ["A=1"])]),
+                tcov_item("TCOV-2", [trace_ref("TM-1", ["A=2"])]),
+            ],
+            "coverage_map": [
+                {"tcov": "TCOV-1", "tc_refs": ["TC-1"]},
+                {"tcov": "TCOV-1", "tc_refs": ["TC-1"]},
+                {"tcov": "TCOV-2", "tc_refs": ["TC-1"]},
+            ],
+        })
+        rep = run(proc=proc, case=case_doc, model=combo_model_doc())
+        hits = issues_with(rep, B57)
+        self.assertEqual(len(hits), 1)
+        self.assertEqual(hits[0].entry_id, "TC-1")
+        self.assertEqual(hits[0].field, "coverage_map[0].tc_refs")
+        self.assertEqual(
+            hits[0].message,
+            "用例 TC-1 在同一组合模型 TM-1 下覆盖了参数「A」的多个取值：1、2",
+        )
+
+    def test_b57_duplicate_leaf_id_uses_first_top(self):
+        # 重复叶 id L1 同时出现在 C1 与 C2：按声明顺序归入首个顶层分类 C1
+        tree = {
+            "id": "ROOT",
+            "children": [
+                {"id": "C1", "children": [
+                    {"id": "L1", "children": []},
+                    {"id": "L2", "children": []},
+                ]},
+                {"id": "C2", "children": [
+                    {"id": "L1", "children": []},
+                    {"id": "L3", "children": []},
+                ]},
+            ],
+        }
+        proc, case_doc = one_proc_one_tc("TC-2")
+        case_doc.update({
+            "coverage_items": [
+                tcov_item("TCOV-3", [trace_ref("TM-2", ["L1"])]),
+                tcov_item("TCOV-4", [trace_ref("TM-2", ["L2"])]),
+            ],
+            "coverage_map": [
+                {"tcov": "TCOV-3", "tc_refs": ["TC-2"]},
+                {"tcov": "TCOV-4", "tc_refs": ["TC-2"]},
+            ],
+        })
+        rep = run(
+            proc=proc,
+            case=case_doc,
+            model={
+                "models": [
+                    {"id": "TM-2", "model_form": "分类树", "tree": tree}
+                ],
+                "model_trace": [{"tm_refs": ["TM-2"]}],
+            },
+        )
+        hits = issues_with(rep, B57)
+        self.assertEqual(len(hits), 1)
+        self.assertEqual(
+            hits[0].message,
+            "用例 TC-2 在同一分类树模型 TM-2 下覆盖了顶层分类「C1」的多个叶节点："
+            "L1、L2",
+        )
 
 
 class B58AndW1Tests(unittest.TestCase):

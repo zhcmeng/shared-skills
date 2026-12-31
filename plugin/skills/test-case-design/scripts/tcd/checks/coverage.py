@@ -30,7 +30,6 @@ def _tcov_ids(items: list[Any]) -> list[str]:
 
 def _check_b50(
     rep: report.Report,
-    items: list[Any],
     maps: list[Any],
     tcov_order: list[str],
 ) -> None:
@@ -165,6 +164,6 @@ def run(docs: loader.Docs, rep: report.Report) -> None:
     if not isinstance(items, list) or not isinstance(maps, list):
         return
     tcov_order = _tcov_ids(items)
-    _check_b50(rep, items, maps, tcov_order)
+    _check_b50(rep, maps, tcov_order)
     _check_b51(docs, rep, items)
     _check_b52(rep, maps, case.get("cases"))

@@ -45,6 +45,25 @@ def _all_string_ids(items: list[Any]) -> Optional[set[str]]:
     return ids
 
 
+def _elements_usable(tcov: Any, model_id: str) -> bool:
+    """指向该模型的 trace_refs 项 element_ids 均为字符串列表时才可用。"""
+    if not isinstance(tcov, dict):
+        return False
+    refs = tcov.get("trace_refs")
+    if not isinstance(refs, list):
+        return False
+    for ref in refs:
+        if not isinstance(ref, dict) or ref.get("tm_ref") != model_id:
+            continue
+        element_ids = ref.get("element_ids")
+        if not isinstance(element_ids, list):
+            return False
+        for item in element_ids:
+            if not isinstance(item, str):
+                return False
+    return True
+
+
 def _check_refs(
     rep: report.Report,
     index: int,
@@ -54,11 +73,9 @@ def _check_refs(
     """B43：steps[].actor 与 scenarios[].step_ids 的存在性检查。"""
     rule = vocab.RULE_SCENARIO_REFS
     actors = model.get("actors")
-    actor_ids: Optional[set[str]] = None
-    if isinstance(actors, list) and all(
-        isinstance(item, dict) for item in actors
-    ):
-        actor_ids = _all_string_ids(actors)
+    actor_ids: Optional[set[str]] = (
+        _all_string_ids(actors) if isinstance(actors, list) else None
+    )
     steps = model.get("steps")
     step_objects = (
         steps
@@ -136,6 +153,8 @@ def _check_coverage(
     extra: dict[Any, list[str]] = {}
     rule = vocab.RULE_SCENARIO_COVERAGE
     for row_index, tcov, elements in rows:
+        if not _elements_usable(tcov, model_id):
+            continue
         tcov_id = _item_id(tcov)
         field = f"coverage_items[{row_index}].trace_refs"
         if len(elements) != 1:

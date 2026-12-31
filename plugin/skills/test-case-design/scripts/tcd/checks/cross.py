@@ -218,8 +218,8 @@ def _check_b55(
                 rule,
                 f"用例 {cid} 的 pre_tc_refs 不能包含自身",
             )
-    tc_locations: dict[str, list[tuple[str, int]]] = {}
-    for proc in procedures:
+    tc_locations: dict[str, list[tuple[int, str, int]]] = {}
+    for proc_index, proc in enumerate(procedures):
         if not isinstance(proc, dict):
             continue
         pid = proc.get("id")
@@ -230,7 +230,9 @@ def _check_b55(
             continue
         for position, ref in enumerate(refs):
             if isinstance(ref, str):
-                tc_locations.setdefault(ref, []).append((pid, position))
+                tc_locations.setdefault(ref, []).append(
+                    (proc_index, pid, position)
+                )
     edges: dict[str, list[str]] = {}
     for cid in tc_order:
         _index, case = tc_by_id[cid]
@@ -254,7 +256,7 @@ def _check_b55(
             "用例前置成环：" + " → ".join(cycle),
         )
         return
-    reported: set[tuple[str, str, str]] = set()
+    reported: set[tuple[str, int, str]] = set()
     for cid in tc_order:
         hosts = tc_locations.get(cid)
         if not hosts:
@@ -268,16 +270,18 @@ def _check_b55(
                 continue
             seen_candidates.add(ref)
             candidates.append(ref)
-        for pid, position in hosts:
+        for proc_index, pid, position in hosts:
             before = _tp_before(pid, tp_by_id)
             for dep in candidates:
-                key = (cid, pid, dep)
+                key = (cid, proc_index, dep)
                 if key in reported:
                     continue
                 lawful = any(
-                    (host_tp == pid and dep_position < position)
+                    (host_index == proc_index and dep_position < position)
                     or host_tp in before
-                    for host_tp, dep_position in tc_locations.get(dep, [])
+                    for host_index, host_tp, dep_position in (
+                        tc_locations.get(dep, [])
+                    )
                 )
                 if lawful:
                     continue
@@ -398,7 +402,7 @@ def _tree_leaf_tops(tree: Any) -> dict[str, str]:
             if len(node_children) == 0:
                 leaf_to_top.setdefault(node_id, top_id)
             else:
-                for child in node_children:
+                for child in reversed(node_children):
                     stack.append(child)
     return leaf_to_top
 

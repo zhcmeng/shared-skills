@@ -12,6 +12,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 SCRIPTS = (
@@ -484,6 +485,48 @@ class ChecksCommandTests(unittest.TestCase):
         self.assertIn("B26", out)
         code, out = self.run_check(self.root)
         self.assertEqual(code, 0)
+
+    def test_cmd_check_runs_modules_in_design_order(self):
+        design_order = [
+            "schema",
+            "refs",
+            "decisions",
+            "text",
+            "model_common",
+            "model_state",
+            "model_table",
+            "model_tree",
+            "model_equiv",
+            "model_combo",
+            "model_boundary",
+            "model_scenario",
+            "coverage",
+            "cross",
+        ]
+        calls = []
+        stack = contextlib.ExitStack()
+        self.addCleanup(stack.close)
+        for name in design_order + ["legacy"]:
+            module = getattr(checks, name)
+
+            def fake_run(*args, _name=name, **kwargs):
+                calls.append(_name)
+
+            stack.enter_context(mock.patch.object(module, "run", fake_run))
+        self.run_check(self.root)
+        self.assertEqual(calls, design_order)
+        calls.clear()
+        self.run_check(self.root, legacy_keywords=["旧口径"])
+        self.assertEqual(calls, design_order + ["legacy"])
+
+    def test_cmd_check_non_input_error_propagates(self):
+        def boom(docs, rep):
+            raise RuntimeError("check bug")
+
+        with mock.patch.object(checks.schema, "run", boom):
+            with self.assertRaises(RuntimeError) as ctx:
+                self.run_check(self.root)
+        self.assertEqual(str(ctx.exception), "check bug")
 
 
 if __name__ == "__main__":

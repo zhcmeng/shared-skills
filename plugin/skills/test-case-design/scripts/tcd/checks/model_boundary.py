@@ -252,8 +252,8 @@ def _check_global_target(
 
 def _usable_structure(
     model: dict[str, Any],
-) -> Optional[tuple[dict[str, dict[str, Any]], dict[str, tuple[str, str]]]]:
-    """判断 B49「结构与档位可用」；可用时返回 (class_info, boundary_by_id)。"""
+) -> Optional[tuple[dict[str, dict[str, Any]], list[tuple[str, str, str]]]]:
+    """判断 B49「结构与档位可用」；可用时返回 (class_info, boundary_entries)。"""
     classes = model.get("classes")
     boundaries = model.get("boundaries")
     if not (
@@ -286,7 +286,7 @@ def _usable_structure(
             "step": step_d,
             "param": param,
         }
-    boundary_by_id: dict[str, tuple[str, str]] = {}
+    boundary_entries: list[tuple[str, str, str]] = []
     seen_pairs: set[tuple[str, str]] = set()
     referenced: set[str] = set()
     for item in boundaries:
@@ -311,11 +311,10 @@ def _usable_structure(
             return None
         seen_pairs.add(pair)
         referenced.add(cid)
-        if bid not in boundary_by_id:
-            boundary_by_id[bid] = (cid, side)
+        boundary_entries.append((bid, cid, side))
     if referenced != set(class_info):
         return None
-    return class_info, boundary_by_id
+    return class_info, boundary_entries
 
 
 def _points_for(
@@ -402,16 +401,17 @@ def _check_coverage(
     usable = _usable_structure(model)
     if usable is None:
         return
-    class_info, boundary_by_id = usable
+    class_info, boundary_entries = usable
     boundary_points: dict[str, set[Decimal]] = {}
     boundary_param: dict[str, str] = {}
     expected_order: list[tuple[str, Decimal]] = []
     expected_set: set[tuple[str, Decimal]] = set()
-    for bid, (cid, side) in boundary_by_id.items():
+    for bid, cid, side in boundary_entries:
         cls = class_info[cid]
         points = _points_for(cls, side, method)
-        boundary_points[bid] = set(points)
-        boundary_param[bid] = cls["param"]
+        if bid not in boundary_points:
+            boundary_points[bid] = set(points)
+            boundary_param[bid] = cls["param"]
         for point in points:
             key = (cls["param"], point)
             if key not in expected_set:

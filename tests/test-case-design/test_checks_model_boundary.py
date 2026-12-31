@@ -230,6 +230,28 @@ class B48BoundaryStructureTests(unittest.TestCase):
             "classes 中的类没有任何 boundaries 引用：C2、C3",
         )
 
+    def test_b48_third_duplicate_pair_reports_each(self):
+        # 同 (class_id, side) 第三次出现：第二、第三条各报一条 B48
+        model = boundary_model(
+            [boundary_class("C1", "p", 1, 5, 1)],
+            [
+                boundary("B1", "C1", "lower", 1),
+                boundary("B2", "C1", "lower", 1),
+                boundary("B3", "C1", "lower", 1),
+            ],
+        )
+        rep = run([model])
+        issues = issues_with(rep, B48)
+        self.assertEqual(len(issues), 2)
+        self.assertEqual(
+            [issue.field for issue in issues],
+            ["models[0].boundaries[1]", "models[0].boundaries[2]"],
+        )
+        for issue in issues:
+            self.assertIn(
+                "class_id「C1」与 side「lower」的边界重复", issue.message
+            )
+
 
 class B49TargetValueTests(unittest.TestCase):
     def test_b49_target_value_presence(self):
@@ -545,6 +567,113 @@ class B49PointsCoverageTests(unittest.TestCase):
         )
         self.assertFalse(
             any("期望集合外" in issue.message for issue in issues_with(rep, B49))
+        )
+
+    def test_b49_duplicate_boundary_id_points_union(self):
+        # 两条 boundary 共用 id B1（不同 side）：P 应并入两条边界的点集（设计遍历全部 boundary）
+        model = boundary_model(
+            [boundary_class("C1", "p", 1, 5, 1)],
+            [
+                boundary("B1", "C1", "lower", 1),
+                boundary("B1", "C1", "upper", 5),
+            ],
+            method=vocab.BOUNDARY_BINARY,
+        )
+        rep = run([model])
+        b49 = issues_with(rep, B49)
+        self.assertEqual(len(b49), 1)
+        self.assertEqual(b49[0].entry_id, "TM-1")
+        self.assertIn(
+            "模型 TM-1 的覆盖项缺少：p=1、p=0、p=5、p=6", b49[0].message
+        )
+        self.assertEqual(rep.coverage_lines, ["TM-1 边界值：T=4，N=0，C=0%"])
+
+        # TCOV 按 id 引用取首次出现的边界（B1=lower，点 {1,0}）；5 不属于其点值
+        pairs = [
+            tcov("TCOV-1", ["B1"], 1),
+            tcov("TCOV-2", ["B1"], 5),
+        ]
+        rep = run([model], *split(pairs))
+        tcov_issues = [
+            issue
+            for issue in issues_with(rep, B49)
+            if issue.entry_id == "TCOV-2"
+        ]
+        self.assertEqual(len(tcov_issues), 1)
+        self.assertEqual(tcov_issues[0].field, "coverage_items[1].target_value")
+        self.assertIn(
+            "target_value 5 不属于边界 B1 生成的点值", tcov_issues[0].message
+        )
+        model_issues = [
+            issue
+            for issue in issues_with(rep, B49)
+            if issue.entry_id == "TM-1"
+        ]
+        self.assertEqual(len(model_issues), 1)
+        self.assertIn(
+            "模型 TM-1 的覆盖项缺少：p=0、p=5、p=6", model_issues[0].message
+        )
+        self.assertEqual(
+            rep.coverage_lines, ["TM-1 边界值：T=4，N=2，C=50%"]
+        )
+
+    def test_b49_empty_element_ids_length_error_and_no_key(self):
+        model = boundary_model(
+            [boundary_class("C1", "p", 1, 2, 1)],
+            [boundary("B1", "C1", "lower", 1), boundary("B2", "C1", "upper", 2)],
+            method=vocab.BOUNDARY_BINARY,
+        )
+        pair = tcov("TCOV-1", [], 1)
+        rep = run([model], [pair[0]], [pair[1]])
+        b49 = issues_with(rep, B49)
+        tcov_issues = [issue for issue in b49 if issue.entry_id == "TCOV-1"]
+        self.assertEqual(len(tcov_issues), 1)
+        self.assertEqual(tcov_issues[0].file, loader.FILE_CASE)
+        self.assertEqual(tcov_issues[0].field, "coverage_items[0].trace_refs")
+        self.assertIn(
+            "指向边界值模型 TM-1 的 element_ids 长度必须为 1",
+            tcov_issues[0].message,
+        )
+        # 空 element_ids 不产生键：模型级只报缺少
+        model_issues = [issue for issue in b49 if issue.entry_id == "TM-1"]
+        self.assertEqual(len(model_issues), 1)
+        self.assertIn(
+            "模型 TM-1 的覆盖项缺少：p=1、p=0、p=2、p=3",
+            model_issues[0].message,
+        )
+        self.assertNotIn("覆盖项重复", model_issues[0].message)
+        self.assertEqual(
+            rep.coverage_lines, ["TM-1 边界值：T=4，N=1，C=25%"]
+        )
+
+    def test_b49_multiple_models_order(self):
+        # 多个边界模型：B48 全部先于 B49，覆盖率行按模型声明顺序
+        tm1 = boundary_model(
+            [boundary_class("C1", "p", 1, 5, 1)],
+            [boundary("B1", "C1", "lower", 1)],
+            model_id="TM-1",
+        )
+        tm2 = boundary_model(
+            [boundary_class("C1", "q", 1, 5, 0)],
+            [boundary("B1", "C1", "lower", 1)],
+            model_id="TM-2",
+        )
+        tm3 = boundary_model(
+            [boundary_class("C1", "r", 1, 5, 1)],
+            [boundary("B1", "C1", "lower", 1)],
+            model_id="TM-3",
+        )
+        rep = run([tm1, tm2, tm3])
+        self.assertEqual(
+            [(issue.rule, issue.entry_id) for issue in rep.issues],
+            [(B48, "TM-2"), (B49, "TM-1"), (B49, "TM-3")],
+        )
+        self.assertEqual(
+            rep.coverage_lines,
+            [
+                "TM-1 边界值：T=2，N=0，C=0%",
+                "TM-3 边界值：T=2，N=0，C=0%",
+            ],
         )
 
 

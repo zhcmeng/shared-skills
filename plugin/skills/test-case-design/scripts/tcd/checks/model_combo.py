@@ -92,8 +92,8 @@ def _param_values_map(parameters: Any) -> dict[str, Optional[set[str]]]:
 
 
 def _param_names(parameters: Any) -> Optional[list[str]]:
-    """parameters 可整体得到参数名列表（声明顺序去重）时返回，否则 None。"""
-    if not isinstance(parameters, list):
+    """parameters 为非空对象列表且各项 name 为字符串时返回参数名列表（声明顺序去重），否则 None。"""
+    if not isinstance(parameters, list) or len(parameters) == 0:
         return None
     names: list[str] = []
     seen: set[str] = set()
@@ -160,7 +160,11 @@ def _check_structure(
             else:
                 seen_names.add(name)
     strength = model.get("strength")
-    if strength == vocab.STRENGTH_PAIR and legal_count < 2:
+    if (
+        isinstance(parameters, list)
+        and strength == vocab.STRENGTH_PAIR
+        and legal_count < 2
+    ):
         rep.err(
             loader.FILE_MODEL,
             model_id,
@@ -168,9 +172,10 @@ def _check_structure(
             rule,
             "成对档要求参数数不少于 2",
         )
+    param_names = _param_names(parameters)
     values_map = _param_values_map(parameters)
     constraints = model.get("constraints")
-    if isinstance(constraints, list):
+    if param_names is not None and isinstance(constraints, list):
         for j, constraint in enumerate(constraints):
             if not isinstance(constraint, dict):
                 continue
@@ -221,42 +226,40 @@ def _check_structure(
             rule,
             "基本选择档必须提供 base_values",
         )
-    if isinstance(base_values, dict):
-        names = _param_names(parameters)
-        if names is not None:
-            name_set = set(names)
-            missing = [name for name in names if name not in base_values]
-            extra = [key for key in base_values if key not in name_set]
-            if missing or extra:
-                parts = []
-                if missing:
-                    parts.append("缺少 " + "、".join(missing))
-                if extra:
-                    parts.append("多出 " + "、".join(extra))
+    if isinstance(base_values, dict) and param_names is not None:
+        name_set = set(param_names)
+        missing = [name for name in param_names if name not in base_values]
+        extra = [key for key in base_values if key not in name_set]
+        if missing or extra:
+            parts = []
+            if missing:
+                parts.append("缺少 " + "、".join(missing))
+            if extra:
+                parts.append("多出 " + "、".join(extra))
+            rep.err(
+                loader.FILE_MODEL,
+                model_id,
+                f"models[{index}].base_values",
+                rule,
+                "base_values 的键集必须等于全部参数名集："
+                + "；".join(parts),
+            )
+        for name in param_names:
+            if name not in base_values:
+                continue
+            allowed = values_map.get(name)
+            if allowed is None:
+                continue
+            value = base_values[name]
+            if not (isinstance(value, str) and value in allowed):
                 rep.err(
                     loader.FILE_MODEL,
                     model_id,
-                    f"models[{index}].base_values",
+                    f"models[{index}].base_values.{name}",
                     rule,
-                    "base_values 的键集必须等于全部参数名集："
-                    + "；".join(parts),
+                    f"base_values.{name} 的取值「{_display(value)}」"
+                    "不在该参数 values 内",
                 )
-            for name in names:
-                if name not in base_values:
-                    continue
-                allowed = values_map.get(name)
-                if allowed is None:
-                    continue
-                value = base_values[name]
-                if not (isinstance(value, str) and value in allowed):
-                    rep.err(
-                        loader.FILE_MODEL,
-                        model_id,
-                        f"models[{index}].base_values.{name}",
-                        rule,
-                        f"base_values.{name} 的取值「{_display(value)}」"
-                        "不在该参数 values 内",
-                    )
 
 
 def _usable_definitions(
@@ -345,7 +348,8 @@ def _build_expected(
             for value in values:
                 add(((name, value),))
     else:
-        assert base_map is not None
+        if base_map is None:
+            return []
         add(tuple(sorted((name, base_map[name]) for name in names)))
         for name, values in params:
             for value in values:

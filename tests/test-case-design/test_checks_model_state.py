@@ -193,6 +193,39 @@ class B35StructureTests(unittest.TestCase):
             b35[0].message,
         )
 
+    def test_b35_grid_ignores_non_object_transitions(self):
+        # 非对象 transition 项由 B4 报；格子仍按对象项计算，不因混合项整体跳过
+        model = state_model(
+            "全转移",
+            states=["A", "B"],
+            events=["e1", "e2"],
+            transitions=["bad", transition("T1", "A", "e1", "B")],
+        )
+        rep = run([model], [], [])
+        b35 = issues_with(rep, B35)
+        self.assertEqual(len(b35), 1)
+        self.assertEqual(b35[0].field, "models[0].transitions")
+        self.assertIn(
+            "(states × events) 格子不完备，缺少：A×e2、B×e1、B×e2",
+            b35[0].message,
+        )
+
+        # 对象项补齐全部格子时，混合一个非对象项也不报 B35
+        model = state_model(
+            "全转移",
+            states=["A", "B"],
+            events=["e1", "e2"],
+            transitions=[
+                "bad",
+                transition("T1", "A", "e1", "B"),
+                transition("T2", "A", "e2", "B"),
+                transition("T3", "B", "e1", "A"),
+                transition("T4", "B", "e2", "A"),
+            ],
+        )
+        rep = run([model], [], [])
+        self.assertEqual(issues_with(rep, B35), [])
+
 
 class B36CoverageTests(unittest.TestCase):
     def test_b36_all_state_zero_full(self):
