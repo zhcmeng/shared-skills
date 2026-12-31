@@ -2,7 +2,7 @@
 
 ## Status
 
-needs-info
+ready
 
 本需求不涉及非功能约束。
 

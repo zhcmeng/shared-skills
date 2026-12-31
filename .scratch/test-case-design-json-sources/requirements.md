@@ -2,7 +2,7 @@
 
 ## Status
 
-needs-info
+ready
 
 ## 范围内
 
