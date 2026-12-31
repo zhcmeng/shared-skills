@@ -12,7 +12,9 @@
 
 ## 阶段
 
-### 阶段 1：架构设计（全局）
+### 阶段 1：架构设计（全局）（已完成）
+
+> 2026-12-31 结论文档 [architecture-design.md](architecture-design.md) 按「不适用模板」写五项依据、`Status: frozen`，用户确认；随阶段 3 提交（913bc09）。
 
 **类型**：架构设计
 
@@ -36,7 +38,9 @@
 
 `architecture-design.md` 按「不适用模板」写明五项不适用依据，不适用判断与依据经用户确认，`Status: frozen`。
 
-### 阶段 2：高层设计（全局）
+### 阶段 2：高层设计（全局）（已完成）
+
+> 2026-12-31 结论文档 [high-level-design.md](high-level-design.md) 按「不适用模板」写四项依据、`Status: frozen`，用户确认；随阶段 3 提交（913bc09）。
 
 **类型**：高层设计
 
@@ -124,7 +128,9 @@
 
 本实施子阶段按对应规模档位完成设计确认与实现，开发自带验证通过：三份设计技能 `SKILL.md` 无「语言判据」字样、分界段其余分句完整通顺；`detailed-design/references/criteria.md` 第 7 行与 15 条判据未变；`coding-workflow/SKILL.md`、`GLOSSARY.md`、`language-idioms/SKILL.md` 无改动；`plugin.json` 与 `marketplace.json` 版本号均为 `1.46.22`；`evals/` 未被改动。
 
-### 阶段 4：skill-judge 审查与修复
+### 阶段 4：skill-judge 审查与修复（已完成）
+
+> 2026-12-31 同一个子代理审查 architecture-design、high-level-design、detailed-design 三个技能包，首轮均未发现问题（七个组全查、无坏链、无占位符）；无交付改动、无需修复与复审；本次记录随本条提交。
 
 **类型**：skill-judge
 
