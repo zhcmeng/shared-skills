@@ -129,7 +129,9 @@
 
 本实施子阶段详细设计已批准（走不写设计文档档位的按原文完成相应确认）加本实施子阶段实现与验证通过：`coding-workflow/SKILL.md` 的 Minor 修复规则满足 `requirements.md`「怎么算做完」中属于开发交付的验收条件；`bash checks/verify.sh` 相关检查通过。
 
-### 阶段 4：开发（skill-judge 反馈后交用户确认）
+### 阶段 4：开发（skill-judge 反馈后交用户确认）（已完成）
+
+> 2026-12-31 实施子阶段 4-1 完成：`coding-workflow/references/skill-judge-dispatch.md` 四处改动（「阶段规则」第 2、3 条、「复审」、「结束条件」）与两处版本号抬至 `1.46.30`；设计经 `criteria-checker` 判据核对通过并获用户批准，实施计划经用户确认，按 Native 执行；最终评审（opus 子代理）判定 Ready to merge: Yes、无 Critical / Important / Minor；`checks/verify.sh --changed` 的 `70`（提交前提示版本号未抬，提交后消失）、`75`、`95` 通过，`90-test-case-design.sh` 既有失败经用户确认用 `--no-verify` 提交；提交 8fae8a2。
 
 **类型**：开发
 
@@ -166,7 +168,9 @@
 - mattpocock-skills:writing-for-agents：改写 skill-judge 阶段规则文本时，按给模型写文档的写法把关
 - superpowers:writing-skills：编辑既有技能时的写法与部署前自检指引
 
-#### 实施子阶段 4-1：skill-judge 反馈后交用户确认与版本号
+#### 实施子阶段 4-1：skill-judge 反馈后交用户确认与版本号（已完成）
+
+> 2026-12-31 短设计文档（small change 档位）经 `criteria-checker` 判据核对通过并获用户批准，实施计划经用户确认，按 Native 执行；交付 `skill-judge-dispatch.md` 四处改动与两处版本号 `1.46.30`；最终评审判定无 Critical / Important、无 Minor（6 条 Declined to judge 已逐条 ruling 记台账）；提交 8fae8a2。
 
 **类型**：开发
 
