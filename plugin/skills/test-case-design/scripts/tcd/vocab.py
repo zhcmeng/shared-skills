@@ -685,3 +685,26 @@ N_SWITCH_TEXT_RE = re.compile(
     r"(?<![0-9A-Za-z-])[1-9]\d*-switch(?![0-9A-Za-z-])"
 )
 MODEL_FORM_ORDER = MODEL_FORMS
+
+# 复审（prep-rereview）与差异（diff）
+DIFF_JSON = "diff.json"
+FINDINGS_MD = "findings.md"
+FIX_NOTES_MD = "fix-notes.md"
+REREVIEW_BRIEF_MD = "rereview-brief.md"
+REPORT_REREVIEW_MD = "report-rereview.md"
+REREVIEW_TITLE = "# 复审 brief"
+REREVIEW_CRITERIA_HEADING = "## 复审判据与报告格式"
+REREVIEW_CRITERIA_SECTION = "## 判据读取说明"
+REREVIEW_PATHS_SECTION = "## 材料绝对路径"
+REREVIEW_DIFF_SECTION = "## changed_fields 差异表"
+REREVIEW_CONTEXT_SECTION = "## 跨条目上下文表"
+REREVIEW_SCOPE_SECTION = "## 改动锚点口径对照附表"
+REREVIEW_SCOPE_NOTE = (
+    "附表按字面特征聚类，不宣称语义完备；附表内旧 TC 只作只读对照，"
+    "不进 S、不进 ## 已核对条目；只核对本轮改动 TC 与附表中相同输入条件与"
+    "前置状态下旧 TC 是否直接口径矛盾，有则报在本轮改动 TC，判据填 R.1-口径，"
+    "关联条目写旧 TC。"
+)
+REROUTE_TO_FULL_LINE = "reroute_to_full: true"
+REROUTE_REASONS_HEADING = "命中原因："
+REROUTE_PRECOND_REASON = "common_preconditions 发生变化"

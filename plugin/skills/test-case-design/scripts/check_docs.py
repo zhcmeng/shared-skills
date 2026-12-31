@@ -7,9 +7,10 @@ import tempfile
 from pathlib import Path
 from typing import Optional, Sequence
 
-from tcd import checks, numbering, prepare, report, review
+from tcd import checks, numbering, prepare, report, review, vocab
 
-USAGE = """用法：
+USAGE = (
+    """用法：
   check_docs.py <产出目录> [--legacy-keyword 词1 词2 ...] [--json-report <文件>] [--base <提交>]
   check_docs.py --rules
   check_docs.py issue <产出目录> <前缀> [--count <n>]
@@ -22,8 +23,15 @@ USAGE = """用法：
 prep-review 退出码：0 成功；2 用法、输入、环境错误、机械检查未退 0 或规则文件缺失。
 reconcile 退出码：0 全部应审键已核对；1 缺报告、缺已核对段或应审与已核对不一致；2 用法、输入或环境错误。
 aggregate-reports 退出码：0 表 A 已生成（未结构化解析只附注）；2 用法、输入、环境错误或 8 组未全部通过对账。
-其余子命令在后续子阶段提供。
+  check_docs.py diff <产出目录> --base <提交> [--head <提交或工作区>] --out <文件>
+  check_docs.py prep-rereview <产出目录> --base <FIX_BASE> --out <临时材料目录> --basis <依据文件> [--basis <依据文件> ...] [--src <路径> ...] [--findings <文件>] [--fix-notes <文件>] [--user-summary <文件>]
+diff 退出码：0 结构化差异已写出；2 用法、输入或环境错误（含基线/目标提交读不到或 JSON 解析失败）。
+prep-rereview 退出码：0 已生成复审 brief 与对账清单；3 命中降级全量（输出 reroute_to_full: true 与命中原因，不生成复审 brief）；2 用法、输入或环境错误。
 """
+    "复审降级阈值：S 内 TC 条数大于 "
+    f"min({vocab.REROUTE_TC_LIMIT}, ceil({vocab.REROUTE_TC_RATIO} × "
+    "当前 TC 总数)) 时转全量审核。\n"
+)
 
 
 def _usage_error(detail: Optional[str] = None) -> int:

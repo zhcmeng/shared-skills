@@ -231,9 +231,12 @@ class EntryUsageTests(unittest.TestCase):
             "prep-review",
             "reconcile",
             "aggregate-reports",
+            "diff",
+            "prep-rereview",
             "退出码",
         ):
             self.assertIn(word, out)
+        self.assertNotIn("其余子命令在后续子阶段提供。", out)
 
     def test_main_prefers_utf8_streams(self):
         buf = io.StringIO()
@@ -415,8 +418,13 @@ class EntryUsageTests(unittest.TestCase):
             "reconcile",
             "aggregate-reports",
             "机械检查未退 0",
+            "diff",
+            "prep-rereview",
+            "reroute_to_full: true",
+            "复审降级阈值",
         ):
             self.assertIn(word, out)
+        self.assertNotIn("其余子命令在后续子阶段提供。", out)
         for rule_id, _level, title, _description in vocab.RULES:
             self.assertIn(f"  {rule_id} [", out)
             expected_level = "warn" if rule_id == "W1" else "err"

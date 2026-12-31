@@ -55,6 +55,35 @@ class VocabTests(unittest.TestCase):
         self.assertIsNone(vocab.EXTRA_PREFIX_RE.fullmatch("EXT"))
         self.assertIsNone(vocab.EXTRA_PREFIX_RE.fullmatch("1EXT-"))
         self.assertIsNone(vocab.EXTRA_PREFIX_RE.fullmatch("ext "))
+        self.assertEqual(vocab.DIFF_JSON, "diff.json")
+        self.assertEqual(vocab.FINDINGS_MD, "findings.md")
+        self.assertEqual(vocab.FIX_NOTES_MD, "fix-notes.md")
+        self.assertEqual(vocab.REREVIEW_BRIEF_MD, "rereview-brief.md")
+        self.assertEqual(vocab.REPORT_REREVIEW_MD, "report-rereview.md")
+        self.assertEqual(vocab.REREVIEW_TITLE, "# 复审 brief")
+        self.assertEqual(
+            vocab.REREVIEW_CRITERIA_HEADING, "## 复审判据与报告格式"
+        )
+        self.assertEqual(vocab.REREVIEW_CRITERIA_SECTION, "## 判据读取说明")
+        self.assertEqual(vocab.REREVIEW_PATHS_SECTION, "## 材料绝对路径")
+        self.assertEqual(
+            vocab.REREVIEW_DIFF_SECTION, "## changed_fields 差异表"
+        )
+        self.assertEqual(
+            vocab.REREVIEW_CONTEXT_SECTION, "## 跨条目上下文表"
+        )
+        self.assertEqual(
+            vocab.REREVIEW_SCOPE_SECTION, "## 改动锚点口径对照附表"
+        )
+        self.assertIn("不进 S、不进 ## 已核对条目", vocab.REREVIEW_SCOPE_NOTE)
+        self.assertIn("R.1-口径", vocab.REREVIEW_SCOPE_NOTE)
+        self.assertEqual(
+            vocab.REROUTE_TO_FULL_LINE, "reroute_to_full: true"
+        )
+        self.assertEqual(vocab.REROUTE_REASONS_HEADING, "命中原因：")
+        self.assertEqual(
+            vocab.REROUTE_PRECOND_REASON, "common_preconditions 发生变化"
+        )
 
 
 class ReportTests(unittest.TestCase):
