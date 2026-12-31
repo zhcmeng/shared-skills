@@ -293,6 +293,24 @@ class ReconcileTests(unittest.TestCase):
             self.assertIn(f"对账：未完成（缺报告：{missing.resolve()}）", text)
             self.assertIn("对账未通过。", text)
 
+    def test_reconcile_state_not_parsed_from_message_text(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = make_out(Path(tmp))
+            write_file(
+                out / vocab.REPORT_MD_TEMPLATE.format(1),
+                make_checked(["TC-1", "PAYLOAD：通过（x"]),
+            )
+            code, text = run_reconcile(out)
+            self.assertEqual(code, 1)
+            self.assertIn("多报 1：PAYLOAD：通过（x", text)
+            self.assertIn("对账未通过：1 组未完成。", text)
+            self.assertNotIn("对账未通过：0 组未完成。", text)
+            code, text = run_aggregate(out)
+            self.assertEqual(code, 2)
+            self.assertIn("8 组尚未全部通过对账", text)
+            self.assertIn("组 1：未完成", text)
+            self.assertNotIn("（未知）", text)
+
 
 class ScanAndAggregateTests(unittest.TestCase):
     def test_read_expected_and_checked_keys(self):
@@ -464,6 +482,31 @@ class ScanAndAggregateTests(unittest.TestCase):
             self.assertNotIn("伪块", chunk.text)
             self.assertNotIn("TC-9", chunk.text)
 
+    def test_scan_report_duplicate_label_on_one_line_is_unstructured(self):
+        path = Path("report-1.md")
+        block = "\n".join([
+            "- 判据：1.1",
+            "- 条目：TC-1",
+            "- 覆盖项：",
+            "- 字段：input",
+            "- 问题与依据：前文 - 改法要点：混入",
+            "- 改法要点：真正的改法",
+            "- 关联条目：",
+        ])
+        text = (
+            PASS_TEXT
+            + "\n\n"
+            + block
+            + "\n\n"
+            + vocab.CHECKED_HEADING
+            + "\nTC-1\n"
+        )
+        blocks, chunks = review._scan_report(text, 1, path)
+        self.assertEqual(blocks, [])
+        self.assertEqual(len(chunks), 1)
+        self.assertEqual(chunks[0].text, block)
+        self.assertEqual(chunks[0].line_no, 3)
+
     def test_aggregate_precheck_fails_exit_2_no_write(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = make_out(Path(tmp))
@@ -543,6 +586,12 @@ class ScanAndAggregateTests(unittest.TestCase):
 
             self.assertIn("# 多组共指不符合聚合表（表 A）", table)
             self.assertIn(vocab.TABLE_A_NOTE, table)
+            self.assertIn(
+                "> 附注：某组未报某条目 ≠ 该组主张其合格。"
+                "各组只写不符合项与已核对编号，未报不代表该组主张该条合格。",
+                table,
+            )
+            self.assertIn("## 多组共指条目", table)
             self.assertIn("### TC-1", table)
             self.assertNotIn("### TC-2", table)
             self.assertIn("涉及组与判据编号：组 1（1.1）；组 4（4.1、4.2）", table)

@@ -27,6 +27,11 @@ _LABEL_PATTERNS = tuple(
 _BLOCK_START_RE = re.compile(
     r"^- " + re.escape(vocab.REPORT_BLOCK_LABELS[0]) + r"\s*[：:]"
 )
+_BLOCK_LABEL_MARKER_RE = re.compile(
+    r"- (?:"
+    + "|".join(re.escape(label) for label in vocab.REPORT_BLOCK_LABELS)
+    + r")\s*[：:]"
+)
 
 
 @dataclass(frozen=True)
@@ -49,6 +54,14 @@ class UnstructuredChunk:
     report_path: Path
     line_no: int
     text: str
+
+
+@dataclass(frozen=True)
+class _PairOutcome:
+    """一对 brief/报告的对账结果：行文本与是否通过。"""
+
+    passed: bool
+    line: str
 
 
 class _InputError(Exception):
@@ -176,14 +189,13 @@ def _default_pairs(out_dir: Path) -> list[tuple[int, Path, Path]]:
 
 def _reconcile_pairs(
     pairs: list[tuple[int, Path, Path]],
-) -> tuple[list[str], bool, bool]:
+) -> tuple[list[_PairOutcome], bool]:
     """逐对核对 brief 应审键与报告已核对键。
 
-    返回（逐对消息行、是否存在输入错、是否全过）；不打印。
+    返回（逐对结果、是否存在输入错）；不打印。
     组号为 0 时表示单对模式（行首写「对账：」）。
     """
-    lines: list[str] = []
-    all_passed = True
+    outcomes: list[_PairOutcome] = []
     for group, brief_path, report_path in pairs:
         prefix = "对账：" if group == 0 else f"组 {group}："
         brief_path = Path(brief_path)
@@ -191,34 +203,51 @@ def _reconcile_pairs(
         try:
             expected = _load_expected_keys(brief_path)
         except _InputError as exc:
-            lines.append(_input_line(str(exc)))
-            return lines, True, False
+            outcomes.append(_PairOutcome(False, _input_line(str(exc))))
+            return outcomes, True
 
         resolved_report = report_path.resolve()
         if not report_path.exists():
-            lines.append(f"{prefix}未完成（缺报告：{resolved_report}）")
-            all_passed = False
+            outcomes.append(
+                _PairOutcome(
+                    False, f"{prefix}未完成（缺报告：{resolved_report}）"
+                )
+            )
             continue
         if not report_path.is_file():
-            lines.append(_input_line(f"对账报告不是文件：{report_path}"))
-            return lines, True, False
+            outcomes.append(
+                _PairOutcome(
+                    False, _input_line(f"对账报告不是文件：{report_path}")
+                )
+            )
+            return outcomes, True
         try:
             report_text = report_path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
-            lines.append(
-                _input_line(f"对账报告读不了（读不到或不是 UTF-8）：{report_path}")
+            outcomes.append(
+                _PairOutcome(
+                    False,
+                    _input_line(
+                        f"对账报告读不了（读不到或不是 UTF-8）：{report_path}"
+                    ),
+                )
             )
-            return lines, True, False
+            return outcomes, True
         try:
             checked = _read_checked_keys(report_text)
         except _InputError as exc:
-            lines.append(_input_line(f"{exc}：{report_path}"))
-            return lines, True, False
-        if checked is None:
-            lines.append(
-                f"{prefix}未完成（报告缺「{vocab.CHECKED_HEADING}」：{resolved_report}）"
+            outcomes.append(
+                _PairOutcome(False, _input_line(f"{exc}：{report_path}"))
             )
-            all_passed = False
+            return outcomes, True
+        if checked is None:
+            outcomes.append(
+                _PairOutcome(
+                    False,
+                    f"{prefix}未完成（报告缺「{vocab.CHECKED_HEADING}」："
+                    f"{resolved_report}）",
+                )
+            )
             continue
 
         expected_set = set(expected)
@@ -226,15 +255,22 @@ def _reconcile_pairs(
         missing = sorted(expected_set - checked_set)
         extra = sorted(checked_set - expected_set)
         if missing or extra:
-            all_passed = False
-            lines.append(
-                f"{prefix}未完成（应审 {len(expected_set)}，已核对 {len(checked_set)}，"
-                f"缺审 {len(missing)}：{_join_keys(missing)}；"
-                f"多报 {len(extra)}：{_join_keys(extra)}）"
+            outcomes.append(
+                _PairOutcome(
+                    False,
+                    f"{prefix}未完成（应审 {len(expected_set)}，已核对 "
+                    f"{len(checked_set)}，缺审 {len(missing)}："
+                    f"{_join_keys(missing)}；多报 {len(extra)}："
+                    f"{_join_keys(extra)}）",
+                )
             )
         else:
-            lines.append(f"{prefix}通过（应审 {len(expected_set)} 键）")
-    return lines, False, all_passed
+            outcomes.append(
+                _PairOutcome(
+                    True, f"{prefix}通过（应审 {len(expected_set)} 键）"
+                )
+            )
+    return outcomes, False
 
 
 def cmd_reconcile(
@@ -256,18 +292,18 @@ def cmd_reconcile(
         pairs = [(0, Path(brief), Path(report_path))]
     else:
         pairs = _default_pairs(out_dir)
-    lines, has_input_error, all_passed = _reconcile_pairs(pairs)
-    report.emit("\n".join(lines))
+    outcomes, has_input_error = _reconcile_pairs(pairs)
+    report.emit("\n".join(outcome.line for outcome in outcomes))
     if has_input_error:
         return report.EXIT_USAGE
-    if all_passed:
+    failed = sum(1 for outcome in outcomes if not outcome.passed)
+    if failed == 0:
         report.emit("对账通过。")
         return report.EXIT_OK
     if single:
         report.emit("对账未通过。")
     else:
-        passed = sum(1 for line in lines if "：通过（" in line)
-        report.emit(f"对账未通过：{len(lines) - passed} 组未完成。")
+        report.emit(f"对账未通过：{failed} 组未完成。")
     return report.EXIT_ISSUES
 
 
@@ -298,6 +334,14 @@ def _try_parse_block(lines: list[str], start: int) -> Optional[list[str]]:
     return values
 
 
+def _has_embedded_block_label(values: list[str]) -> bool:
+    """任一字段值内嵌另一条块标签（同一行重复标签）返回 True。"""
+    return any(
+        _BLOCK_LABEL_MARKER_RE.search(value) is not None
+        for value in values
+    )
+
+
 def _scan_report(
     text: str, group: int, path: Path
 ) -> tuple[list[ParsedBlock], list[UnstructuredChunk]]:
@@ -325,6 +369,17 @@ def _scan_report(
         if _BLOCK_START_RE.match(line):
             values = _try_parse_block(lines, index)
             if values is not None:
+                if _has_embedded_block_label(values):
+                    unstructured.append(
+                        UnstructuredChunk(
+                            group,
+                            path,
+                            index + 1,
+                            "\n".join(lines[index:index + label_count]),
+                        )
+                    )
+                    index += label_count
+                    continue
                 criterion, item = values[0], values[1]
                 if item_re.match(item) and criterion:
                     blocks.append(
@@ -525,9 +580,9 @@ def cmd_aggregate_reports(out_dir: Path) -> int:
             f"aggregate-reports 输入错误：目录不存在或不是目录：{out_dir}"
         )
         return report.EXIT_USAGE
-    lines, has_input_error, all_passed = _reconcile_pairs(_default_pairs(out_dir))
-    if has_input_error or not all_passed:
-        failed = [line for line in lines if "：通过（" not in line]
+    outcomes, has_input_error = _reconcile_pairs(_default_pairs(out_dir))
+    failed = [outcome.line for outcome in outcomes if not outcome.passed]
+    if has_input_error or failed:
         detail = "；".join(failed) if failed else "（未知）"
         report.emit("8 组尚未全部通过对账，未生成表 A：" + detail)
         return report.EXIT_USAGE
