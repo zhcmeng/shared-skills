@@ -238,6 +238,18 @@ def _squash(text: str) -> str:
     return _WHITESPACE_RE.sub(" ", text).strip()
 
 
+def _has_infeasible_reason(value: Any) -> bool:
+    """非空串即视为不可行理由（含纯空白）。
+
+    机械检查 B14 要求可行时严格为空串；纯空白串 strip() == "" 但原串非空，
+    这里按不可行处理。正常数据里不会出现纯空白理由，因此不影响正常数据。
+    """
+    text = _text(value)
+    if text.strip() == "":
+        return text != ""
+    return True
+
+
 def _num_text(value: Any) -> str:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return _text(value)
@@ -686,7 +698,7 @@ def _index_python_file(path: Path, rel: str) -> list[str]:
             and isinstance(node.value, str)
             and len(node.value) >= 4
         ):
-            parts.append(f"字符串：{_squash(node.value)}")
+            parts.append(f"字符串：{node.value}")
         for part in parts:
             items.append((lineno, col, sequence, part))
             sequence += 1
@@ -828,7 +840,7 @@ def _expand_element(model: Any, element_id: str) -> str:
         elif valid is False:
             valid_text = "false"
         else:
-            valid_text = str(valid)
+            valid_text = "（非布尔值）"
         return (
             f"{element_id}: from={_text(transition.get('from'))}，"
             f"event={_text(transition.get('event'))}，"
@@ -966,7 +978,7 @@ def _expand_tcov(ctx: _Context, tcov: Any) -> list[str]:
         f"{_text(tcov.get('variant'))}｜{_text(tcov.get('description'))}"
     ]
     reason = _text(tcov.get("infeasible_reason"))
-    if reason.strip() != "":
+    if _has_infeasible_reason(tcov.get("infeasible_reason")):
         lines.append(f"infeasible_reason：{reason}")
     for ref in _as_list(tcov.get("trace_refs")):
         ref = _as_dict(ref)
@@ -1239,25 +1251,51 @@ def _clause_hits(text: str, words: Sequence[str]) -> list[tuple[str, str]]:
     return hits
 
 
-def _shared_paths_lines(material: _Material) -> list[str]:
+def _common_path_lines(
+    material: _Material,
+    json_label: str = "- 六个 JSON",
+    shared_suffix: str = "",
+) -> dict[str, list[str]]:
+    """六 JSON、依据、源码、rules、shared、user-summary 的路径行。
+
+    各调用方按自己的顺序拼接并追加专属路径。
+    """
     request = material.request
-    lines = ["## 材料绝对路径", ""]
-    lines.append("- 六个 JSON（按 loader.SIX_FILES 顺序）：")
+    json_lines = [json_label + "："]
     for name in loader.SIX_FILES:
-        lines.append(f"  - {name}：{_abs_path(request.root / name)}")
-    lines.append("- 测试依据文件：")
+        json_lines.append(f"  - {name}：{_abs_path(request.root / name)}")
+    basis_lines = ["- 测试依据文件："]
     for path in request.basis:
-        lines.append(f"  - {_abs_path(path)}")
-    lines.extend(_source_lines(request, "源码路径"))
-    lines.append(
-        f"- {vocab.RULES_TXT}：{_abs_path(request.out_dir / vocab.RULES_TXT)}"
+        basis_lines.append(f"  - {_abs_path(path)}")
+    return {
+        "json": json_lines,
+        "basis": basis_lines,
+        "sources": _source_lines(request, "源码路径"),
+        "rules": [
+            f"- {vocab.RULES_TXT}："
+            f"{_abs_path(request.out_dir / vocab.RULES_TXT)}"
+        ],
+        "shared": [
+            f"- {vocab.SHARED_MD}{shared_suffix}："
+            f"{_abs_path(request.out_dir / vocab.SHARED_MD)}"
+        ],
+        "user_summary": [
+            f"- {vocab.USER_SUMMARY_MD}：{_user_summary_display(material)}"
+        ],
+    }
+
+
+def _shared_paths_lines(material: _Material) -> list[str]:
+    paths = _common_path_lines(
+        material, json_label="- 六个 JSON（按 loader.SIX_FILES 顺序）"
     )
-    lines.append(
-        f"- {vocab.USER_SUMMARY_MD}：{_user_summary_display(material)}"
-    )
-    lines.append(
-        f"- {vocab.SHARED_MD}：{_abs_path(request.out_dir / vocab.SHARED_MD)}"
-    )
+    lines = ["## 材料绝对路径", ""]
+    lines.extend(paths["json"])
+    lines.extend(paths["basis"])
+    lines.extend(paths["sources"])
+    lines.extend(paths["rules"])
+    lines.extend(paths["user_summary"])
+    lines.extend(paths["shared"])
     return lines
 
 
@@ -1485,7 +1523,8 @@ def _clusters_by_category(
 
     tcov_to_tcs = _tcov_to_tcs(ctx)
     c_blocks: list[tuple[str, list[str]]] = []
-    for tcov_id in _sorted_ids(_tcov_ids(ctx)):
+    tcov_ids = set(_tcov_ids(ctx)) | set(tcov_to_tcs)
+    for tcov_id in _sorted_ids(list(tcov_ids)):
         members = [
             tc_id
             for tc_id in tcov_to_tcs.get(tcov_id, [])
@@ -1619,8 +1658,7 @@ def _pair_keys(ctx: _Context) -> list[str]:
             first_rows[tcov_id] = row
     pairs: set[str] = set()
     for tcov_id, tcov in tcov_by_id.items():
-        reason = tcov.get("infeasible_reason")
-        if isinstance(reason, str) and reason.strip() != "":
+        if _has_infeasible_reason(tcov.get("infeasible_reason")):
             continue
         row = first_rows.get(tcov_id)
         if row is None:
@@ -1655,7 +1693,7 @@ def _model_has_infeasible(model: dict[str, Any]) -> bool:
     for rule in _as_list(model.get("rules")):
         if (
             isinstance(rule, dict)
-            and _text(rule.get("infeasible_reason")).strip() != ""
+            and _has_infeasible_reason(rule.get("infeasible_reason"))
         ):
             return True
     return len(_as_list(model.get("constraints"))) > 0
@@ -1697,7 +1735,7 @@ def _sublist_lines(ctx: _Context, group: int) -> list[str]:
             tcov["id"]
             for tcov in ctx.tcovs
             if isinstance(tcov.get("id"), str)
-            and _text(tcov.get("infeasible_reason")).strip() != ""
+            and _has_infeasible_reason(tcov.get("infeasible_reason"))
         ]
         special_models = [
             model["id"]
@@ -1737,23 +1775,14 @@ def _sublist_lines(ctx: _Context, group: int) -> list[str]:
 
 def _brief_paths_block(material: _Material, group: int) -> str:
     request = material.request
+    paths = _common_path_lines(material)
     lines = ["## 材料绝对路径与只读边界", ""]
-    lines.append("- 六个 JSON：")
-    for name in loader.SIX_FILES:
-        lines.append(f"  - {name}：{_abs_path(request.root / name)}")
-    lines.append("- 测试依据文件：")
-    for path in request.basis:
-        lines.append(f"  - {_abs_path(path)}")
-    lines.extend(_source_lines(request, "源码路径"))
-    lines.append(
-        f"- {vocab.RULES_TXT}：{_abs_path(request.out_dir / vocab.RULES_TXT)}"
-    )
-    lines.append(
-        f"- {vocab.SHARED_MD}：{_abs_path(request.out_dir / vocab.SHARED_MD)}"
-    )
-    lines.append(
-        f"- {vocab.USER_SUMMARY_MD}：{_user_summary_display(material)}"
-    )
+    lines.extend(paths["json"])
+    lines.extend(paths["basis"])
+    lines.extend(paths["sources"])
+    lines.extend(paths["rules"])
+    lines.extend(paths["shared"])
+    lines.extend(paths["user_summary"])
     brief_name = vocab.BRIEF_MD_TEMPLATE.format(group)
     lines.append(f"- 本 brief：{_abs_path(request.out_dir / brief_name)}")
     report_name = vocab.REPORT_MD_TEMPLATE.format(group)
@@ -1848,7 +1877,8 @@ def _group1_attachment(material: _Material) -> list[str]:
     else:
         lines.append(vocab.EMPTY_LIST_MARK)
     lines.extend(["", "### TC ↔ TCOV ↔ 模型元素展开", ""])
-    lines.extend(_expand_models(ctx))
+    expansion = _expand_models(ctx)
+    lines.extend(expansion if expansion else [vocab.EMPTY_LIST_MARK])
     lines.extend(["", "### 规则文件", ""])
     lines.append(f"- {_abs_path(request.out_dir / vocab.RULES_TXT)}")
     lines.append("机械项已由脚本检查，不查不报。")
@@ -1894,7 +1924,10 @@ def _group2_attachment(material: _Material) -> list[str]:
                 f"传递闭包={_list_text(closure)}"
             )
             for ref in closure:
-                ref_case = _as_dict(_find_case(ctx, ref))
+                ref_case = _find_case(ctx, ref)
+                if ref_case is None:
+                    continue
+                ref_case = _as_dict(ref_case)
                 lines.append(
                     f"{ref}：goal={_squash(_text(ref_case.get('goal')))}；"
                     f"preconditions="
@@ -2208,27 +2241,43 @@ def _dec_full_lines(dec: Any) -> list[str]:
 
 
 def _expected_literals(expected: str) -> list[tuple[str, str]]:
-    """按 字面量 → 退出码 → 错误码 提取，同类去重保持出现顺序。"""
+    """按 字面量 → 退出码 → 错误码 提取；同类按出现位置去重保序。"""
     result: list[tuple[str, str]] = []
     seen: set[tuple[str, str]] = set()
 
-    def add(category: str, value: str) -> None:
-        key = (category, value)
-        if key in seen:
-            return
-        seen.add(key)
-        result.append(key)
+    def add(category: str, matches: list[tuple[int, str]]) -> None:
+        for _position, value in sorted(matches, key=lambda item: item[0]):
+            if value == "":
+                continue
+            key = (category, value)
+            if key in seen:
+                continue
+            seen.add(key)
+            result.append(key)
 
-    for pattern in _LITERAL_RES:
-        for match in pattern.finditer(expected):
-            inner = match.group(0)[1:-1]
-            if inner != "":
-                add("字面量", inner)
-    for pattern in _CLUSTER_EXIT_RES:
-        for match in pattern.finditer(expected):
-            add("退出码", match.group(1))
-    for match in _CLUSTER_CODE_RE.finditer(expected):
-        add("错误码", match.group(0))
+    add(
+        "字面量",
+        [
+            (match.start(), match.group(0)[1:-1])
+            for pattern in _LITERAL_RES
+            for match in pattern.finditer(expected)
+        ],
+    )
+    add(
+        "退出码",
+        [
+            (match.start(), match.group(1))
+            for pattern in _CLUSTER_EXIT_RES
+            for match in pattern.finditer(expected)
+        ],
+    )
+    add(
+        "错误码",
+        [
+            (match.start(), match.group(0))
+            for match in _CLUSTER_CODE_RE.finditer(expected)
+        ],
+    )
     return result
 
 
@@ -2522,7 +2571,7 @@ def _group5_attachment(material: _Material) -> list[str]:
         for rule in _as_list(model.get("rules")):
             rule = _as_dict(rule)
             reason = _text(rule.get("infeasible_reason"))
-            if reason.strip() != "":
+            if _has_infeasible_reason(rule.get("infeasible_reason")):
                 element_reasons.append(
                     f"{tm_id}｜rules[{_text(rule.get('id'))}]."
                     f"infeasible_reason={reason}"
@@ -2562,7 +2611,7 @@ def _group5_attachment(material: _Material) -> list[str]:
             feasible_hits = 0
             for tcov_id in hits_sorted:
                 tcov = _as_dict(_find_in_list(ctx.tcovs, tcov_id))
-                if _text(tcov.get("infeasible_reason")).strip() != "":
+                if _has_infeasible_reason(tcov.get("infeasible_reason")):
                     infeasible_hits += 1
                 else:
                     feasible_hits += 1
@@ -2589,9 +2638,11 @@ def _group5_attachment(material: _Material) -> list[str]:
     unmatched: list[str] = []
     for tcov in ctx.tcovs:
         tcov = _as_dict(tcov)
-        reason = _text(tcov.get("infeasible_reason"))
         tcov_id = _text(tcov.get("id"))
-        if reason.strip() == "" or tcov_id in hit_tcov_ids:
+        if (
+            not _has_infeasible_reason(tcov.get("infeasible_reason"))
+            or tcov_id in hit_tcov_ids
+        ):
             continue
         unmatched.append(tcov_id)
     if unmatched:
@@ -2627,7 +2678,7 @@ def _group5_attachment(material: _Material) -> list[str]:
                 tcov_id = _text(tcov.get("id"))
                 if tcov_id in seen_tcovs:
                     continue
-                if _text(tcov.get("infeasible_reason")) != "":
+                if _has_infeasible_reason(tcov.get("infeasible_reason")):
                     continue
                 if any(
                     _text(_as_dict(ref).get("tm_ref")) == tm_id
@@ -2721,13 +2772,17 @@ def _tcov_ref_models(
 
 def _group6_scenario_lines(ctx: _Context, tcov: Any) -> list[str]:
     entries: list[str] = []
+    scenario_found = False
     for _tm_id, model, element_ids in _tcov_ref_models(ctx, tcov):
         if model.get("model_form") != "场景":
             continue
+        scenario_found = True
         for element_id in element_ids:
             entries.append(_expand_element(model, element_id))
     if entries:
         return ["- 场景步骤：" + "；".join(entries)]
+    if scenario_found:
+        return ["- 场景步骤：" + vocab.EMPTY_LIST_MARK]
     return ["- 场景步骤：不适用"]
 
 
@@ -3180,9 +3235,9 @@ def _group7_tp_pair_matrix_section(ctx: _Context) -> list[str]:
                 f"{second_id}.pre_tp_refs="
                 f"{_list_text(_str_list(second.get('pre_tp_refs')))}｜"
                 f"{first_id}.change_scope="
-                f"{_text(first.get('change_scope'))}｜"
+                f"{_squash(_text(first.get('change_scope')))}｜"
                 f"{second_id}.change_scope="
-                f"{_text(second.get('change_scope'))}｜"
+                f"{_squash(_text(second.get('change_scope')))}｜"
                 f"{first_id}.startup="
                 f"{_squash(_text(first.get('startup')))}｜"
                 f"{second_id}.startup="
@@ -3627,11 +3682,11 @@ def _group7_env_and_step0_section(ctx: _Context) -> list[str]:
         for dec in step0:
             lines.append(
                 f"- {_text(dec.get('id'))}｜"
-                f"step={_squash(_text(dec.get('step')))}｜"
-                f"source={_squash(_text(dec.get('source')))}｜"
-                f"decision={_squash(_text(dec.get('decision')))}｜"
-                f"rationale={_squash(_text(dec.get('rationale')))}｜"
-                f"alternatives={_squash(_text(dec.get('alternatives')))}"
+                f"step={_text(dec.get('step'))}｜"
+                f"source={_text(dec.get('source'))}｜"
+                f"decision={_text(dec.get('decision'))}｜"
+                f"rationale={_text(dec.get('rationale'))}｜"
+                f"alternatives={_text(dec.get('alternatives'))}"
             )
     else:
         lines.append(vocab.EMPTY_LIST_MARK)
@@ -3829,21 +3884,16 @@ def _render_brief(material: _Material, group: int) -> str:
 
 def _overall_paths_block(material: _Material) -> str:
     request = material.request
+    paths = _common_path_lines(
+        material,
+        shared_suffix="（含「跨条目全量一行总览表」「高相关簇表」两节）",
+    )
     lines = ["## 材料绝对路径与只读边界", ""]
-    lines.append("- 六个 JSON：")
-    for name in loader.SIX_FILES:
-        lines.append(f"  - {name}：{_abs_path(request.root / name)}")
-    lines.append("- 测试依据文件：")
-    for path in request.basis:
-        lines.append(f"  - {_abs_path(path)}")
-    lines.extend(_source_lines(request, "源码路径"))
-    lines.append(
-        f"- {vocab.RULES_TXT}：{_abs_path(request.out_dir / vocab.RULES_TXT)}"
-    )
-    lines.append(
-        f"- {vocab.SHARED_MD}（含「跨条目全量一行总览表」「高相关簇表」两节）："
-        f"{_abs_path(request.out_dir / vocab.SHARED_MD)}"
-    )
+    lines.extend(paths["json"])
+    lines.extend(paths["basis"])
+    lines.extend(paths["sources"])
+    lines.extend(paths["rules"])
+    lines.extend(paths["shared"])
     lines.append(
         f"- {vocab.TABLE_A_MD}：{_abs_path(request.out_dir / vocab.TABLE_A_MD)}"
     )
@@ -3852,9 +3902,7 @@ def _overall_paths_block(material: _Material) -> str:
         lines.append(
             f"- {report_name}：{_abs_path(request.out_dir / report_name)}"
         )
-    lines.append(
-        f"- {vocab.USER_SUMMARY_MD}：{_user_summary_display(material)}"
-    )
+    lines.extend(paths["user_summary"])
     lines.append(
         f"- {vocab.REPORT_OVERALL_MD}（唯一可写文件）："
         f"{_abs_path(request.out_dir / vocab.REPORT_OVERALL_MD)}"

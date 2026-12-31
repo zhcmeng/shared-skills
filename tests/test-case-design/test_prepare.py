@@ -5,6 +5,7 @@
     python tests/test-case-design/test_prepare.py
 """
 
+import atexit
 import contextlib
 import io
 import json
@@ -244,12 +245,22 @@ def make_review_root(tmp: Path) -> Path:
     return root
 
 
+_MODULE_TMP: Optional[tempfile.TemporaryDirectory] = None
+
+
+def _temp_dir(directory: Optional[Path] = None) -> Path:
+    """返回可用的临时目录；未给出时用模块级 TemporaryDirectory（退出清理）。"""
+    global _MODULE_TMP
+    if directory is not None:
+        return Path(directory)
+    if _MODULE_TMP is None:
+        _MODULE_TMP = tempfile.TemporaryDirectory(prefix="tcd-prepare-test-")
+        atexit.register(_MODULE_TMP.cleanup)
+    return Path(_MODULE_TMP.name)
+
+
 def tmp_basis_file(directory: Optional[Path] = None) -> Path:
-    base = (
-        Path(directory)
-        if directory is not None
-        else Path(tempfile.mkdtemp())
-    )
+    base = _temp_dir(directory)
     base.mkdir(parents=True, exist_ok=True)
     path = base / "basis-1.txt"
     path.write_text("依据文件第一行\n", encoding="utf-8")
@@ -257,11 +268,7 @@ def tmp_basis_file(directory: Optional[Path] = None) -> Path:
 
 
 def tmp_mech_report(issues, directory: Optional[Path] = None) -> Path:
-    base = (
-        Path(directory)
-        if directory is not None
-        else Path(tempfile.mkdtemp())
-    )
+    base = _temp_dir(directory)
     base.mkdir(parents=True, exist_ok=True)
     path = base / "mech-report.json"
     path.write_text(
@@ -272,14 +279,16 @@ def tmp_mech_report(issues, directory: Optional[Path] = None) -> Path:
 
 
 def make_request(root: Path, out: Path, **overrides) -> prepare.PrepReviewRequest:
-    basis = tmp_basis_file()
+    inputs = out.parent / (out.name + "-inputs")
+    inputs.mkdir(parents=True, exist_ok=True)
+    basis = tmp_basis_file(inputs)
     kwargs = dict(
         root=root,
         out_dir=out,
         basis=(basis,),
         sources=(),
         user_summary=None,
-        mech_report=tmp_mech_report([]),
+        mech_report=tmp_mech_report([], inputs),
         baseline_diff=None,
     )
     kwargs.update(overrides)
@@ -359,7 +368,9 @@ def make_docs(
 
 class ReviewDirTests(unittest.TestCase):
     def test_review_dir_is_stable_absolute_and_does_not_create(self):
-        root = Path(tempfile.mkdtemp())
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
         first = prepare.review_dir(root)
         second = prepare.review_dir(root / ".")
         self.assertEqual(first, second)
@@ -441,6 +452,26 @@ class ExpandTests(unittest.TestCase):
         )
         self.assertIn(
             "未找到转换", prepare._expand_element(self.state_model, "T9")
+        )
+        non_bool = dict(
+            self.state_model,
+            transitions=[dict(self.state_model["transitions"][0], valid="是")],
+        )
+        text = prepare._expand_element(non_bool, "T1")
+        self.assertIn("valid=（非布尔值）", text)
+        self.assertNotIn("valid=None", text)
+        missing = dict(
+            self.state_model,
+            transitions=[
+                {
+                    key: value
+                    for key, value in self.state_model["transitions"][0].items()
+                    if key != "valid"
+                }
+            ],
+        )
+        self.assertIn(
+            "valid=（非布尔值）", prepare._expand_element(missing, "T1")
         )
 
     def test_decision_table_expansion(self):
@@ -1263,7 +1294,9 @@ class Group123Tests(unittest.TestCase):
         self.assertIn("TC-1｜候选词=测试人员", sec31)
         self.assertIn("候选提示非结论", sec31)
         sec32 = _section(attach, "### 3.2 指代候选卡", "### ")
-        self.assertIn("上面那段", sec32)
+        self.assertIn(
+            "input｜候选词=上面那段｜分句=上面那段说明需要核对", sec32
+        )
         self.assertIn("冒号后", sec32)
         self.assertIn("候选提示非结论", sec32)
         inside = [
@@ -1464,6 +1497,7 @@ class Group456Tests(unittest.TestCase):
             "from pathlib import Path\n"
             f"MARKER = Path({str(marker)!r})\n"
             "RC = 3\n"
+            'SPACED = "payload  spaced"\n'
             'MARKER.write_text("ran", encoding="utf-8")\n'
             "def f(x):\n"
             "    if x > 1:\n"
@@ -1483,8 +1517,9 @@ class Group456Tests(unittest.TestCase):
         attach = self._attachment(out, 4)
         section = _section(attach, "### 源码静态索引", "### ")
         self.assertIn("sample.py", section)
-        self.assertIn("sys.exit", section)
-        self.assertIn("2", section)
+        self.assertIn("sample.py:10：sys.exit(2)", section)
+        self.assertIn("字符串：payload  spaced", section)
+        self.assertNotIn("payload spaced", section)
         self.assertTrue("RC" in section or "3" in section)
         self.assertIn("x > 1", section)
         self.assertIn("payload", section)
@@ -1663,7 +1698,10 @@ class Group456Tests(unittest.TestCase):
         tech_table = _section(
             attach, "### 全方案技术组合结构表", "### "
         )
-        self.assertIn("strategy.techniques", tech_table)
+        self.assertIn(
+            "strategy.techniques 并集（2 种）：组合测试、状态转移测试",
+            tech_table,
+        )
         self.assertIn("TM-2", tech_table)
 
     def test_group6_pairs_boundary_and_scenario(self):
@@ -1782,6 +1820,15 @@ class Group456Tests(unittest.TestCase):
                 ],
                 "infeasible_reason": "",
             },
+            {
+                "id": "TCOV-4",
+                "english_name": "scenario_no_element",
+                "description": "场景空元素",
+                "technique": "场景测试",
+                "variant": "",
+                "trace_refs": [{"tm_ref": "TM-2", "element_ids": []}],
+                "infeasible_reason": "",
+            },
         ]
         cases = [
             make_case(
@@ -1830,6 +1877,7 @@ class Group456Tests(unittest.TestCase):
             {"tcov": "TCOV-1", "tc_refs": ["TC-1"]},
             {"tcov": "TCOV-2", "tc_refs": ["TC-2"]},
             {"tcov": "TCOV-3", "tc_refs": ["TC-3"]},
+            {"tcov": "TCOV-4", "tc_refs": ["TC-1"]},
         ]
         root = write_group456_root(
             self.tmp / "g6-root",
@@ -1878,6 +1926,92 @@ class Group456Tests(unittest.TestCase):
         self.assertIn("constraints", block3)
         self.assertIn("命中情况", block3)
         self.assertIn("C1", block3)
+        block4 = block_for("TC-1|TCOV-4")
+        self.assertIn("- 场景步骤：（无）", block4)
+        self.assertNotIn("- 场景步骤：不适用", block4)
+
+    def test_group2_closure_skips_missing_case(self):
+        root = write_group456_root(
+            self.tmp / "g2-skip-root",
+            cases=[make_case("TC-1", pre_tc_refs=["TC-99"])],
+        )
+        code, stdout, out = run_group456_prep(self.tmp / "g2-skip-case", root)
+        self.assertEqual(code, 0, stdout)
+        section = _section(
+            self._attachment(out, 2), "### 公共前置与前置闭包", "### "
+        )
+        self.assertIn("TC-1：直接前置=TC-99；传递闭包=TC-99", section)
+        self.assertNotIn("TC-99：goal=", section)
+
+    def test_c_cluster_includes_tcov_only_in_coverage_map(self):
+        root = write_group456_root(
+            self.tmp / "c-cluster-root",
+            cases=[make_case("TC-1"), make_case("TC-2")],
+            coverage_map=[{"tcov": "TCOV-9", "tc_refs": ["TC-1", "TC-2"]}],
+        )
+        code, stdout, out = run_group456_prep(
+            self.tmp / "c-cluster-case", root
+        )
+        self.assertEqual(code, 0, stdout)
+        shared = (out / vocab.SHARED_MD).read_text(encoding="utf-8")
+        clusters = _section(shared, "## 高相关簇表", "## ")
+        self.assertIn("### 簇 c1：覆盖同一 TCOV=TCOV-9", clusters)
+        self.assertIn("成员：TC-1、TC-2", clusters)
+
+    def test_expected_literals_order_follows_text_position(self):
+        self.assertEqual(
+            prepare._expected_literals('先 "甲值" 后 `乙值`'),
+            [("字面量", "甲值"), ("字面量", "乙值")],
+        )
+
+    def test_infeasible_reason_whitespace_is_infeasible(self):
+        model = {
+            "id": "TM-1",
+            "english_name": "state_model",
+            "goal": "验证状态",
+            "model_form": "状态转移",
+            "risk_level": "中",
+            "strategy": {
+                "techniques": ["状态转移测试"],
+                "note": "状态说明",
+                "variant": "全状态",
+            },
+            "states": ["待支付"],
+            "events": ["支付"],
+            "transitions": [],
+        }
+        tcov = {
+            "id": "TCOV-1",
+            "english_name": "tcov_space",
+            "description": "空白理由",
+            "technique": "状态转移测试",
+            "variant": "全状态",
+            "trace_refs": [
+                {"tm_ref": "TM-1", "element_ids": ["待支付"]}
+            ],
+            "infeasible_reason": "   ",
+        }
+        root = write_group456_root(
+            self.tmp / "ws-root",
+            models=[model],
+            tcovs=[tcov],
+            cases=[make_case("TC-1")],
+            coverage_map=[{"tcov": "TCOV-1", "tc_refs": []}],
+        )
+        code, stdout, out = run_group456_prep(self.tmp / "ws-case", root)
+        self.assertEqual(code, 0, stdout)
+        risk_table = _section(
+            self._attachment(out, 5), "### 有档位模型选档对照表", "### "
+        )
+        self.assertIn("可行 TCOV 条数=0", risk_table)
+        brief5 = self._brief(out, 5)
+        sub5 = section_between(
+            brief5, "## 各判据适用子清单", "## 材料绝对路径与只读边界"
+        )
+        line_52 = next(
+            line for line in sub5.splitlines() if line.startswith("- 5.2：")
+        )
+        self.assertIn("TCOV-1", line_52)
 
     def test_group4_6_empty_lists_stay_safe(self):
         root = write_group456_root(
@@ -1886,6 +2020,13 @@ class Group456Tests(unittest.TestCase):
         )
         code, stdout, out = run_group456_prep(self.tmp / "empty-case", root)
         self.assertEqual(code, 0, stdout)
+        attach1 = self._attachment(out, 1)
+        self.assertEqual(
+            _section(
+                attach1, "### TC ↔ TCOV ↔ 模型元素展开", "### "
+            ).strip(),
+            vocab.EMPTY_LIST_MARK,
+        )
         attach4 = self._attachment(out, 4)
         src_section = _section(attach4, "### 源码静态索引", "### ")
         self.assertIn("（未提供源码路径，本附件不生成）", src_section)
@@ -2141,6 +2282,93 @@ class Group78Tests(unittest.TestCase):
         self.assertNotIn("TP-2 ↔ TP-3", section)
         self.assertNotIn("TP-3 ↔ TP-2", section)
 
+    def test_group7_pair_matrix_common_pre_tp_and_env(self):
+        procs = [
+            {
+                "id": "TP-1",
+                "english_name": "tp_one",
+                "goal": "流程一",
+                "executor": "脚本",
+                "change_scope": "只读",
+                "startup": "启动服务",
+                "ordered_tc_refs": ["TC-1"],
+                "relation": "无",
+                "stop_and_teardown": "无",
+                "env_refs": ["ENV-1"],
+                "data_refs": [],
+                "pre_tp_refs": [],
+            },
+            {
+                "id": "TP-2",
+                "english_name": "tp_two",
+                "goal": "流程二",
+                "executor": "脚本",
+                "change_scope": "只读",
+                "startup": "启动服务",
+                "ordered_tc_refs": ["TC-2"],
+                "relation": "无",
+                "stop_and_teardown": "无",
+                "env_refs": [],
+                "data_refs": [],
+                "pre_tp_refs": ["TP-1"],
+            },
+            {
+                "id": "TP-3",
+                "english_name": "tp_three",
+                "goal": "流程三",
+                "executor": "脚本",
+                "change_scope": "会\n写  ",
+                "startup": "启动服务",
+                "ordered_tc_refs": ["TC-3"],
+                "relation": "无",
+                "stop_and_teardown": "无",
+                "env_refs": ["ENV-1"],
+                "data_refs": [],
+                "pre_tp_refs": ["TP-1"],
+            },
+        ]
+        root = write_group456_root(
+            self.tmp / "g7-pair45-root",
+            procs=procs,
+            cases=[
+                make_case("TC-1"),
+                make_case("TC-2"),
+                make_case("TC-3"),
+            ],
+            env=[
+                {
+                    "id": "ENV-1",
+                    "english_name": "order_env",
+                    "item_name": "订单服务",
+                    "description": "可启动服务",
+                }
+            ],
+        )
+        code, stdout, out = run_group78_prep(
+            self.tmp / "g7-pair45-case", root
+        )
+        self.assertEqual(code, 0, stdout)
+        section = _section(
+            self._attachment(out, 7), "### g7-tp-pair-matrix", "### "
+        )
+        lines = section.splitlines()
+
+        def pair_line(a: str, b: str) -> str:
+            matched = [
+                line for line in lines
+                if line.startswith(f"- {a} ↔ {b}｜")
+            ]
+            self.assertEqual(len(matched), 1, section)
+            return matched[0]
+
+        line23 = pair_line("TP-2", "TP-3")
+        self.assertIn("满足条件=④", line23)
+        line13 = pair_line("TP-1", "TP-3")
+        self.assertIn("满足条件=③、⑤", line13)
+        self.assertIn("TP-3.change_scope=会 写", line13)
+        line12 = pair_line("TP-1", "TP-2")
+        self.assertIn("满足条件=③", line12)
+
     def test_group7_pre_ref_candidates_and_adjacent(self):
         state_model = {
             "id": "TM-1",
@@ -2182,6 +2410,10 @@ class Group78Tests(unittest.TestCase):
         parts["models"] = [state_model]
         parts["tcovs"] = [tcov]
         parts["coverage_map"] = [{"tcov": "TCOV-1", "tc_refs": ["TC-1"]}]
+        parts["procs"][0]["startup"] = "准备 DATA-1，先完成 TC-4"
+        parts["cases"][0]["preconditions"] = (
+            "在 TC-3 之后；不能提 TC-2；先做 TC-5 至 TC-6"
+        )
         root = write_group456_root(self.tmp / "g7-pre-root", **parts)
         code, stdout, out = run_group78_prep(self.tmp / "g7-pre-case", root)
         self.assertEqual(code, 0, stdout)
@@ -2193,6 +2425,16 @@ class Group78Tests(unittest.TestCase):
         )
         self.assertIn(
             "候选 TC-2｜来源=preconditions｜分句=不能提 TC-2", section
+        )
+        self.assertIn(
+            "候选 TC-4｜来源=TP-1.startup｜分句=准备 DATA-1，先完成 TC-4",
+            section,
+        )
+        self.assertIn(
+            "候选 TC-5｜来源=preconditions｜分句=先做 TC-5 至 TC-6", section
+        )
+        self.assertIn(
+            "候选 TC-6｜来源=preconditions｜分句=先做 TC-5 至 TC-6", section
         )
         self.assertIn("候选含否定/条件句，必须读原句判断", section)
         adj_line = next(
@@ -2211,9 +2453,9 @@ class Group78Tests(unittest.TestCase):
         self.assertIn("to=已支付", section)
 
     def test_group7_data_reset_pairs_and_text_hint(self):
-        root = write_group456_root(
-            self.tmp / "g7-reset-root", **group78_fixture()
-        )
+        parts = group78_fixture()
+        parts["procs"][2]["startup"] = "启动独立服务，清理 DATA-2"
+        root = write_group456_root(self.tmp / "g7-reset-root", **parts)
         code, stdout, out = run_group78_prep(self.tmp / "g7-reset-case", root)
         self.assertEqual(code, 0, stdout)
         attach = self._attachment(out, 7)
@@ -2224,6 +2466,10 @@ class Group78Tests(unittest.TestCase):
             "- via_tp：TP-1（TC-1、TC-2）；TP-2（TC-3）", section
         )
         self.assertIn("- text_only TC：TC-2", section)
+        data2_block = section.split("DATA-2｜", 1)[1].split(
+            "按 TP 位次的复位相邻对照：", 1
+        )[0]
+        self.assertIn("- text_only TP：TP-3", data2_block)
         lines = section.splitlines()
         tc1_row = next(
             line for line in lines
@@ -2255,7 +2501,12 @@ class Group78Tests(unittest.TestCase):
     def test_group7_ref_diff_token_and_env(self):
         parts = group78_fixture()
         parts["model_decs"] = parts["model_decs"] + [
-            make_dec("DEC-6", "第 0 步风险定为中", step="第 0 步")
+            make_dec(
+                "DEC-6",
+                "第 0 步  风险定为中",
+                step="第 0 步",
+                rationale="含  双空格\n换行",
+            )
         ]
         root = write_group456_root(self.tmp / "g7-diff-root", **parts)
         code, stdout, out = run_group78_prep(self.tmp / "g7-diff-case", root)
@@ -2293,6 +2544,8 @@ class Group78Tests(unittest.TestCase):
         self.assertIn("item_name=日志目录", env_section)
         self.assertIn("DEC-6", env_section)
         self.assertIn("第 0 步", env_section)
+        self.assertIn("decision=第 0 步  风险定为中", env_section)
+        self.assertIn("rationale=含  双空格\n换行", env_section)
 
     def test_group8_chains_reverse_index_and_baseline(self):
         parts = group78_fixture()
