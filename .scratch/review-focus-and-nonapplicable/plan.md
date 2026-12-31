@@ -66,7 +66,9 @@
 
 **补充技能清单**
 
-### 阶段 3：开发（章节提示规则与不适用确认）
+### 阶段 3：开发（章节提示规则与不适用确认）（已完成）
+
+> 2026-12-31 实施子阶段 3-1、3-2 完成：四门技能 `SKILL.md` 加「写文档后列出最多 3 个章节标题」规则；`coding-workflow/SKILL.md` 加 `plan.md` 写完交用户确认规则、取消不适用相关用户确认（阶段 1、2 结论文档写完直接 `frozen`，非功能整份不适用直接 `ready`，改判为不适用直接 `frozen`、改判为适用走正常流程）；两处版本号 `1.46.29`。两实施子阶段设计经 `criteria-checker` 判据核对通过并获用户批准，实施计划经用户确认，按 Native 执行；最终评审（opus 子代理）判定 Ready to merge: Yes、无 Critical/Important、2 条 Minor 记 deferred；`checks/verify.sh` 的 `70-version-consistency.sh`、`75-include-manifest.sh` 通过（`90-test-case-design.sh` 既有失败经用户确认用 `--no-verify` 提交；提交后 70 版本提示消失）；提交 427b05c。
 
 **类型**：开发
 
@@ -110,7 +112,9 @@
 - mattpocock-skills:writing-for-agents：改写技能规则文本时，按给模型写文档的写法把关
 - superpowers:writing-skills：编辑既有技能时的写法与部署前自检指引
 
-#### 实施子阶段 3-1：四门技能写文档后列出最多 3 个章节标题
+#### 实施子阶段 3-1：四门技能写文档后列出最多 3 个章节标题（已完成）
+
+> 2026-12-31 短设计文档（small change 档位）经 `criteria-checker` 判据核对通过并获用户批准，实施计划经用户确认；交付 `plugin/skills/requirements-doc/SKILL.md`、`plugin/skills/nonfunctional-requirements/SKILL.md`、`plugin/skills/architecture-design/SKILL.md`、`plugin/skills/high-level-design/SKILL.md`；最终评审判定无 Critical/Important，2 条 Minor 记 deferred；随阶段 3 提交 427b05c。
 
 **类型**：开发
 
@@ -134,7 +138,9 @@
 
 本实施子阶段详细设计已批准（走不写设计文档档位的按原文完成相应确认）加本实施子阶段实现与验证通过：四份 `SKILL.md` 改动满足 `requirements.md`「怎么算做完」中属于开发交付的验收条件；`bash checks/verify.sh` 相关检查通过。
 
-#### 实施子阶段 3-2：coding-workflow 的 plan 确认与不适用文档不找用户确认
+#### 实施子阶段 3-2：coding-workflow 的 plan 确认与不适用文档不找用户确认（已完成）
+
+> 2026-12-31 短设计文档（small change 档位）经 `criteria-checker` 判据核对通过并获用户批准，实施计划经用户确认（沿用 Native）；交付 `plugin/skills/coding-workflow/SKILL.md`、`plugin/.claude-plugin/plugin.json`、`.claude-plugin/marketplace.json`；最终评审判定无 Critical/Important，2 条 Minor 记 deferred；提交 427b05c。
 
 **类型**：开发
 
