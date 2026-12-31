@@ -74,7 +74,7 @@
 
 交付改动结果：给四门技能 `requirements-doc`、`nonfunctional-requirements`、`architecture-design`、`high-level-design` 的 `SKILL.md` 加规则——写完文档后，在交用户核对（或批准）的对话回复里列出最多 3 个章节标题：项是文档里带标题的章节（含子小节）；挑「用户读完就能决定这份文档是否通过」的章节，只在一两节里有实质内容就给 1–2 节、不凑数；不适用时写的结论文档不给；不加「如果只审 3 项」与理由、位置；提示只在对话里，不写进文档。改 `coding-workflow` 的 `SKILL.md`——增加「`plan.md` 写完后停下来交用户确认（用户可调整某个阶段），确认前不进入下一阶段」规则；并取消不适用相关的用户确认——只要是不适用的文档都不再找用户确认：阶段 1、2 不适用时写的结论文档（`architecture-design.md`、`high-level-design.md`）写完直接 `Status: frozen`，不等用户确认，进入下一阶段，也不单独确认适用性判断；`nonfunctional-requirements.md` 整份不适用时写结论文档直接标 `ready`；改判为不适用时写结论文档直接 `frozen`，改判为适用时补做完整设计、照正常流程过技术检查与用户批准；阶段 1、2 是否适用的判断与依据仍写进 `plan.md` 该阶段「目的」，不单独交用户确认。落点：总流程图（`plan.md` 写完后的确认、阶段 1、2 的不适用分支）、各阶段通用规则第 3 条、架构设计第 7 条改判、需求环节第 7 条。并把两处版本号抬至 `1.46.29`。
 
-高层设计不适用，无场景步骤段编号；本开发阶段对应的需求改动范围是 `requirements.md`「改动项与改动边界」栏所列全部交付改动（五份 `SKILL.md` 与两个版本号文件）。本阶段在高层不适用处理完成后划分实施子阶段，实施子阶段清单（编号、需求范围、串行顺序）划分后补入本小节。
+高层设计不适用，无场景步骤段编号；本开发阶段对应的需求改动范围是 `requirements.md`「改动项与改动边界」栏所列全部交付改动（五份 `SKILL.md` 与两个版本号文件）。本阶段划分 2 个实施子阶段：实施子阶段 3-1（四门技能写文档后列出最多 3 个章节标题；需求范围：四份 `SKILL.md` 的改动）、实施子阶段 3-2（`coding-workflow` 的 plan 确认与不适用文档不找用户确认；需求范围：`coding-workflow/SKILL.md` 与两个版本号文件），按 3-1、3-2 顺序串行执行。
 
 **改哪些文件**
 
@@ -91,7 +91,7 @@
 **关键实现点**
 
 - 本开发阶段在 `plan.md` 中作为分组小节，负责高层子文档（高层不适用，不建）并统筹下属实施子阶段，本身不直接写详细设计或实施计划、不直接执行。
-- 划分实施子阶段后补入：各实施子阶段编号、需求范围、串行顺序。
+- 实施子阶段清单：3-1（四门技能章节提示）、3-2（`coding-workflow` 的 plan 确认与不适用确认 + 版本号），按 3-1 → 3-2 串行执行。
 - 核心实现要点（供实施子阶段设计承接，完整口径以 `requirements.md` 为准）：
   - 四份 `SKILL.md` 各加「写文档后列出最多 3 个章节标题」规则，写明挑选标准、适用场合（不适用时写的结论文档不给）、不加「如果只审 3 项」与理由、位置，提示只在对话里；判据与模板不动；
   - 写 `plan.md` 后加规则：停下来交用户确认（用户可调整某个阶段），确认前不进入下一阶段；
@@ -106,6 +106,56 @@
 本阶段高层侧前置已满足（高层不适用已按现行不适用规则完成）；下属全部实施子阶段完成且合起来覆盖本阶段全部需求改动范围（五份 `SKILL.md` 与两个版本号文件，验收见 `requirements.md`「怎么算做完」）。
 
 **补充技能清单**
+
+- mattpocock-skills:writing-for-agents：改写技能规则文本时，按给模型写文档的写法把关
+- superpowers:writing-skills：编辑既有技能时的写法与部署前自检指引
+
+#### 实施子阶段 3-1：四门技能写文档后列出最多 3 个章节标题
+
+**类型**：开发
+
+**目的**
+
+覆盖 `requirements.md`「改动项与改动边界」中四门技能（`requirements-doc`、`nonfunctional-requirements`、`architecture-design`、`high-level-design`）的 `SKILL.md` 改动：四份 `SKILL.md` 各加「写文档后列出最多 3 个章节标题」规则。高层设计不适用，对应需求改动范围即本实施子阶段全部范围。
+
+**改哪些文件**
+
+- `plugin/skills/requirements-doc/SKILL.md`
+- `plugin/skills/nonfunctional-requirements/SKILL.md`
+- `plugin/skills/architecture-design/SKILL.md`
+- `plugin/skills/high-level-design/SKILL.md`
+- `stages/stage-design-3-1.md`、`stages/stage-plan-3-1.md`（写设计文档与实施计划的档位填此两份产物；若按 `superpowers:brainstorming` 原文分档属不写文档档位则不产出不列）
+
+**关键实现点**
+
+本实施子阶段范围即「目的」所列条目；高层设计不适用，不新建、不修改高层子文档，实施产物引用阶段 2 已冻结高层不适用结论（`high-level-design.md`）。按 `requirements.md`「改动项与改动边界」改：四份 `SKILL.md` 各加「写文档后列出最多 3 个章节标题」规则，写明挑选标准、适用场合（不适用时写的结论文档不给）、不加「如果只审 3 项」与理由、位置，提示只在对话里；判据与模板不动。按 `superpowers:brainstorming` 原文规模分档走对应档位流程，并做开发自带验证（改后四份 `SKILL.md` 对照 `requirements.md`「怎么算做完」核对、其它文件无 diff、`bash checks/verify.sh` 通过）。
+
+**完成判据**
+
+本实施子阶段详细设计已批准（走不写设计文档档位的按原文完成相应确认）加本实施子阶段实现与验证通过：四份 `SKILL.md` 改动满足 `requirements.md`「怎么算做完」中属于开发交付的验收条件；`bash checks/verify.sh` 相关检查通过。
+
+#### 实施子阶段 3-2：coding-workflow 的 plan 确认与不适用文档不找用户确认
+
+**类型**：开发
+
+**目的**
+
+覆盖 `requirements.md`「改动项与改动边界」中 `plugin/skills/coding-workflow/SKILL.md` 与两个版本号文件的改动：增加「`plan.md` 写完后停下来交用户确认（用户可调整某个阶段），确认前不进入下一阶段」规则；取消不适用相关的用户确认（阶段 1、2 结论文档写完直接 `frozen`，不确认适用性判断；非功能约束整份不适用结论文档直接 `ready`；改判为不适用直接 `frozen`，改判为适用照正常流程）；阶段 1、2 是否适用的判断写进 `plan.md` 该阶段「目的」，不单独交用户确认；两处版本号 `1.46.28` → `1.46.29`。高层设计不适用，对应需求改动范围为 `requirements.md`「改动项与改动边界」中 `coding-workflow/SKILL.md` 一行与两个版本号文件。
+
+**改哪些文件**
+
+- `plugin/skills/coding-workflow/SKILL.md`
+- `plugin/.claude-plugin/plugin.json`
+- `.claude-plugin/marketplace.json`
+- `stages/stage-design-3-2.md`、`stages/stage-plan-3-2.md`（写设计文档与实施计划的档位填此两份产物；若按 `superpowers:brainstorming` 原文分档属不写文档档位则不产出不列）
+
+**关键实现点**
+
+本实施子阶段范围即「目的」所列条目；高层设计不适用，不新建、不修改高层子文档，实施产物引用阶段 2 已冻结高层不适用结论（`high-level-design.md`）。按 `requirements.md`「改动项与改动边界」改 `coding-workflow/SKILL.md` 的四处：总流程图（`plan.md` 写完后的确认、阶段 1、2 的不适用分支）、各阶段通用规则第 3 条、架构设计第 7 条改判、需求环节第 7 条；加「`plan.md` 写完后停下来交用户确认」规则；两处版本号 `1.46.28` → `1.46.29`。按 `superpowers:brainstorming` 原文规模分档走对应档位流程，并做开发自带验证（改后规则文本对照 `requirements.md`「怎么算做完」核对、其它文件无 diff、两处版本号一致、`bash checks/verify.sh` 通过）。
+
+**完成判据**
+
+本实施子阶段详细设计已批准（走不写设计文档档位的按原文完成相应确认）加本实施子阶段实现与验证通过：`coding-workflow/SKILL.md` 与版本号改动满足 `requirements.md`「怎么算做完」中属于开发交付的验收条件；两处版本号均为 `1.46.29`；`bash checks/verify.sh` 相关检查通过。
 
 ### 阶段 4：skill-judge
 
