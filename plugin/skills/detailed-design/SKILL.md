@@ -21,7 +21,7 @@ description: 当要定某个模块的接口输入输出、数据结构、状态�
 
 - 被审文档：当前实施子阶段的详细设计路径 `stages/stage-design-<子编号>.md`；
 - 判据文件：`references/criteria.md`；
-- 依据文档：`architecture-design.md`、`high-level-design.md`、`nonfunctional-requirements.md`、`requirements.md` 四个固定路径，所属开发阶段已冻结高层子文档路径（`high-level-design/stage-N.md` 或 `stage-N.1.md` 等，高层设计适用且所属开发阶段已建该子文档时给；高层设计不适用或按现行规则未建时不给该项，未建时实际引用的前序已冻结子文档与无需补写依据文档已包含在下方引用定稿路径中），以及本设计引用到的全部定稿文档路径（沿本设计及被引用定稿中的引用关系收集引用链上实际引用到的定稿文档、去重后写具体文件路径）；
+- 依据文档：`architecture-design.md`、`high-level-design.md`、`nonfunctional-requirements.md`、`requirements.md` 四个固定路径，所属开发阶段已冻结高层子文档路径（`high-level-design/stage-N.md` 或 `stage-N.1.md` 等，高层设计适用且所属开发阶段已建该子文档时给；高层设计不适用或按 `shared-skills:coding-workflow` 的「高层设计」第 3 条写明无需补写依据而未建时不给该项，未建时实际引用的前序已冻结子文档与无需补写依据文档已包含在下方引用定稿路径中），以及本设计引用到的全部定稿文档路径（沿本设计及被引用定稿中的引用关系收集引用链上实际引用到的定稿文档、去重后写具体文件路径）；
 - 派单前逐条核对本设计正文精确引用到的每份文档均已列入依据清单且对应文件存在可读，不传入不存在的路径，确保检查器只凭传入清单即可读到并入所需的被引用原文；
 - 派单方式、不符合项的分拣与判据导出照 `shared-skills:coding-workflow` 的「各阶段通用规则」第 1 条。
 
@@ -32,7 +32,7 @@ description: 当要定某个模块的接口输入输出、数据结构、状态�
 - 功能与边界已定：`requirements.md` 的 `Status` 为 `ready`；
 - 非功能约束已过清单：`nonfunctional-requirements.md` 的 `Status` 为 `ready`；
 - `architecture-design.md`、高层设计总文档 `high-level-design.md` 的 `Status` 都是 `frozen`；
-- 且高层设计适用时，所属开发阶段的高层子文档 `high-level-design/stage-N.md`（或 `stage-N.1.md` 等）的 `Status` 也是 `frozen`（实施子阶段不另建高层子文档；高层设计不适用时无子文档要求；所属开发阶段按现行高层规则写明无需补写依据而未建子文档时亦无子文档要求，此情形引用总文档场景清单对应行与实际承载步骤段的已冻结高层子文档步骤位置，总文档标为不展开、无步骤编号的行按需求与既有定稿契约位置核对，并写明无需补写依据位置）。
+- 且高层设计适用时，所属开发阶段的高层子文档 `high-level-design/stage-N.md`（或 `stage-N.1.md` 等）的 `Status` 也是 `frozen`（实施子阶段不另建高层子文档；高层设计不适用时无子文档要求；所属开发阶段按 `shared-skills:coding-workflow` 的「高层设计」第 3 条写明无需补写依据而未建子文档时亦无子文档要求，此情形引用总文档场景清单对应行与实际承载步骤段的已冻结高层子文档步骤位置，总文档标为不展开、无步骤编号的行按需求与既有定稿契约位置核对，并写明无需补写依据位置）。
 
 前置缺了就停下：
 
@@ -49,7 +49,7 @@ description: 当要定某个模块的接口输入输出、数据结构、状态�
 
 ## 下一步
 
-设计文档经技术检查（照 `shared-skills:coding-workflow` 的「各阶段通用规则」第 1 条：builder check 按 `superpowers:brainstorming` 原文的规模分档做，`criteria-checker` 核对判据）与用户核对、获批后，由 `superpowers:writing-plans` 写阶段实施计划。发现要改架构或高层设计时，按 `references/criteria.md` 判据 1、2 的两档处理：① 档先回对应阶段改全局文档或高层文档、重新检查并冻结，再回来更新本设计；② 档在本设计里定，定稿前同步改高层对应位置，随本设计一起检查与批准。
+设计文档经技术检查（照 `shared-skills:coding-workflow` 的「各阶段通用规则」第 1 条：builder check 按 `superpowers:brainstorming` 原文的规模分档做，`criteria-checker` 核对判据）与用户核对、获批后，由 `superpowers:writing-plans` 写阶段实施计划。发现要改架构或高层设计时，按 `references/criteria.md` 判据 1「设计范围」与判据 2「上层约束的承接」里的①、②档处理：① 档先回对应阶段改全局文档或高层文档、重新检查并冻结，再回来更新本设计；② 档在本设计里定，定稿前同步改高层对应位置，随本设计一起检查与批准。
 
 ## 判据路径
 

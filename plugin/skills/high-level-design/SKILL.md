@@ -1,6 +1,6 @@
 ---
 name: high-level-design
-description: 当要按阶段定跨组件、跨模块的场景步骤段、场景清单、全局共用约定、持久化与事务边界时使用；不负责单个模块内部的接口签名、字段与数据结构、算法（归 detailed-design），不负责模块划分、依赖方向、技术选型与部署形态（归 architecture-design）。
+description: 当要按阶段定跨组件、跨模块的场景步骤段、场景清单、跨场景、持久化与事务边界时使用；不负责单个模块内部的接口签名、字段与数据结构、算法（归 detailed-design），不负责模块划分、依赖方向、技术选型与部署形态（归 architecture-design）。
 ---
 
 ## 何时用
