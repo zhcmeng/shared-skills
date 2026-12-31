@@ -2,7 +2,6 @@
 # -*- coding: utf-8 -*-
 """test-case-design 机械检查的入口：参数解析、子命令分派、用法与退出码。"""
 
-import json
 import sys
 import tempfile
 from pathlib import Path
@@ -277,6 +276,8 @@ def _run_reconcile(rest: list[str]) -> int:
                 if seen_report:
                     return _usage_error("--report 只能出现一次。")
             if index + 1 >= len(rest):
+                if token == "--out":
+                    return _usage_error(f"{token} 后面要跟一个目录路径。")
                 return _usage_error(f"{token} 后面要跟一个文件路径。")
             value = rest[index + 1]
             if value == "":

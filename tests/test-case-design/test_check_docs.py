@@ -21,6 +21,7 @@ SCRIPTS = HERE.parent.parent / "plugin" / "skills" / "test-case-design" / "scrip
 sys.path.insert(0, str(SCRIPTS))
 import check_docs  # noqa: E402
 from tcd import vocab  # noqa: E402
+from tcd.checks import _rules  # noqa: E402
 
 MODEL_FILE = "Test Model Specification.json"
 CASE_FILE = "Test Case Specification.json"
@@ -422,6 +423,9 @@ class EntryUsageTests(unittest.TestCase):
             self.assertIn(f"  {rule_id} [{expected_level}] {title}：", out)
         for line in check_docs.USAGE.splitlines():
             self.assertIn(line, out)
+        self.assertEqual(
+            check_docs.USAGE.splitlines(), list(_rules._USAGE_LINES)
+        )
 
         for argv in (["--rules", "extra"], ["--rules", str(self.tmp)]):
             with self.subTest(argv=argv):
@@ -890,6 +894,14 @@ class NewSubcommandEntryTests(unittest.TestCase):
             (
                 ["reconcile", "--out", str(self.tmp), "--bogus"],
                 "不认识的参数：--bogus",
+            ),
+            (
+                ["reconcile", "--out"],
+                "--out 后面要跟一个目录路径。",
+            ),
+            (
+                ["reconcile", "--out", str(self.tmp), "--brief"],
+                "--brief 后面要跟一个文件路径。",
             ),
             (
                 ["aggregate-reports", "--out"],
