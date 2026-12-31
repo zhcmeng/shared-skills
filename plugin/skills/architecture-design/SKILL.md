@@ -1,6 +1,6 @@
 ---
 name: architecture-design
-description: 当要定系统边界、模块划分、依赖方向、变化范围或技术与部署约束时使用；不负责跨组件、跨模块的场景步骤段与持久化、事务边界（归 high-level-design），不负责单个模块内部的接口签名、数据结构与算法（归 detailed-design），不负责语言判据（归编码规范类技能或 language-idioms），不负责非功能约束的数字（归 nonfunctional-requirements）。
+description: 当要定系统边界、模块划分、依赖方向、变化范围或技术与部署约束时使用；不负责跨组件、跨模块的场景步骤段与持久化、事务边界（归 high-level-design），不负责单个模块内部的接口签名、数据结构与算法（归 detailed-design），不负责语言判据（归已选定的编码规范类技能），不负责非功能约束的数字（归 nonfunctional-requirements）。
 ---
 
 ## 何时用
@@ -39,4 +39,4 @@ description: 当要定系统边界、模块划分、依赖方向、变化范围�
 
 ## 与其它技能的分界
 
-按时间顺序的完整业务流程、数据库结构、通信协议归 `high-level-design`；公开接口的签名与输入输出、数据结构、模块内部的算法和状态转换归 `detailed-design`；语言判据归当前项目自己的编码规范类技能（一个都没有才归 `language-idioms`），引用时写 `<技能名> <条目名或小节名>`；非功能约束的数字归 `nonfunctional-requirements`，本技能只写架构上的应对。
+按时间顺序的完整业务流程、数据库结构、通信协议归 `high-level-design`；公开接口的签名与输入输出、数据结构、模块内部的算法和状态转换归 `detailed-design`；语言判据归当前已选定的编码规范类技能（无已选定的编码规范类技能时不指定外部语言判据来源），用到条目时引用写 `<技能名> <条目名或小节名>`；非功能约束的数字归 `nonfunctional-requirements`，本技能只写架构上的应对。
