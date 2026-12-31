@@ -5,7 +5,7 @@
 ## 术语
 
 **测评方案**：
-六份通用测试设计文档（测试模型规格说明、测试用例规格说明、测试规程规格说明、测试数据需求、测试环境需求、决策依据）的合称。它规定测什么、覆盖什么、按什么顺序测，不认任何具体工具与环境。`skill-upper` 里叫 the six general documents。
+六个通用测试设计 JSON 文件（`Test Model Specification.json`、`Test Case Specification.json`、`Test Procedure Specification.json`、`Test Data Requirements.json`、`Test Environment Requirements.json`、`Decision Basis.json`，分别对应测试模型规格说明、测试用例规格说明、测试规程规格说明、测试数据需求、测试环境需求、决策依据）的合称。它规定测什么、覆盖什么、按什么顺序测，不认任何具体工具与环境。`skill-upper` 里叫 the six general documents。
 _Avoid_: 六份通用稿、六份设计文档、六份产出；也不指具体的工具组合（那叫落地方式）
 
 **落地方案**：
@@ -21,7 +21,7 @@ _Avoid_: 测评方案（旧用法）、方案、方案名
 _Avoid_: 落地
 
 **测试设计**：
-出测评方案（六份文档）的工作，归 `test-case-design`。
+出测评方案（六个 JSON 文件）的工作，归 `test-case-design`。
 _Avoid_: 用它指跑评测
 
 **跑测**：
