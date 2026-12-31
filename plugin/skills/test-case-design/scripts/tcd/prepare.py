@@ -1242,9 +1242,9 @@ def _render_overall_brief(material: _Material) -> str:
     notes = [
         "## 审查说明",
         "",
-        "- 整体审查不进 `reconcile` 对账，不写 `## 已核对条目`；报告按固定不符合块"
-        "格式写不符合项（供主控制核实），并写明核对过的聚合表行/对照簇范围"
-        "（不作差集补派依据）。",
+        f"- 整体审查不进 `reconcile` 对账，不写 `{vocab.CHECKED_HEADING}`；"
+        "报告按固定不符合块格式写不符合项（供主控制核实），并写明核对过的"
+        "聚合表行/对照簇范围（不作差集补派依据）。",
         f"- `{vocab.TABLE_A_MD}` 由 `aggregate-reports` 在本 brief 生成后、"
         "整体审查派单前写出；派单时该路径必须已存在。",
     ]
