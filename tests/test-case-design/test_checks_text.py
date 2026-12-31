@@ -333,7 +333,6 @@ class TextChecksTests(TextTestBase):
             ("TBD", "TBD"),
             ("tbd", "tbd"),
             ("Todo", "Todo"),
-            ("TODO.", "TODO"),
         ):
             self.assert_issue(
                 with_input(value),
@@ -344,7 +343,15 @@ class TextChecksTests(TextTestBase):
                 f"input 整格只写了占位词「{shown}」，"
                 "要写能摆出这次输入的操作",
             )
-        for value in ("任意有效值", "同上", "待定值", "TBDX", "待定。。"):
+        for value in (
+            "任意有效值",
+            "同上",
+            "待定值",
+            "TBDX",
+            "待定。。",
+            "TODO.",
+            "TBD.",
+        ):
             self.assertEqual(with_input(value), [], value)
 
     def test_fuzzy_words_in_expected_with_literal_stripping(self):

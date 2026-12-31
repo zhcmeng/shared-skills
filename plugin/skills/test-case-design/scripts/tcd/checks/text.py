@@ -106,7 +106,7 @@ def _check_input_placeholders(
         if not isinstance(value, str):
             continue
         normalized = value.strip()
-        if normalized.endswith(("。", ".")):
+        if normalized.endswith("。"):
             normalized = normalized[:-1].strip()
         if normalized.casefold() not in placeholders:
             continue
