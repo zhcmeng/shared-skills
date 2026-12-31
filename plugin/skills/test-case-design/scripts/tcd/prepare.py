@@ -1618,7 +1618,7 @@ def _group2_attachment(material: _Material) -> list[str]:
                 )
             ]
             if not hits:
-                lines.append(f"{tc_id}：（无）")
+                lines.append(f"{tc_id}：{vocab.EMPTY_LIST_MARK}")
                 continue
             lines.append(f"{tc_id}：")
             for dec in hits:
