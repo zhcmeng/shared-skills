@@ -478,8 +478,207 @@ def _trigger_reasons(
     return reasons
 
 
+_BACKTICK_RUN_RE = re.compile(r"`+")
+_STATUS_LABELS = (("added", "新增"), ("deleted", "删除"), ("changed", "修改"))
+
+
+def _escape_cell(text: str) -> str:
+    """表格单元里的 | 转义为 \\|；只用于表格行，不改变代码块原文。"""
+    return text.replace("|", "\\|")
+
+
+def _cell_json(value: Any) -> str:
+    """表格单元里的值：None 写（无），否则单行 JSON 文本并转义 |。"""
+    if value is None:
+        return vocab.EMPTY_LIST_MARK
+    return _escape_cell(
+        json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+    )
+
+
+def _refs_cell(refs: Any) -> str:
+    """coverage_map 表的引用列表单元：null/空写（无），非空用、连接。"""
+    if not isinstance(refs, list) or not refs:
+        return vocab.EMPTY_LIST_MARK
+    return _escape_cell("、".join(str(item) for item in refs))
+
+
+def _code_block(text: str) -> list[str]:
+    """把原文包进代码块；围栏长度大于内容里最长连续反引号且至少 3。"""
+    runs = [len(run) for run in _BACKTICK_RUN_RE.findall(text)]
+    fence_len = max([3] + [length + 1 for length in runs])
+    fence = "`" * fence_len
+    body = text.rstrip("\n")
+    return [f"{fence}text", body, fence]
+
+
+def _status_map(diff_result: dict[str, Any]) -> dict[str, str]:
+    """由 series 三列表判定每个 changed_id 的状态：新增/删除/修改。"""
+    mapping: dict[str, str] = {}
+    for data in diff_result.get("series", {}).values():
+        for key, label in _STATUS_LABELS:
+            for entry_id in data.get(key, []):
+                mapping.setdefault(entry_id, label)
+    return mapping
+
+
+def _render_criteria_section(material: _Material) -> list[str]:
+    """渲染 ## 判据读取说明：判据路径、必读节、范围、报告结构与工具硬边界。"""
+    criteria = str(Path(material.criteria_path).resolve())
+    report_path = str(
+        (material.out_dir / vocab.REPORT_REREVIEW_MD).resolve()
+    )
+    first_group = f"{vocab.CRITERIA_GROUP_PREFIX}1"
+    last_group = f"{vocab.CRITERIA_GROUP_PREFIX}{vocab.GROUP_COUNT}"
+    return [
+        vocab.REREVIEW_CRITERIA_SECTION,
+        "",
+        f"- 判据文件：{criteria}。必读 `{vocab.CRITERIA_TOTAL_HEADING}`、"
+        f"`{first_group}` 至 `{last_group}`、`{vocab.REREVIEW_CRITERIA_HEADING}`；"
+        f"`{vocab.CRITERIA_OVERALL_HEADING}` 只用于整体审查，不适用于复审。",
+        "- 复审范围：只审 `S` 内每个对象，应用 1～8 组全部适用判据；"
+        "机械项一律不查不报；`S` 由脚本机械算出，"
+        f"旧 `TC` 不进 `S` 与 `{vocab.CHECKED_HEADING}`。",
+        f"- 复审报告写到：{report_path}（唯一允许写的文件）；"
+        f"按 `{vocab.REREVIEW_CRITERIA_HEADING}` 的四段结构写："
+        "`## 上轮不符合项复核`、`## 新引入问题与波及核对不符合项`、"
+        f"`## 范围外观察`、最后写 `{vocab.CHECKED_HEADING}`；"
+        f"`{vocab.CHECKED_HEADING}` 每行一个 `S` 内完整编号，须覆盖 `S` 全集。",
+        "- `R.1-口径`：跨条目口径冲突报在本轮改动 TC 上，"
+        "`关联条目` 写对照旧 TC。",
+        "- 工具硬边界：只读六个 JSON、依据文件、brief 给定材料、"
+        "`review-criteria.md`、源码路径与报告路径；不改六个 JSON 与 git 状态；"
+        "不派子代理；不执行被测程序；不运行临时脚本验证被测行为；"
+        "只写自己的报告文件。",
+    ]
+
+
+def _render_paths_section(material: _Material) -> list[str]:
+    """渲染 ## 材料绝对路径：按设计第 3 项顺序逐行列出绝对路径。"""
+    lines = [vocab.REREVIEW_PATHS_SECTION, ""]
+    root = Path(material.new_docs.root)
+    for name in loader.SIX_FILES:
+        lines.append(f"- 六个 JSON（{name}）：{(root / name).resolve()}")
+    lines.append(
+        f"- 判据文件：{Path(material.criteria_path).resolve()}"
+    )
+    lines.append(
+        f"- findings：{Path(material.findings_path).resolve()}"
+    )
+    lines.append(
+        f"- fix-notes：{Path(material.fix_notes_path).resolve()}"
+    )
+    lines.append(
+        f"- {vocab.DIFF_JSON}："
+        f"{(material.out_dir / vocab.DIFF_JSON).resolve()}"
+    )
+    lines.append(
+        f"- {vocab.RULES_TXT}："
+        f"{(material.out_dir / vocab.RULES_TXT).resolve()}"
+    )
+    for path in material.basis_paths:
+        lines.append(f"- 测试依据文件（--basis）：{Path(path).resolve()}")
+    if material.source_paths:
+        for path in material.source_paths:
+            lines.append(f"- 源码路径（--src）：{Path(path).resolve()}")
+    else:
+        lines.append(
+            "- 源码路径（--src）："
+            "未提供源码路径，对照测试依据审，不因未查源码报不符合"
+        )
+    if material.user_summary_path is not None:
+        lines.append(
+            "- 用户输入摘要（--user-summary）："
+            f"{Path(material.user_summary_path).resolve()}"
+        )
+    else:
+        lines.append("- 用户输入摘要（--user-summary）：未提供用户输入摘要")
+    lines.append(
+        f"- {vocab.REPORT_REREVIEW_MD}（唯一可写文件）："
+        f"{(material.out_dir / vocab.REPORT_REREVIEW_MD).resolve()}"
+    )
+    return lines
+
+
+def _render_diff_section(material: _Material) -> list[str]:
+    """渲染 ## changed_fields 差异表 的三个子小节。"""
+    diff_result = material.diff_result
+    lines = [vocab.REREVIEW_DIFF_SECTION, ""]
+
+    lines.extend(["### 条目字段变化", ""])
+    status = _status_map(diff_result)
+    changed_fields = diff_result.get("changed_fields", {})
+    field_rows: list[str] = []
+    for entry_id in diff_result.get("changed_ids", []):
+        fields = changed_fields.get(entry_id, {})
+        for field in sorted(fields):
+            change = fields[field]
+            field_rows.append(
+                f"| {_escape_cell(entry_id)} "
+                f"| {status.get(entry_id, '修改')} "
+                f"| {_escape_cell(field)} "
+                f"| {_cell_json(change.get('before'))} "
+                f"| {_cell_json(change.get('after'))} |"
+            )
+    if field_rows:
+        lines.extend(
+            [
+                "| 条目 | 变更 | 字段 | 旧值 | 新值 |",
+                "|:---|:---|:---|:---|:---|",
+            ]
+        )
+        lines.extend(field_rows)
+    else:
+        lines.append(vocab.EMPTY_LIST_MARK)
+    lines.append("")
+
+    lines.extend(["### coverage_map 变化", ""])
+    changed_rows = diff_result.get("coverage_map", {}).get("changed_rows", [])
+    if changed_rows:
+        lines.extend(
+            [
+                "| tcov | 旧 tc_refs | 新 tc_refs | 并集 |",
+                "|:---|:---|:---|:---|",
+            ]
+        )
+        for row in changed_rows:
+            lines.append(
+                f"| {_escape_cell(str(row.get('tcov', '')))} "
+                f"| {_refs_cell(row.get('before'))} "
+                f"| {_refs_cell(row.get('after'))} "
+                f"| {_refs_cell(row.get('union'))} |"
+            )
+    else:
+        lines.append(vocab.EMPTY_LIST_MARK)
+    lines.append("")
+
+    lines.extend(["### 顶层字段变化", ""])
+    preconds = diff_result.get("common_preconditions", {})
+    if diff_result.get("global_precond_changed") is True:
+        lines.append("common_preconditions：有变化")
+        lines.append("")
+        lines.append("旧值：")
+        lines.extend(_code_block(str(preconds.get("before", ""))))
+        lines.append("")
+        lines.append("新值：")
+        lines.extend(_code_block(str(preconds.get("after", ""))))
+    else:
+        lines.append("common_preconditions：无变化")
+    lines.append("")
+    model_trace = diff_result.get("model_trace", {})
+    if model_trace.get("changed") is True:
+        lines.append("model_trace：有变化")
+        lines.append("")
+        refs = model_trace.get("changed_tm_refs") or []
+        joined = "、".join(str(item) for item in refs)
+        lines.append("changed_tm_refs：" + (joined or vocab.EMPTY_LIST_MARK))
+    else:
+        lines.append("model_trace：无变化")
+    return lines
+
+
 def _render_brief(material: _Material) -> str:
-    """渲染复审 brief 骨架；本任务仅清单段写真实 S，其余段落占位。"""
+    """渲染复审 brief；本任务写判据说明、材料路径与差异表三节，其余两节占位。"""
     keys_block = [vocab.BRIEF_KEYS_HEADING, ""]
     if material.scope:
         keys_block.extend(material.scope)
@@ -487,14 +686,15 @@ def _render_brief(material: _Material) -> str:
         keys_block.append(vocab.EMPTY_LIST_MARK)
     blocks: list[list[str]] = [
         [vocab.REREVIEW_TITLE],
-        [vocab.REREVIEW_CRITERIA_SECTION, "", vocab.EMPTY_LIST_MARK],
-        [vocab.REREVIEW_PATHS_SECTION, "", vocab.EMPTY_LIST_MARK],
+        _render_criteria_section(material),
+        _render_paths_section(material),
         keys_block,
-        [vocab.REREVIEW_DIFF_SECTION, "", vocab.EMPTY_LIST_MARK],
+        _render_diff_section(material),
         [vocab.REREVIEW_CONTEXT_SECTION, "", vocab.EMPTY_LIST_MARK],
         [vocab.REREVIEW_SCOPE_SECTION, "", vocab.EMPTY_LIST_MARK],
     ]
     text = "\n\n".join("\n".join(block) for block in blocks) + "\n"
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
     return report.safe_text(text)
 
 

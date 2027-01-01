@@ -1133,5 +1133,234 @@ class TriggerTests(RereviewTestBase):
         self.assertEqual(tmp_leftovers(out), [])
 
 
+class BriefStaticSectionsTests(RereviewTestBase):
+    def _success_repo(self, name: str):
+        base = base_files()
+        base[loader.FILE_PROC]["procedures"] = []
+        head = base_files()
+        head[loader.FILE_PROC]["procedures"] = []
+        head[loader.FILE_CASE]["cases"][0]["goal"] = "新用例目标一"
+        return make_repo(self.tmp, base, head, name=name)
+
+    def test_brief_criteria_and_paths_sections(self):
+        repo, base_sha = self._success_repo("brief-static")
+        basis = make_basis(self.tmp)
+        out = make_out(self.tmp, "out-brief-static")
+        code, text = run_rereview(simple_request(repo, out, base_sha, basis))
+        self.assertEqual(code, report.EXIT_OK, msg=text)
+        brief = (out / vocab.REREVIEW_BRIEF_MD).read_text(encoding="utf-8")
+
+        criteria = "\n".join(
+            brief_section(brief, vocab.REREVIEW_CRITERIA_SECTION)
+        )
+        report_path = str((out / vocab.REPORT_REREVIEW_MD).resolve())
+        for token in (
+            str(rereview.CRITERIA_PATH.resolve()),
+            "## 总则",
+            "## 判据组 1",
+            "## 判据组 8",
+            "## 复审判据与报告格式",
+            "## 整体审查判据",
+            "## 上轮不符合项复核",
+            "## 新引入问题与波及核对不符合项",
+            "## 范围外观察",
+            "## 已核对条目",
+            "R.1-口径",
+            "不派子代理",
+            "不执行被测程序",
+            "唯一允许写",
+            report_path,
+        ):
+            self.assertIn(token, criteria, msg=token)
+
+        paths = brief_section(brief, vocab.REREVIEW_PATHS_SECTION)
+        paths_text = "\n".join(paths)
+        json_positions = []
+        for name in loader.SIX_FILES:
+            expected = str((repo / name).resolve())
+            self.assertIn(expected, paths_text, msg=name)
+            json_positions.append(paths_text.index(expected))
+        self.assertEqual(json_positions, sorted(json_positions))
+        for expected in (
+            str(rereview.CRITERIA_PATH.resolve()),
+            str((out / vocab.FINDINGS_MD).resolve()),
+            str((out / vocab.FIX_NOTES_MD).resolve()),
+            str((out / vocab.DIFF_JSON).resolve()),
+            str((out / vocab.RULES_TXT).resolve()),
+            str(basis.resolve()),
+            str((out / vocab.REPORT_REREVIEW_MD).resolve()),
+        ):
+            self.assertIn(expected, paths_text)
+        self.assertIn(
+            "未提供源码路径，对照测试依据审，不因未查源码报不符合",
+            paths_text,
+        )
+        self.assertIn("未提供用户输入摘要", paths_text)
+        report_lines = [
+            line for line in paths if vocab.REPORT_REREVIEW_MD in line
+        ]
+        self.assertEqual(len(report_lines), 1)
+        self.assertIn("唯一可写文件", report_lines[0])
+
+        src_dir = self.tmp / "src"
+        src_dir.mkdir()
+        summary_file = self.tmp / "summary.md"
+        summary_file.write_text("用户输入摘要\n", encoding="utf-8")
+        out2 = make_out(self.tmp, "out-brief-static-provided")
+        code, text = run_rereview(
+            simple_request(
+                repo,
+                out2,
+                base_sha,
+                basis,
+                sources=(src_dir,),
+                user_summary=summary_file,
+            )
+        )
+        self.assertEqual(code, report.EXIT_OK, msg=text)
+        brief2 = (out2 / vocab.REREVIEW_BRIEF_MD).read_text(encoding="utf-8")
+        criteria2 = "\n".join(
+            brief_section(brief2, vocab.REREVIEW_CRITERIA_SECTION)
+        )
+        paths2 = "\n".join(brief_section(brief2, vocab.REREVIEW_PATHS_SECTION))
+        for section in (criteria2, paths2):
+            self.assertNotIn("未提供源码路径", section)
+            self.assertNotIn("未提供用户输入摘要", section)
+        self.assertIn(str(src_dir.resolve()), paths2)
+        self.assertIn(str(summary_file.resolve()), paths2)
+
+    def test_diff_section_tables_and_escape(self):
+        base = base_files()
+        head = base_files()
+        base[loader.FILE_CASE]["cases"] = [
+            {
+                "id": "TC-1",
+                "goal": "目标一",
+                "input": "旧输入一",
+                "expected": "旧预期一",
+            },
+            {
+                "id": "TC-2",
+                "goal": "目标二",
+                "input": "输入二",
+                "expected": "预期二",
+            },
+            {"id": "TC-8", "goal": "旧八"},
+        ]
+        head[loader.FILE_CASE]["cases"] = [
+            {
+                "id": "TC-1",
+                "goal": "目标一",
+                "input": "新输入一",
+                "expected": "新预期一",
+            },
+            {
+                "id": "TC-2",
+                "goal": "目标二",
+                "input": "输入二",
+                "expected": "预期二",
+            },
+            {"id": "TC-9", "goal": "九", "input": "a|b"},
+        ]
+        base[loader.FILE_CASE]["coverage_map"] = [
+            {"tcov": "TCOV-2", "tc_refs": ["TC-2"]},
+        ]
+        head[loader.FILE_CASE]["coverage_map"] = [
+            {"tcov": "TCOV-1", "tc_refs": ["TC-1", "TC-2"]},
+        ]
+        base[loader.FILE_CASE]["common_preconditions"] = "公共前置 A"
+        head[loader.FILE_CASE]["common_preconditions"] = "公共前置 B"
+        base[loader.FILE_MODEL]["model_trace"] = [
+            {"tm_refs": ["TM-1"], "note": "旧追踪"}
+        ]
+        head[loader.FILE_MODEL]["model_trace"] = [
+            {"tm_refs": ["TM-1"], "note": "新追踪"}
+        ]
+        repo, base_sha = make_repo(self.tmp, base, head, name="diff-tables")
+        out = make_out(self.tmp, "out-diff-tables")
+        basis = make_basis(self.tmp)
+        material = rereview._build_material(
+            simple_request(repo, out, base_sha, basis)
+        )
+        brief = rereview._render_brief(material)
+        section = brief_section(brief, vocab.REREVIEW_DIFF_SECTION)
+        section_text = "\n".join(section)
+
+        self.assertIn("| 条目 | 变更 | 字段 | 旧值 | 新值 |", section_text)
+        self.assertIn("| tcov | 旧 tc_refs | 新 tc_refs | 并集 |", section_text)
+
+        for row in [line for line in section if line.startswith("|")]:
+            self.assertNotIn("a|b", row)
+        idx_fields = section.index("### 条目字段变化")
+        idx_cov = section.index("### coverage_map 变化")
+        idx_top = section.index("### 顶层字段变化")
+        table_rows = [
+            line
+            for line in section[idx_fields:idx_cov]
+            if line.startswith("|")
+        ]
+
+        added_rows = [line for line in table_rows if "TC-9" in line]
+        self.assertTrue(added_rows)
+        self.assertTrue(all("新增" in line for line in added_rows))
+        self.assertTrue(any(r"a\|b" in line for line in added_rows))
+
+        deleted_rows = [line for line in table_rows if "TC-8" in line]
+        self.assertTrue(deleted_rows)
+        self.assertTrue(all("删除" in line for line in deleted_rows))
+        self.assertTrue(any("（无）" in line for line in deleted_rows))
+
+        changed_rows = [line for line in table_rows if "TC-1" in line]
+        self.assertTrue(changed_rows)
+        self.assertTrue(all("修改" in line for line in changed_rows))
+        expected_index = next(
+            i for i, line in enumerate(changed_rows) if "| expected |" in line
+        )
+        input_index = next(
+            i for i, line in enumerate(changed_rows) if "| input |" in line
+        )
+        self.assertLess(expected_index, input_index)
+        self.assertTrue(any('"新输入一"' in line for line in changed_rows))
+        self.assertTrue(any('"旧输入一"' in line for line in changed_rows))
+        self.assertTrue(any('"新预期一"' in line for line in changed_rows))
+
+        coverage_rows = [
+            line
+            for line in section[idx_cov:idx_top]
+            if line.startswith("| TCOV-")
+        ]
+        self.assertEqual(len(coverage_rows), 2)
+        row1 = next(line for line in coverage_rows if "TCOV-1" in line)
+        self.assertIn("（无）", row1)
+        self.assertIn("TC-1、TC-2", row1)
+        row2 = next(line for line in coverage_rows if "TCOV-2" in line)
+        self.assertIn("（无）", row2)
+        self.assertIn("TC-2", row2)
+
+        self.assertIn("common_preconditions：有变化", section_text)
+        self.assertIn("公共前置 A", section_text)
+        self.assertIn("公共前置 B", section_text)
+        self.assertIn("model_trace：有变化", section_text)
+        self.assertIn("TM-1", section_text)
+
+        same_repo, same_base = make_repo(
+            self.tmp, base_files(), base_files(), name="diff-nochange"
+        )
+        out2 = make_out(self.tmp, "out-diff-nochange")
+        material2 = rereview._build_material(
+            simple_request(same_repo, out2, same_base, basis)
+        )
+        brief2 = rereview._render_brief(material2)
+        section2 = brief_section(brief2, vocab.REREVIEW_DIFF_SECTION)
+        section2_text = "\n".join(section2)
+        self.assertIn("common_preconditions：无变化", section2_text)
+        self.assertIn("model_trace：无变化", section2_text)
+        idx_fields = section2.index("### 条目字段变化")
+        idx_cov = section2.index("### coverage_map 变化")
+        idx_top = section2.index("### 顶层字段变化")
+        self.assertEqual(section2[idx_fields + 1:idx_cov], ["（无）"])
+        self.assertEqual(section2[idx_cov + 1:idx_top], ["（无）"])
+
+
 if __name__ == "__main__":
     unittest.main()
