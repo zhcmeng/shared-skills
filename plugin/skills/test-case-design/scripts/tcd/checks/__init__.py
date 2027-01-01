@@ -18,7 +18,7 @@ from . import (
     model_state,
     model_table,
     model_tree,
-    refs,
+    numbering_check,
     schema,
     text,
 )
@@ -46,7 +46,7 @@ def cmd_check(
     rep = report.Report()
     try:
         schema.run(docs, rep)
-        refs.run(docs, rep)
+        numbering_check.run(root, rep)
         decisions.run(docs, rep, baseline)
         text.run(docs, rep)
         model_common.run(docs, rep)

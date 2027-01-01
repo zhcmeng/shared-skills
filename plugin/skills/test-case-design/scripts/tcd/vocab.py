@@ -1,4 +1,4 @@
-"""编号前缀、执行器枚举、额外系列配置键、规则编号、词表、枚举与阈值等规则常量。"""
+"""编号前缀、执行器枚举、规则编号、词表、枚举与阈值等规则常量。"""
 
 import re
 
@@ -22,10 +22,6 @@ BUILTIN_PREFIXES = (
 
 EXECUTORS = ("脚本", "控制器", "子代理")
 EXECUTOR_SCRIPT = "脚本"
-
-EXTRA_SERIES_KEY = "extra_series"
-
-EXTRA_PREFIX_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*-$")
 
 # 报告等级
 LEVEL_ERR = "err"
@@ -128,13 +124,16 @@ RULES = (
         "字母、数字或下划线（DTC-50 不识别为 TC、CODEC-12 不识别为 DEC，"
         "中文前导如「见TC-12」正常识别），数字后按完整连续数字取值，"
         "`TC-5` 不匹配 `TC-50`；`a 至 b` / `a~b` 区间照常展开。"
-        "改成已定义的编号或补齐定义。",
+        "由 numbering-manager 按本技能 numbering.json 检查（含产出目录 "
+        "numbering.json 声明的额外系列）；改成已定义的编号或补齐定义。",
     ),
     (
         RULE_DUPLICATE_ID,
         LEVEL_ERR,
         "重复定义",
-        "同一条目编号在六个文件的条目数组中只能定义一次；重复定义改编号或删除重复项。",
+        "同一条目编号在对应条目数组中只能定义一次（由 numbering-manager 按 "
+        "numbering.json 检查，含产出目录 numbering.json 声明的额外系列）；"
+        "重复定义改编号或删除重复项。",
     ),
     (
         RULE_ENGLISH_NAME,
@@ -285,7 +284,8 @@ RULES = (
         RULE_ID_FORMAT,
         LEVEL_ERR,
         "编号形制",
-        "八个条目数组的 id 须全串匹配「<前缀>-<正整数>」；7 类内部引用数组元素"
+        "条目定义处的 id 须全串匹配「<前缀><正整数>」（如 TC-1，不补零、不为 0；"
+        "由 numbering-manager 按 numbering.json 检查）；7 类内部引用数组元素"
         "只能是纯对应前缀编号（不含动作或说明文本）：tm_refs 匹配 ^TM-[1-9]\\d*$，"
         "pre_tc_refs、tc_refs、ordered_tc_refs 匹配 ^TC-[1-9]\\d*$，"
         "pre_tp_refs 匹配 ^TP-[1-9]\\d*$，data_refs 匹配 ^DATA-[1-9]\\d*$，"
@@ -296,8 +296,9 @@ RULES = (
         RULE_DEC_SEQ,
         LEVEL_ERR,
         "DEC 连号",
-        "user_decisions 与 model_decisions 的 DEC 编号须合起来从 DEC-1 起连续无重号；"
-        "改成连续编号。",
+        "user_decisions 与 model_decisions 的 DEC 编号数字合起来须覆盖 1 到最大号"
+        "无缺号（由 numbering-manager 按 numbering.json 检查；重复由 B6 报，"
+        "补零等形制问题由 B28 报）；补齐缺失的 DEC 编号。",
     ),
     (
         RULE_MODEL_ELEMENT_ID,

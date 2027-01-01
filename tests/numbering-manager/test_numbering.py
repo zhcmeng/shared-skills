@@ -1063,5 +1063,356 @@ class ReconcileTests(unittest.TestCase):
             self.assertIn("一份文档都没读到", out)
 
 
+class JsonAndExtensionTests(unittest.TestCase):
+    """define.json、watermark、strict_series、expand_ranges、--with-locations 与 derive.json。"""
+
+    def tc_series(self, extra_checks=None, extra_wm=None):
+        checks = {
+            "require_nonempty": False,
+            "duplicate": True,
+            "contiguous": False,
+            "dangling_documents": ["Data.json"],
+            "expand_ranges": True,
+        }
+        if extra_checks:
+            checks.update(extra_checks)
+        item = {
+            "prefix": "TC-",
+            "define": {
+                "headings": False,
+                "bold": False,
+                "table_columns": [],
+                "json": {
+                    "locations": [
+                        {"document": "Data.json", "array": "cases"}
+                    ]
+                },
+            },
+            "checks": checks,
+        }
+        if extra_wm is not None:
+            item["watermark"] = extra_wm
+        return item
+
+    def test_json_check_and_with_locations_contract(self):
+        docs = {
+            "Data.json": json.dumps({
+                "cases": [
+                    {"id": "TC-1", "note": "引用 TC-2 与 DTC-50"},
+                    {"id": "TC-1"},
+                    {"id": "TC-01"},
+                ]
+            }, ensure_ascii=False)
+        }
+        cfg = {"documents": ["Data.json"], "series": [self.tc_series()]}
+        with tempfile.TemporaryDirectory() as t:
+            root, paths = make_setup(t, docs, cfg)
+            cfg_args = ["--config", paths[0]]
+            rc, out = run(["check", str(root), *cfg_args, "--json"])
+            self.assertEqual(rc, 1)
+            data = json.loads(out)
+            for err in data["errors"]:
+                self.assertEqual(
+                    set(err), {"series", "rule", "message", "where"}
+                )
+            rules = sorted(e["rule"] for e in data["errors"])
+            # TC-1 重复（1 条 duplicate）、TC-01 形制（1 条 format）、TC-2 悬空（1 条 dangling）
+            self.assertEqual(rules, ["dangling", "duplicate", "format"])
+
+            rc, out = run([
+                "check", str(root), *cfg_args, "--json", "--with-locations"
+            ])
+            self.assertEqual(rc, 1)
+            data = json.loads(out)
+            by_rule = {e["rule"]: e for e in data["errors"]}
+            dup = by_rule["duplicate"]
+            self.assertEqual(
+                (dup["file"], dup["entry_id"], dup["field"]),
+                ("Data.json", "TC-1", "cases[1]"),
+            )
+            fmt = by_rule["format"]
+            self.assertEqual(
+                (fmt["file"], fmt["entry_id"], fmt["field"]),
+                ("Data.json", "TC-01", "cases[2].id"),
+            )
+            dang = by_rule["dangling"]
+            self.assertEqual(dang["field"], "cases[0].note")
+            self.assertEqual(dang["entry_id"], "TC-1")
+
+            rc, out = run(["overview", str(root), "--with-locations"])
+            self.assertEqual(rc, 2)
+            self.assertIn("--with-locations", out)
+
+    def test_dangling_range_expansion_and_non_json_ref_doc(self):
+        docs = {
+            "Data.json": json.dumps({"cases": [{"id": "TC-1"}]}),
+            "Ref.md": "补充 TC-1 至 TC-3\n",
+        }
+        s = self.tc_series()
+        s["checks"]["dangling_documents"] = ["Ref.md"]
+        cfg = {"documents": ["Data.json"], "series": [s]}
+        with tempfile.TemporaryDirectory() as t:
+            root, paths = make_setup(t, docs, cfg)
+            rc, out = run([
+                "check", str(root), "--config", paths[0],
+                "--json", "--with-locations",
+            ])
+            self.assertEqual(rc, 1)
+            fields = sorted(
+                e["field"] for e in json.loads(out)["errors"]
+                if e["rule"] == "dangling"
+            )
+            self.assertEqual(fields, ["Ref.md:1", "Ref.md:1"])
+
+        s2 = self.tc_series(extra_checks={"expand_ranges": False})
+        s2["checks"]["dangling_documents"] = ["Ref.md"]
+        cfg2 = {"documents": ["Data.json"], "series": [s2]}
+        with tempfile.TemporaryDirectory() as t:
+            root, paths = make_setup(t, docs, cfg2)
+            rc, out = run([
+                "check", str(root), "--config", paths[0],
+                "--json", "--with-locations",
+            ])
+            self.assertEqual(rc, 1)
+            fields = sorted(
+                e["field"] for e in json.loads(out)["errors"]
+                if e["rule"] == "dangling"
+            )
+            # expand_ranges=False 时 TC-1 至 TC-3 只识别单串 TC-1 与 TC-3，不展开 TC-2
+            self.assertEqual(fields, ["Ref.md:1"])
+
+    def test_locations_document_read_without_documents_repeat(self):
+        docs = {
+            "Main.json": json.dumps({"items": [{"id": "REQ-4"}]}),
+            "Extra.json": json.dumps({"rows": [{"code": "REQ-6"}]}),
+        }
+        cfg = {
+            "documents": ["Main.json"],
+            "series": [{
+                "prefix": "REQ-",
+                "define": {
+                    "headings": False, "bold": False,
+                    "json": {"locations": [
+                        {"document": "Main.json", "array": "items"},
+                        {"document": "Extra.json", "array": "rows", "field": "code"},
+                    ]},
+                },
+                "checks": {"require_nonempty": False, "dangling_documents": []},
+            }],
+        }
+        with tempfile.TemporaryDirectory() as t:
+            root, paths = make_setup(t, docs, cfg)
+            rc, out = run([
+                "issue", str(root), "REQ-", "--config", paths[0], "--json"
+            ])
+            self.assertEqual(rc, 0, out)
+            self.assertEqual(json.loads(out)["numbers"], ["REQ-7"])
+
+    def test_scan_strings_and_json_markdown_isolation(self):
+        docs = {
+            "Data.json": json.dumps({
+                "title": "## TC-50 标题样式字符串不算 heading",
+                "note": "见 TC-4",
+                "cases": [{"id": "TC-1"}],
+            }, ensure_ascii=False)
+        }
+        s = self.tc_series(extra_checks={"duplicate": False, "dangling_documents": []})
+        s["define"]["headings"] = True
+        s["define"]["json"]["scan_strings"] = True
+        cfg = {"documents": ["Data.json"], "series": [s]}
+        with tempfile.TemporaryDirectory() as t:
+            root, paths = make_setup(t, docs, cfg)
+            rc, out = run([
+                "overview", str(root), "--config", paths[0], "--json"
+            ])
+            self.assertEqual(rc, 0, out)
+            row = json.loads(out)["series"][0]
+            # scan_strings 把字符串值里的编号也算定义处：TC-50、TC-4、TC-1 都在
+            self.assertEqual(row["max_defined"], 50)
+            self.assertEqual(row["next"], 51)
+
+    def test_watermark_sources_and_boundaries(self):
+        docs = {
+            "Data.json": json.dumps({
+                "cases": [{"id": "TC-2"}],
+                "matrix": [{"refs": ["TC-5", "TC-8"]}],
+            }, ensure_ascii=False),
+            "Basis.json": json.dumps({
+                "rows": [{"text": "DTC-90 不算，补做 TC-3 至 TC-6，再提 BTC-100"}]
+            }, ensure_ascii=False),
+        }
+        wm = {
+            "json_refs": [{"document": "Data.json", "path": ["matrix", "refs"]}],
+            "text_documents": ["Basis.json", "Missing.json"],
+        }
+        s = self.tc_series(extra_wm=wm)
+        cfg = {"documents": ["Data.json"], "series": [s]}
+        with tempfile.TemporaryDirectory() as t:
+            root, paths = make_setup(t, docs, cfg)
+            rc, out = run([
+                "issue", str(root), "TC-", "--config", paths[0], "--json"
+            ])
+            self.assertEqual(rc, 0, out)
+            # 定义处 TC-2、json_refs 最大 TC-8、Basis 区间展开到 TC-6 且 DTC-90 不算
+            self.assertEqual(json.loads(out)["numbers"], ["TC-9"])
+
+            rc, out = run([
+                "overview", str(root), "--config", paths[0], "--json"
+            ])
+            row = json.loads(out)["series"][0]
+            self.assertEqual((row["max_defined"], row["next"]), (2, 9))
+
+    def test_strict_series_and_config_merge(self):
+        cfg1 = {"documents": ["Data.json"], "series": [self.tc_series()]}
+        cfg2 = {
+            "strict_series": True,
+            "series": [{
+                "prefix": "EXT-",
+                "define": {
+                    "headings": False, "bold": False,
+                    "json": {"locations": [
+                        {"document": "Data.json", "array": "ext"}
+                    ]},
+                },
+                "checks": {"require_nonempty": False, "dangling_documents": []},
+            }],
+        }
+        docs = {"Data.json": json.dumps({"cases": [], "ext": [{"id": "EXT-3"}]})}
+        with tempfile.TemporaryDirectory() as t:
+            root, paths = make_setup(t, docs, cfg1, cfg2)
+            both = ["--config", paths[0], "--config", paths[1]]
+            rc, out = run(["issue", str(root), "NOPE-", *both, "--json"])
+            self.assertEqual(rc, 2)
+            self.assertIn("NOPE-", out)
+            rc, out = run(["issue", str(root), "EXT-", *both, "--json"])
+            self.assertEqual(rc, 0, out)
+            self.assertEqual(json.loads(out)["numbers"], ["EXT-4"])
+            rc, out = run(["issue", str(root), "EXT", *both, "--json"])
+            self.assertEqual(rc, 2)
+            self.assertIn("漏了结尾", out)
+
+        # 未开 strict_series 时保持旧行为：未声明前缀仍可发号
+        with tempfile.TemporaryDirectory() as t:
+            root, paths = make_setup(t, docs, cfg1)
+            rc, out = run([
+                "issue", str(root), "NOPE-", "--config", paths[0], "--json"
+            ])
+            self.assertEqual(rc, 0, out)
+            self.assertEqual(json.loads(out)["numbers"], ["NOPE-1"])
+
+    def test_derive_json_names_and_skip(self):
+        derive = {
+            "template": "dir-{procedure}-{position}-IT-{case}-{name}",
+            "procedure_series": "PH-",
+            "order_field": "items",
+            "case_series": "IT-",
+            "name_field": "label",
+            "case_columns": [],
+            "json": {
+                "procedure_document": "Phases.json",
+                "procedure_array": "phases",
+                "case_document": "Items.json",
+                "case_array": "items",
+                "skip": {"field": "mode", "values": ["manual"]},
+                "auto_width": True,
+                "value_field": "mode",
+            },
+        }
+        cfg = {
+            "documents": ["Items.json", "Phases.json"],
+            "series": [
+                {"prefix": "PH-", "checks": {"require_nonempty": False, "dangling_documents": []}},
+                {"prefix": "IT-", "derive": derive,
+                 "checks": {"require_nonempty": False, "dangling_documents": []}},
+            ],
+        }
+        docs = {
+            "Items.json": json.dumps({
+                "items": [{"id": "IT-1", "label": "alpha"}]
+            }),
+            "Phases.json": json.dumps({
+                "phases": [
+                    {"id": "PH-100", "mode": "auto", "items": ["IT-1"]},
+                    {"id": "PH-2", "mode": "manual", "items": ["IT-1"]},
+                ]
+            }),
+        }
+        with tempfile.TemporaryDirectory() as t:
+            root, paths = make_setup(t, docs, cfg)
+            rc, out = run(["names", str(root), "--config", paths[0], "--json"])
+            self.assertEqual(rc, 0, out)
+            self.assertEqual(json.loads(out), [
+                {"tp_ref": "PH-100", "mode": "auto",
+                 "dir_name": ["dir-100-001-IT-1-alpha"]},
+                {"tp_ref": "PH-2", "mode": "manual", "dir_name": []},
+            ])
+
+            rc, out = run([
+                "names", str(root), "PH-100", "--config", paths[0]
+            ])
+            self.assertEqual(rc, 0)
+            self.assertIn("dir-100-001-IT-1-alpha", out)
+
+            # 业务枚举（如 mode 不在业务方枚举表里）不归 names 管；
+            # names 只拦它自己派生要用到的数据缺陷（如引用未定义编号）。
+            docs["Phases.json"] = json.dumps({
+                "phases": [
+                    {"id": "PH-1", "mode": "whatever-mode", "items": ["IT-99"]}
+                ]
+            })
+            (root / "Phases.json").write_text(docs["Phases.json"], encoding="utf-8")
+            rc, out = run(["names", str(root), "--config", paths[0], "--json"])
+            self.assertEqual(rc, 2)
+            self.assertIn("引用了未定义的编号", out)
+
+    def test_derive_json_bad_skip_or_missing_key_config_exits_2(self):
+        base_json = {
+            "procedure_document": "P.json", "procedure_array": "p",
+            "case_document": "C.json", "case_array": "c",
+        }
+        for bad_json in (
+            {k: v for k, v in base_json.items() if k != "case_array"},
+            {**base_json, "skip": {"field": "mode", "values": "manual"}},
+        ):
+            derive = {
+                "template": "{procedure}",
+                "procedure_series": "PH-",
+                "order_field": "items",
+                "case_series": "IT-",
+                "name_field": "label",
+                "case_columns": [],
+                "json": bad_json,
+            }
+            cfg = {"series": [{"prefix": "IT-", "derive": derive}]}
+            with tempfile.TemporaryDirectory() as t:
+                root, paths = make_setup(t, {}, cfg)
+                rc, out = run(["names", str(root), "--config", paths[0]])
+                self.assertEqual(rc, 2)
+                self.assertIn("derive.json", out)
+
+    def test_zero_pad_huge_digits_does_not_crash(self):
+        s = {
+            "prefix": "TC-",
+            "define": {"table_columns": ["编号"]},
+            "checks": {
+                "require_nonempty": False,
+                "dangling_documents": ["Ref.md"],
+            },
+        }
+        huge = "TC-0" + "9" * 5000
+        docs = {
+            "Data.md": "| 编号 | 说明 |\n|---|---|\n| TC-01 | 补零 |\n| TC-1 | 正常 |\n",
+            "Ref.md": "引用 " + huge + " 不崩\n",
+        }
+        cfg = {"documents": ["Data.md"], "series": [s]}
+        with tempfile.TemporaryDirectory() as t:
+            root, paths = make_setup(t, docs, cfg)
+            rc, out = run(["check", str(root), "--config", paths[0], "--json"])
+            self.assertEqual(rc, 1, out)
+            errs = json.loads(out)["errors"]
+            self.assertEqual(sorted(e["rule"] for e in errs), ["duplicate", "format"])
+            self.assertTrue(any("TC-01" in e["message"] for e in errs))
+
+
 if __name__ == "__main__":
     unittest.main()

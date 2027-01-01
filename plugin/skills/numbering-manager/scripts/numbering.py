@@ -7,7 +7,7 @@
     python numbering.py overview <根目录> --config <文件>... [--json]
     python numbering.py issue <根目录> <前缀> [--count N] --config <文件>... [--json]
     python numbering.py names <根目录> [规程号] --config <文件>... [--json]
-    python numbering.py check <根目录> --config <文件>... [--json]
+    python numbering.py check <根目录> --config <文件>... [--json] [--with-locations]
     python numbering.py reconcile <根目录> [成品路径 ...] [--landing-status landed|partial|not-yet] --config <文件>... [--json]
 
 脚本不认识任何具体的编号系列：系列定义、文档集合、检查规则、落成侧规则全在配置里。
@@ -16,6 +16,7 @@
 退出码：0 正常；1 校验不通过或对账不一致；2 用法或输入错误；3 尚未落成。
 """
 
+import functools
 import json
 import re
 import string
@@ -24,20 +25,31 @@ from pathlib import Path
 
 SUBCOMMANDS = ("overview", "issue", "names", "check", "reconcile")
 
-TOP_KEYS = {"documents", "series", "landing"}
-SERIES_KEYS = {"prefix", "number_format", "define", "checks", "derive"}
-DEFINE_KEYS = {"headings", "bold", "table_columns"}
-CHECKS_KEYS = {"require_nonempty", "duplicate", "contiguous", "dangling_documents"}
-DERIVE_KEYS = {"template", "procedure_series", "order_field", "case_series", "name_field", "case_columns"}
+TOP_KEYS = {"documents", "series", "landing", "strict_series"}
+SERIES_KEYS = {"prefix", "number_format", "define", "checks", "derive", "watermark"}
+DEFINE_KEYS = {"headings", "bold", "table_columns", "json"}
+DEFINE_JSON_KEYS = {"locations", "scan_strings"}
+LOCATION_KEYS = {"document", "array", "field"}
+CHECKS_KEYS = {"require_nonempty", "duplicate", "contiguous", "dangling_documents",
+               "expand_ranges"}
+WATERMARK_KEYS = {"json_refs", "text_documents"}
+JSON_REF_KEYS = {"document", "path"}
+DERIVE_KEYS = {"template", "procedure_series", "order_field", "case_series",
+               "name_field", "case_columns", "json"}
+DERIVE_JSON_KEYS = {"procedure_document", "procedure_array", "case_document",
+                    "case_array", "skip", "auto_width", "value_field"}
+SKIP_KEYS = {"field", "values"}
 LANDING_KEYS = {"forward_series", "backward_series", "infeasible", "anchors", "partial_marker"}
 INFEASIBLE_KEYS = {"document", "id_column", "case_column", "series", "case_series", "marker"}
 ANCHORS_KEYS = {"document"}
+
+RANGE_SPAN_MAX = 10000
 
 USAGE = """用法：
     python numbering.py overview <根目录> --config <文件>... [--json]
     python numbering.py issue <根目录> <前缀> [--count N] --config <文件>... [--json]
     python numbering.py names <根目录> [规程号] --config <文件>... [--json]
-    python numbering.py check <根目录> --config <文件>... [--json]
+    python numbering.py check <根目录> --config <文件>... [--json] [--with-locations]
     python numbering.py reconcile <根目录> [成品路径 ...] [--landing-status landed|partial|not-yet] --config <文件>... [--json]
 
 --config 必给、可重复；配置由业务方给出，脚本不内置任何编号系列。"""
@@ -45,6 +57,19 @@ USAGE = """用法：
 
 class InputError(Exception):
     """输入或配置错误：消息列出来，退出码 2。"""
+
+
+_UNSAFE_RE = re.compile(r"[\U00010000-\U0010FFFF\uFE0F]")
+
+
+def safe_text(text):
+    """把码点大于 U+FFFF 或等于 U+FE0F 的字符换成 <U+XXXX> 记号，防 UTF-16 劈开。"""
+    return _UNSAFE_RE.sub(lambda m: "<U+%04X>" % ord(m.group(0)), text)
+
+
+def out(text=""):
+    """统一标准输出出口：先经 safe_text 再打印一行。"""
+    print(safe_text(str(text)))
 
 
 def prefer_utf8(stream):
@@ -60,19 +85,19 @@ def prefer_utf8(stream):
 
 def emit_errors(messages, as_json):
     if as_json:
-        print(json.dumps({"ok": False, "errors": list(messages)}, ensure_ascii=False))
+        out(json.dumps({"ok": False, "errors": list(messages)}, ensure_ascii=False))
     else:
         for m in messages:
-            print(m)
+            out(m)
 
 
 def emit_not_landed(messages, as_json):
     if as_json:
-        print(json.dumps({"ok": False, "not_landed": True, "errors": list(messages)},
+        out(json.dumps({"ok": False, "not_landed": True, "errors": list(messages)},
                          ensure_ascii=False))
     else:
         for m in messages:
-            print(m)
+            out(m)
 
 
 def _check_keys(obj, allowed, where, errors):
@@ -174,6 +199,7 @@ def _normalize_series(raw, errors):
         "table_columns": _list_of_str(define_raw.get("table_columns", []),
                                       "define.table_columns（系列 %s）" % prefix, errors),
     }
+    define["json"] = _normalize_define_json(define_raw.get("json"), prefix, errors)
 
     checks_raw = raw.get("checks", {})
     if isinstance(checks_raw, dict):
@@ -191,7 +217,11 @@ def _normalize_series(raw, errors):
         "dangling_documents": _list_of_str(
             checks_raw.get("dangling_documents", []),
             "checks.dangling_documents（系列 %s）" % prefix, errors),
+        "expand_ranges": _bool_of(checks_raw, "expand_ranges", False,
+                                  "checks", prefix, errors),
     }
+
+    watermark = _normalize_watermark(raw.get("watermark"), prefix, errors)
 
     derive = None
     if "derive" in raw:
@@ -200,7 +230,8 @@ def _normalize_series(raw, errors):
         else:
             derive = raw["derive"]
             _check_keys(derive, DERIVE_KEYS, "derive（系列 %s）" % prefix, errors)
-            missing = sorted(DERIVE_KEYS - set(derive))
+            required = set(DERIVE_KEYS) - {"json"}
+            missing = sorted(required - set(derive))
             if missing:
                 errors.append("derive 缺少字段：%s（系列 %s）"
                               % ("、".join(missing), prefix))
@@ -215,6 +246,8 @@ def _normalize_series(raw, errors):
                     "case_columns": _list_of_str(
                         derive["case_columns"],
                         "derive.case_columns（系列 %s）" % prefix, errors),
+                    "json": _normalize_derive_json(
+                        derive.get("json"), prefix, errors),
                 }
                 for key in ("procedure_series", "order_field",
                             "case_series", "name_field"):
@@ -224,7 +257,117 @@ def _normalize_series(raw, errors):
                 validate_template(derive["template"], prefix, errors)
 
     return {"prefix": prefix, "number_format": "plain",
-            "define": define, "checks": checks, "derive": derive}
+            "define": define, "checks": checks, "derive": derive,
+            "watermark": watermark}
+
+
+def _nonempty_str(value, label, errors):
+    if not isinstance(value, str) or not value:
+        errors.append("%s 应该是非空字符串" % label)
+        return False
+    return True
+
+
+def _normalize_define_json(raw, prefix, errors):
+    out = {"locations": [], "scan_strings": False}
+    if raw is None:
+        return out
+    label = "define.json（系列 %s）" % prefix
+    if not _check_keys(raw, DEFINE_JSON_KEYS, label, errors):
+        return out
+    out["scan_strings"] = _bool_of(raw, "scan_strings", False,
+                                   label, prefix, errors)
+    locs = raw.get("locations", [])
+    if not isinstance(locs, list):
+        errors.append("%s.locations 应该是数组" % label)
+        return out
+    for i, loc in enumerate(locs):
+        wlabel = "%s.locations[%d]" % (label, i)
+        if not _check_keys(loc, LOCATION_KEYS, wlabel, errors):
+            continue
+        if not all(_nonempty_str(loc.get(k), "%s.%s" % (wlabel, k), errors)
+                   for k in ("document", "array")):
+            continue
+        field = loc.get("field", "id")
+        if not _nonempty_str(field, "%s.field" % wlabel, errors):
+            continue
+        out["locations"].append({
+            "document": loc["document"], "array": loc["array"], "field": field,
+        })
+    return out
+
+
+def _normalize_watermark(raw, prefix, errors):
+    out = {"json_refs": [], "text_documents": []}
+    if raw is None:
+        return out
+    label = "watermark（系列 %s）" % prefix
+    if not _check_keys(raw, WATERMARK_KEYS, label, errors):
+        return out
+    out["text_documents"] = _list_of_str(
+        raw.get("text_documents", []), "%s.text_documents" % label, errors)
+    refs = raw.get("json_refs", [])
+    if not isinstance(refs, list):
+        errors.append("%s.json_refs 应该是数组" % label)
+        return out
+    for i, ref in enumerate(refs):
+        rlabel = "%s.json_refs[%d]" % (label, i)
+        if not _check_keys(ref, JSON_REF_KEYS, rlabel, errors):
+            continue
+        if not _nonempty_str(ref.get("document"), "%s.document" % rlabel, errors):
+            continue
+        path = ref.get("path")
+        if not isinstance(path, list) or not path or not all(
+                isinstance(p, str) and p for p in path):
+            errors.append("%s.path 应该是非空字符串数组" % rlabel)
+            continue
+        out["json_refs"].append({"document": ref["document"], "path": list(path)})
+    return out
+
+
+def _normalize_derive_json(raw, prefix, errors):
+    if raw is None:
+        return None
+    label = "derive.json（系列 %s）" % prefix
+    if not _check_keys(raw, DERIVE_JSON_KEYS, label, errors):
+        return None
+    ok = True
+    for key in ("procedure_document", "procedure_array",
+                "case_document", "case_array"):
+        if not _nonempty_str(raw.get(key), "%s.%s" % (label, key), errors):
+            ok = False
+    auto_width = _bool_of(raw, "auto_width", False, label, prefix, errors)
+    value_field = raw.get("value_field")
+    if value_field is not None and not _nonempty_str(
+            value_field, "%s.value_field" % label, errors):
+        ok = False
+    skip = None
+    if "skip" in raw:
+        sraw = raw["skip"]
+        if _check_keys(sraw, SKIP_KEYS, "%s.skip" % label, errors):
+            sok = _nonempty_str(sraw.get("field"), "%s.skip.field" % label, errors)
+            svals = sraw.get("values")
+            if not isinstance(svals, list) or not all(
+                    isinstance(v, str) for v in svals):
+                errors.append("%s.skip.values 应该是字符串数组" % label)
+                sok = False
+            if sok:
+                skip = {"field": sraw["field"], "values": list(svals)}
+            else:
+                ok = False
+        else:
+            ok = False
+    if not ok:
+        return None
+    return {
+        "procedure_document": raw["procedure_document"],
+        "procedure_array": raw["procedure_array"],
+        "case_document": raw["case_document"],
+        "case_array": raw["case_array"],
+        "auto_width": auto_width,
+        "skip": skip,
+        "value_field": value_field,
+    }
 
 
 def _default_landing():
@@ -291,6 +434,7 @@ def load_config(paths):
     docs, series_by_prefix, series_order = [], {}, []
     landing = None
     errors = []
+    strict_series = False
     for p in paths:
         path = Path(p)
         try:
@@ -310,6 +454,11 @@ def load_config(paths):
             errors.append("配置顶层应该是对象：%s" % p)
             continue
         _check_keys(raw, TOP_KEYS, "顶层（%s）" % p, errors)
+        if "strict_series" in raw:
+            if not isinstance(raw["strict_series"], bool):
+                errors.append("strict_series 应该是布尔：%s" % p)
+            else:
+                strict_series = strict_series or raw["strict_series"]
         for name in _list_of_str(raw.get("documents", []), "documents（%s）" % p, errors):
             if name not in docs:
                 docs.append(name)
@@ -348,10 +497,11 @@ def load_config(paths):
     if len(derive_series) > 1:
         errors.append("derive 只能配在一个系列上")
     for s in series:
+        dj = s["define"].get("json", {})
         if s["checks"]["duplicate"] and not s["define"]["headings"] \
-                and not s["define"]["table_columns"]:
+                and not s["define"]["table_columns"] and not dj.get("locations"):
             errors.append("系列 %s 打开了 duplicate，但 define 没有可数的来源"
-                          "（headings 为假且 table_columns 为空）" % s["prefix"])
+                          "（headings 为真、table_columns 非空或 json.locations 非空）" % s["prefix"])
     prefixes = set(series_by_prefix)
     refs = []
     for s in derive_series:
@@ -367,7 +517,8 @@ def load_config(paths):
     if errors:
         raise InputError("\n".join(errors))
 
-    return {"documents": docs, "series": series, "landing": landing}
+    return {"documents": docs, "series": series, "landing": landing,
+            "strict_series": strict_series}
 
 
 def read_documents(root, names):
@@ -422,16 +573,210 @@ def _where(name, lineno):
     return "%s:%d" % (name, lineno)
 
 
+def _is_json_doc(name):
+    return name.lower().endswith(".json")
+
+
+def _json_load(name, text):
+    try:
+        return json.loads(text)
+    except ValueError as exc:
+        raise InputError("JSON 文档不是合法 JSON：%s（%s）" % (name, exc))
+
+
+@functools.lru_cache(maxsize=None)
+def _num_patterns(prefix):
+    """前缀前不紧邻 ASCII 字母数字下划线，防止 XREQ-50 误中 REQ-50。"""
+    boundary = r"(?<![A-Za-z0-9_])"
+    spelled = boundary + re.escape(prefix)
+    single = re.compile(spelled + r"(\d+)")
+    span = re.compile(
+        spelled + r"(\d+)\s*(?:至|[～~])\s*" + spelled + r"(\d+)"
+    )
+    return single, span
+
+
+def _to_int(s):
+    try:
+        return int(s)
+    except (ValueError, TypeError):
+        return None
+
+
+def _extract_numbers(text, prefix, expand_ranges=False):
+    single, span = _num_patterns(prefix)
+    out = set()
+    for m in single.finditer(text):
+        n = _to_int(m.group(1))
+        if n is not None:
+            out.add(n)
+    if expand_ranges:
+        for m in span.finditer(text):
+            a, b = _to_int(m.group(1)), _to_int(m.group(2))
+            if a is None or b is None:
+                continue
+            if 0 <= b - a <= RANGE_SPAN_MAX:
+                out.update(range(a, b + 1))
+    return out
+
+
+def _array_items(doc_obj, array_label):
+    """沿点分键名取数组（仅字典键下钻），取不到或末端不是数组返回 None。"""
+    cur = doc_obj
+    for key in array_label.split("."):
+        if not isinstance(cur, dict) or key not in cur:
+            return None
+        cur = cur[key]
+    return cur if isinstance(cur, list) else None
+
+
+def _walk_path(obj, keys):
+    """沿 keys 逐段取 dict 键并展开一层 list，产出末端项。"""
+    if not keys or not isinstance(obj, dict):
+        return
+    head, rest = keys[0], keys[1:]
+    if head not in obj:
+        return
+    child = obj[head]
+    if not isinstance(child, list):
+        return
+    for item in child:
+        if not rest:
+            yield item
+        else:
+            yield from _walk_path(item, rest)
+
+
+def _iter_field_values(doc_obj, path):
+    """按路径取引用字段的值：路径末段为字段名，前面各段逐层展开 list。"""
+    if not path:
+        return
+    for item in _walk_path(doc_obj, path[:-1]):
+        if isinstance(item, dict):
+            yield item.get(path[-1])
+
+
+def _iter_strings(value):
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, list):
+        for item in value:
+            yield from _iter_strings(item)
+    elif isinstance(value, dict):
+        for item in value.values():
+            yield from _iter_strings(item)
+
+
+def _iter_doc_strings(doc_obj, entry_arrays):
+    """产出 (字段路径, 字符串值, 条目 id)：键名不计，条目数组内继承其 id。"""
+    def walk(value, path, cur_entry, is_top):
+        if isinstance(value, str):
+            yield path, value, cur_entry
+        elif isinstance(value, list):
+            for i, item in enumerate(value):
+                yield from walk(item, "%s[%d]" % (path, i), cur_entry, False)
+        elif isinstance(value, dict):
+            for k, child in value.items():
+                kpath = "%s.%s" % (path, k) if path else k
+                if is_top and k in entry_arrays and isinstance(child, list):
+                    for i, item in enumerate(child):
+                        sub_id = (item.get("id")
+                                  if isinstance(item, dict)
+                                  and isinstance(item.get("id"), str) else "")
+                        yield from walk(item, "%s[%d]" % (kpath, i), sub_id, False)
+                else:
+                    yield from walk(child, kpath, cur_entry, False)
+    yield from walk(doc_obj, "", "", True)
+
+
+def _id_entries(texts, series):
+    """按 define.json.locations 取 JSON 条目 id 记录（仅字符串 id）。"""
+    dj = series["define"].get("json", {})
+    out = []
+    for loc in dj.get("locations", []):
+        doc, arr_label, field = loc["document"], loc["array"], loc["field"]
+        if doc not in texts or not _is_json_doc(doc):
+            continue
+        doc_obj = _json_load(doc, texts[doc])
+        arr = _array_items(doc_obj, arr_label)
+        if arr is None:
+            continue
+        for i, item in enumerate(arr):
+            if not isinstance(item, dict):
+                continue
+            raw = item.get(field)
+            if not isinstance(raw, str):
+                continue
+            m = re.fullmatch(re.escape(series["prefix"]) + r"(\d+)", raw)
+            digits = m.group(1) if m else None
+            num = _to_int(digits) if digits is not None else None
+            if num is None:
+                digits = None
+            entry_field = "%s[%d]" % (arr_label, i)
+            field_path = "%s.%s" % (entry_field, field)
+            out.append({
+                "digits": digits, "num": num, "raw": raw,
+                "file": doc, "entry_id": raw, "field": field_path,
+                "entry_field": entry_field,
+                "where": "%s %s" % (doc, field_path),
+            })
+    return out
+
+
+def _entry_arrays_for(series):
+    dj = series["define"].get("json", {})
+    return {loc["array"] for loc in dj.get("locations", [])
+            if "." not in loc["array"]}
+
+
+def _watermark_top(doc_texts, all_texts, series):
+    """发号/总览水位：定义处、配置 json_refs 与 text_documents 三处最大号。"""
+    prefix = series["prefix"]
+    top = max(defined(doc_texts, series), default=0)
+    wm = series.get("watermark") or {}
+    for ref in wm.get("json_refs", []):
+        doc = ref["document"]
+        if doc not in all_texts or not _is_json_doc(doc):
+            continue
+        obj = _json_load(doc, all_texts[doc])
+        pat = re.compile(r"^" + re.escape(prefix) + r"(\d+)$")
+        for val in _iter_field_values(obj, ref["path"]):
+            vals = val if isinstance(val, list) else [val]
+            for v in vals:
+                if isinstance(v, str):
+                    m = pat.fullmatch(v)
+                    if m:
+                        try:
+                            top = max(top, int(m.group(1)))
+                        except ValueError:
+                            pass
+    for doc in wm.get("text_documents", []):
+        if doc not in all_texts:
+            continue
+        raw_text = all_texts[doc]
+        if _is_json_doc(doc):
+            obj = _json_load(doc, raw_text)
+            chunks = _iter_strings(obj)
+        else:
+            chunks = [raw_text]
+        for s in chunks:
+            for n in _extract_numbers(s, prefix, expand_ranges=True):
+                top = max(top, n)
+    return top
+
+
 def define_places(texts, series):
     """按系列的 define 找定义处，产出 (数字串, 位置, 来源)。
 
-    来源是 heading、bold 或 table；duplicate 检查按系列类型挑来源用。
+    Markdown 来源（headings/bold/table）只扫非 .json 文件；json 来源认 JSON 条目 id。
     """
     prefix = series["prefix"]
     p = re.escape(prefix)
     define = series["define"]
     if define["headings"]:
         for name, text in texts.items():
+            if _is_json_doc(name):
+                continue
             for lineno, line in enumerate(text.splitlines(), 1):
                 m = re.match(r"^#{1,6}\s+(.+)$", line)
                 if not m:
@@ -442,11 +787,15 @@ def define_places(texts, series):
     if define["bold"]:
         bold_re = re.compile(r"\*\*([^*\n]*?" + p + r"(\d+)[^*\n]*?)\*\*")
         for name, text in texts.items():
+            if _is_json_doc(name):
+                continue
             for lineno, line in enumerate(text.splitlines(), 1):
                 for m in bold_re.finditer(line):
                     yield m.group(2), _where(name, lineno), "bold"
     cols = define["table_columns"]
     for name, text in texts.items():
+        if _is_json_doc(name):
+            continue
         for head, body in tables(text):
             if cols and not all(c in head for c in cols):
                 continue
@@ -456,58 +805,112 @@ def define_places(texts, series):
                 m = re.fullmatch(p + r"(\d+)", row[0])
                 if m:
                     yield m.group(1), "%s 表首格" % name, "table"
+    dj = define.get("json", {})
+    if dj.get("locations"):
+        for entry in _id_entries(texts, series):
+            if entry["digits"] is not None:
+                yield entry["digits"], entry["where"], "json"
+    if dj.get("scan_strings"):
+        for name, text in texts.items():
+            if not _is_json_doc(name):
+                continue
+            obj = _json_load(name, text)
+            for s in _iter_strings(obj):
+                for n in sorted(_extract_numbers(s, prefix, expand_ranges=True)):
+                    yield str(n), name, "json_str"
 
 
 def defined(texts, series):
     """按系列的 define 认定义处。texts: {文件名: 正文}。返回 {编号: [位置, ...]}。"""
     out = {}
     for digits, where, _ in define_places(texts, series):
-        out.setdefault(int(digits), []).append(where)
+        try:
+            n = int(digits)
+        except ValueError:
+            continue
+        out.setdefault(n, []).append(where)
     return out
 
 
 def referenced(texts, prefix):
     """在给定的文档里出现的该前缀的编号集合。"""
-    pat = re.compile(re.escape(prefix) + r"(\d+)")
     out = set()
     for text in texts.values():
-        out |= {int(n) for n in pat.findall(text)}
+        out |= _extract_numbers(text, prefix, expand_ranges=False)
     return out
 
 
-def stray_hint(series, texts):
-    top = max(defined(texts, series), default=0)
-    missing = sorted(referenced(texts, series["prefix"]) - set(defined(texts, series)))
+def stray_hint(series, doc_texts, all_texts):
+    top = _watermark_top(doc_texts, all_texts, series)
+    missing = sorted(referenced(doc_texts, series["prefix"])
+                     - set(defined(doc_texts, series)))
     if not missing:
         return None
     names = "、".join("%s%d" % (series["prefix"], n) for n in missing)
+    wm = series.get("watermark") or {}
+    if wm.get("json_refs") or wm.get("text_documents"):
+        return ("提示：文档里出现过 %s，但只有引用、没有定义处——多半是引用还没配上条目，"
+                "或者编号写错了。发号按配置的水位来源一起算，下一个可用是 %s%d。"
+                % (names, series["prefix"], top + 1))
     return ("提示：文档里出现过 %s，但只有引用、没有定义处——多半是引用还没配上条目，"
             "或者编号写错了。发号只按定义处算，下一个可用是 %s%d。"
             % (names, series["prefix"], top + 1))
 
 
+def _define_doc_names(config):
+    out = []
+    for s in config["series"]:
+        for loc in s["define"].get("json", {}).get("locations", []):
+            if loc["document"] not in out:
+                out.append(loc["document"])
+    return out
+
+
+def _read_texts_for_series_docs(root, config):
+    """读 documents、define.json.locations 文档与 watermark 涉及文档。
+
+    doc_texts 含 documents 与 define.json.locations 文档；all_texts 另含 watermark 文档。
+    """
+    doc_names = list(config["documents"])
+    for n in _define_doc_names(config):
+        if n not in doc_names:
+            doc_names.append(n)
+    names = list(doc_names)
+    for s in config["series"]:
+        wm = s.get("watermark") or {}
+        extra = (list(wm.get("text_documents", []))
+                 + [r["document"] for r in wm.get("json_refs", [])])
+        for n in extra:
+            if n not in names:
+                names.append(n)
+    all_texts = read_documents(root, names)
+    doc_texts = {n: all_texts[n] for n in doc_names if n in all_texts}
+    return doc_texts, all_texts
+
+
 def cmd_overview(args, config):
     root = args["root"]
-    texts = read_documents(root, config["documents"])
+    doc_texts, all_texts = _read_texts_for_series_docs(root, config)
     rows = []
     for s in config["series"]:
-        top = max(defined(texts, s), default=0)
-        rows.append({"prefix": s["prefix"], "max_defined": top, "next": top + 1,
-                     "hint": stray_hint(s, texts)})
+        top = max(defined(doc_texts, s), default=0)
+        next_num = _watermark_top(doc_texts, all_texts, s) + 1
+        rows.append({"prefix": s["prefix"], "max_defined": top, "next": next_num,
+                     "hint": stray_hint(s, doc_texts, all_texts)})
     if args["json"]:
-        print(json.dumps({"root": str(root), "series": rows}, ensure_ascii=False, indent=2))
+        out(json.dumps({"root": str(root), "series": rows}, ensure_ascii=False, indent=2))
         return 0
-    print("根目录：%s\n" % root)
-    if not texts:
-        print("目录里还没有配置列出的文档，各系列都从 1 起。\n")
-    print("| 前缀 | 已用到 | 下一个可用 |")
-    print("|:---|:---|:---|")
+    out("根目录：%s\n" % root)
+    if not doc_texts:
+        out("目录里还没有配置列出的文档，各系列都从 1 起。\n")
+    out("| 前缀 | 已用到 | 下一个可用 |")
+    out("|:---|:---|:---|")
     for row in rows:
         used = "%s%d" % (row["prefix"], row["max_defined"]) if row["max_defined"] else "无"
-        print("| %s | %s | %s%d |" % (row["prefix"], used, row["prefix"], row["next"]))
+        out("| %s | %s | %s%d |" % (row["prefix"], used, row["prefix"], row["next"]))
     for row in rows:
         if row["hint"]:
-            print("\n" + row["hint"])
+            out("\n" + row["hint"])
     return 0
 
 
@@ -520,36 +923,46 @@ def find_series(config, prefix):
 
 def default_define_series(prefix):
     """配置里没有这个前缀时，按标题、加粗标签、任何表首格认定义处。"""
-    return {"prefix": prefix,
-            "define": {"headings": True, "bold": True, "table_columns": []},
+    return {"prefix": prefix, "number_format": "plain",
+            "define": {"headings": True, "bold": True, "table_columns": [],
+                       "json": {"locations": [], "scan_strings": False}},
             "checks": {"require_nonempty": False, "duplicate": False,
-                       "contiguous": False, "dangling_documents": []},
-            "derive": None}
+                       "contiguous": False, "dangling_documents": [],
+                       "expand_ranges": False},
+            "derive": None,
+            "watermark": {"json_refs": [], "text_documents": []}}
 
 
 def cmd_issue(args, config):
     root = args["root"]
     prefix = args["prefix"]
-    texts = read_documents(root, config["documents"])
+    doc_texts, all_texts = _read_texts_for_series_docs(root, config)
     series = find_series(config, prefix)
     if series is None:
-        if not prefix.endswith("-") and referenced(texts, prefix + "-"):
+        if config.get("strict_series"):
+            avail = [s["prefix"] for s in config["series"]]
+            msg = "不认识的编号前缀：%s（可用：%s）" % (prefix, "、".join(avail))
+            if prefix + "-" in avail:
+                msg += " 是不是漏了结尾的 `-`？"
+            emit_errors([msg], args["json"])
+            return 2
+        if not prefix.endswith("-") and referenced(all_texts, prefix + "-"):
             msg = ("提示：盘上用的是「%s-」这个前缀（%s-1 这样的写法）。你给的前缀是「%s」，"
                    "是不是漏了结尾的 `-`？这次不发号。" % (prefix, prefix, prefix))
             emit_errors([msg], args["json"])
             return 2
         series = default_define_series(prefix)
-    top = max(defined(texts, series), default=0)
+    top = _watermark_top(doc_texts, all_texts, series)
     numbers = ["%s%d" % (prefix, n) for n in range(top + 1, top + 1 + args["count"])]
-    hint = stray_hint(series, texts)
+    hint = stray_hint(series, doc_texts, all_texts)
     if args["json"]:
-        print(json.dumps({"prefix": prefix, "numbers": numbers, "hint": hint},
+        out(json.dumps({"prefix": prefix, "numbers": numbers, "hint": hint},
                          ensure_ascii=False, indent=2))
         return 0
     for n in numbers:
-        print(n)
+        out(n)
     if hint:
-        print("\n" + hint)
+        out("\n" + hint)
     return 0
 
 
@@ -558,23 +971,56 @@ def is_zero_padded(digits):
 
 
 def countable_places(texts, series):
-    """duplicate 数的定义处：table_columns 非空数表首格，为空数标题（加粗不数）。"""
-    want = "table" if series["define"]["table_columns"] else "heading"
+    """duplicate 数的定义处来源：json.locations 非空数 json，否则 table 或 heading。"""
+    define = series["define"]
+    if define.get("json", {}).get("locations"):
+        want = "json"
+    else:
+        want = "table" if define["table_columns"] else "heading"
     out = {}
     for digits, where, kind in define_places(texts, series):
         if kind == want:
-            out.setdefault(int(digits), []).append(where)
+            try:
+                n = int(digits)
+            except ValueError:
+                continue
+            out.setdefault(n, []).append(where)
     return out
 
 
-def scan_references(texts, prefix):
+def scan_references(texts, prefix, expand_ranges=False):
     """在给定文档里找引用，返回 {编号: [位置, ...]}（按出现顺序）。"""
-    pat = re.compile(re.escape(prefix) + r"(\d+)")
     out = {}
     for name, text in texts.items():
-        for lineno, line in enumerate(text.splitlines(), 1):
-            for m in pat.finditer(line):
-                out.setdefault(int(m.group(1)), []).append(_where(name, lineno))
+        if _is_json_doc(name):
+            obj = _json_load(name, text)
+            for s in _iter_strings(obj):
+                for n in sorted(_extract_numbers(s, prefix, expand_ranges)):
+                    out.setdefault(n, []).append(name)
+        else:
+            for lineno, line in enumerate(text.splitlines(), 1):
+                for n in sorted(_extract_numbers(line, prefix, expand_ranges)):
+                    out.setdefault(n, []).append(_where(name, lineno))
+    return out
+
+
+def _scan_ref_occurrences(texts, prefix, expand_ranges, entry_arrays):
+    """JSON 引用位置明细：{编号: [(file, entry_id, field_path), ...]}，按字段去重。"""
+    out = {}
+    for name, text in texts.items():
+        if _is_json_doc(name):
+            obj = _json_load(name, text)
+            for fpath, s, entry_id in _iter_doc_strings(obj, entry_arrays):
+                for n in _extract_numbers(s, prefix, expand_ranges):
+                    loc = (name, entry_id, fpath)
+                    bucket = out.setdefault(n, [])
+                    if loc not in bucket:
+                        bucket.append(loc)
+        else:
+            for lineno, line in enumerate(text.splitlines(), 1):
+                for n in _extract_numbers(line, prefix, expand_ranges):
+                    out.setdefault(n, []).append(
+                        (name, "", _where(name, lineno)))
     return out
 
 
@@ -583,6 +1029,7 @@ def zero_pad_places(texts, ref_texts, series):
     prefix = series["prefix"]
     p = re.escape(prefix)
     seen, out = set(), []
+    has_json_id = bool(series["define"].get("json", {}).get("locations"))
 
     def add(digits, where):
         if not is_zero_padded(digits):
@@ -592,18 +1039,31 @@ def zero_pad_places(texts, ref_texts, series):
             seen.add(key)
             out.append(key)
 
-    for digits, where, _ in define_places(texts, series):
-        add(digits, where)
-    for name, text in ref_texts.items():
-        for lineno, line in enumerate(text.splitlines(), 1):
-            for mm in re.finditer(p + r"(\d+)", line):
-                add(mm.group(1), _where(name, lineno))
+    for digits, where, kind in define_places(texts, series):
+        if kind != "json":
+            add(digits, where)
+    if not has_json_id:
+        for name, text in ref_texts.items():
+            for lineno, line in enumerate(text.splitlines(), 1):
+                for mm in re.finditer(p + r"(\d+)", line):
+                    add(mm.group(1), _where(name, lineno))
     return out
 
 
-def make_issue(series, rule, message, where):
-    return {"series": series["prefix"] if series else None,
-            "rule": rule, "message": message, "where": where}
+def make_issue(series, rule, message, where, loc=None):
+    issue = {"series": series["prefix"] if series else None,
+             "rule": rule, "message": message, "where": where}
+    if loc is not None:
+        issue["_loc"] = loc
+    return issue
+
+
+def _export_issue(item, with_locations):
+    out = {k: item[k] for k in ("series", "rule", "message", "where")}
+    if with_locations:
+        loc = item.get("_loc") or ("", "", "")
+        out["file"], out["entry_id"], out["field"] = loc
+    return out
 
 
 def format_issue(issue):
@@ -613,11 +1073,17 @@ def format_issue(issue):
     return "%s：%s%s" % (head, issue["message"], tail)
 
 
-def check_series(texts, ref_texts, series):
+def check_series(texts, ref_texts, series, all_entry_arrays=None):
     prefix = series["prefix"]
+    p = re.escape(prefix)
     checks = series["checks"]
+    expand = checks.get("expand_ranges", False)
+    dj = series["define"].get("json", {})
+    locations = dj.get("locations", [])
+    is_json = bool(locations)
     numbers = set(defined(texts, series))
-    own_refs = {n: ref_texts[n] for n in checks["dangling_documents"]}
+    own_refs = {n: ref_texts[n] for n in checks["dangling_documents"]
+                if n in ref_texts}
     issues = []
     if checks["require_nonempty"] and not numbers:
         issues.append(make_issue(series, "require_nonempty",
@@ -627,10 +1093,18 @@ def check_series(texts, ref_texts, series):
         for n in sorted(places):
             locs = places[n]
             if len(locs) > 1:
+                loc = None
+                if is_json:
+                    entries = _id_entries(texts, series)
+                    hits = [e for e in entries if e["num"] == n]
+                    second = hits[1] if len(hits) > 1 else hits[0]
+                    loc = (second["file"], "%s%d" % (prefix, n),
+                           second["entry_field"])
                 issues.append(make_issue(
                     series, "duplicate",
-                    "编号重复定义：%s%d 出现 %d 处" % (prefix, n, len(locs)),
-                    "、".join(locs)))
+                    "编号 %s%d 重复定义：共 %d 处（%s）"
+                    % (prefix, n, len(locs), "、".join(locs)),
+                    "、".join(locs), loc=loc))
     if checks["contiguous"] and numbers:
         top = max(numbers)
         missing = [i for i in range(1, top + 1) if i not in numbers]
@@ -641,30 +1115,71 @@ def check_series(texts, ref_texts, series):
                 parts.append("缺号：%s" % "、".join("%s%d" % (prefix, n) for n in missing))
             if extra:
                 parts.append("多出：%s" % "、".join("%s%d" % (prefix, n) for n in extra))
+            loc = None
+            if is_json:
+                f0 = locations[0]["document"]
+                arrs = "/".join(l["array"] for l in locations)
+                loc = (f0, "", arrs)
             issues.append(make_issue(series, "contiguous",
-                                     "编号不是从 1 起连续（%s）" % "；".join(parts), None))
+                                     "编号不是从 1 起连续（%s）" % "；".join(parts),
+                                     None, loc=loc))
     if own_refs:
-        refs = scan_references(own_refs, prefix)
-        for n in sorted(refs):
-            if n not in numbers:
+        if is_json:
+            occurrences = _scan_ref_occurrences(
+                own_refs, prefix, expand,
+                all_entry_arrays if all_entry_arrays is not None
+                else _entry_arrays_for(series))
+            for n in sorted(occurrences):
+                if n not in numbers:
+                    for fname, eid, fpath in occurrences[n]:
+                        issues.append(make_issue(
+                            series, "dangling",
+                            "引用的编号 %s%d 没有定义处" % (prefix, n),
+                            "%s %s" % (fname, fpath),
+                            loc=(fname, eid, fpath)))
+        else:
+            refs = scan_references(own_refs, prefix, expand)
+            for n in sorted(refs):
+                if n not in numbers:
+                    issues.append(make_issue(
+                        series, "dangling",
+                        "引用了没有定义处的 %s%d" % (prefix, n),
+                        "、".join(refs[n])))
+    if is_json:
+        pat = re.compile(r"^" + p + r"[1-9]\d*$")
+        for entry in _id_entries(texts, series):
+            raw = entry["raw"]
+            try:
+                ok = pat.fullmatch(raw) is not None
+            except ValueError:
+                ok = False
+            if not ok:
                 issues.append(make_issue(
-                    series, "dangling",
-                    "引用了没有定义处的 %s%d" % (prefix, n),
-                    "、".join(refs[n])))
+                    series, "format",
+                    "id「%s」不符合「%s<正整数>」的形制" % (raw, prefix),
+                    entry["where"],
+                    loc=(entry["file"], entry["entry_id"], entry["field"])))
     for raw, where in zero_pad_places(texts, own_refs, series):
         digits = raw[len(prefix):]
+        num = _to_int(digits)
+        if num is None:
+            continue
         issues.append(make_issue(
             series, "format",
             "编号补了零：%s，应为 %s（前缀+数字不补零）"
-            % (raw, prefix + str(int(digits))),
+            % (raw, prefix + str(num)),
             where))
     return issues
 
 
 def cmd_check(args, config):
     root = args["root"]
-    texts = read_documents(root, config["documents"])
-    if not texts:
+    read_names = list(config["documents"])
+    for n in _define_doc_names(config):
+        if n not in read_names:
+            read_names.append(n)
+    texts = read_documents(root, read_names)
+    if not any(n in texts for n in config["documents"]):
         if config["documents"]:
             msg = "一份文档都没读到，列出的文档：%s" % "、".join(config["documents"])
         else:
@@ -682,18 +1197,25 @@ def cmd_check(args, config):
         return 2
     ref_texts = read_documents(root, ref_names)
     errors, warnings = [], []
+    all_entry_arrays = set()
     for s in config["series"]:
-        errors += check_series(texts, ref_texts, s)
+        all_entry_arrays |= _entry_arrays_for(s)
+    for s in config["series"]:
+        errors += check_series(texts, ref_texts, s, all_entry_arrays)
+    with_loc = args.get("with_locations", False)
+    exported_errors = [_export_issue(e, with_loc) for e in errors]
+    exported_warnings = [_export_issue(w, with_loc) for w in warnings]
     ok = not errors
     if args["json"]:
-        print(json.dumps({"ok": ok, "errors": errors, "warnings": warnings},
+        out(json.dumps({"ok": ok, "errors": exported_errors,
+                          "warnings": exported_warnings},
                          ensure_ascii=False, indent=2))
         return 0 if ok else 1
     for e in errors:
-        print(format_issue(e))
+        out(format_issue(e))
     for w in warnings:
-        print(format_issue(w))
-    print("校验%s：%d 个错误，%d 个提示" % ("通过" if ok else "不通过",
+        out(format_issue(w))
+    out("校验%s：%d 个错误，%d 个提示" % ("通过" if ok else "不通过",
                                             len(errors), len(warnings)))
     return 0 if ok else 1
 
@@ -727,11 +1249,7 @@ def find_procedures(texts, proc_prefix):
 
 
 def _strip_order_parens(content: str) -> str:
-    """去掉成对且不跨行的圆括号及其中的内容（从最内层逐层剥），不配对或跨行的括号原样保留。
-
-    与 plugin/skills/test-case-design/scripts/check_docs.py 的
-    _strip_order_parens 同一规则，改动须同步。
-    """
+    """去掉成对且不跨行的圆括号及其中的内容（从最内层逐层剥），不配对或跨行的括号原样保留。"""
     pattern = re.compile(r"\([^()\n]*\)|（[^（）\n]*）")
     limit = len(content) // 2 + 1
     for _ in range(limit):
@@ -794,6 +1312,171 @@ def fill_template(template, values):
     return template.format(**values), None
 
 
+def _read_json_array(root, doc_name, array_label):
+    path = root / doc_name
+    if not path.is_file():
+        raise InputError("缺文件：%s" % doc_name)
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (UnicodeDecodeError, OSError) as exc:
+        raise InputError("读不了文件：%s（%s）" % (doc_name, exc))
+    obj = _json_load(doc_name, text)
+    arr = _array_items(obj, array_label)
+    if arr is None:
+        raise InputError("%s 的 %s 结构不对" % (doc_name, array_label))
+    return arr
+
+
+def _int_from_prefixed(value, prefix):
+    m = re.fullmatch(re.escape(prefix) + r"[1-9]\d*", value) if isinstance(value, str) else None
+    if m is None:
+        return None
+    try:
+        return int(value[len(prefix):])
+    except ValueError:
+        return None
+
+
+def _with_auto_width(template, width):
+    parts = []
+    for lit, fname, spec, conv in string.Formatter().parse(template):
+        parts.append(lit.replace("{", "{{").replace("}", "}}"))
+        if fname is None:
+            continue
+        if width is not None and fname in ("procedure", "position") and not spec:
+            spec = "0%dd" % width
+        conv_s = ("!" + conv) if conv else ""
+        spec_s = (":" + spec) if spec else ""
+        parts.append("{%s%s%s}" % (fname, conv_s, spec_s))
+    return "".join(parts)
+
+
+def _cmd_names_json(args, config, derive, jcfg):
+    root = args["root"]
+    proc_prefix = derive["procedure_series"]
+    case_prefix = derive["case_series"]
+    order_field = derive["order_field"]
+    name_field = derive["name_field"]
+    value_field = jcfg.get("value_field")
+    case_arr_label = jcfg["case_array"]
+    proc_arr_label = jcfg["procedure_array"]
+    cases = _read_json_array(root, jcfg["case_document"],
+                             jcfg["case_array"])
+    procs_raw = _read_json_array(root, jcfg["procedure_document"],
+                                 jcfg["procedure_array"])
+    skip = jcfg.get("skip")
+
+    case_names = {}
+    for index, item in enumerate(cases):
+        data = item if isinstance(item, dict) else {}
+        label = (data.get("id") if isinstance(data.get("id"), str)
+                 else "%s[%d]" % (case_arr_label, index))
+        tc_num = _int_from_prefixed(data.get("id"), case_prefix)
+        name = data.get(name_field)
+        if tc_num is None or not isinstance(name, str) or name == "":
+            emit_errors(["条目 %s 缺合法 id 或 %s" % (label, name_field)], args["json"])
+            return 2
+        if tc_num in case_names:
+            emit_errors(["%s 内编号重复：%s" % (case_arr_label, data.get("id"))],
+                        args["json"])
+            return 2
+        case_names[tc_num] = name
+
+    problems = []
+    collected = []
+    seen_tp = set()
+    for index, item in enumerate(procs_raw):
+        if not isinstance(item, dict):
+            problems.append("%s[%d] 不是对象" % (proc_arr_label, index))
+            continue
+        data = item
+        tp_id = data.get("id")
+        label = (tp_id if isinstance(tp_id, str)
+                 else "%s[%d]" % (proc_arr_label, index))
+        tp_num = _int_from_prefixed(tp_id, proc_prefix)
+        refs = data.get(order_field)
+        check_field = skip["field"] if skip else value_field
+        ex_val = data.get(check_field) if check_field else ""
+        bad = False
+        if tp_num is None or tp_num in seen_tp:
+            problems.append("%s 缺合法或不重复的 id" % label)
+            bad = True
+        if check_field and not isinstance(ex_val, str):
+            problems.append("%s 的 %s 应为字符串" % (label, check_field))
+            bad = True
+        if not isinstance(refs, list) or not all(isinstance(r, str) for r in refs):
+            problems.append("%s 的 %s 应为字符串数组" % (label, order_field))
+            bad = True
+        if bad:
+            continue
+        seen_tp.add(tp_num)
+        resolved = []
+        for ref in refs:
+            tc_num = _int_from_prefixed(ref, case_prefix)
+            if tc_num is None or tc_num not in case_names:
+                problems.append("%s 的 %s 引用了未定义的编号：%s"
+                                % (tp_id, order_field, ref))
+            else:
+                resolved.append((tc_num, case_names[tc_num]))
+        collected.append({"tp_id": tp_id, "num": tp_num,
+                          "value": ex_val, "resolved": resolved})
+
+    want = args["procedure"]
+    picked = collected
+    if want is not None:
+        want_num = _int_from_prefixed(want, proc_prefix)
+        if want_num is None:
+            emit_errors(["规程号格式不对：%s（应为 %s<正整数>）" % (want, proc_prefix)],
+                        args["json"])
+            return 2
+        picked = [p for p in collected if p["num"] == want_num]
+        if not picked and not problems:
+            emit_errors(["盘上没有 %s 这条规程" % want], args["json"])
+            return 2
+
+    if problems:
+        emit_errors(problems, args["json"])
+        return 2
+
+    width = None
+    if jcfg.get("auto_width"):
+        width_base = 0
+        for p in collected:
+            width_base = max(width_base, p["num"], len(p["resolved"]))
+        width = max(2, len(str(width_base)))
+    template = _with_auto_width(derive["template"], width)
+
+    items, name_problems = [], []
+    for p in picked:
+        if skip and p["value"] in skip["values"]:
+            dir_names = []
+        else:
+            dir_names = []
+            for pos, (tc_num, name) in enumerate(p["resolved"], 1):
+                values = {"procedure": p["num"], "position": pos,
+                          "case": tc_num, "name": name}
+                drawn, err = fill_template(template, values)
+                if err is not None:
+                    name_problems.append("%s 的第 %d 项：位宽装不下——%s"
+                                         % (p["tp_id"], pos, err))
+                else:
+                    dir_names.append(drawn)
+        entry_out = {"tp_ref": p["tp_id"]}
+        if value_field:
+            entry_out[value_field] = p["value"]
+        entry_out["dir_name"] = dir_names
+        items.append(entry_out)
+    if name_problems:
+        emit_errors(name_problems, args["json"])
+        return 2
+    if args["json"]:
+        out(json.dumps(items, ensure_ascii=False, indent=2))
+    else:
+        for item in items:
+            out("%s：%s" % (item["tp_ref"], "、".join(item["dir_name"])))
+    return 0
+
+
 def cmd_names(args, config):
     root = args["root"]
     derived = None
@@ -805,6 +1488,8 @@ def cmd_names(args, config):
         emit_errors(["配置里没有配 derive 的系列，names 无从派生名字"], args["json"])
         return 2
     derive = derived["derive"]
+    if derive.get("json") is not None:
+        return _cmd_names_json(args, config, derive, derive["json"])
     proc_prefix = derive["procedure_series"]
     case_prefix = derive["case_series"]
     texts = read_documents(root, config["documents"])
@@ -865,10 +1550,10 @@ def cmd_names(args, config):
         emit_errors(problems, args["json"])
         return 2
     if args["json"]:
-        print(json.dumps({"procedures": procedures}, ensure_ascii=False, indent=2))
+        out(json.dumps({"procedures": procedures}, ensure_ascii=False, indent=2))
         return 0
     for item in procedures:
-        print("%s：%s" % (item["procedure"], "、".join(item["names"])))
+        out("%s：%s" % (item["procedure"], "、".join(item["names"])))
     return 0
 
 
@@ -1214,36 +1899,37 @@ def cmd_reconcile(args, config):
     ok = not (forward or backward or anchors)
     partial = status == "partial"
     if as_json:
-        print(json.dumps({"ok": ok, "partial": partial, "forward": forward,
+        out(json.dumps({"ok": ok, "partial": partial, "forward": forward,
                           "backward": backward, "anchors": anchors,
                           "warnings": warnings}, ensure_ascii=False, indent=2))
         return 0 if ok else 1
-    print("根目录：%s" % root)
-    print("成品：读到 %d 份文件，共 %d 个字符\n" % (n, len(blob)))
+    out("根目录：%s" % root)
+    out("成品：读到 %d 份文件，共 %d 个字符\n" % (n, len(blob)))
     if partial:
-        print("按部分落成查：成品里找不到的编号只算提示（「%s」）。\n"
+        out("按部分落成查：成品里找不到的编号只算提示（「%s」）。\n"
               % landing["partial_marker"])
     for title, items in (("正向", forward), ("反向", backward), ("引用锚点", anchors)):
-        print("[%s]" % title)
+        out("[%s]" % title)
         if items:
             for it in items:
-                print("  " + format_issue(it))
+                out("  " + format_issue(it))
         else:
-            print("  通过")
+            out("  通过")
     if warnings:
-        print("[提示]")
+        out("[提示]")
         for w in warnings:
-            print("  " + format_issue(w))
-    print("\n共 %d 处错误，%d 处提示。" % (
+            out("  " + format_issue(w))
+    out("\n共 %d 处错误，%d 处提示。" % (
         len(forward) + len(backward) + len(anchors), len(warnings)))
     if ok:
-        print("编号在两边对得上。")
+        out("编号在两边对得上。")
     return 0 if ok else 1
 
 
 def parse_args(sub, rest):
     configs, positional, as_json = [], [], False
     count, status = None, "landed"
+    with_locations = False
     i = 0
     while i < len(rest):
         a = rest[i]
@@ -1255,6 +1941,12 @@ def parse_args(sub, rest):
             continue
         if a == "--json":
             as_json = True
+            i += 1
+            continue
+        if a == "--with-locations":
+            if sub != "check":
+                raise InputError("--with-locations 只在 check 子命令上用")
+            with_locations = True
             i += 1
             continue
         if a == "--count":
@@ -1282,7 +1974,8 @@ def parse_args(sub, rest):
     root = Path(positional[0])
     if not root.is_dir():
         raise InputError("读不到目录：%s" % root)
-    out = {"root": root, "configs": configs, "json": as_json}
+    out = {"root": root, "configs": configs, "json": as_json,
+           "with_locations": with_locations}
     if sub == "issue":
         if len(positional) != 2:
             raise InputError("issue 要 <根目录> <前缀>")
@@ -1312,7 +2005,7 @@ def main(argv=None):
         if "--json" in argv:
             emit_errors(["不认识的子命令：%s" % (argv[0] if argv else "")], True)
         else:
-            print(USAGE)
+            out(USAGE)
         return 2
     sub = argv[0]
     try:

@@ -30,7 +30,7 @@ CHECK_DOCS_PY = SCRIPTS / "check_docs.py"
 sys.path.insert(0, str(SCRIPTS))
 
 import check_docs  # noqa: E402
-from tcd import loader, numbering, prepare, report, review, rereview, vocab  # noqa: E402
+from tcd import loader, prepare, report, review, rereview, vocab  # noqa: E402
 from tcd.checks import _rules  # noqa: E402
 
 EXAMPLE_DIR = SKILL / "references" / "example"
@@ -297,6 +297,18 @@ class RefNumberBoundaryTests(unittest.TestCase):
             self.assertIn("TC-88", out)
 
     def test_decision_dtc50_does_not_raise_b_watermark_on_issue(self):
+        num_script = (
+            SKILL.parent / "numbering-manager" / "scripts" / "numbering.py"
+        )
+        default_cfg = SKILL / "numbering.json"
+
+        def run_num(*args):
+            proc = subprocess.run(
+                [sys.executable, str(num_script), *args],
+                capture_output=True, text=True, encoding="utf-8",
+            )
+            return proc.returncode, proc.stdout
+
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             docs = minimal_docs()
@@ -304,20 +316,32 @@ class RefNumberBoundaryTests(unittest.TestCase):
                 "对齐 DTC-50、BTC-100、CODEC-12 的外部约定编号，不动 TC"
             )
             write_json_docs(root, docs)
-            code, out = run_inproc(numbering.cmd_issue, root, "TC-", 1)
+            code, out = run_num(
+                "issue", str(root), "TC-", "--count", "1",
+                "--config", str(default_cfg), "--json",
+            )
             self.assertEqual(code, 0, out)
-            self.assertEqual(out, "TC-3\n")
+            self.assertEqual(json.loads(out)["numbers"], ["TC-3"])
 
-            code, out = run_inproc(numbering.cmd_overview, root)
+            code, out = run_num(
+                "overview", str(root),
+                "--config", str(default_cfg), "--json",
+            )
             self.assertEqual(code, 0, out)
-            self.assertIn("| TC- | 2 | 0 | TC-3 |", out)
+            tc_row = next(
+                r for r in json.loads(out)["series"] if r["prefix"] == "TC-"
+            )
+            self.assertEqual((tc_row["max_defined"], tc_row["next"]), (2, 3))
 
             # 合法中文前导引用仍抬高 B 水位
             docs[F_DECISION]["model_decisions"][0]["decision"] += "，补做见TC-7"
             write_json_docs(root, docs)
-            code, out = run_inproc(numbering.cmd_issue, root, "TC-", 1)
+            code, out = run_num(
+                "issue", str(root), "TC-", "--count", "1",
+                "--config", str(default_cfg), "--json",
+            )
             self.assertEqual(code, 0, out)
-            self.assertEqual(out, "TC-8\n")
+            self.assertEqual(json.loads(out)["numbers"], ["TC-8"])
 
     def test_rules_text_mentions_ref_boundary_and_array_formats(self):
         text = _rules.rules_text()

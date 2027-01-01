@@ -506,7 +506,7 @@ class ChecksCommandTests(unittest.TestCase):
     def test_cmd_check_runs_modules_in_design_order(self):
         design_order = [
             "schema",
-            "refs",
+            "numbering_check",
             "decisions",
             "text",
             "model_common",

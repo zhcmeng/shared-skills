@@ -16,7 +16,7 @@ HERE = Path(__file__).resolve().parent
 SCRIPTS = HERE.parent.parent / "plugin" / "skills" / "test-case-design" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 from tcd import loader, report, vocab  # noqa: E402
-from tcd.checks import schema  # noqa: E402
+from tcd.checks import numbering_check, schema  # noqa: E402
 
 F_MODEL = loader.FILE_MODEL
 F_CASE = loader.FILE_CASE
@@ -337,6 +337,21 @@ def run_schema(data=None):
         return [
             (i.rule, i.file, i.entry_id, i.field, i.message)
             for i in rep.issues
+        ]
+
+
+def run_numbering(data=None, rule=None):
+    if data is None:
+        data = minimal_docs()
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        write_docs(root, data)
+        rep = report.Report()
+        numbering_check.run(root, rep)
+        return [
+            (i.rule, i.file, i.entry_id, i.field, i.message)
+            for i in rep.issues
+            if rule is None or i.rule == rule
         ]
 
 
@@ -1155,16 +1170,16 @@ class ObjectFieldTests(SchemaTestBase):
     def test_entry_id_format_duplicates_and_english_names(self):
         data = minimal_docs()
         data[F_CASE]["cases"][0]["id"] = ""
-        issues = run_schema(data)
+        issues = run_numbering(data)
         self.assert_one(
-            issues, "B28", F_CASE, "", "cases[0].id", "id「」不符合"
+            where(issues, rule="B28"), "B28", F_CASE, "", "cases[0].id", "id「」不符合"
         )
         self.assertEqual(where(issues, rule="B8"), [])
 
         data = minimal_docs()
         data[F_CASE]["cases"][0]["id"] = "TC-01"
         self.assert_one(
-            run_schema(data),
+            run_numbering(data, rule="B28"),
             "B28",
             F_CASE,
             "TC-01",
@@ -1177,7 +1192,7 @@ class ObjectFieldTests(SchemaTestBase):
             data = minimal_docs()
             data[F_CASE]["cases"][0]["id"] = bad
             self.assert_one(
-                run_schema(data),
+                run_numbering(data, rule="B28"),
                 "B28",
                 F_CASE,
                 bad,
@@ -1188,7 +1203,7 @@ class ObjectFieldTests(SchemaTestBase):
         data = minimal_docs()
         data[F_MODEL]["models"][0]["id"] = "TM-1x"
         self.assert_one(
-            run_schema(data),
+            run_numbering(data, rule="B28"),
             "B28",
             F_MODEL,
             "TM-1x",
@@ -1199,7 +1214,7 @@ class ObjectFieldTests(SchemaTestBase):
 
         data = minimal_docs()
         data[F_DECISION]["model_decisions"][0]["id"] = "DEC-01"
-        issues = run_schema(data)
+        issues = run_numbering(data)
         self.assert_one(
             where(issues, rule="B28"),
             "B28",
@@ -1212,14 +1227,15 @@ class ObjectFieldTests(SchemaTestBase):
 
         data = minimal_docs()
         data[F_CASE]["cases"].append(copy.deepcopy(data[F_CASE]["cases"][0]))
-        issues = run_schema(data)
+        issues = run_numbering(data)
         dup = where(issues, rule="B6")
         self.assertEqual(len(dup), 1, issues)
         rule, file, entry, field, msg = dup[0]
         self.assertEqual((rule, file, entry, field), (
             "B6", F_CASE, "TC-1", "cases[1]"
         ))
-        self.assertIn("编号「TC-1」被定义了 2 次", msg)
+        self.assertIn("TC-1", msg)
+        self.assertIn("2", msg)
         self.assertIn(f"{F_CASE} cases[0]", msg)
         self.assertIn(f"{F_CASE} cases[1]", msg)
 
@@ -1227,7 +1243,7 @@ class ObjectFieldTests(SchemaTestBase):
         data[F_DECISION]["user_decisions"] = [
             make_decision("DEC-1", source="用户给的")
         ]
-        issues = run_schema(data)
+        issues = run_numbering(data)
         dup = where(issues, rule="B6")
         self.assertEqual(len(dup), 1, issues)
         rule, file, entry, field, msg = dup[0]
@@ -1290,14 +1306,14 @@ class ObjectFieldTests(SchemaTestBase):
             make_decision("DEC-1"),
             make_decision("DEC-3"),
         ]
-        issues = run_schema(data)
+        issues = run_numbering(data)
         b29 = where(issues, rule="B29")
         self.assertEqual(len(b29), 1, issues)
         self.assertEqual(
             b29[0][:4],
             ("B29", F_DECISION, "", "user_decisions/model_decisions"),
         )
-        self.assertIn("共 2 条，实际编号为 DEC-1、DEC-3", b29[0][4])
+        self.assertIn("DEC-2", b29[0][4])
 
         data = minimal_docs()
         data[F_DECISION]["model_decisions"] = [
@@ -1305,45 +1321,46 @@ class ObjectFieldTests(SchemaTestBase):
             make_decision("DEC-2"),
             make_decision("DEC-4"),
         ]
-        b29 = where(run_schema(data), rule="B29")
+        b29 = where(run_numbering(data), rule="B29")
         self.assertEqual(len(b29), 1)
-        self.assertIn("共 3 条，实际编号为 DEC-1、DEC-2、DEC-4", b29[0][4])
+        self.assertIn("DEC-3", b29[0][4])
 
+        # 重复 DEC 由 B6 报，补零 DEC 由 B28 报，不混进 B29 连号规则。
         data = minimal_docs()
         data[F_DECISION]["model_decisions"] = [
             make_decision("DEC-1"),
             make_decision("DEC-1"),
         ]
-        b29 = where(run_schema(data), rule="B29")
-        self.assertEqual(len(b29), 1)
-        self.assertIn("共 2 条，实际编号为 DEC-1、DEC-1", b29[0][4])
+        issues = run_numbering(data)
+        self.assertEqual(where(issues, rule="B29"), [])
+        self.assertEqual(len(where(issues, rule="B6")), 1)
 
         data = minimal_docs()
         data[F_DECISION]["model_decisions"] = [make_decision("DEC-01")]
-        b29 = where(run_schema(data), rule="B29")
-        self.assertEqual(len(b29), 1)
-        self.assertIn("共 1 条，实际编号为 DEC-01", b29[0][4])
+        issues = run_numbering(data)
+        self.assertEqual(where(issues, rule="B29"), [])
+        self.assertEqual(len(where(issues, rule="B28")), 1)
 
         data = minimal_docs()
         data[F_DECISION]["user_decisions"] = []
         data[F_DECISION]["model_decisions"] = []
-        self.assertEqual(run_schema(data), [])
+        self.assertEqual(run_numbering(data), [])
 
         data = minimal_docs()
         data[F_DECISION]["user_decisions"] = [
             make_decision("DEC-1", source="用户给的")
         ]
         data[F_DECISION]["model_decisions"] = [make_decision("DEC-2")]
-        issues = run_schema(data)
-        self.assertEqual(where(issues, rule="B29"), [])
+        issues = run_numbering(data)
         self.assertEqual(issues, [])
 
     def test_huge_digit_id_does_not_crash(self):
         data = minimal_docs()
         data[F_DECISION]["model_decisions"][0]["id"] = "DEC-" + "9" * 5000
-        issues = run_schema(data)
-        # 超出 int 位数上限的编号不进 nums，B29 按失配报错而不崩。
-        self.assertEqual([i[0] for i in issues], ["B29"])
+        issues = run_numbering(data)
+        # 正则形制合法不误报 B28，超 int 位数上限跳过数字转换而不崩溃。
+        self.assertEqual(where(issues, rule="B28"), [])
+        self.assertIsInstance(issues, list)
 
     def test_malformed_shapes_do_not_crash(self):
         data = minimal_docs()

@@ -20,16 +20,16 @@ description: "管理文档与成品里的编号时使用。不用于：非编号
 python scripts/numbering.py overview <根目录> --config <配置> [--json]
 python scripts/numbering.py issue <根目录> <前缀> [--count N] --config <配置> [--json]
 python scripts/numbering.py names <根目录> [规程号] --config <配置> [--json]
-python scripts/numbering.py check <根目录> --config <配置> [--json]
+python scripts/numbering.py check <根目录> --config <配置> [--json] [--with-locations]
 python scripts/numbering.py reconcile <根目录> [成品路径 ...] [--landing-status landed|partial|not-yet] --config <配置> [--json]
 ```
 
 | 子命令 | 作用 |
 |:---|:---|
-| `overview` | 总览：列出每个系列已用到几号、下一个可用几号，有只有引用没有定义处的编号时加提示 |
-| `issue` | 发号：从盘上已定义的条目推号，给指定前缀打出下一个可用的号（可要多个） |
-| `names` | 按模板派生名字：给每条规程排出它的评测用例目录名 |
-| `check` | 文档内编号校验：查非空、重复、连号、悬空、形制 |
+| `overview` | 总览：列出每个系列定义处已用到几号、按水位口径下一个可用几号，有只有引用没有定义处的编号时加提示 |
+| `issue` | 发号：按定义处与配置 `watermark`（未配 `watermark` 时只按定义处）推号，给指定前缀打出下一个可用的号（可要多个） |
+| `names` | 按模板派生名字：给每条规程排出它的评测用例目录名（支持 Markdown 文档与 JSON 数组两种来源） |
+| `check` | 编号校验：查非空、重复、连号、悬空引用、条目 id 形制与补零（支持 Markdown 与 JSON 文档）；`--with-locations` 让 JSON 输出附带 `file`/`entry_id`/`field` |
 | `reconcile` | 落成对账：文档与成品双向核对、引用锚点检查、部分落成与未落成的处理 |
 
 ## 配置由调用方给
@@ -42,8 +42,8 @@ python scripts/numbering.py reconcile <根目录> [成品路径 ...] [--landing-
 
 - 默认输出人读文本；加 `--json` 时标准输出只有一份 JSON（退出码 2、3 时也一样）。
 - 退出码：`0` 正常；`1` 校验不通过或对账不一致；`2` 用法或输入错误；`3` 尚未落成（`reconcile --landing-status not-yet`，调用方跳过即可，不算错）。
-- 输出被重定向到管道时按 UTF-8 写字节。
-- 脚本只读不写：除标准输出外不动盘上的文件。
+- 输出被重定向到管道时按 UTF-8 写字节；码点大于 U+FFFF 或等于 U+FE0F 的字符在标准输出里替换为 `<U+XXXX>` 记号。
+- 脚本只读不写：除标准输出外不动盘上的文件（`names` 也不提供 `--out`，要落盘由调用方自行重定向标准输出）。
 
 五个子命令的输入、输出形态、JSON 形状与示例见 [references/commands.md](references/commands.md)。
 
@@ -51,4 +51,4 @@ python scripts/numbering.py reconcile <根目录> [成品路径 ...] [--landing-
 
 - 报出编号问题后照提示改文档或成品，再跑同一子命令确认退出码变成 0。
 - `contiguous`、`duplicate` 与 `reconcile` 的正反向名单都由配置决定；脚本不替业务方决定哪些系列允许空洞。
-- `issue` 只按定义处发号；文档里只有引用、没有定义处的编号会在提示里点出来。
+- `issue` 默认只按定义处发号；系列配了 `watermark` 时把配置的水位来源一起算。文档里只有引用、没有定义处的编号会在提示（`hint`）里点出来。

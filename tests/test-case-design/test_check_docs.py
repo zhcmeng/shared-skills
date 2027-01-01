@@ -235,9 +235,6 @@ class EntryUsageTests(unittest.TestCase):
         code, out = run_main()
         self.assertEqual(code, 2)
         for word in (
-            "issue",
-            "overview",
-            "names",
             "prep-review",
             "reconcile",
             "aggregate-reports",
@@ -246,6 +243,8 @@ class EntryUsageTests(unittest.TestCase):
             "退出码",
         ):
             self.assertIn(word, out)
+        for gone in ("check_docs.py issue", "check_docs.py overview", "check_docs.py names"):
+            self.assertNotIn(gone, out)
         self.assertNotIn("其余子命令在后续子阶段提供。", out)
 
     def test_main_prefers_utf8_streams(self):
@@ -268,147 +267,45 @@ class EntryUsageTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("用法：", buf2.getvalue())
 
-    def test_issue_dispatch_and_arg_errors(self):
-        write_docs(self.tmp, {MODEL_FILE: {"models": [{"id": "TM-1"}]}})
+    def test_moved_numbering_commands_exit_2_with_pointer(self):
         root = str(self.tmp)
-
-        self.assertEqual(run_main("issue", root, "TM-"), (0, "TM-2\n"))
-        self.assertEqual(
-            run_main("issue", root, "TM-", "--count", "3"),
-            (0, "TM-2\nTM-3\nTM-4\n"),
-        )
-
-        for bad_count in ("0", "-1"):
-            with self.subTest(count=bad_count):
-                code, out = run_main(
-                    "issue", root, "TM-", "--count", bad_count
-                )
-                self.assertEqual(code, 2)
-                self.assertIn("--count 必须是正整数", out)
-
         for argv in (
-            ["issue", root, "TM-", "--count", "abc"],
-            ["issue", root, "TM-", "--count"],
-            ["issue", root, "TM-", "--count", "1", "--count", "2"],
+            ["issue", root, "TM-"],
+            ["issue", root, "TM-", "--count", "3"],
             ["issue", root],
-            ["issue", root, "TM-", "extra"],
-            ["issue", root, "TM-", "--bogus"],
-        ):
-            with self.subTest(argv=argv):
-                code, out = run_main(*argv)
-                self.assertEqual(code, 2, out)
-                self.assertIn("用法", out)
-
-    def test_issue_prefix_hint_via_entry(self):
-        code, out = run_main("issue", str(self.tmp), "TC")
-        self.assertEqual(code, 2)
-        self.assertIn("不认识的编号前缀：TC", out)
-        self.assertIn("是不是漏了结尾的 -？", out)
-
-    def test_overview_dispatch(self):
-        root = str(self.tmp)
-        code, out = run_main("overview", root)
-        self.assertEqual(code, 0)
-        self.assertIn("| 前缀 | A 水位 | B 水位 | 下一号 |", out)
-
-        for argv in (
+            ["overview", root],
             ["overview"],
-            ["overview", root, "extra"],
-            ["overview", root, "--x"],
+            ["names", root],
+            ["names", root, "--out", str(self.tmp / "names.json")],
         ):
             with self.subTest(argv=argv):
                 code, out = run_main(*argv)
                 self.assertEqual(code, 2, out)
+                self.assertIn("numbering-manager", out)
+                self.assertIn("scripts/numbering.py", out)
                 self.assertIn("用法", out)
-
-    def test_names_dispatch_and_arg_errors(self):
-        write_docs(
-            self.tmp,
-            {
-                CASE_FILE: {
-                    "cases": [{"id": "TC-1", "english_name": "登录成功"}]
-                },
-                PROC_FILE: {
-                    "procedures": [
-                        {
-                            "id": "TP-1",
-                            "executor": "控制器",
-                            "ordered_tc_refs": ["TC-1"],
-                        }
-                    ]
-                },
-            },
-        )
-        root = str(self.tmp)
-
-        code, out = run_main("names", root)
-        self.assertEqual(code, 0)
-        self.assertEqual(
-            json.loads(out)[0]["dir_name"], ["tp01-01-TC-1-登录成功"]
-        )
-
-        target = self.tmp / "names.json"
-        code, out = run_main("names", root, "--out", str(target))
-        self.assertEqual(code, 0)
-        self.assertEqual(out, "")
-        self.assertTrue(target.is_file())
-        self.assertEqual(
-            json.loads(target.read_text(encoding="utf-8")),
-            json.loads(run_main("names", root)[1]),
-        )
-
-        for argv in (
-            ["names", root, "--out"],
-            ["names", root, "--out", str(self.tmp / "a"), "--out", "b"],
-            ["names", root, "extra"],
-            ["names", root, "--bogus"],
-        ):
-            with self.subTest(argv=argv):
-                code, out = run_main(*argv)
-                self.assertEqual(code, 2, out)
-                self.assertIn("用法", out)
+        self.assertFalse((self.tmp / "names.json").exists())
 
     def test_input_errors_come_back_as_exit_2(self):
-        code, out, err = run_main_capture(
-            "issue", str(self.tmp / "missing"), "TC-"
-        )
+        code, out, err = run_main_capture(str(self.tmp / "missing"))
         self.assertEqual(code, 2)
-        self.assertIn("读不到目录：", out)
         self.assertNotIn("Traceback", err)
         self.assertNotIn("Traceback", out)
 
-        write_docs(
-            self.tmp,
-            {CASE_FILE: {"cases": [{"id": "TC-1", "english_name": "x"}]}},
-        )
-        code, out, err = run_main_capture("names", str(self.tmp))
+        write_docs(self.tmp, minimal_docs())
+        (self.tmp / CASE_FILE).write_text("{", encoding="utf-8")
+        code, out, err = run_main_capture(str(self.tmp))
         self.assertEqual(code, 2)
-        self.assertIn("缺文件：Test Procedure Specification.json", out)
         self.assertNotIn("Traceback", err)
         self.assertNotIn("Traceback", out)
 
     def test_output_safe_text_through_entry(self):
-        write_docs(
-            self.tmp,
-            {
-                CASE_FILE: {
-                    "cases": [
-                        {"id": "TC-1", "english_name": "登录" + chr(0x1F600)}
-                    ]
-                },
-                PROC_FILE: {
-                    "procedures": [
-                        {
-                            "id": "TP-1",
-                            "executor": "控制器",
-                            "ordered_tc_refs": ["TC-1"],
-                        }
-                    ]
-                },
-            },
-        )
-        code, out = run_main("names", str(self.tmp))
-        self.assertEqual(code, 0)
+        docs = minimal_docs()
+        kw = "旧词" + chr(0x1F600)
+        docs[CASE_FILE]["cases"][0]["input"] = f"开头{kw}结尾"
+        write_docs(self.tmp, docs)
+        code, out = run_main(str(self.tmp), "--legacy-keyword", kw)
+        self.assertEqual(code, 1, out)
         self.assertIn("<U+1F600>", out)
         self.assertNotIn(chr(0x1F600), out)
 

@@ -7,15 +7,12 @@ import tempfile
 from pathlib import Path
 from typing import Optional, Sequence
 
-from tcd import checks, diff, numbering, prepare, report, rereview, review, vocab
+from tcd import checks, diff, prepare, report, rereview, review, vocab
 
 USAGE = (
     """用法：
   check_docs.py <产出目录> [--legacy-keyword 词1 词2 ...] [--json-report <文件>] [--base <提交>]
   check_docs.py --rules
-  check_docs.py issue <产出目录> <前缀> [--count <n>]
-  check_docs.py overview <产出目录>
-  check_docs.py names <产出目录> [--out <文件>]
   check_docs.py prep-review <产出目录> --out <临时材料目录> --basis <依据文件> [--src <路径>]... [--user-summary <文件>] [--mech-report <文件>] [--baseline-diff <文件>]
   check_docs.py reconcile --out <临时材料目录> [--brief <brief 文件> --report <报告文件>]
   check_docs.py aggregate-reports --out <临时材料目录>
@@ -40,72 +37,6 @@ def _usage_error(detail: Optional[str] = None) -> int:
         report.emit(detail)
     report.emit(USAGE)
     return report.EXIT_USAGE
-
-
-def _run_issue(rest: list[str]) -> int:
-    count: Optional[int] = None
-    positional: list[str] = []
-    index = 0
-    while index < len(rest):
-        token = rest[index]
-        if token == "--count":
-            if count is not None:
-                return _usage_error("--count 只能出现一次。")
-            if index + 1 >= len(rest):
-                return _usage_error("--count 后面要跟一个整数。")
-            try:
-                count = int(rest[index + 1])
-            except ValueError:
-                return _usage_error(f"--count 要的是整数：{rest[index + 1]}")
-            index += 2
-            continue
-        if token.startswith("-"):
-            return _usage_error(f"不认识的参数：{token}")
-        positional.append(token)
-        index += 1
-    if len(positional) != 2:
-        return _usage_error("issue 需要恰好两个位置参数：<产出目录> <前缀>。")
-    return numbering.cmd_issue(
-        Path(positional[0]),
-        positional[1],
-        count if count is not None else 1,
-    )
-
-
-def _run_overview(rest: list[str]) -> int:
-    positional: list[str] = []
-    for token in rest:
-        if token.startswith("-"):
-            return _usage_error(f"不认识的参数：{token}")
-        positional.append(token)
-    if len(positional) != 1:
-        return _usage_error("overview 需要恰好一个位置参数：<产出目录>。")
-    return numbering.cmd_overview(Path(positional[0]))
-
-
-def _run_names(rest: list[str]) -> int:
-    out: Optional[Path] = None
-    seen_out = False
-    positional: list[str] = []
-    index = 0
-    while index < len(rest):
-        token = rest[index]
-        if token == "--out":
-            if seen_out:
-                return _usage_error("--out 只能出现一次。")
-            if index + 1 >= len(rest):
-                return _usage_error("--out 后面要跟一个文件路径。")
-            out = Path(rest[index + 1])
-            seen_out = True
-            index += 2
-            continue
-        if token.startswith("-"):
-            return _usage_error(f"不认识的参数：{token}")
-        positional.append(token)
-        index += 1
-    if len(positional) != 1:
-        return _usage_error("names 需要恰好一个位置参数：<产出目录>。")
-    return numbering.cmd_names(Path(positional[0]), out)
 
 
 def _run_check(rest: list[str]) -> int:
@@ -493,12 +424,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             return _usage_error("--rules 不接受其它参数。")
         return checks.cmd_rules()
     rest = args[1:]
-    if args[0] == "issue":
-        return _run_issue(rest)
-    if args[0] == "overview":
-        return _run_overview(rest)
-    if args[0] == "names":
-        return _run_names(rest)
+    if args[0] in ("issue", "overview", "names"):
+        return _usage_error(
+            f"{args[0]} 子命令已统一由 numbering-manager 的 scripts/numbering.py "
+            "提供，不再由 check_docs.py 提供；调用方式见 SKILL.md 写条目前先取号。"
+        )
     if args[0] == "prep-review":
         return _run_prep_review(rest)
     if args[0] == "reconcile":

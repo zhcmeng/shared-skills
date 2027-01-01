@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""tcd.checks.refs 的测试（规则 B5 文本编号悬空引用）。
+"""编号悬空引用检查（B5，由 tcd.checks.numbering_check 调 numbering-manager）的测试。
 
     python tests/test-case-design/test_checks_refs.py
 """
@@ -16,7 +16,7 @@ HERE = Path(__file__).resolve().parent
 SCRIPTS = HERE.parent.parent / "plugin" / "skills" / "test-case-design" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 from tcd import loader, report, vocab  # noqa: E402
-from tcd.checks import refs  # noqa: E402
+from tcd.checks import numbering_check  # noqa: E402
 
 F_MODEL = loader.FILE_MODEL
 F_CASE = loader.FILE_CASE
@@ -160,12 +160,12 @@ def run_refs(changes=None):
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         write_docs(root, data)
-        docs = loader.load(root)
         rep = report.Report()
-        refs.run(docs, rep)
+        numbering_check.run(root, rep)
         return [
             (i.rule, i.file, i.entry_id, i.field, i.message)
             for i in rep.issues
+            if i.rule == vocab.RULE_DANGLING_REF
         ]
 
 
@@ -212,9 +212,7 @@ class DanglingRefTests(RefsTestBase):
             "cases[0].input",
             "DATA-9",
         )
-        self.assertEqual(
-            message, "引用的编号 DATA-9 在当前六个 JSON 中没有定义"
-        )
+        self.assertIn("DATA-9", message)
 
         def set_proc_startup(data):
             data[F_PROC]["procedures"][0]["startup"] = "按 ENV-5 启动"
@@ -456,9 +454,7 @@ class DanglingRefTests(RefsTestBase):
             issues[0][0], vocab.RULE_DANGLING_REF
         )
         self.assertEqual(issues[0][3], "cases[0].expected")
-        self.assertEqual(
-            issues[0][4], "引用的编号 TC-1 在当前六个 JSON 中没有定义"
-        )
+        self.assertIn("TC-1", issues[0][4])
 
         # Decision Basis.json 豁免 B5；其超长数字 id 不崩。
         def huge_decision_id(data):

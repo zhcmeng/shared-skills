@@ -1,4 +1,4 @@
-"""字段白名单、类型、非空、固定枚举与编号形制检查（B1–B4、B6–B12、B28、B29）。"""
+"""字段白名单、类型、非空、固定枚举检查（B1–B4、B7–B12 等；编号项由 numbering_check 负责）。"""
 
 import re
 from collections import namedtuple
@@ -300,23 +300,6 @@ _NAME_ARRAYS = tuple(
     if prefix != vocab.PREFIX_DEC
 )
 
-_ID_PATTERNS = {
-    prefix: re.compile("^" + re.escape(prefix) + r"[1-9]\d*$")
-    for prefix in (
-        vocab.PREFIX_TM,
-        vocab.PREFIX_TCOV,
-        vocab.PREFIX_TC,
-        vocab.PREFIX_TP,
-        vocab.PREFIX_DATA,
-        vocab.PREFIX_ENV,
-        vocab.PREFIX_DEC,
-    )
-}
-
-_DEC_NUMBER_RE = re.compile(
-    "^" + re.escape(vocab.PREFIX_DEC) + r"([1-9]\d*)$"
-)
-
 # 各形态下需递归检查的对象数组字段 → OBJECT_FIELDS 规格名。
 _FORM_OBJECT_ARRAYS = {
     _FORM_STATE: {"transitions": "transitions"},
@@ -461,29 +444,6 @@ def _check_object(
         hook = field_hooks.get(field.name)
         if hook is not None:
             hook(value, field_path)
-
-
-def _check_id_format(
-    file_name: str,
-    array_name: str,
-    index: int,
-    item: dict[str, Any],
-    prefix: str,
-    rep: report.Report,
-) -> None:
-    """B28：八个条目数组元素的字符串 id 须全串匹配「<前缀><正整数>」。"""
-    value = item.get("id")
-    if not isinstance(value, str):
-        return
-    if _ID_PATTERNS[prefix].fullmatch(value):
-        return
-    rep.err(
-        file_name,
-        value,
-        f"{array_name}[{index}].id",
-        vocab.RULE_ID_FORMAT,
-        f"id「{value}」不符合「{prefix}<正整数>」的形制",
-    )
 
 
 def _check_tree(
@@ -751,9 +711,6 @@ def _check_models(
                 vocab.RULE_RISK_LEVEL,
                 f"model_form 为「{form}」的模型必须写 risk_level",
             )
-        _check_id_format(
-            file_name, "models", index, item, vocab.PREFIX_TM, rep
-        )
 
 
 def _check_object_array(
@@ -797,10 +754,6 @@ def _check_object_array(
         _check_object(
             item, path, fields, file_name, entry_id, rep, hooks=hooks
         )
-        if prefix is not None:
-            _check_id_format(
-                file_name, array_name, index, item, prefix, rep
-            )
 
 
 def _check_top_level(
@@ -924,47 +877,6 @@ def _dispatch_top_value(
             )
 
 
-def _iter_entry_records(docs: loader.Docs):
-    """按条目来源扫描顺序产出 (id, 文件名, 数组名, 下标)。"""
-    for file_name, array_name, _prefix in _ENTRY_ARRAYS:
-        raw = docs.raw(file_name)
-        if not isinstance(raw, dict):
-            continue
-        items = raw.get(array_name)
-        if not isinstance(items, list):
-            continue
-        for index, item in enumerate(items):
-            if isinstance(item, dict) and isinstance(item.get("id"), str):
-                yield item["id"], file_name, array_name, index
-
-
-def _run_duplicate_ids(docs: loader.Docs, rep: report.Report) -> None:
-    """B6：八个条目数组里重复的条目 id，每重复 id 报一条。"""
-    occurrences: dict[str, list[tuple[str, str, int]]] = {}
-    order: list[str] = []
-    for entry_id, file_name, array_name, index in _iter_entry_records(docs):
-        if entry_id not in occurrences:
-            occurrences[entry_id] = []
-            order.append(entry_id)
-        occurrences[entry_id].append((file_name, array_name, index))
-    for entry_id in order:
-        places = occurrences[entry_id]
-        if len(places) < 2:
-            continue
-        file_name, array_name, index = places[1]
-        joined = "、".join(
-            f"{place_file} {place_array}[{place_index}]"
-            for place_file, place_array, place_index in places
-        )
-        rep.err(
-            file_name,
-            entry_id,
-            f"{array_name}[{index}]",
-            vocab.RULE_DUPLICATE_ID,
-            f"编号「{entry_id}」被定义了 {len(places)} 次：{joined}",
-        )
-
-
 def _run_english_names(docs: loader.Docs, rep: report.Report) -> None:
     """B7：六类条目的 english_name 形制与同类唯一性。"""
     pattern = vocab.ENGLISH_NAME_RE.pattern
@@ -1007,42 +919,8 @@ def _run_english_names(docs: loader.Docs, rep: report.Report) -> None:
                 first_seen[name] = index
 
 
-def _run_dec_sequence(docs: loader.Docs, rep: report.Report) -> None:
-    """B29：user_decisions 与 model_decisions 合起来从 DEC-1 连号。"""
-    raw = docs.raw(loader.FILE_DECISION)
-    if not isinstance(raw, dict):
-        return
-    ids: list[str] = []
-    for array_name in ("user_decisions", "model_decisions"):
-        items = raw.get(array_name)
-        if not isinstance(items, list):
-            continue
-        for item in items:
-            if isinstance(item, dict) and isinstance(item.get("id"), str):
-                ids.append(item["id"])
-    nums: list[int] = []
-    for value in ids:
-        match = _DEC_NUMBER_RE.fullmatch(value)
-        if match is None:
-            continue
-        number = _shared.parse_int(match.group(1))
-        if number is not None:
-            nums.append(number)
-    count = len(ids)
-    if sorted(nums) != list(range(1, count + 1)):
-        actual = "、".join(ids) if ids else "无"
-        rep.err(
-            loader.FILE_DECISION,
-            "",
-            "user_decisions/model_decisions",
-            vocab.RULE_DEC_SEQ,
-            "DEC 编号要跨 user_decisions 与 model_decisions 从 DEC-1 起连号："
-            f"共 {count} 条，实际编号为 {actual}",
-        )
-
-
 def run(docs: loader.Docs, rep: report.Report) -> None:
-    """按 loader.SIX_FILES 顺序检查顶层与对象字段，再做跨条目 B6/B7/B29。"""
+    """按 loader.SIX_FILES 顺序检查顶层与对象字段，再做 B7 英文名检查。"""
     for file_name in loader.SIX_FILES:
         raw = docs.raw(file_name)
         if not isinstance(raw, dict):
@@ -1055,6 +933,4 @@ def run(docs: loader.Docs, rep: report.Report) -> None:
             )
             continue
         _check_top_level(file_name, raw, rep)
-    _run_duplicate_ids(docs, rep)
     _run_english_names(docs, rep)
-    _run_dec_sequence(docs, rep)

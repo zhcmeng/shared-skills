@@ -10,9 +10,6 @@ _USAGE_LINES = (
     "  check_docs.py <产出目录> [--legacy-keyword 词1 词2 ...] "
     "[--json-report <文件>] [--base <提交>]",
     "  check_docs.py --rules",
-    "  check_docs.py issue <产出目录> <前缀> [--count <n>]",
-    "  check_docs.py overview <产出目录>",
-    "  check_docs.py names <产出目录> [--out <文件>]",
     "  check_docs.py prep-review <产出目录> --out <临时材料目录> --basis <依据文件> "
     "[--src <路径>]... [--user-summary <文件>] [--mech-report <文件>] "
     "[--baseline-diff <文件>]",
@@ -103,6 +100,11 @@ def _usage_section() -> list[str]:
         "stdout 仍打印人读报告。",
         "默认检查的 --base：给出时读取该提交的 Decision Basis.json 检查 "
         "model_decisions 只增不改；未给出时不检查 B27。",
+        "编号发号、总览、用例目录名派生统一由 numbering-manager 的 "
+        "scripts/numbering.py 提供（--config 指向本技能 numbering.json，"
+        "产出目录有自定义 numbering.json 时再追加一个 --config）；"
+        "默认检查的 B5、B6、B28（条目 id 部分）、B29 由本入口内部调用 "
+        "numbering.py check 执行。",
     ]
 
 

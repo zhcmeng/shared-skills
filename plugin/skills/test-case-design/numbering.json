@@ -1,0 +1,254 @@
+{
+  "strict_series": true,
+  "documents": [
+    "Test Model Specification.json",
+    "Test Case Specification.json",
+    "Test Procedure Specification.json",
+    "Test Data Requirements.json",
+    "Test Environment Requirements.json",
+    "Decision Basis.json"
+  ],
+  "series": [
+    {
+      "prefix": "TM-",
+      "define": {
+        "headings": false,
+        "bold": false,
+        "table_columns": [],
+        "json": {
+          "locations": [
+            {"document": "Test Model Specification.json", "array": "models"}
+          ]
+        }
+      },
+      "checks": {
+        "require_nonempty": false,
+        "duplicate": true,
+        "contiguous": false,
+        "dangling_documents": [
+          "Test Model Specification.json",
+          "Test Case Specification.json",
+          "Test Procedure Specification.json",
+          "Test Data Requirements.json",
+          "Test Environment Requirements.json"
+        ],
+        "expand_ranges": true
+      },
+      "watermark": {
+        "json_refs": [
+          {"document": "Test Model Specification.json", "path": ["model_trace", "tm_refs"]},
+          {"document": "Test Case Specification.json", "path": ["coverage_items", "trace_refs", "tm_ref"]}
+        ],
+        "text_documents": ["Decision Basis.json"]
+      }
+    },
+    {
+      "prefix": "TCOV-",
+      "define": {
+        "headings": false,
+        "bold": false,
+        "table_columns": [],
+        "json": {
+          "locations": [
+            {"document": "Test Case Specification.json", "array": "coverage_items"}
+          ]
+        }
+      },
+      "checks": {
+        "require_nonempty": false,
+        "duplicate": true,
+        "contiguous": false,
+        "dangling_documents": [
+          "Test Model Specification.json",
+          "Test Case Specification.json",
+          "Test Procedure Specification.json",
+          "Test Data Requirements.json",
+          "Test Environment Requirements.json"
+        ],
+        "expand_ranges": true
+      },
+      "watermark": {
+        "json_refs": [
+          {"document": "Test Case Specification.json", "path": ["coverage_map", "tcov"]}
+        ],
+        "text_documents": ["Decision Basis.json"]
+      }
+    },
+    {
+      "prefix": "TC-",
+      "define": {
+        "headings": false,
+        "bold": false,
+        "table_columns": [],
+        "json": {
+          "locations": [
+            {"document": "Test Case Specification.json", "array": "cases"}
+          ]
+        }
+      },
+      "checks": {
+        "require_nonempty": false,
+        "duplicate": true,
+        "contiguous": false,
+        "dangling_documents": [
+          "Test Model Specification.json",
+          "Test Case Specification.json",
+          "Test Procedure Specification.json",
+          "Test Data Requirements.json",
+          "Test Environment Requirements.json"
+        ],
+        "expand_ranges": true
+      },
+      "watermark": {
+        "json_refs": [
+          {"document": "Test Case Specification.json", "path": ["coverage_map", "tc_refs"]},
+          {"document": "Test Case Specification.json", "path": ["cases", "pre_tc_refs"]},
+          {"document": "Test Procedure Specification.json", "path": ["procedures", "ordered_tc_refs"]}
+        ],
+        "text_documents": ["Decision Basis.json"]
+      },
+      "derive": {
+        "template": "tp{procedure}-{position}-TC-{case}-{name}",
+        "procedure_series": "TP-",
+        "order_field": "ordered_tc_refs",
+        "case_series": "TC-",
+        "name_field": "english_name",
+        "case_columns": [],
+        "json": {
+          "procedure_document": "Test Procedure Specification.json",
+          "procedure_array": "procedures",
+          "case_document": "Test Case Specification.json",
+          "case_array": "cases",
+          "skip": {"field": "executor", "values": ["脚本"]},
+          "auto_width": true,
+          "value_field": "executor"
+        }
+      }
+    },
+    {
+      "prefix": "TP-",
+      "define": {
+        "headings": false,
+        "bold": false,
+        "table_columns": [],
+        "json": {
+          "locations": [
+            {"document": "Test Procedure Specification.json", "array": "procedures"}
+          ]
+        }
+      },
+      "checks": {
+        "require_nonempty": false,
+        "duplicate": true,
+        "contiguous": false,
+        "dangling_documents": [
+          "Test Model Specification.json",
+          "Test Case Specification.json",
+          "Test Procedure Specification.json",
+          "Test Data Requirements.json",
+          "Test Environment Requirements.json"
+        ],
+        "expand_ranges": true
+      },
+      "watermark": {
+        "json_refs": [
+          {"document": "Test Procedure Specification.json", "path": ["procedures", "pre_tp_refs"]}
+        ],
+        "text_documents": ["Decision Basis.json"]
+      }
+    },
+    {
+      "prefix": "DATA-",
+      "define": {
+        "headings": false,
+        "bold": false,
+        "table_columns": [],
+        "json": {
+          "locations": [
+            {"document": "Test Data Requirements.json", "array": "data_items"}
+          ]
+        }
+      },
+      "checks": {
+        "require_nonempty": false,
+        "duplicate": true,
+        "contiguous": false,
+        "dangling_documents": [
+          "Test Model Specification.json",
+          "Test Case Specification.json",
+          "Test Procedure Specification.json",
+          "Test Data Requirements.json",
+          "Test Environment Requirements.json"
+        ],
+        "expand_ranges": true
+      },
+      "watermark": {
+        "json_refs": [
+          {"document": "Test Case Specification.json", "path": ["cases", "data_refs"]},
+          {"document": "Test Procedure Specification.json", "path": ["procedures", "data_refs"]}
+        ],
+        "text_documents": ["Decision Basis.json"]
+      }
+    },
+    {
+      "prefix": "ENV-",
+      "define": {
+        "headings": false,
+        "bold": false,
+        "table_columns": [],
+        "json": {
+          "locations": [
+            {"document": "Test Environment Requirements.json", "array": "environment_items"}
+          ]
+        }
+      },
+      "checks": {
+        "require_nonempty": false,
+        "duplicate": true,
+        "contiguous": false,
+        "dangling_documents": [
+          "Test Model Specification.json",
+          "Test Case Specification.json",
+          "Test Procedure Specification.json",
+          "Test Data Requirements.json",
+          "Test Environment Requirements.json"
+        ],
+        "expand_ranges": true
+      },
+      "watermark": {
+        "json_refs": [
+          {"document": "Test Case Specification.json", "path": ["cases", "env_refs"]},
+          {"document": "Test Procedure Specification.json", "path": ["procedures", "env_refs"]}
+        ],
+        "text_documents": ["Decision Basis.json"]
+      }
+    },
+    {
+      "prefix": "DEC-",
+      "define": {
+        "headings": false,
+        "bold": false,
+        "table_columns": [],
+        "json": {
+          "locations": [
+            {"document": "Decision Basis.json", "array": "user_decisions"},
+            {"document": "Decision Basis.json", "array": "model_decisions"}
+          ]
+        }
+      },
+      "checks": {
+        "require_nonempty": false,
+        "duplicate": true,
+        "contiguous": true,
+        "dangling_documents": [
+          "Test Model Specification.json",
+          "Test Case Specification.json",
+          "Test Procedure Specification.json",
+          "Test Data Requirements.json",
+          "Test Environment Requirements.json"
+        ],
+        "expand_ranges": true
+      }
+    }
+  ]
+}
