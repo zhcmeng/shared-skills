@@ -454,7 +454,7 @@
 
 本实施子阶段详细设计已批准加实现与验证通过：`diff` 与 `prep-rereview` 按契约输出结构化结果、`S`、复审 brief 与退出码 0/2/3，`scripts/review_prep.py` 已删除，`tests/test-case-design/` 全部测试通过且不再依赖旧 `.md` 检查，阶段 5 完成判据满足。
 
-### 阶段 6：开发（技能主流程改写与发布收尾）
+### 阶段 6：开发（技能主流程改写与发布收尾）（已完成）
 
 **类型**：开发
 
@@ -521,6 +521,8 @@
 本实施子阶段按 `superpowers:brainstorming` 分档完成设计/确认（写设计文档档位则详细设计已批准并完成技术检查）且实现与开发自带验证通过：`SKILL.md` 与 `异常处理.md` 不再引用已删除的 `review_prep.py`、旧 `.md` 产出文件名、`numbering-manager` 命令、`criteria-checker` 复查派单、覆盖率结果段写表与次数硬上限等旧流程口径（技能外对 `numbering-manager` 的提及仅限边界说明或不提）；全量审核 N+1、复审循环、台账字段、临时材料文件集合与清理恢复、`model: "sonnet"`、八步待办清单与第 6/7 步衔接、`DEC.step` 生产端规则均写全；非 BMP 与 U+FE0F 扫描无命中；`bash checks/verify.d/90-test-case-design.sh` 通过。
 
 #### 实施子阶段 6-2：README 核对与版本号抬位
+
+> 2027-01-01 实施子阶段 6-2 完成，阶段 6 收口：经用户批准整条展示（`superpowers:brainstorming`「A change you showed whole」档位，不写设计文档与实施计划、不做 domain-modeling 与技术检查），提交 `f6f5492`（`chore(test-case-design): 更新 README 一句话并将版本抬至 1.46.31`）。`README.md` 原句「六份测评方案文档（模型、用例、规程、数据、环境、决策依据）」改为「给需求、功能、技能、提示词或代码设计测试用例，产出测评方案（六个 JSON 文件）。」，对齐 `GLOSSARY.md`「测评方案」为六个 JSON 合称的定义与 README 一句话规则。版本号取分支 `1.46.26` 与提交时 `main` `1.46.30` 较高者的最后一位 +1 为 `1.46.31`，已写入 `plugin/.claude-plugin/plugin.json` 的 `version` 与 `.claude-plugin/marketplace.json` 的 `plugins[0].version`，断言两处一致、严格高于 `1.46.26` 与 `1.46.30`、与 `HEAD` 深比较仅 `version` 变化、非 BMP 与 U+FE0F 为 0；本提交未走 SDD 未加 `--no-verify`，pre-commit 钩子实跑 `70-version`、`75-include`、`90-test-case-design` 输出「全部通过」。合并 `main` 时按阶段 6 完成判据再次复核版本高于合并前两边且两处一致。提交本地、无 AI 署名、未 push。
 
 **类型**：开发
 
