@@ -8,7 +8,7 @@
 
 - `requirements.md` 与 `nonfunctional-requirements.md` 的 `Status` 均为 `ready`，已在需求环节经用户核对（需求环节提交 `541be6e`）。
 - `requirements.md`「改动项与改动边界」栏中 `skill-judge` 为「进行」、`测评` 为「不进行」：建一个 `skill-judge` 阶段排在全部开发阶段之后；不设测评阶段，不做测试设计、落成与跑测。
-- 版本号现状：`plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 均为 `1.46.22`；本批修改 `plugin/` 原有内容，版本号抬最后一位至 `1.46.23`，两处保持一致。
+- 版本号：本批修改 `plugin/` 原有内容，版本号抬最后一位、两处保持一致（`plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json`）。制定计划时两处均为 `1.46.22`（原记目标 `1.46.23`）；阶段 6 开工时核实分支基线已含 `1.46.26`、`main` 已到 `1.46.30`，写 `1.46.23` 会降版本，按 `requirements.md`「抬最后一位、两处一致」与仓库 `CLAUDE.md` 版本规则，目标改为 `1.46.31`（高于当前 `main` 的 `1.46.30`）；最终本地合并 `main` 后再复核一次，确保两处一致且高于合并前两边版本。
 - 工作区未跟踪目录 `.scratch/test-design-redesign/` 不属于本需求，本计划各阶段本地提交一律排除；只本地提交，不推送到远端。
 
 ## 阶段
@@ -460,7 +460,7 @@
 
 **目的**
 
-交付改动结果：把 `SKILL.md` 按新体系改写（六个 JSON 产出、机械检查一次查完、编号自管、全量审核 N+1、复审循环、临时材料目录与 `ledger.md`、`model: "sonnet"`、八步待办清单与第 6/7 步终检衔接、`DEC.step` 生产端规则），同步 `references/异常处理.md`，精简 `README.md` 为一句话，并把 `plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 版本号抬至 `1.46.23`。依赖阶段 3、4、5 已定稿的格式文档、判据与脚本契约。高层设计不适用。
+交付改动结果：把 `SKILL.md` 按新体系改写（六个 JSON 产出、机械检查一次查完、编号自管、全量审核 N+1、复审循环、临时材料目录与 `ledger.md`、`model: "sonnet"`、八步待办清单与第 6/7 步终检衔接、`DEC.step` 生产端规则），同步 `references/异常处理.md`，精简 `README.md` 为一句话，并把 `plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 版本号抬最后一位（当前目标 `1.46.31`，合并 `main` 后复核高于两边且一致）。依赖阶段 3、4、5 已定稿的格式文档、判据与脚本契约。高层设计不适用。
 
 **改哪些文件**
 
@@ -469,21 +469,80 @@
 - `plugin/skills/test-case-design/README.md`
 - `plugin/.claude-plugin/plugin.json`
 - `.claude-plugin/marketplace.json`
+- 高层设计不适用，不列高层子文档；各实施子阶段实际改动文件见下属小节。
 
 **关键实现点**
 
 - 本开发阶段在 `plan.md` 中作为分组小节，负责统筹下属实施子阶段，本身不直接写详细设计或实施计划、不直接执行；高层设计不适用，不建高层子文档。
+- 需求改动范围：`requirements.md` 的「产出本体」产出文件规则、「编号自管」、「机械检查脚本」子命令与退出码调用契约、「审核模式」、「全量审核 N+1」、「备料」、「复审」、「复审循环」、「复审报告」、「审核运行材料」、「模型参数」、「待办清单与终检」各行，以及「改动项与改动边界」中 `SKILL.md`、`references/异常处理.md`、`README.md` 与版本号四行。实施子阶段清单（串行 `6-1` → `6-2`）：
+  - `6-1`：改写 `SKILL.md` 主流程并同步 `references/异常处理.md` 第 6 步报错分流；
+  - `6-2`：核对 `README.md` 为一句话并按需精简，把两处版本号一致抬至 `1.46.31`（合并 `main` 前再复核）。
 - `SKILL.md` 按 `requirements.md`「待办清单与终检」「复审循环」「复审报告」「审核运行材料」「模型参数」「审核模式」「全量审核 N+1」各行与阶段 3/4/5 定稿的文件名、字段名、子命令、判据编号重写；保留八步骨架名称（第 0 步定开工输入、第 1 步定技术方案、第 2 步 TD1 建测试模型、第 3 步 TD2 定测试覆盖项、第 4 步 TD3 导出测试用例、第 5 步 TD4 编测试规程、第 6 步自检与独立复查、第 7 步终检）与「手上已经有一组用例」入口单独清单；保留技能既有边界与适用说明。
-- `references/异常处理.md` 第 6 步报错分流按新流程同步；`README.md` 按仓库全局规则只留一句话；两处版本号同为 `1.46.23`。
+- `SKILL.md` 写 `english_name` 时同时写明形制 `^[a-z][a-z0-9_]*$` 与同类内唯一（对齐机械检查 B7 与 `requirements.md`「机械检查范围」基础项），不改阶段 3 已定稿的 `文档模板.md`。
+- `references/异常处理.md` 第 6 步报错分流按新流程同步；`README.md` 按仓库全局规则只留一句话；两处版本号一致抬最后一位（当前目标 `1.46.31`）。
 - 不改阶段 3～5 已定稿文件（发现缺口按缺口回退流程回对应阶段）。
 
 **完成判据**
 
-高层侧前置已满足；下属全部实施子阶段完成且覆盖本阶段需求改动范围；`requirements.md`「怎么算做完」中流程与台账、文件与版本相关验收条件满足，两处版本号一致且为 `1.46.23`。
+高层侧前置已满足（高层设计不适用已确认）；下属全部实施子阶段完成且覆盖本阶段需求改动范围；`requirements.md`「怎么算做完」中流程与台账、文件与版本相关验收条件满足，两处版本号一致且抬最后一位（阶段内目标 `1.46.31`，合并 `main` 后高于合并前两边版本）。
 
 **补充技能清单**
 
 无补充技能建议（理由：用户取消全部候选）
+
+#### 实施子阶段 6-1：技能主流程改写与异常处理同步
+
+> 2027-01-01 实施子阶段 6-1 完成并经技术检查、用户批准与终审：详细设计与实施计划见 `stages/stage-design-6-1.md`、`stages/stage-plan-6-1.md`；提交 `62719e7`（`references/异常处理.md` 同步第 6 步报错分流，16 行情形分流表）、`930e027`（`SKILL.md` 整份重写为六个 JSON、机械检查一次查完、编号自管、全量审核 N+1 与复审循环，14 个 H2 骨架，651 行）、`f14287c`（终审后唯一修复波，仅改 `SKILL.md` 24 处行内替换，行数仍 651）。任务审查两份均 Spec ✅ / Approved；整体终审（`opus`，范围 `1b788fc..930e027`）结论 With fixes（0 Critical、2 Important `I-1`/`I-2`、7 新 Minor `F-m1`～`F-m7`，3 条 deferred Minor `M2-1`～`M2-3` 全有效），修复波定点复审 12 组 findings 全部 ADDRESSED、无新增 Critical/Important 破坏、范围外观察无、deferred minor 清零（用户规则「执行完计划后修掉剩余 minor」已执行）。关键 Ruling（原 SDD 台账已随收尾清理，在此留存）：① 开发提交按规则带 `--no-verify`、提交前已手动跑验证（原 GREEN 脚本、`--rules` 退 0、`70-version`/`75-include`/`90-test-case-design` 三模块全部通过），成品给使用者的普通提交规则仍不加 `--no-verify`；② 任务审查 Minor 按 `fix-loop.md` 先记 deferred、再与终审 findings 合并进唯一一个修复子代理统一修；③ 终审审查包基线取 `1b788fc`（6-1 起点）而非 `merge-base main HEAD`，避免混入阶段 1～5 已定稿改动；④ `I-1`（恢复续派复审时台账 `FIX_BASE` 保持本轮首次派出已滚到的 `HEAD`、不改回 `diff.json.base_rev`）与 `I-2`（在台账 11 个编号字段之外加一行不编号「备料参数附记」记 `--basis`/`--src`/`--user-summary`/`--legacy-keyword`，恢复时结合 brief/`shared.md` 材料路径节交叉核对补齐）在成品 `SKILL.md` 消歧、不回改已批准 Spec（七项判据公开接口/模块边界/依赖方向/跨组件数据流/通信协议/数据库结构/状态转换均未变；Spec 3.9 恢复续派旧句与台账字段说明以成品 `SKILL.md` 及本记录为准）；⑤ 终审修复严格用 Edit 逐对替换，不用脚本写文件。提交均本地、无 AI 署名、未 push。
+
+**类型**：开发
+
+**目的**
+
+交付改写后的 `plugin/skills/test-case-design/SKILL.md` 与同步后的 `plugin/skills/test-case-design/references/异常处理.md`：主流程以六个 JSON 为本体、用 `check_docs.py` 做机械检查与编号自管（`issue`/`overview`/`names`）、第 6 步改为全量审核 N+1 与基于上轮不符合项的复审循环（含降级全量、`reconcile` 对账、`ledger.md` 台账、临时材料目录与清理恢复规则、不设次数上限、`model: "sonnet"`），`异常处理.md` 承接新第 6 步的报错分流。覆盖 `requirements.md` 中「产出本体」（产出目录与文件名规则）、「编号自管」、「机械检查脚本」子命令契约与退出码、「审核模式」、「全量审核 N+1」、「备料」、「复审」、「复审循环」、「复审报告」、「审核运行材料」、「模型参数」、「待办清单与终检」各行，以及「输入与取值范围」「正常结果」「异常结果」「怎么算做完」中对应行；引用 `architecture-design.md` 的「模块清单与职责」中技能主流程职责与「架构原则与跨阶段约束」。高层设计不适用，不新建、不修改高层子文档。范围不含 `README.md` 与两处版本号文件。
+
+**改哪些文件**
+
+- `plugin/skills/test-case-design/SKILL.md`
+- `plugin/skills/test-case-design/references/异常处理.md`
+- `stages/stage-design-6-1.md`（若按 `superpowers:brainstorming` 规模分档属写设计文档档位）
+- `stages/stage-plan-6-1.md`（若按分档写实施计划）
+
+**关键实现点**
+
+- 保留 frontmatter `name` 与现行 `description`、八步骨架名称与顺序、「手上已经有一组用例、不是从零设计时」入口（单独成待办清单，不套八步；其产出与审核口径同样落到六个 JSON 与新第 6 步）、「管到哪为止」「方法上的几处边界」「必须照写的几个词」「六份里不许出现的东西」等技能既有边界与适用说明（其中指向 `.md` 文件名、栏名、`numbering-manager` 与旧脚本处改为六个 JSON 字段与 `check_docs.py`）。
+- 主流程表、各步完成标准（对应 JSON 已写入产出目录）、第 0～5 步落点（JSON 文件与字段）、`DEC` 两数组归属与 `step` 生产端规则（第 6 步复查触发的补用例/补覆盖项/判不可行统一记 `第 6 步`）、`english_name` 形制与同类内唯一、可选 `numbering.json`（只含 `extra_series` 字符串数组声明额外前缀，不强制复制进产出目录，不用 `numbering.project.json`）按 `文档模板.md` 各节与 `check_docs.py --rules` 口径写。
+- 第 6 步写清完整链路：进入第 6 步前确认产出目录在 git 工作树内（非 git 停止第 6 步、不降级、不 `git init`）；临时材料目录用 `prepare.review_dir`（`sha256` 前 12 位、`tcd-review-` 前缀、系统临时目录下）定位；先跑机械检查到退 0 并落 `rules.txt`（及按需 `--legacy-keyword`、`diff` 基线差异）、写 `ledger.md`（需求 63 行全部字段）与首次全量 `FIX_BASE`（首次全量派出前 `HEAD` 且六个 JSON 已提交干净）；`prep-review` 生成材料后并行直派 8 个 `general-purpose`、`model: "sonnet"` 判据组子代理（只给 brief 与报告路径等最小指令）→ 收齐 `reconcile` 对账（未过补派补齐，不带未审完的组往下走）→ `aggregate-reports` 生成 `table-a.md` → 直派 1 个整体审查子代理（不进 `reconcile`）→ 主控制统一核实分拣（属实回第 4/5 步改 JSON 并追加 `DEC`、误报写未采纳理由且仍列入上轮不符合项、`model_decisions` 只增不改用订正/撤销前缀）→ 有不符合项时机械零错、普通提交六个 JSON（不空提交、不 `--amend`、不 `push`、不加 `--no-verify`、失败停下报告），写 `findings.md` 与 `fix-notes.md`，跑 `prep-rereview`（退 3 输出 `reroute_to_full: true` 时记命中原因转全量 N+1 且不脱离循环；退 0 派 1 个新复审子代理，`reconcile --brief rereview-brief.md --report report-rereview.md` 对 `S` 对账 + 主控制读报告前两段判全部 `已解决` 且无新不符合项，`范围外观察` 按需求 59 行处理）；循环到干净且机械零错才完成第 6 步，不设次数上限、不设 Minor 分级；`FIX_BASE` 只在本轮复审或降级全量正式派出时滚动为当前 `HEAD`。
+- 第 6 步完成判据按需求 68 行 5 条写；第 7 步终检按需求 69 行写；正常完成进入第 7 步前与异常停下汇报前删除整个临时材料目录；恢复时按需求 64 行先读 `ledger.md` 与盘上文件、用 `git status --porcelain` 对账；子代理派单统一 `model: "sonnet"`、不另加例外。
+- `references/异常处理.md` 在保留通用原则与「手上已经有一组用例」入口既有说明（核对其中「不重出六份」等措辞与 `requirements.md` 46 行审核模式口径一致）的基础上，同步新流程报错分流：机械检查/子命令退出码 1、2、3 各自处理、非 git 仓库停止第 6 步、提交失败停下报告、子代理无效返回或环境错误先删临时材料目录再汇报、`ledger.md` 与盘上状态对不上删除临时目录并停下说明、不删用户文件不覆盖未读产出。
+- 只改本小节「改哪些文件」中的交付文件，不改阶段 3～5 已定稿的参考文档、判据、脚本与测试；不在 `plugin/skills/test-case-design/` 下建测试或临时材料。
+
+**完成判据**
+
+本实施子阶段按 `superpowers:brainstorming` 分档完成设计/确认（写设计文档档位则详细设计已批准并完成技术检查）且实现与开发自带验证通过：`SKILL.md` 与 `异常处理.md` 不再引用已删除的 `review_prep.py`、旧 `.md` 产出文件名、`numbering-manager` 命令、`criteria-checker` 复查派单、覆盖率结果段写表与次数硬上限等旧流程口径（技能外对 `numbering-manager` 的提及仅限边界说明或不提）；全量审核 N+1、复审循环、台账字段、临时材料文件集合与清理恢复、`model: "sonnet"`、八步待办清单与第 6/7 步衔接、`DEC.step` 生产端规则均写全；非 BMP 与 U+FE0F 扫描无命中；`bash checks/verify.d/90-test-case-design.sh` 通过。
+
+#### 实施子阶段 6-2：README 核对与版本号抬位
+
+**类型**：开发
+
+**目的**
+
+交付发布收尾核对：`plugin/skills/test-case-design/README.md` 符合仓库「README 只留一句话写清作用」规则，`plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json` 两处版本号一致抬最后一位（目标 `1.46.31`，并在提交前复核不低于当前 `main` 版本 + 最后一位抬升）。覆盖 `requirements.md`「怎么算做完」的「文件与版本」行与「改动项与改动边界」的版本号行。高层设计不适用，不新建、不修改高层子文档。
+
+**改哪些文件**
+
+- `plugin/skills/test-case-design/README.md`（仅在现文不符合一句话规则时改）
+- `plugin/.claude-plugin/plugin.json`
+- `.claude-plugin/marketplace.json`
+
+**关键实现点**
+
+- 核对 `README.md`：只含标题与一句话作用说明，不写用法、参数、文件结构、测试或背景；现文若已符合则不改并在验证中记录结论。
+- 读取修改时 `main` 分支 `plugin/.claude-plugin/plugin.json` 的版本号与本分支版本号，取两者中较高者的最后一位 + 1 作为目标版本（预期 `1.46.31`），把两处 JSON 的 `version` 字段改为同一字符串，不动其它键。
+- 不单独写设计文档或实施计划（按 `superpowers:brainstorming` 原文小档位判定；若原文判定需写设计文档则按原文补走），实施子阶段产物路径如有产出按 `stages/stage-design-6-2.md`、`stages/stage-plan-6-2.md` 命名。
+
+**完成判据**
+
+本实施子阶段按 `superpowers:brainstorming` 分档完成确认/设计与实现验证：`python -c` 解析两处 JSON 断言 `version` 相等、严格高于 `1.46.26` 与查询时的 `main` 版本，且差异仅限 `version` 字段（与 `HEAD` 对比 diff）；`README.md` 为一句话作用说明；非 BMP 与 U+FE0F 扫描无命中。
 
 ### 阶段 7：skill-judge 审查与修复
 
