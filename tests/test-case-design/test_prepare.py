@@ -242,6 +242,9 @@ def make_review_root(tmp: Path) -> Path:
             ],
         },
     )
+    cfg = root / "numbering.json"
+    if not cfg.exists():
+        cfg.write_bytes((SCRIPTS.parent / "numbering.json").read_bytes())
     return root
 
 
@@ -1129,6 +1132,9 @@ def make_group123_root(tmp: Path) -> Path:
         )
     ]
     write_json(decision_path, decision_data)
+    cfg = root / "numbering.json"
+    if not cfg.exists():
+        cfg.write_bytes((SCRIPTS.parent / "numbering.json").read_bytes())
     return root
 
 
@@ -1365,6 +1371,9 @@ def write_group456_root(
             "model_decisions": model_decs or [],
         },
     )
+    cfg = root / "numbering.json"
+    if not cfg.exists():
+        cfg.write_bytes((SCRIPTS.parent / "numbering.json").read_bytes())
     return root
 
 

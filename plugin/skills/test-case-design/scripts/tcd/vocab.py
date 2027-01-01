@@ -124,16 +124,15 @@ RULES = (
         "字母、数字或下划线（DTC-50 不识别为 TC、CODEC-12 不识别为 DEC，"
         "中文前导如「见TC-12」正常识别），数字后按完整连续数字取值，"
         "`TC-5` 不匹配 `TC-50`；`a 至 b` / `a~b` 区间照常展开。"
-        "由 numbering-manager 按本技能 numbering.json 检查（含产出目录 "
-        "numbering.json 声明的额外系列）；改成已定义的编号或补齐定义。",
+        "由 numbering-manager 按产出目录的 numbering.json 检查；"
+        "改成已定义的编号或补齐定义。",
     ),
     (
         RULE_DUPLICATE_ID,
         LEVEL_ERR,
         "重复定义",
         "同一条目编号在对应条目数组中只能定义一次（由 numbering-manager 按 "
-        "numbering.json 检查，含产出目录 numbering.json 声明的额外系列）；"
-        "重复定义改编号或删除重复项。",
+        "numbering.json 检查）；重复定义改编号或删除重复项。",
     ),
     (
         RULE_ENGLISH_NAME,

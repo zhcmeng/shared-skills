@@ -1208,7 +1208,7 @@ class JsonAndExtensionTests(unittest.TestCase):
             self.assertEqual(rc, 0, out)
             self.assertEqual(json.loads(out)["numbers"], ["REQ-7"])
 
-    def test_scan_strings_and_json_markdown_isolation(self):
+    def test_json_locations_ignore_strings_that_look_like_headings(self):
         docs = {
             "Data.json": json.dumps({
                 "title": "## TC-50 标题样式字符串不算 heading",
@@ -1218,7 +1218,6 @@ class JsonAndExtensionTests(unittest.TestCase):
         }
         s = self.tc_series(extra_checks={"duplicate": False, "dangling_documents": []})
         s["define"]["headings"] = True
-        s["define"]["json"]["scan_strings"] = True
         cfg = {"documents": ["Data.json"], "series": [s]}
         with tempfile.TemporaryDirectory() as t:
             root, paths = make_setup(t, docs, cfg)
@@ -1227,9 +1226,9 @@ class JsonAndExtensionTests(unittest.TestCase):
             ])
             self.assertEqual(rc, 0, out)
             row = json.loads(out)["series"][0]
-            # scan_strings 把字符串值里的编号也算定义处：TC-50、TC-4、TC-1 都在
-            self.assertEqual(row["max_defined"], 50)
-            self.assertEqual(row["next"], 51)
+            # .json 文件只认 define.json.locations 的条目，字符串值里的「## TC-50」「见 TC-4」不算定义处
+            self.assertEqual(row["max_defined"], 1)
+            self.assertEqual(row["next"], 2)
 
     def test_watermark_sources_and_boundaries(self):
         docs = {

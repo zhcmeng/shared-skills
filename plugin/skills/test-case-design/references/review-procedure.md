@@ -219,7 +219,7 @@ python scripts/check_docs.py aggregate-reports --out <临时材料目录>
   2. **属实同根因组只改一次盘，且改法同时满足组内各块判据**：同组各块合起来对照测试依据与（若提供的）源码后，按该 TC 的 `goal`、所挂 `TCOV` 或用户 `user_decisions` 裁定一个一致的正确方向（如确应测超龄拒绝，则改 `input` 到超龄取值并确认能走到拒绝分支；确应测 50 岁分支，则改 `expected` 对齐该分支并按需同步 `coverage_map` 挂载），把 JSON 一次改到**组内每一块指出的问题都不再成立**——不能只取其中一块的改法把另一块指出的缺陷留在盘上。改法方向互相排斥时先按测试依据裁定，并在 `fix-notes.md` 写明裁定依据；属依据含糊无法裁定的按 `4.3` 退用户确认后记 `user_decisions`。
   3. **每块仍单独进 `findings.md` 与 `fix-notes.md`**：`findings.md` 仍按 `重写 findings 与 fix-notes` 步逐块列出上一轮进入处理清单的全部不符合块（含误报未采纳块），**不因归并而删块或合块**，保证复审子代理能对每一块独立判 `已解决` 或 `未解决`；`fix-notes.md` 按块逐条对应写处理说明，同根因组的块注明「与第 k 块同根因合并修改」并写清本次实际改动与新增 `DEC` 号。复审若对其中某块判 `未解决`，下一轮按未解决项继续处理，不沿用其它块的「已解决」替它过关。
 - **每条不符合项分两类处理**：
-  1. **属实**（违反判据或确有依据支撑）：按问题所属回对应步骤改六个 JSON——用例字段/预期/前置回第 4 步、规程/数据/环境回第 5 步（落点分别为 `Test Case Specification.json`、`Test Procedure Specification.json`、`Test Data Requirements.json`、`Test Environment Requirements.json`）、覆盖项定义或不可行标注回第 3 步（`coverage_items[]` 与各 `TCOV` 字段）、模型结构或 `strategy` 回第 2 步（`Test Model Specification.json`）。同步把待办清单回去那步重新标为正在做，改完把第 6 步标回正在做；改完立即写盘到对应 JSON。补了哪些、剔了哪些（判不可行的写 `infeasible_reason` 并把对应 `coverage_map` 行 `tc_refs` 改为 `[]`）、凭什么，写进新增 `DEC`：先按 `SKILL.md` 的 `写条目前先取号` 跑 `numbering.py issue`（`DEC- --count <n>`，带 `--config <num_cfg>`）取号、只往后追加，`model_decisions` 既有条目一字不改，旧 `DEC` 错了用 `订正 DEC-<n>：` 或 `撤销 DEC-<n>：` 起头新条目。
+  1. **属实**（违反判据或确有依据支撑）：按问题所属回对应步骤改六个 JSON——用例字段/预期/前置回第 4 步、规程/数据/环境回第 5 步（落点分别为 `Test Case Specification.json`、`Test Procedure Specification.json`、`Test Data Requirements.json`、`Test Environment Requirements.json`）、覆盖项定义或不可行标注回第 3 步（`coverage_items[]` 与各 `TCOV` 字段）、模型结构或 `strategy` 回第 2 步（`Test Model Specification.json`）。同步把待办清单回去那步重新标为正在做，改完把第 6 步标回正在做；改完立即写盘到对应 JSON。补了哪些、剔了哪些（判不可行的写 `infeasible_reason` 并把对应 `coverage_map` 行 `tc_refs` 改为 `[]`）、凭什么，写进新增 `DEC`：先按 `SKILL.md` 的 `写条目前先取号` 跑 `numbering.py issue`（`DEC- --count <n>`，带 `--config <产出目录>/numbering.json`）取号、只往后追加，`model_decisions` 既有条目一字不改，旧 `DEC` 错了用 `订正 DEC-<n>：` 或 `撤销 DEC-<n>：` 起头新条目。
      - **`DEC.step` 生产端归属**：第 6 步复查触发的补用例、补覆盖项、判不可行统一记 `第 6 步`；只有改第 0～5 步自身决定主题才写所改主题步号。回走时照实写，不强求步骤号递增。
      - **必记 `DEC` 的情形**：
        - ① 属实回改补/改/判不可行的记录（误报未采纳不记 `DEC`）。
@@ -423,7 +423,7 @@ python scripts/check_docs.py reconcile --out <临时材料目录> --brief <临�
 
 | 情形与触发条件 | 处理与临时目录去向 |
 |:---|:---|
-| 默认机械检查退 2（参数用法错如 `--legacy-keyword` 为 `-` 开头或空词、`numbering.json` 配置非法（坏 JSON、未知字段如旧 `extra_series`、字段类型不对或系列重复定义）或 `numbering-manager` 脚本缺失/调用失败、`--base` 基线提交读不到或 JSON 解析失败、`N-switch` 超 10 万枚举） | 不派语义子代理、不跳过机械检查；向用户报告退出码、报错原文与所用命令；删临时目录（未建不用删），停下报告 |
+| 默认机械检查退 2（参数用法错如 `--legacy-keyword` 为 `-` 开头或空词、产出目录缺 `numbering.json`（报输入错误提示把技能目录的 `numbering.json` 复制进产出目录）或 `numbering.json` 配置非法（坏 JSON、未知字段、字段类型不对或系列重复定义）或 `numbering-manager` 脚本缺失/调用失败、`--base` 基线提交读不到或 JSON 解析失败、`N-switch` 超 10 万枚举） | 不派语义子代理、不跳过机械检查；向用户报告退出码、报错原文与所用命令；删临时目录（未建不用删），停下报告 |
 | `prep-review` 其它退 2（非「机械检查未退 0」的输入/环境错：缺 `rules.txt`、`--basis` 空或文件不存在/非 UTF-8/读不了、`--src` 路径不存在、判据文件固定节缺失或重复、参考文档缺失、`--user-summary` 或 `--baseline-diff` 不存在或不可读、`--out` 在产出目录内或不是目录、机械报告含 err 等） | 不自行修改判据文件或拿其它文件兜底；向用户报告报错原文与所传路径证据；删临时目录，停下报告，不进入后续派单 |
 | `prep-rereview` 退 2（`--base` 基线读不到或 JSON 解析失败、`rules.txt`/`basis`/`findings`/`fix-notes`/`--user-summary` 缺失不可读、`--out` 在产出目录内、参数错等） | 不把基线差异当空集、不跳过复审直接派单；向用户报告报错原文与所传参数；删临时目录（若已建），停下报告 |
 | `diff` 子命令退 2（基线/`--head` 提交读不到或 JSON 解析失败、`--out` 写失败等） | 不把差异当空集；向用户报告报错原文；删临时目录，停下报告 |

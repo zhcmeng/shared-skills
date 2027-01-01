@@ -185,6 +185,9 @@ def write_docs(root, files):
             json.dumps(data, ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
+    cfg = root / "numbering.json"
+    if not cfg.exists():
+        cfg.write_bytes((SCRIPTS.parent / "numbering.json").read_bytes())
 
 
 def run_main_capture(*argv):

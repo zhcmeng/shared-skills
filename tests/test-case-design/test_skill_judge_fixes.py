@@ -212,6 +212,9 @@ def write_json_docs(root: Path, docs: dict) -> None:
             encoding="utf-8",
             newline="\n",
         )
+    cfg = root / "numbering.json"
+    if not cfg.exists():
+        cfg.write_bytes((SKILL / "numbering.json").read_bytes())
 
 
 def run_check_cli(root: Path, *extra: str) -> tuple[int, str]:

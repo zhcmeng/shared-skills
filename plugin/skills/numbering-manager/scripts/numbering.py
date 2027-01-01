@@ -28,7 +28,7 @@ SUBCOMMANDS = ("overview", "issue", "names", "check", "reconcile")
 TOP_KEYS = {"documents", "series", "landing", "strict_series"}
 SERIES_KEYS = {"prefix", "number_format", "define", "checks", "derive", "watermark"}
 DEFINE_KEYS = {"headings", "bold", "table_columns", "json"}
-DEFINE_JSON_KEYS = {"locations", "scan_strings"}
+DEFINE_JSON_KEYS = {"locations"}
 LOCATION_KEYS = {"document", "array", "field"}
 CHECKS_KEYS = {"require_nonempty", "duplicate", "contiguous", "dangling_documents",
                "expand_ranges"}
@@ -269,14 +269,12 @@ def _nonempty_str(value, label, errors):
 
 
 def _normalize_define_json(raw, prefix, errors):
-    out = {"locations": [], "scan_strings": False}
+    out = {"locations": []}
     if raw is None:
         return out
     label = "define.json（系列 %s）" % prefix
     if not _check_keys(raw, DEFINE_JSON_KEYS, label, errors):
         return out
-    out["scan_strings"] = _bool_of(raw, "scan_strings", False,
-                                   label, prefix, errors)
     locs = raw.get("locations", [])
     if not isinstance(locs, list):
         errors.append("%s.locations 应该是数组" % label)
@@ -810,14 +808,6 @@ def define_places(texts, series):
         for entry in _id_entries(texts, series):
             if entry["digits"] is not None:
                 yield entry["digits"], entry["where"], "json"
-    if dj.get("scan_strings"):
-        for name, text in texts.items():
-            if not _is_json_doc(name):
-                continue
-            obj = _json_load(name, text)
-            for s in _iter_strings(obj):
-                for n in sorted(_extract_numbers(s, prefix, expand_ranges=True)):
-                    yield str(n), name, "json_str"
 
 
 def defined(texts, series):
@@ -925,7 +915,7 @@ def default_define_series(prefix):
     """配置里没有这个前缀时，按标题、加粗标签、任何表首格认定义处。"""
     return {"prefix": prefix, "number_format": "plain",
             "define": {"headings": True, "bold": True, "table_columns": [],
-                       "json": {"locations": [], "scan_strings": False}},
+                       "json": {"locations": []}},
             "checks": {"require_nonempty": False, "duplicate": False,
                        "contiguous": False, "dangling_documents": [],
                        "expand_ranges": False},

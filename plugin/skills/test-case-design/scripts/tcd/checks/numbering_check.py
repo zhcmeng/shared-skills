@@ -8,12 +8,11 @@ from pathlib import Path
 from .. import loader, report, vocab
 
 _SKILL_DIR = Path(__file__).resolve().parents[3]
-DEFAULT_CONFIG = _SKILL_DIR / "numbering.json"
 NUMBERING_SCRIPT = (
     Path(__file__).resolve().parents[4]
     / "numbering-manager" / "scripts" / "numbering.py"
 )
-PROJECT_CONFIG_NAME = "numbering.json"
+MAIN_CONFIG_NAME = "numbering.json"
 
 _RULE_MAP = {
     "format": vocab.RULE_ID_FORMAT,
@@ -24,12 +23,18 @@ _RULE_MAP = {
 
 
 def config_paths(root: Path) -> list[Path]:
-    """默认配置在前；产出目录存在可选 numbering.json 时作为第二份配置合并。"""
-    paths = [DEFAULT_CONFIG]
-    extra = Path(root) / PROJECT_CONFIG_NAME
-    if extra.is_file():
-        paths.append(extra)
-    return paths
+    """只传产出目录的 numbering.json 这一份完整配置；缺了直接报输入错误。
+
+    这份文件由第 0 步从技能目录原样复制（内建七系列）；不回退技能目录模板兜底，
+    缺了就提示复制。
+    """
+    main_cfg = Path(root) / MAIN_CONFIG_NAME
+    if not main_cfg.is_file():
+        raise loader.InputError(
+            f"产出目录缺 {MAIN_CONFIG_NAME}：把本技能目录下的 {MAIN_CONFIG_NAME} "
+            f"原样复制到产出目录后再检查（{main_cfg}）"
+        )
+    return [main_cfg]
 
 
 def run(root: Path, rep: report.Report) -> None:

@@ -2,8 +2,10 @@
 # -*- coding: utf-8 -*-
 """test-case-design 编号配置与 numbering-manager 集成的测试。
 
-发号、总览与目录名派生统一走 numbering-manager 的公开入口 scripts/numbering.py，
-配置为本技能根目录的 numbering.json，外加产出目录可选的同名配置文件（标准 series 格式）。
+发号、总览与目录名派生统一走 numbering-manager 的公开入口 scripts/numbering.py。
+产出目录固定一份完整的 numbering.json（第 0 步从技能目录模板原样复制，含内建七系列）；
+所有命令只传这一份 --config。产出目录缺这份文件时 check_docs.py 退 2 提示复制，
+不回退技能模板。
 
     python tests/test-case-design/test_numbering.py
 """
@@ -42,7 +44,7 @@ def write_docs(root, files):
 
 
 def write_config(root, data_or_text):
-    """写产出目录可选的 numbering.json：bytes 原样写，str 当原文写，其余转 JSON。"""
+    """写产出目录的 numbering.json：bytes 原样写，str 当原文写，其余转 JSON。"""
     path = Path(root) / "numbering.json"
     if isinstance(data_or_text, bytes):
         path.write_bytes(data_or_text)
@@ -55,42 +57,18 @@ def write_config(root, data_or_text):
         )
 
 
-def ext_series_item():
-    """额外系列 REQ- 的标准声明：编号落在既有字符串字段值里，用 scan_strings 识别。
-
-    不往六份 JSON 加自定义顶层数组或字段（避免撞 schema 白名单），不查悬空引用。
-    """
-    return {
-        "prefix": "REQ-",
-        "define": {
-            "headings": False,
-            "bold": False,
-            "table_columns": [],
-            "json": {"scan_strings": True},
-        },
-        "checks": {
-            "require_nonempty": False,
-            "duplicate": False,
-            "contiguous": False,
-            "dangling_documents": [],
-            "expand_ranges": True,
-        },
-    }
-
-
 class NumberingCliBase(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name)
+        # 对应第 0 步：把技能目录模板原样复制到产出目录。
+        (self.root / "numbering.json").write_bytes(DEFAULT_CONFIG.read_bytes())
 
-    def run_num(self, sub, *args, use_root_config=True, json_mode=True):
+    def run_num(self, sub, *args, json_mode=True):
         cmd = [sys.executable, "-X", "utf8", str(NUMBERING_PY), sub, str(self.root)]
         cmd.extend(str(a) for a in args)
-        cmd.extend(["--config", str(DEFAULT_CONFIG)])
-        extra_cfg = self.root / "numbering.json"
-        if use_root_config and extra_cfg.is_file():
-            cmd.extend(["--config", str(extra_cfg)])
+        cmd.extend(["--config", str(self.root / "numbering.json")])
         if json_mode:
             cmd.append("--json")
         proc = subprocess.run(
@@ -107,7 +85,7 @@ class NumberingCliBase(unittest.TestCase):
 
 
 class ConfigTests(NumberingCliBase):
-    def test_builtin_series_without_optional_config(self):
+    def test_builtin_series(self):
         self.assertEqual(self.issue_numbers("TC-"), ["TC-1"])
         code, out, err = self.run_num("issue", "EXT-", "--count", "1")
         self.assertEqual(code, 2, out + err)
@@ -133,32 +111,31 @@ class ConfigTests(NumberingCliBase):
         self.assertIn("不认识的编号前缀", out + err)
         self.assertNotIn("是不是漏了结尾的", out + err)
 
-    def test_extra_series_merges_with_default_config(self):
-        write_config(self.root, {"series": [ext_series_item()]})
-        write_docs(
-            self.root,
-            {
-                "Test Model Specification.json": {
-                    "models": [{"id": "TM-1", "goal": "覆盖 REQ-7 与 REQ-2"}]
-                },
-                loader.FILE_DECISION: {
-                    "user_decisions": [{"id": "DEC-1", "text": "按 REQ-12 定"}]
-                },
-            },
-        )
-        # 前五份最大 REQ-7 与 Decision Basis 最大 REQ-12 合并取最高水位 12。
-        self.assertEqual(self.issue_numbers("REQ-"), ["REQ-13"])
-        self.assertEqual(self.issue_numbers("TC-"), ["TC-1"])
+    def test_missing_config_returns_2(self):
+        (self.root / "numbering.json").unlink()
 
-        code, out, err = self.run_num("overview", json_mode=True)
-        self.assertEqual(code, 0, err)
-        prefixes = [r["prefix"] for r in json.loads(out)["series"]]
-        self.assertEqual(
-            prefixes,
-            ["TM-", "TCOV-", "TC-", "TP-", "DATA-", "ENV-", "DEC-", "REQ-"],
-        )
+        with self.assertRaises(loader.InputError):
+            numbering_check.config_paths(self.root)
 
-    def test_strict_series_rejects_unlisted_req_prefix(self):
+        example_dir = SKILL / "references" / "example"
+        for name in loader.SIX_FILES:
+            (self.root / name).write_bytes((example_dir / name).read_bytes())
+        proc = subprocess.run(
+            [sys.executable, "-X", "utf8", str(CHECK_DOCS_PY), str(self.root)],
+            capture_output=True, text=True, encoding="utf-8",
+        )
+        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+        self.assertIn("numbering.json", proc.stdout)
+        self.assertIn("复制", proc.stdout)
+
+    def test_config_paths_single_config(self):
+        main_cfg = self.root / "numbering.json"
+        self.assertEqual(numbering_check.config_paths(self.root), [main_cfg])
+        main_cfg.unlink()
+        with self.assertRaises(loader.InputError):
+            numbering_check.config_paths(self.root)
+
+    def test_strict_series_rejects_unlisted_prefix(self):
         code, out, err = self.run_num("issue", "REQ-", json_mode=True)
         self.assertEqual(code, 2)
 
@@ -166,21 +143,23 @@ class ConfigTests(NumberingCliBase):
         bad_configs = [
             "{",
             "[]",
-            {"extra_series": ["EXT-"]},
+            {"unknown_key": 1},
             {"series": "EXT-"},
-            {"series": [{"prefix": "TC-", "define": {"headings": True}}]},
+            {"series": [{"prefix": "TC-", "define": {"headings": "yes"}}]},
+            {"series": [{"prefix": "TC-"}, {"prefix": "TC-"}]},
             b"\xff\xfe",
         ]
         for bad in bad_configs:
             with self.subTest(bad=bad):
                 write_config(self.root, bad)
                 code, out, err = self.run_num(
-                    "issue", "TC-", use_root_config=True, json_mode=False
+                    "issue", "TC-", json_mode=False
                 )
                 self.assertEqual(code, 2, out + err)
                 self.assertFalse(
                     any(
-                        line.strip().startswith("TC-") and line.strip()[3:].isdigit()
+                        line.strip().startswith("TC-")
+                        and line.strip()[3:].isdigit()
                         for line in (out + "\n" + err).splitlines()
                     ),
                     (out, err),
@@ -284,7 +263,6 @@ class IssueTests(NumberingCliBase):
 
 class OverviewTests(NumberingCliBase):
     def test_overview_json_and_text(self):
-        write_config(self.root, {"series": [ext_series_item()]})
         write_docs(
             self.root,
             {
@@ -297,7 +275,7 @@ class OverviewTests(NumberingCliBase):
                     "coverage_map": [],
                 },
                 loader.FILE_DECISION: {
-                    "user_decisions": [{"id": "DEC-1", "text": "TC-5 TM-4 DEC-99 REQ-9"}]
+                    "user_decisions": [{"id": "DEC-1", "text": "TC-5 TM-4 DEC-99"}]
                 },
             },
         )
@@ -308,7 +286,6 @@ class OverviewTests(NumberingCliBase):
         self.assertEqual(rows["TM-"]["next"], 5)  # Decision Basis 提到 TM-4
         self.assertEqual(rows["TC-"]["next"], 6)  # Decision Basis 提到 TC-5
         self.assertEqual(rows["DEC-"]["next"], 2)  # DEC 不看文本里的 DEC-99
-        self.assertEqual(rows["REQ-"]["next"], 10)  # scan_strings 扫到 REQ-9
 
         code, out, err = self.run_num("overview", json_mode=False)
         self.assertEqual(code, 0, err)
@@ -606,50 +583,6 @@ class NamesTests(NumberingCliBase):
         )
         self.assertEqual(chk.returncode, 1)
         self.assertIn("B9", chk.stdout)
-
-
-class ExtraSeriesCheckIntegrationTests(NumberingCliBase):
-    def test_example_plus_extra_series_passes_full_check_and_issues(self):
-        example_dir = SKILL / "references" / "example"
-        for name in loader.SIX_FILES:
-            (self.root / name).write_bytes((example_dir / name).read_bytes())
-
-        model_path = self.root / loader.FILE_MODEL
-        model = json.loads(model_path.read_text(encoding="utf-8"))
-        model["models"][0]["goal"] += "（对照外部需求 REQ-3）"
-        model_path.write_text(
-            json.dumps(model, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
-        dec_path = self.root / loader.FILE_DECISION
-        dec = json.loads(dec_path.read_text(encoding="utf-8"))
-        dec["model_decisions"][0]["decision"] += "（依据外部需求 REQ-12）"
-        dec_path.write_text(
-            json.dumps(dec, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
-        write_config(self.root, {"series": [ext_series_item()]})
-
-        # 六份字段白名单不受额外系列影响，REQ- 只参与发号与 overview、不查悬空，默认检查退 0。
-        proc = subprocess.run(
-            [
-                sys.executable, "-X", "utf8", str(CHECK_DOCS_PY), str(self.root)
-            ],
-            capture_output=True, text=True, encoding="utf-8",
-        )
-        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-
-        self.assertEqual(self.issue_numbers("REQ-"), ["REQ-13"])
-        code, out, err = self.run_num("overview")
-        self.assertEqual(code, 0, err)
-        req_row = next(
-            r for r in json.loads(out)["series"] if r["prefix"] == "REQ-"
-        )
-        self.assertEqual(req_row["next"], 13)
-
-        # 旧的 extra_series 格式不再支持，报配置未知字段退 2。
-        write_config(self.root, {"extra_series": ["EXT-"]})
-        code, out, err = self.run_num("issue", "REQ-", json_mode=False)
-        self.assertEqual(code, 2)
-        self.assertIn("extra_series", out + err)
 
 
 if __name__ == "__main__":

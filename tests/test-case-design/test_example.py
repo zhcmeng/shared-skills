@@ -76,7 +76,7 @@ def defined_item_ids(docs):
 
 class ExampleTests(unittest.TestCase):
     def test_example_json_files_pass_check_docs(self):
-        """references/example/ 恰好六份同名 JSON，直接跑 check_docs.py 零错零提示。"""
+        """references/example/ 恰好六份同名 JSON，带上 numbering.json 跑 check_docs.py 零错零提示。"""
         self.assertTrue(EXAMPLE_DIR.is_dir(), f"缺示例目录：{EXAMPLE_DIR}")
         names = sorted(p.name for p in EXAMPLE_DIR.iterdir())
         self.assertEqual(names, sorted(loader.SIX_FILES))
@@ -89,6 +89,7 @@ class ExampleTests(unittest.TestCase):
             root = Path(tmp)
             for name in loader.SIX_FILES:
                 shutil.copyfile(EXAMPLE_DIR / name, root / name)
+            shutil.copyfile(SKILL / "numbering.json", root / "numbering.json")
 
             buf = io.StringIO()
             with contextlib.redirect_stdout(buf):

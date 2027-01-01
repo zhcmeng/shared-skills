@@ -101,8 +101,9 @@ def _usage_section() -> list[str]:
         "默认检查的 --base：给出时读取该提交的 Decision Basis.json 检查 "
         "model_decisions 只增不改；未给出时不检查 B27。",
         "编号发号、总览、用例目录名派生统一由 numbering-manager 的 "
-        "scripts/numbering.py 提供（--config 指向本技能 numbering.json，"
-        "产出目录有自定义 numbering.json 时再追加一个 --config）；"
+        "scripts/numbering.py 提供（--config 只传产出目录的 numbering.json 一份；"
+        "产出目录缺 numbering.json 时退 2 并提示把技能目录的 numbering.json "
+        "复制进产出目录）；"
         "默认检查的 B5、B6、B28（条目 id 部分）、B29 由本入口内部调用 "
         "numbering.py check 执行。",
     ]

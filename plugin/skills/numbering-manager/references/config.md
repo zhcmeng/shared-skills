@@ -38,7 +38,6 @@
 | 字段 | 类型 | 缺省 | 含义 |
 |:---|:---|:---|:---|
 | `locations` | 对象数组 | `[]` | 每项 `{document, array, field}`：`document` 为 `.json` 文件名，`array` 为条目数组的键路径（点号分层，如 `"a.b"`），`field` 为存编号的字段名（缺省 `"id"`）。数组元素的该字段值是字符串且匹配 `<前缀><数字>` 时计入定义处；非字符串或不合 `<前缀><数字>` 的值不进定义处（后者另由 `check` 的 `format` 报形制错误） |
-| `scan_strings` | 布尔 | `false` | 为 `true` 时，把 `.json` 文件所有字符串值里出现的该前缀编号（不扫键名、展开区间）也算作定义处；一般用于没有固定条目数组的编号池，此时不宜同时开 `dangling` |
 
 Markdown 来源（`headings`/`bold`/`table_columns`）只扫非 `.json` 文件，`.json` 文件只按 `define.json` 识别，两类来源互不串。
 

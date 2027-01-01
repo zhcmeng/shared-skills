@@ -175,10 +175,14 @@ def minimal_docs():
 
 
 def write_docs(root, data):
+    root = Path(root)
     for name, content in data.items():
-        (Path(root) / name).write_text(
+        (root / name).write_text(
             json.dumps(content, ensure_ascii=False, indent=2), encoding="utf-8"
         )
+    cfg = root / "numbering.json"
+    if not cfg.exists():
+        cfg.write_bytes((SCRIPTS.parent / "numbering.json").read_bytes())
 
 
 def run_legacy(files, keywords):
