@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 from typing import Optional, Sequence
 
-from tcd import checks, numbering, prepare, report, review, vocab
+from tcd import checks, diff, numbering, prepare, report, rereview, review, vocab
 
 USAGE = (
     """用法：
@@ -336,6 +336,137 @@ def _run_aggregate_reports(rest: list[str]) -> int:
     return review.cmd_aggregate_reports(out)
 
 
+def _run_diff(rest: list[str]) -> int:
+    labels = {
+        "--base": "提交",
+        "--head": "提交或工作区",
+        "--out": "文件",
+    }
+    root: Optional[Path] = None
+    base: Optional[str] = None
+    head: Optional[str] = None
+    out: Optional[Path] = None
+    index = 0
+    while index < len(rest):
+        token = rest[index]
+        if token not in labels:
+            if token.startswith("-"):
+                return _usage_error(f"不认识的参数：{token}")
+            if root is not None:
+                return _usage_error(
+                    "diff 需要恰好一个位置参数：<产出目录>。"
+                )
+            root = Path(token)
+            index += 1
+            continue
+        if token == "--base":
+            if base is not None:
+                return _usage_error("--base 只能出现一次。")
+        elif token == "--head":
+            if head is not None:
+                return _usage_error("--head 只能出现一次。")
+        else:
+            if out is not None:
+                return _usage_error("--out 只能出现一次。")
+        if index + 1 >= len(rest):
+            return _usage_error(
+                f"{token} 后面要跟一个{labels[token]}。"
+            )
+        value = rest[index + 1]
+        if value == "":
+            return _usage_error(f"{token} 不能是空串。")
+        if token == "--base":
+            base = value
+        elif token == "--head":
+            head = value
+        else:
+            out = Path(value)
+        index += 2
+    if root is None:
+        return _usage_error("diff 需要恰好一个位置参数：<产出目录>。")
+    if base is None:
+        return _usage_error("diff 需要 --base <提交>。")
+    if out is None:
+        return _usage_error("diff 需要 --out <文件>。")
+    return diff.cmd_diff(root, base, head, out)
+
+
+def _run_prep_rereview(rest: list[str]) -> int:
+    labels = {
+        "--out": "临时材料目录",
+        "--base": "提交号",
+        "--basis": "依据文件路径",
+        "--src": "源码路径",
+        "--findings": "上轮不符合项文件路径",
+        "--fix-notes": "修复说明文件路径",
+        "--user-summary": "用户输入摘要文件路径",
+    }
+    single_labels = {
+        "--out", "--base", "--findings", "--fix-notes", "--user-summary",
+    }
+    single: dict[str, Optional[str]] = {
+        key: None for key in single_labels
+    }
+    root: Optional[Path] = None
+    basis: list[Path] = []
+    sources: list[Path] = []
+    index = 0
+    while index < len(rest):
+        token = rest[index]
+        if token not in labels:
+            if token.startswith("-"):
+                return _usage_error(f"不认识的参数：{token}")
+            if root is not None:
+                return _usage_error(
+                    "prep-rereview 需要恰好一个位置参数：<产出目录>。"
+                )
+            root = Path(token)
+            index += 1
+            continue
+        if token in single_labels:
+            if single[token] is not None:
+                return _usage_error(f"{token} 只能出现一次。")
+        if index + 1 >= len(rest):
+            return _usage_error(
+                f"{token} 后面要跟一个{labels[token]}。"
+            )
+        value = rest[index + 1]
+        if value == "":
+            return _usage_error(f"{token} 不能是空串。")
+        if token == "--basis":
+            basis.append(Path(value))
+        elif token == "--src":
+            sources.append(Path(value))
+        else:
+            single[token] = value
+        index += 2
+    if root is None:
+        return _usage_error("prep-rereview 需要恰好一个位置参数：<产出目录>。")
+    if single["--base"] is None:
+        return _usage_error("prep-rereview 需要 --base <FIX_BASE>。")
+    if single["--out"] is None:
+        return _usage_error("prep-rereview 需要 --out <临时材料目录>。")
+    if not basis:
+        return _usage_error("prep-rereview 至少需要一个 --basis <依据文件>。")
+
+    findings = single["--findings"]
+    fix_notes = single["--fix-notes"]
+    user_summary = single["--user-summary"]
+    request = rereview.PrepRereviewRequest(
+        root=root,
+        out_dir=Path(single["--out"]),
+        base=single["--base"],
+        basis=tuple(basis),
+        sources=tuple(sources),
+        findings=Path(findings) if findings is not None else None,
+        fix_notes=Path(fix_notes) if fix_notes is not None else None,
+        user_summary=(
+            Path(user_summary) if user_summary is not None else None
+        ),
+    )
+    return rereview.cmd_prep_rereview(request)
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     report.prefer_utf8(sys.stdout)
     report.prefer_utf8(sys.stderr)
@@ -360,6 +491,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return _run_reconcile(rest)
     if args[0] == "aggregate-reports":
         return _run_aggregate_reports(rest)
+    if args[0] == "diff":
+        return _run_diff(rest)
+    if args[0] == "prep-rereview":
+        return _run_prep_rereview(rest)
     return _run_check(args)
 
 

@@ -10,6 +10,7 @@
 import contextlib
 import io
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -20,7 +21,7 @@ HERE = Path(__file__).resolve().parent
 SCRIPTS = HERE.parent.parent / "plugin" / "skills" / "test-case-design" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import check_docs  # noqa: E402
-from tcd import vocab  # noqa: E402
+from tcd import rereview, vocab  # noqa: E402
 from tcd.checks import _rules  # noqa: E402
 
 MODEL_FILE = "Test Model Specification.json"
@@ -199,6 +200,15 @@ def run_main(*argv):
     """捕获 stdout 调用 check_docs.main(argv)，返回 (退出码, 输出文本)。"""
     code, out, _err = run_main_capture(*argv)
     return code, out
+
+
+def run_git(repo, *args):
+    """在临时仓库里执行 git 命令，返回去空白后的标准输出。"""
+    return subprocess.run(
+        ["git", "-C", str(repo), *args],
+        check=True,
+        capture_output=True,
+    ).stdout.decode().strip()
 
 
 class EntryUsageTests(unittest.TestCase):
@@ -929,6 +939,246 @@ class NewSubcommandEntryTests(unittest.TestCase):
                 self.assertEqual(code, 2, out)
                 self.assertIn(message, out)
                 self.assertIn("用法", out)
+
+
+class DiffAndRereviewEntryTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.tmp = Path(self._tmp.name)
+
+    def test_diff_entry_usage_errors(self):
+        cases = (
+            (["diff"], "diff 需要恰好一个位置参数：<产出目录>。"),
+            (["diff", str(self.tmp)], "diff 需要 --base <提交>。"),
+            (
+                ["diff", str(self.tmp), "--base", "b"],
+                "diff 需要 --out <文件>。",
+            ),
+            (
+                ["diff", str(self.tmp), "--base", "b", "--out"],
+                "--out 后面要跟一个文件。",
+            ),
+            (
+                ["diff", "a", "b", "--base", "b", "--out", "o"],
+                "diff 需要恰好一个位置参数：<产出目录>。",
+            ),
+            (
+                [
+                    "diff", str(self.tmp),
+                    "--base", "b", "--out", "o", "--base", "b2",
+                ],
+                "--base 只能出现一次。",
+            ),
+            (
+                [
+                    "diff", str(self.tmp),
+                    "--base", "b", "--head", "h", "--head", "h2",
+                    "--out", "o",
+                ],
+                "--head 只能出现一次。",
+            ),
+            (
+                ["diff", str(self.tmp), "--base", "", "--out", "o"],
+                "--base 不能是空串。",
+            ),
+            (
+                ["diff", str(self.tmp), "--base", "b", "--out", "o", "--bogus"],
+                "不认识的参数：--bogus",
+            ),
+        )
+        for argv, message in cases:
+            with self.subTest(argv=argv):
+                code, out = run_main(*argv)
+                self.assertEqual(code, 2, out)
+                self.assertIn(message, out)
+                self.assertIn("用法", out)
+
+    def test_prep_rereview_entry_usage_errors(self):
+        cases = (
+            (
+                ["prep-rereview"],
+                "prep-rereview 需要恰好一个位置参数：<产出目录>。",
+            ),
+            (
+                ["prep-rereview", str(self.tmp), "--base", "b", "--basis", "x"],
+                "prep-rereview 需要 --out <临时材料目录>。",
+            ),
+            (
+                ["prep-rereview", str(self.tmp), "--out", "o", "--basis", "x"],
+                "prep-rereview 需要 --base <FIX_BASE>。",
+            ),
+            (
+                ["prep-rereview", str(self.tmp), "--base", "b", "--out", "o"],
+                "prep-rereview 至少需要一个 --basis <依据文件>。",
+            ),
+            (
+                [
+                    "prep-rereview", str(self.tmp),
+                    "--base", "b", "--out", "o", "--basis",
+                ],
+                "--basis 后面要跟一个依据文件路径。",
+            ),
+            (
+                [
+                    "prep-rereview", str(self.tmp),
+                    "--base", "b", "--out", "o", "--basis", "",
+                ],
+                "--basis 不能是空串。",
+            ),
+            (
+                [
+                    "prep-rereview", str(self.tmp),
+                    "--base", "b", "--out", "o", "--basis", "x",
+                    "--out", "o2",
+                ],
+                "--out 只能出现一次。",
+            ),
+            (
+                [
+                    "prep-rereview", str(self.tmp),
+                    "--base", "b", "--out", "o", "--basis", "x",
+                    "--findings", "f", "--findings", "f2",
+                ],
+                "--findings 只能出现一次。",
+            ),
+            (
+                [
+                    "prep-rereview", "a", "b",
+                    "--base", "b", "--out", "o", "--basis", "x",
+                ],
+                "prep-rereview 需要恰好一个位置参数：<产出目录>。",
+            ),
+            (
+                [
+                    "prep-rereview", str(self.tmp),
+                    "--base", "b", "--out", "o", "--basis", "x", "--bogus",
+                ],
+                "不认识的参数：--bogus",
+            ),
+            (
+                [
+                    "prep-rereview", str(self.tmp),
+                    "--base", "b", "--out", "o", "--basis", "x", "--src",
+                ],
+                "--src 后面要跟一个源码路径。",
+            ),
+        )
+        for argv, message in cases:
+            with self.subTest(argv=argv):
+                code, out = run_main(*argv)
+                self.assertEqual(code, 2, out)
+                self.assertIn(message, out)
+                self.assertIn("用法", out)
+
+    def test_diff_entry_dispatch_and_dash_value(self):
+        out_path = self.tmp / "o.json"
+        with mock.patch.object(check_docs.diff, "cmd_diff", return_value=0) as cmd:
+            code, text = run_main(
+                "diff", str(self.tmp), "--base", "-x", "--out", str(out_path),
+            )
+        self.assertEqual(code, 0, text)
+        cmd.assert_called_once_with(
+            Path(str(self.tmp)), "-x", None, Path(str(out_path)),
+        )
+
+        with mock.patch.object(check_docs.diff, "cmd_diff", return_value=0) as cmd:
+            code, text = run_main(
+                "diff", str(self.tmp), "--base", "-x", "--head", "HEAD",
+                "--out", str(out_path),
+            )
+        self.assertEqual(code, 0, text)
+        cmd.assert_called_once_with(
+            Path(str(self.tmp)), "-x", "HEAD", Path(str(out_path)),
+        )
+
+        with mock.patch.object(check_docs.diff, "cmd_diff", return_value=3) as cmd:
+            code, text = run_main(
+                "diff", str(self.tmp), "--base", "b", "--out", str(out_path),
+            )
+        self.assertEqual(code, 3, text)
+        self.assertEqual(cmd.call_count, 1)
+
+    def test_prep_rereview_entry_dispatch(self):
+        root = self.tmp / "docs"
+        out = self.tmp / "out"
+        b1 = self.tmp / "b1.txt"
+        b2 = self.tmp / "b2.txt"
+        s1 = self.tmp / "s1"
+        s2 = self.tmp / "s2"
+        f = self.tmp / "findings.md"
+        n = self.tmp / "fix-notes.md"
+        u = self.tmp / "user-summary.md"
+
+        with mock.patch.object(
+            check_docs.rereview, "cmd_prep_rereview", return_value=3
+        ) as cmd:
+            code, text = run_main(
+                "prep-rereview", str(root),
+                "--base", "abc123", "--out", str(out), "--basis", str(b1),
+            )
+        self.assertEqual(code, 3, text)
+        cmd.assert_called_once()
+        self.assertEqual(
+            cmd.call_args.args[0],
+            rereview.PrepRereviewRequest(
+                root=Path(root),
+                out_dir=Path(out),
+                base="abc123",
+                basis=(Path(b1),),
+                sources=(),
+                findings=None,
+                fix_notes=None,
+                user_summary=None,
+            ),
+        )
+
+        with mock.patch.object(
+            check_docs.rereview, "cmd_prep_rereview", return_value=0
+        ) as cmd:
+            code, text = run_main(
+                "prep-rereview", str(root),
+                "--base", "abc123", "--out", str(out),
+                "--basis", str(b1), "--basis", str(b2),
+                "--src", str(s1), "--src", str(s2),
+                "--findings", str(f), "--fix-notes", str(n),
+                "--user-summary", str(u),
+            )
+        self.assertEqual(code, 0, text)
+        cmd.assert_called_once()
+        self.assertEqual(
+            cmd.call_args.args[0],
+            rereview.PrepRereviewRequest(
+                root=Path(root),
+                out_dir=Path(out),
+                base="abc123",
+                basis=(Path(b1), Path(b2)),
+                sources=(Path(s1), Path(s2)),
+                findings=Path(f),
+                fix_notes=Path(n),
+                user_summary=Path(u),
+            ),
+        )
+
+    def test_diff_entry_real_smoke(self):
+        root = self.tmp / "repo"
+        root.mkdir()
+        write_docs(root, minimal_docs())
+        run_git(root, "init")
+        run_git(root, "config", "user.name", "tcd-test")
+        run_git(root, "config", "user.email", "tcd-test@example.com")
+        run_git(root, "add", ".")
+        run_git(root, "commit", "-m", "base")
+        base_sha = run_git(root, "rev-parse", "HEAD")
+        out_json = self.tmp / "diff.json"
+        code, text = run_main(
+            "diff", str(root), "--base", base_sha, "--out", str(out_json),
+        )
+        self.assertEqual(code, 0, text)
+        self.assertIn("已写出结构化差异：", text)
+        data = json.loads(out_json.read_text(encoding="utf-8"))
+        self.assertEqual(data["base_rev"], base_sha)
+        self.assertEqual(data["head_rev"], "工作区")
 
 
 if __name__ == "__main__":
