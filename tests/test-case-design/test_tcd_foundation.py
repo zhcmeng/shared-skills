@@ -457,7 +457,8 @@ class ModuleLayoutTests(unittest.TestCase):
         diff_module = importlib.import_module("tcd.diff")
         rereview_module = importlib.import_module("tcd.rereview")
         self.assertFalse(hasattr(diff_module, "vocab"))
-        self.assertIsNotNone(rereview_module)
+        self.assertTrue(hasattr(rereview_module, "cmd_prep_rereview"))
+        self.assertTrue(hasattr(diff_module, "cmd_diff"))
 
     def test_rereview_has_no_forbidden_module_bindings(self):
         rereview_module = importlib.import_module("tcd.rereview")

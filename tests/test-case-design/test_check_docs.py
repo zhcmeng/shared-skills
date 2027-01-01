@@ -241,8 +241,8 @@ class EntryUsageTests(unittest.TestCase):
             "prep-review",
             "reconcile",
             "aggregate-reports",
-            "diff",
-            "prep-rereview",
+            "check_docs.py diff",
+            "check_docs.py prep-rereview",
             "退出码",
         ):
             self.assertIn(word, out)
@@ -983,6 +983,20 @@ class DiffAndRereviewEntryTests(unittest.TestCase):
                 "--base 不能是空串。",
             ),
             (
+                [
+                    "diff", str(self.tmp),
+                    "--base", "b", "--out", "o", "--head",
+                ],
+                "--head 后面要跟一个提交或工作区。",
+            ),
+            (
+                [
+                    "diff", str(self.tmp),
+                    "--base", "b", "--out", "o", "--head", "",
+                ],
+                "--head 不能是空串。",
+            ),
+            (
                 ["diff", str(self.tmp), "--base", "b", "--out", "o", "--bogus"],
                 "不认识的参数：--bogus",
             ),
@@ -1079,7 +1093,7 @@ class DiffAndRereviewEntryTests(unittest.TestCase):
             )
         self.assertEqual(code, 0, text)
         cmd.assert_called_once_with(
-            Path(str(self.tmp)), "-x", None, Path(str(out_path)),
+            self.tmp, "-x", None, out_path,
         )
 
         with mock.patch.object(check_docs.diff, "cmd_diff", return_value=0) as cmd:
@@ -1089,7 +1103,7 @@ class DiffAndRereviewEntryTests(unittest.TestCase):
             )
         self.assertEqual(code, 0, text)
         cmd.assert_called_once_with(
-            Path(str(self.tmp)), "-x", "HEAD", Path(str(out_path)),
+            self.tmp, "-x", "HEAD", out_path,
         )
 
         with mock.patch.object(check_docs.diff, "cmd_diff", return_value=3) as cmd:
@@ -1122,10 +1136,10 @@ class DiffAndRereviewEntryTests(unittest.TestCase):
         self.assertEqual(
             cmd.call_args.args[0],
             rereview.PrepRereviewRequest(
-                root=Path(root),
-                out_dir=Path(out),
+                root=root,
+                out_dir=out,
                 base="abc123",
-                basis=(Path(b1),),
+                basis=(b1,),
                 sources=(),
                 findings=None,
                 fix_notes=None,
@@ -1149,14 +1163,14 @@ class DiffAndRereviewEntryTests(unittest.TestCase):
         self.assertEqual(
             cmd.call_args.args[0],
             rereview.PrepRereviewRequest(
-                root=Path(root),
-                out_dir=Path(out),
+                root=root,
+                out_dir=out,
                 base="abc123",
-                basis=(Path(b1), Path(b2)),
-                sources=(Path(s1), Path(s2)),
-                findings=Path(f),
-                fix_notes=Path(n),
-                user_summary=Path(u),
+                basis=(b1, b2),
+                sources=(s1, s2),
+                findings=f,
+                fix_notes=n,
+                user_summary=u,
             ),
         )
 
@@ -1179,6 +1193,55 @@ class DiffAndRereviewEntryTests(unittest.TestCase):
         data = json.loads(out_json.read_text(encoding="utf-8"))
         self.assertEqual(data["base_rev"], base_sha)
         self.assertEqual(data["head_rev"], "工作区")
+
+    def test_prep_rereview_entry_real_smoke(self):
+        root = self.tmp / "repo"
+        root.mkdir()
+        write_docs(root, minimal_docs())
+        run_git(root, "init")
+        run_git(root, "config", "user.name", "tcd-test")
+        run_git(root, "config", "user.email", "tcd-test@example.com")
+        run_git(root, "add", ".")
+        run_git(root, "commit", "-m", "base")
+        base_sha = run_git(root, "rev-parse", "HEAD")
+
+        out = self.tmp / "out"
+        out.mkdir()
+        (out / vocab.RULES_TXT).write_text("--rules 占位\n", encoding="utf-8")
+        (out / vocab.FINDINGS_MD).write_text("无\n", encoding="utf-8")
+        (out / vocab.FIX_NOTES_MD).write_text("无\n", encoding="utf-8")
+        basis = self.tmp / "basis.md"
+        basis.write_text("测试依据\n", encoding="utf-8")
+
+        changed = minimal_docs()
+        changed[CASE_FILE]["cases"][0]["goal"] = "修改后的支付目标"
+        write_docs(root, changed)
+        run_git(root, "add", ".")
+        run_git(root, "commit", "-m", "fix goal")
+
+        code, text = run_main(
+            "prep-rereview", str(root), "--base", base_sha,
+            "--out", str(out), "--basis", str(basis),
+        )
+        self.assertEqual(code, 0, text)
+        brief_path = out / vocab.REREVIEW_BRIEF_MD
+        diff_path = out / vocab.DIFF_JSON
+        self.assertTrue(brief_path.is_file())
+        self.assertTrue(diff_path.is_file())
+        brief_bytes = brief_path.read_bytes()
+
+        changed[CASE_FILE]["common_preconditions"] = "新的公共前置条件"
+        write_docs(root, changed)
+        run_git(root, "add", ".")
+        run_git(root, "commit", "-m", "change common preconditions")
+
+        code, text = run_main(
+            "prep-rereview", str(root), "--base", base_sha,
+            "--out", str(out), "--basis", str(basis),
+        )
+        self.assertEqual(code, 3, text)
+        self.assertIn("reroute_to_full: true", text)
+        self.assertEqual(brief_path.read_bytes(), brief_bytes)
 
 
 if __name__ == "__main__":

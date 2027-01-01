@@ -405,9 +405,13 @@ def _run_prep_rereview(rest: list[str]) -> int:
         "--out", "--base", "--findings", "--fix-notes", "--user-summary",
     }
     single: dict[str, Optional[str]] = {
-        key: None for key in single_labels
+        "--findings": None,
+        "--fix-notes": None,
+        "--user-summary": None,
     }
     root: Optional[Path] = None
+    out: Optional[Path] = None
+    base: Optional[str] = None
     basis: list[Path] = []
     sources: list[Path] = []
     index = 0
@@ -424,7 +428,13 @@ def _run_prep_rereview(rest: list[str]) -> int:
             index += 1
             continue
         if token in single_labels:
-            if single[token] is not None:
+            if token == "--out":
+                already = out is not None
+            elif token == "--base":
+                already = base is not None
+            else:
+                already = single[token] is not None
+            if already:
                 return _usage_error(f"{token} 只能出现一次。")
         if index + 1 >= len(rest):
             return _usage_error(
@@ -433,7 +443,11 @@ def _run_prep_rereview(rest: list[str]) -> int:
         value = rest[index + 1]
         if value == "":
             return _usage_error(f"{token} 不能是空串。")
-        if token == "--basis":
+        if token == "--out":
+            out = Path(value)
+        elif token == "--base":
+            base = value
+        elif token == "--basis":
             basis.append(Path(value))
         elif token == "--src":
             sources.append(Path(value))
@@ -442,9 +456,9 @@ def _run_prep_rereview(rest: list[str]) -> int:
         index += 2
     if root is None:
         return _usage_error("prep-rereview 需要恰好一个位置参数：<产出目录>。")
-    if single["--base"] is None:
+    if base is None:
         return _usage_error("prep-rereview 需要 --base <FIX_BASE>。")
-    if single["--out"] is None:
+    if out is None:
         return _usage_error("prep-rereview 需要 --out <临时材料目录>。")
     if not basis:
         return _usage_error("prep-rereview 至少需要一个 --basis <依据文件>。")
@@ -454,8 +468,8 @@ def _run_prep_rereview(rest: list[str]) -> int:
     user_summary = single["--user-summary"]
     request = rereview.PrepRereviewRequest(
         root=root,
-        out_dir=Path(single["--out"]),
-        base=single["--base"],
+        out_dir=out,
+        base=base,
         basis=tuple(basis),
         sources=tuple(sources),
         findings=Path(findings) if findings is not None else None,

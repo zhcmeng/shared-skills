@@ -91,8 +91,8 @@ class ExampleTests(unittest.TestCase):
             names = sorted(path.name for path in root.iterdir())
             expected = sorted(list(loader.SIX_FILES) + ["numbering.json"])
             self.assertEqual(names, expected)
-            self.assertFalse(
-                [path.name for path in root.iterdir() if path.suffix == ".md"]
+            self.assertEqual(
+                [p.name for p in root.iterdir() if p.suffix == ".md"], []
             )
 
     def test_numbering_config_schema(self):

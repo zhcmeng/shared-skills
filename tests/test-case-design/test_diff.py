@@ -173,6 +173,12 @@ class SnapshotTests(DiffTestBase):
         write_docs(prod, changed)
 
         work = diff.snapshot(prod, None)
+        self.assertEqual(diff._ENTRY_SOURCES, loader._ENTRY_SOURCES)
+        loaded = loader.load(prod)
+        self.assertEqual(
+            [(e.file, e.array, e.id) for e in work.all_entries],
+            [(e.file, e.array, e.id) for e in loaded.all_entries],
+        )
         self.assertEqual(
             work.raw(loader.FILE_CASE)["common_preconditions"], "工作区新前置"
         )

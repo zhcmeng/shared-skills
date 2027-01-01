@@ -2098,8 +2098,9 @@ class ScopeSectionTests(RereviewTestBase):
                 "id": "TC-12",
                 "goal": "旧用例十二",
                 "preconditions": "前置十二",
-                "input": "run-pay",
+                "input": "run-pay --dry-run",
                 "expected": "退出码 0 错误码 E_TWELVE",
+                "data_refs": ["DATA-1"],
             },
             {
                 "id": "TC-13",
@@ -2109,10 +2110,17 @@ class ScopeSectionTests(RereviewTestBase):
                 "expected": "退出码 5 错误码 E_THIRTEEN",
                 "data_refs": ["DATA-4"],
             },
-            {"id": "TC-20", "goal": "填充二十", "input": "echo", "expected": "完成"},
-            {"id": "TC-21", "goal": "填充二十一", "input": "echo", "expected": "完成"},
-            {"id": "TC-22", "goal": "填充二十二", "input": "echo", "expected": "完成"},
-            {"id": "TC-23", "goal": "填充二十三", "input": "echo", "expected": "完成"},
+            # 填充 TC 抬高当前 TC 总数 N_TC，使降级阈值明显大于测试的 S_TC，
+            # 不卡在阈值边界上。
+            *[
+                {
+                    "id": f"TC-{number}",
+                    "goal": f"填充{number}",
+                    "input": "echo",
+                    "expected": "完成",
+                }
+                for number in range(20, 41)
+            ],
         ]
 
     def _docs(
@@ -2294,6 +2302,20 @@ class ScopeSectionTests(RereviewTestBase):
         self.assertIn("旗标交集：--dry-run", block)
         self.assertIn("TC-12", block)
         self.assertIn("同 TM=TM-1 且代码交集：", block)
+        self.assertIn(
+            "命中特征：data_refs 交集：DATA-1；旗标交集：--dry-run；"
+            "同 TM=TM-1 且代码交集：0",
+            block,
+        )
+        other_headers = [
+            line
+            for line in block.splitlines()
+            if line.startswith("#### 对照 ")
+        ]
+        self.assertEqual(
+            other_headers,
+            ["#### 对照 TC-10", "#### 对照 TC-11", "#### 对照 TC-12"],
+        )
         self.assertNotIn("TC-13", block)
         self.assertIn(self.TC10_INPUT, block)
         self.assertIn(self.TC10_PRECHECK, block)

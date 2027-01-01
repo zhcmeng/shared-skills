@@ -558,7 +558,7 @@ def _render_criteria_section(material: _Material) -> list[str]:
         f"- 判据文件：{criteria}。必读 `{vocab.CRITERIA_TOTAL_HEADING}`、"
         f"`{first_group}` 至 `{last_group}`、`{vocab.REREVIEW_CRITERIA_HEADING}`；"
         f"`{vocab.CRITERIA_OVERALL_HEADING}` 只用于整体审查，不适用于复审。",
-        "- 复审范围：只审 `S` 内每个对象，应用 1～8 组全部适用判据；"
+        f"- 复审范围：只审 `S` 内每个对象，应用 1～{vocab.GROUP_COUNT} 组全部适用判据；"
         "机械项一律不查不报；`S` 由脚本机械算出，"
         f"旧 `TC` 不进 `S` 与 `{vocab.CHECKED_HEADING}`。",
         f"- 复审报告写到：{report_path}（唯一允许写的文件）；"
@@ -778,17 +778,13 @@ def _boundary_points(
     if side == "lower":
         if method == vocab.BOUNDARY_TERTIARY:
             values = [low - step, low, low + step]
-        elif method == vocab.BOUNDARY_BINARY:
-            values = [low, low - step]
         else:
-            return []
+            values = [low, low - step]
     elif side == "upper":
         if method == vocab.BOUNDARY_TERTIARY:
             values = [high - step, high, high + step]
-        elif method == vocab.BOUNDARY_BINARY:
-            values = [high, high + step]
         else:
-            return []
+            values = [high, high + step]
     else:
         return []
     return [format(value, "f") for value in dict.fromkeys(values)]
@@ -898,9 +894,6 @@ def _expand_element(model: Any, element_id: str) -> str:
             f"{_text(cls.get('condition'))}"
         )
     if form == "组合":
-        name, sep, value = element_id.partition(vocab.COMBO_PAIR_SEP)
-        if sep:
-            return name + vocab.COMBO_PAIR_SEP + value
         return element_id
     if form == "边界值":
         boundary = _find_in_list(
@@ -1254,11 +1247,13 @@ def _render_data_env_context(
     index: _Index, item_id: str, ref_key: str
 ) -> list[str]:
     tc_ids = _sort_ids(
-        [
-            case["id"]
-            for case in index.cases
-            if item_id in _str_list(case.get(ref_key))
-        ]
+        list(
+            dict.fromkeys(
+                case["id"]
+                for case in index.cases
+                if item_id in _str_list(case.get(ref_key))
+            )
+        )
     )
     tc_lines: list[str] = []
     for tc_id in tc_ids:
@@ -1537,7 +1532,7 @@ def _match_reasons(base: _TcFeatures, other: _TcFeatures) -> list[str]:
 
     other_flags = set(other.flags)
     shared_flags = [flag for flag in base.flags if flag in other_flags]
-    if base.flags and other.flags and shared_flags:
+    if shared_flags:
         reasons.append("旗标交集：" + "、".join(shared_flags))
 
     common_tm = set(base.tm_ids) & set(other.tm_ids)
