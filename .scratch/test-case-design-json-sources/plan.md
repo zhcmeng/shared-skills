@@ -243,6 +243,8 @@
 
 ### 阶段 5：开发（机械检查与审核辅助脚本重写）
 
+> 2027-01-01 阶段 5 五个实施子阶段全部完成并经技术检查、用户批准与终审：机械检查唯一入口 `check_docs.py` 与 `tcd` 包全部子命令（`--rules`、`issue`、`overview`、`names`、`prep-review`、`reconcile`、`diff`、`aggregate-reports`、`prep-rereview`）就绪，`review_prep.py` 已删除，`numbering.json` 已精简，`tests/test-case-design/` 不再依赖旧 `.md` 检查，全量测试与 `90-test-case-design.sh` 通过。
+
 **类型**：开发
 
 **目的**
@@ -420,6 +422,8 @@
 本实施子阶段详细设计已批准加实现与验证通过：`prep-review`、`reconcile`、`aggregate-reports` 按契约输出材料与退出码，所有输出只写 `--out` 指定目录、不改产出目录，对附件不报错，对应测试通过，未改动非本子阶段文件。
 
 #### 实施子阶段 5-5：结构化差异、复审转派与收尾
+
+> 2027-01-01 实施子阶段 5-5 完成并经技术检查、用户批准与终审：详细设计与实施计划见 `stages/stage-design-5-5.md`、`stages/stage-plan-5-5.md`；代码提交 959e6c3（复审常量与用法）、d8ee7a9（`diff` 快照与结构化比较）、667a6c6（`prep-rereview` 的 `S`、三触发器与 `diff.json`）、60805e1（判据说明、材料路径与差异表）、890676a（跨条目上下文表）、28ccfb3（改动锚点口径对照附表）、3074d44（`diff` 与 `prep-rereview` 入口分派）、b70dee7（删除 `review_prep.py`、重写 `test_example.py` 与模块测试）、d6b4287（清理终审与复审 minor）；终审 opus 结论 Ready to merge（0 Critical / 0 Important / 2 Minor），minor 清理后定点复审 12/12 ADDRESSED、无新增 Critical/Important；25 份 `test_*.py` 全过，`checks/verify.d/90-test-case-design.sh` 退 0。`loader.py` 未改（`diff.snapshot` 自带快照读取与 `Entry` 索引，无需改 `loader`）。
 
 **类型**：开发
 
