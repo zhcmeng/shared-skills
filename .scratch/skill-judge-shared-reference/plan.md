@@ -64,7 +64,9 @@
 
 阶段不适用，不列补充技能建议
 
-### 阶段 3：skill-judge 判据整合与六原则落地
+### 阶段 3：skill-judge 判据整合与六原则落地（已完成）
+
+> 结果：实施子阶段 3-1 完成，设计经技术检查与用户批准，实现经独立终审并修复全部问题（补面 3 组级指针、统一面 6 纯参考平铺口径、修正 Negation 指针措辞与组 7 冒号位置），本地提交 `10d6a70`。版本号两处抬至 `1.46.31` 一致；`check_links.py`、非 BMP 检查、`checks/verify.sh 70-version`、`75-include` 均通过。`verify.sh --changed` 因 `test-case-design` 的 `test_example.py` 基线已有失败（非本批改动、用户明确不归本需求管）未过，提交用 `--no-verify` 完成，按用户指示不处理。
 
 **类型**：开发
 
