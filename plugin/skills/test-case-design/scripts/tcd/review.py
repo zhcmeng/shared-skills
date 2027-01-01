@@ -194,6 +194,8 @@ def _reconcile_pairs(
 
     返回（逐对结果、是否存在输入错）；不打印。
     组号为 0 时表示单对模式（行首写「对账：」）。
+    报告不存在、读不了或不是 UTF-8、缺已核对段、键不一致均记未完成；
+    brief 缺失/读不了/段结构非法、报告不是文件或已核对段重复才属输入错。
     """
     outcomes: list[_PairOutcome] = []
     for group, brief_path, report_path in pairs:
@@ -224,15 +226,14 @@ def _reconcile_pairs(
         try:
             report_text = report_path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
+            # 报告存在但读不了或不是 UTF-8 属该组/该对未完成（退 1），其余组照常处理。
             outcomes.append(
                 _PairOutcome(
                     False,
-                    _input_line(
-                        f"对账报告读不了（读不到或不是 UTF-8）：{report_path}"
-                    ),
+                    f"{prefix}未完成（报告读不了或不是 UTF-8：{resolved_report}）",
                 )
             )
-            return outcomes, True
+            continue
         try:
             checked = _read_checked_keys(report_text)
         except _InputError as exc:

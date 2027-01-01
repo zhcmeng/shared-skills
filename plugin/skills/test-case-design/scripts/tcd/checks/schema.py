@@ -263,6 +263,23 @@ _STRING_ARRAY_FIELDS = frozenset((
     "pre_tp_refs",
 ))
 
+# 7 类内部引用数组字段名 → 元素必须全串匹配的编号前缀（B28 形制扩展）。
+# trace_refs 指向测试依据而非内部编号，不在此列。
+REF_ARRAY_ELEMENT_PREFIX = {
+    "tm_refs": vocab.PREFIX_TM,
+    "pre_tc_refs": vocab.PREFIX_TC,
+    "tc_refs": vocab.PREFIX_TC,
+    "ordered_tc_refs": vocab.PREFIX_TC,
+    "pre_tp_refs": vocab.PREFIX_TP,
+    "data_refs": vocab.PREFIX_DATA,
+    "env_refs": vocab.PREFIX_ENV,
+}
+
+_REF_ARRAY_ELEMENT_PATTERNS = {
+    field_name: re.compile("^" + re.escape(prefix) + r"[1-9]\d*$")
+    for field_name, prefix in REF_ARRAY_ELEMENT_PREFIX.items()
+}
+
 # 八个条目数组的扫描顺序与 id 前缀：models、coverage_items、cases、procedures、
 # data_items、environment_items、user_decisions、model_decisions。
 _ENTRY_ARRAYS = (
@@ -418,6 +435,8 @@ def _check_object(
                     + "、".join(field.enum),
                 )
         elif field.type == "array" and field.name in _STRING_ARRAY_FIELDS:
+            ref_pattern = _REF_ARRAY_ELEMENT_PATTERNS.get(field.name)
+            ref_prefix = REF_ARRAY_ELEMENT_PREFIX.get(field.name, "")
             for index, item in enumerate(value):
                 if not isinstance(item, str):
                     rep.err(
@@ -426,6 +445,18 @@ def _check_object(
                         f"{field_path}[{index}]",
                         vocab.RULE_TYPE,
                         f"期望 string，实际 {_shared.type_name(item)}",
+                    )
+                elif ref_pattern is not None and not ref_pattern.fullmatch(item):
+                    rep.err(
+                        file_name,
+                        entry_id,
+                        f"{field_path}[{index}]",
+                        vocab.RULE_ID_FORMAT,
+                        f"{field.name} 元素「{item}」不是合法纯编号："
+                        f"应匹配 ^{ref_prefix}[1-9]\\d*$"
+                        f"（即 {ref_prefix}<正整数>，纯编号不含动作或说明文本；"
+                        f"{ref_prefix} 数组里不能写准备动作，动作写在 "
+                        "startup 或 preconditions）",
                     )
         hook = field_hooks.get(field.name)
         if hook is not None:

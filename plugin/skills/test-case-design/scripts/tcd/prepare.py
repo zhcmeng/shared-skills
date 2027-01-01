@@ -11,7 +11,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any, Optional, Sequence
 
-from . import loader, report, vocab
+from . import brief_tables, loader, report, vocab
 
 REFERENCES_DIR = Path(__file__).resolve().parents[2] / "references"
 CRITERIA_PATH = REFERENCES_DIR / "review-criteria.md"
@@ -517,58 +517,7 @@ def _boundary_points(boundary: Any, cls: Any, method: str) -> list[str]:
 
 def _decision_chains(ctx: _Context) -> dict[str, dict[str, Any]]:
     """订正链与末端表：DEC 编号 → chain/tail/status/tail_entry。"""
-    entries: dict[str, dict[str, Any]] = {}
-    for dec in ctx.decs:
-        dec = _as_dict(dec)
-        dec_id = dec.get("id")
-        if isinstance(dec_id, str) and dec_id not in entries:
-            entries[dec_id] = dec
-    edges: dict[str, tuple[int, str]] = {}
-    for dec_id, dec in entries.items():
-        match = _DEC_ID_RE.match(dec_id)
-        if match is None:
-            continue
-        source_number = int(match.group(1))
-        decision = _text(dec.get("decision"))
-        target_match = vocab.DEC_CORRECTION_RE.match(decision)
-        if target_match is None:
-            target_match = vocab.DEC_REVOKE_RE.match(decision)
-        if target_match is None:
-            continue
-        target = vocab.PREFIX_DEC + target_match.group(1)
-        kept = edges.get(target)
-        if kept is None or source_number > kept[0]:
-            edges[target] = (source_number, dec_id)
-    result: dict[str, dict[str, Any]] = {}
-    for dec_id in sorted(entries, key=_id_sort_key):
-        chain = [dec_id]
-        visited = {dec_id}
-        current = dec_id
-        status = "有效末端"
-        while True:
-            next_edge = edges.get(current)
-            if next_edge is None:
-                break
-            nxt = next_edge[1]
-            if nxt in visited:
-                status = "检测到环"
-                break
-            chain.append(nxt)
-            visited.add(nxt)
-            current = nxt
-        tail = chain[-1]
-        tail_entry = entries.get(tail)
-        if status != "检测到环":
-            decision = _text(_as_dict(tail_entry).get("decision"))
-            if decision.startswith("撤销 " + vocab.PREFIX_DEC):
-                status = "已撤销，不作为有效约定"
-        result[dec_id] = {
-            "chain": chain,
-            "tail": tail,
-            "status": status,
-            "tail_entry": tail_entry,
-        }
-    return result
+    return brief_tables.decision_chains(ctx)
 
 
 def _tcov_element_ids(tcov: Any, tm_id: str) -> list[str]:
@@ -788,327 +737,39 @@ def _source_index(sources: Sequence[Path], base: Path) -> list[str]:
 def _tree_path(
     node: Any, target_id: str
 ) -> Optional[list[tuple[str, str]]]:
-    node = _as_dict(node)
-    node_id = node.get("id")
-    if not isinstance(node_id, str):
-        return None
-    label = _text(node.get("label"))
-    if node_id == target_id:
-        return [(node_id, label)]
-    for child in _as_list(node.get("children")):
-        sub = _tree_path(child, target_id)
-        if sub is not None:
-            return [(node_id, label)] + sub
-    return None
+    return brief_tables.tree_path(node, target_id)
 
 
 def _tree_counts(tree: Any) -> tuple[int, int]:
     """返回 (顶层分类数, 叶节点数)。"""
-    tree = _as_dict(tree)
-    children = _as_list(tree.get("children"))
-    top = len(children)
-    leaves = 0
-    stack = list(children)
-    while stack:
-        node = stack.pop()
-        if not isinstance(node, dict):
-            continue
-        sub = _as_list(node.get("children"))
-        if sub:
-            stack.extend(sub)
-        else:
-            leaves += 1
-    return (top, leaves)
+    return brief_tables.tree_counts(tree)
 
 
 def _expand_element(model: Any, element_id: str) -> str:
     """按所属 model_form 与档位展开单个元素 id。"""
-    model = _as_dict(model)
-    form = model.get("model_form")
-    if form == "状态转移":
-        if _variant_of(model) == vocab.STATE_VARIANT_ALL:
-            return f"状态「{element_id}」"
-        transition = _find_in_list(
-            _as_list(model.get("transitions")), element_id
-        )
-        if transition is None:
-            return f"{element_id}（未找到转换）"
-        guard = _text(transition.get("guard")) or "（空）"
-        valid = transition.get("valid")
-        if valid is True:
-            valid_text = "true"
-        elif valid is False:
-            valid_text = "false"
-        else:
-            valid_text = "（非布尔值）"
-        return (
-            f"{element_id}: from={_text(transition.get('from'))}，"
-            f"event={_text(transition.get('event'))}，"
-            f"guard={guard}，"
-            f"to={_text(transition.get('to'))}，"
-            f"action={_text(transition.get('action'))}，"
-            f"valid={valid_text}"
-        )
-    if form == "判定表":
-        rule = _find_in_list(_as_list(model.get("rules")), element_id)
-        if rule is None:
-            return f"{element_id}（未找到规则）"
-        condition_stubs = [
-            stub for stub in _as_list(model.get("condition_stubs"))
-            if isinstance(stub, dict)
-        ]
-        action_stubs = [
-            stub for stub in _as_list(model.get("action_stubs"))
-            if isinstance(stub, dict)
-        ]
-        conditions = _as_dict(rule.get("conditions"))
-        actions = _as_dict(rule.get("actions"))
-        condition_parts = []
-        condition_tuple = []
-        for stub in condition_stubs:
-            stub_id = _text(stub.get("id"))
-            stub_name = _text(stub.get("name"))
-            value = conditions.get(stub_id)
-            value_text = value if isinstance(value, str) else "（缺）"
-            condition_parts.append(f"{stub_id}/{stub_name}={value_text}")
-            condition_tuple.append(value_text)
-        action_parts = []
-        for stub in action_stubs:
-            stub_id = _text(stub.get("id"))
-            stub_name = _text(stub.get("name"))
-            value = actions.get(stub_id)
-            value_text = value if isinstance(value, str) else "（缺）"
-            action_parts.append(f"{stub_id}/{stub_name}={value_text}")
-        reason = _text(rule.get("infeasible_reason")) or "（空）"
-        merged = _text(rule.get("merged_note")) or "（空）"
-        return (
-            f"规则 {element_id}：条件[{'，'.join(condition_parts)}]；"
-            f"动作[{'，'.join(action_parts)}]；"
-            f"infeasible_reason={reason}；"
-            f"merged_note={merged}；"
-            f"条件元组=({', '.join(condition_tuple)})"
-        )
-    if form == "分类树":
-        path = _tree_path(model.get("tree"), element_id)
-        if path is None:
-            return f"{element_id}（未找到节点）"
-        return " > ".join(f"{nid}({label})" for nid, label in path)
-    if form == "等价类":
-        cls = _find_in_list(_as_list(model.get("classes")), element_id)
-        if cls is None:
-            return f"{element_id}（未找到等价类）"
-        return (
-            f"{element_id}（{_text(cls.get('kind'))}／"
-            f"{_text(cls.get('stage'))}／{_text(cls.get('group'))}）："
-            f"{_text(cls.get('condition'))}"
-        )
-    if form == "组合":
-        return element_id
-    if form == "边界值":
-        boundary = _find_in_list(
-            _as_list(model.get("boundaries")), element_id
-        )
-        if boundary is None:
-            return f"{element_id}（未找到边界）"
-        class_id = _text(boundary.get("class_id"))
-        cls = _find_in_list(_as_list(model.get("classes")), class_id)
-        cls_dict = _as_dict(cls)
-        method = _text(model.get("boundary_method"))
-        points = _boundary_points(boundary, cls_dict, method)
-        point_text = ", ".join(points) if points else vocab.EMPTY_LIST_MARK
-        return (
-            f"{element_id}：param={_text(cls_dict.get('param'))}，"
-            f"class={class_id}/{_text(cls_dict.get('name'))}，"
-            f"range=[{_num_text(cls_dict.get('min'))}, "
-            f"{_num_text(cls_dict.get('max'))}]，"
-            f"step={_num_text(cls_dict.get('step'))}，"
-            f"side={_text(boundary.get('side'))}，"
-            f"value={_num_text(boundary.get('value'))}；"
-            f"点值集={{{point_text}}}"
-        )
-    if form == "场景":
-        scenario = _find_in_list(
-            _as_list(model.get("scenarios")), element_id
-        )
-        if scenario is None:
-            return f"{element_id}（未找到场景）"
-        actors: dict[str, str] = {}
-        for actor in _as_list(model.get("actors")):
-            if isinstance(actor, dict) and isinstance(actor.get("id"), str):
-                actors[actor["id"]] = _text(actor.get("name"))
-        steps: dict[str, dict[str, Any]] = {}
-        for step in _as_list(model.get("steps")):
-            if isinstance(step, dict) and isinstance(step.get("id"), str):
-                steps[step["id"]] = step
-        step_texts: list[str] = []
-        for step_id in _str_list(scenario.get("step_ids")):
-            step = steps.get(step_id)
-            if step is None:
-                step_texts.append(f"{step_id}（未找到步骤）")
-                continue
-            actor_id = _text(step.get("actor"))
-            actor_text = actors.get(actor_id) or actor_id
-            step_texts.append(
-                f"{step_id}｜{actor_text}：{_text(step.get('action'))}"
-            )
-        return (
-            f"{element_id}（{_text(scenario.get('kind'))}）："
-            f"{_text(scenario.get('title'))}；步骤："
-            + ("；".join(step_texts) if step_texts else vocab.EMPTY_LIST_MARK)
-        )
-    return f"{element_id}（未知形态）"
+    return brief_tables.expand_element(model, element_id)
 
 
 def _expand_elements(model: Any, element_ids: list[str]) -> str:
-    form = _text(_as_dict(model).get("model_form"))
-    expanded = [
-        _expand_element(model, element_id) for element_id in element_ids
-    ]
-    if form == "状态转移" and _variant_of(model) != vocab.STATE_VARIANT_ALL:
-        return " → ".join(expanded)
-    return "、".join(expanded)
+    return brief_tables.expand_elements(model, element_ids)
 
 
 def _expand_tcov(ctx: _Context, tcov: Any) -> list[str]:
     """展开一条 TCOV：头行、infeasible_reason、trace_refs 与 target_value。"""
-    tcov = _as_dict(tcov)
-    tcov_id = _text(tcov.get("id"))
-    lines = [
-        f"{tcov_id}｜{_text(tcov.get('technique'))}｜"
-        f"{_text(tcov.get('variant'))}｜{_text(tcov.get('description'))}"
-    ]
-    reason = _text(tcov.get("infeasible_reason"))
-    if _has_infeasible_reason(tcov.get("infeasible_reason")):
-        lines.append(f"infeasible_reason：{reason}")
-    for ref in _as_list(tcov.get("trace_refs")):
-        ref = _as_dict(ref)
-        tm_ref = _text(ref.get("tm_ref"))
-        element_ids = _str_list(ref.get("element_ids"))
-        ids_text = (
-            "、".join(element_ids) if element_ids else vocab.EMPTY_LIST_MARK
-        )
-        model = _find_model(ctx, tm_ref)
-        if model is None:
-            lines.append(f"trace_ref：{tm_ref}（缺失） → {ids_text}")
-            continue
-        expanded = _expand_elements(model, element_ids) or vocab.EMPTY_LIST_MARK
-        lines.append(f"trace_ref：{tm_ref} → {ids_text}：{expanded}")
-    target = tcov.get("target_value")
-    if target is not None and not isinstance(target, bool):
-        lines.append(f"target_value={_num_text(target)}")
-    return lines
+    return brief_tables.expand_tcov(ctx, tcov)
 
 
 def _model_structure_summary(model: dict[str, Any], form: Any) -> str:
-    if form == "状态转移":
-        states = _str_list(model.get("states"))
-        events = _str_list(model.get("events"))
-        transitions = _as_list(model.get("transitions"))
-        return (
-            f"states=[{'、'.join(states)}]；events=[{'、'.join(events)}]；"
-            f"transitions={len(transitions)} 条"
-        )
-    if form == "判定表":
-        condition_stubs = _as_list(model.get("condition_stubs"))
-        action_stubs = _as_list(model.get("action_stubs"))
-        rules = _as_list(model.get("rules"))
-        return (
-            f"condition_stubs={len(condition_stubs)} 个；"
-            f"action_stubs={len(action_stubs)} 个；rules={len(rules)} 条"
-        )
-    if form == "分类树":
-        top, leaves = _tree_counts(model.get("tree"))
-        return f"顶层分类={top} 个；叶={leaves} 个"
-    if form == "等价类":
-        return f"classes={len(_as_list(model.get('classes')))} 个"
-    if form == "组合":
-        parameter_parts = []
-        for param in _as_list(model.get("parameters")):
-            param = _as_dict(param)
-            values = _str_list(param.get("values"))
-            parameter_parts.append(
-                f"{_text(param.get('name'))}=[{'、'.join(values)}]"
-            )
-        parameters_text = "；".join(parameter_parts) or vocab.EMPTY_LIST_MARK
-        constraints = _as_list(model.get("constraints"))
-        base_values = model.get("base_values")
-        if isinstance(base_values, dict) and base_values:
-            base_parts = [
-                f"{key}={_text(value)}" for key, value in base_values.items()
-            ]
-            base_text = "、".join(base_parts)
-        else:
-            base_text = vocab.EMPTY_LIST_MARK
-        return (
-            f"strength={_text(model.get('strength')) or vocab.EMPTY_LIST_MARK}；"
-            f"parameters={parameters_text}；constraints={len(constraints)} 条；"
-            f"base_values={base_text}"
-        )
-    if form == "边界值":
-        class_parts = []
-        for cls in _as_list(model.get("classes")):
-            cls = _as_dict(cls)
-            class_parts.append(
-                f"{_text(cls.get('name'))}"
-                f"[{_num_text(cls.get('min'))}, {_num_text(cls.get('max'))}]"
-                f" step={_num_text(cls.get('step'))}"
-                f" param={_text(cls.get('param'))}"
-            )
-        classes_text = "；".join(class_parts) or vocab.EMPTY_LIST_MARK
-        boundaries = _as_list(model.get("boundaries"))
-        method_text = (
-            _text(model.get("boundary_method")) or vocab.EMPTY_LIST_MARK
-        )
-        return (
-            f"boundary_method={method_text}；"
-            f"classes={classes_text}；boundaries={len(boundaries)} 个"
-        )
-    if form == "场景":
-        return (
-            f"actors={len(_as_list(model.get('actors')))} 个；"
-            f"steps={len(_as_list(model.get('steps')))} 个；"
-            f"scenarios={len(_as_list(model.get('scenarios')))} 个"
-        )
-    return vocab.EMPTY_LIST_MARK
+    return brief_tables.model_structure_summary(model, form)
 
 
 def _model_summary_lines(model: Any) -> list[str]:
-    model = _as_dict(model)
-    tm_id = _text(model.get("id"))
-    form = _text(model.get("model_form"))
-    variant = _variant_of(model)
-    if variant is None:
-        variant_text = "无法判定"
-    elif variant == "":
-        variant_text = "无"
-    else:
-        variant_text = variant
-    risk = model.get("risk_level")
-    risk_text = risk if isinstance(risk, str) and risk != "" else "无"
-    lines = [
-        f"{tm_id}｜{form}｜档位 {variant_text}｜risk_level {risk_text}｜"
-        f"goal {_text(model.get('goal'))}"
-    ]
-    strategy = _as_dict(model.get("strategy"))
-    techniques = _str_list(strategy.get("techniques"))
-    note = _text(strategy.get("note"))
-    lines.append(
-        f"strategy.techniques："
-        f"{'、'.join(techniques) if techniques else vocab.EMPTY_LIST_MARK}；"
-        f"strategy.note：{note if note else '（空）'}"
-    )
-    lines.append("结构摘要：" + _model_structure_summary(model, form))
-    return lines
+    return brief_tables.model_summary_lines(model)
 
 
 def _expand_models(ctx: _Context) -> list[str]:
     """模型摘要 + 全部 TCOV 展开，供共享材料与附件复用。"""
-    lines: list[str] = []
-    for model in ctx.models:
-        lines.extend(_model_summary_lines(model))
-    for tcov in ctx.tcovs:
-        lines.extend(_expand_tcov(ctx, tcov))
-    return lines
+    return brief_tables.expand_models(ctx)
 
 
 def _split_sections(text: str) -> list[tuple[str, str]]:
@@ -2519,32 +2180,9 @@ def _group5_attachment(material: _Material) -> list[str]:
     else:
         lines.append(f"  - {vocab.EMPTY_LIST_MARK}")
 
-    lines.extend(["", "### 风险定级与选档 DEC（订正链末端）", ""])
-    chains = _decision_chains(ctx)
-    tail_entries: list[dict[str, Any]] = []
-    for dec_id in sorted(chains, key=_id_sort_key):
-        info = chains[dec_id]
-        if info["tail"] != dec_id or info["status"] != "有效末端":
-            continue
-        tail_entry = info["tail_entry"]
-        if _is_risk_dec(tail_entry):
-            tail_entries.append(_as_dict(tail_entry))
-    if tail_entries:
-        for dec in tail_entries:
-            lines.append(
-                f"{_text(dec.get('id'))}｜"
-                f"{_squash(_text(dec.get('step')))}｜"
-                f"{_squash(_text(dec.get('source')))}｜"
-                f"{_squash(_text(dec.get('decision')))}｜"
-                f"{_squash(_text(dec.get('rationale')))}"
-            )
-    else:
-        lines.append(vocab.EMPTY_LIST_MARK)
-    lines.append("定级与选档理由核对用；DEC 纯文字与字段一致性归 8.1")
+    lines.extend(["", *brief_tables.risk_dec_tail_section(ctx)])
 
-    lines.extend(["", "### 模型元素与 trace_refs 对照", ""])
-    expansion = _expand_models(ctx)
-    lines.extend(expansion if expansion else [vocab.EMPTY_LIST_MARK])
+    lines.extend(["", *brief_tables.model_trace_expand_section(ctx)])
 
     lines.extend(["", "### TCOV 不可行清单", ""])
     if ctx.tcovs:
@@ -2655,106 +2293,8 @@ def _group5_attachment(material: _Material) -> list[str]:
     else:
         lines.append(vocab.EMPTY_LIST_MARK)
 
-    lines.extend(["", "### 有档位模型选档对照表", ""])
-    risk_models = [
-        _as_dict(model)
-        for model in ctx.models
-        if _as_dict(model).get("model_form") in vocab.RISK_FORMS
-    ]
-    if risk_models:
-        for model in risk_models:
-            tm_id = _text(model.get("id"))
-            variant = _variant_of(model)
-            if variant is None:
-                variant_text = "无法判定"
-            elif variant == "":
-                variant_text = "无"
-            else:
-                variant_text = variant
-            feasible_count = 0
-            seen_tcovs: set[str] = set()
-            for tcov in ctx.tcovs:
-                tcov = _as_dict(tcov)
-                tcov_id = _text(tcov.get("id"))
-                if tcov_id in seen_tcovs:
-                    continue
-                if _has_infeasible_reason(tcov.get("infeasible_reason")):
-                    continue
-                if any(
-                    _text(_as_dict(ref).get("tm_ref")) == tm_id
-                    for ref in _as_list(tcov.get("trace_refs"))
-                ):
-                    seen_tcovs.add(tcov_id)
-                    feasible_count += 1
-            lines.append(
-                f"{tm_id}｜{_text(model.get('model_form'))}｜"
-                f"risk_level="
-                f"{_value_text(_text(model.get('risk_level')))}｜"
-                f"model_variant_of={variant_text}｜"
-                f"可行 TCOV 条数={feasible_count}"
-            )
-    else:
-        lines.append(vocab.EMPTY_LIST_MARK)
-    lines.append(f"全方案有档位模型数={len(risk_models)}")
-
-    lines.extend(["", "### 全方案技术组合结构表", ""])
-    techniques: list[str] = []
-    for model in ctx.models:
-        strategy = _as_dict(_as_dict(model).get("strategy"))
-        for technique in _str_list(strategy.get("techniques")):
-            if technique not in techniques:
-                techniques.append(technique)
-    techniques_text = (
-        "、".join(techniques) if techniques else vocab.EMPTY_LIST_MARK
-    )
-    lines.append(
-        f"strategy.techniques 并集（{len(techniques)} 种）："
-        f"{techniques_text}"
-    )
-    distribution = []
-    for form in vocab.MODEL_FORMS:
-        count = sum(
-            1
-            for model in ctx.models
-            if _as_dict(model).get("model_form") == form
-        )
-        distribution.append(f"{form}={count}")
-    lines.append("model_form 分布：" + "、".join(distribution))
-    if ctx.models:
-        for model in ctx.models:
-            model = _as_dict(model)
-            strategy = _as_dict(model.get("strategy"))
-            model_techniques = _str_list(strategy.get("techniques"))
-            model_techniques_text = (
-                "、".join(model_techniques)
-                if model_techniques
-                else vocab.EMPTY_LIST_MARK
-            )
-            note = _squash(_text(strategy.get("note"))) or "（空）"
-            lines.append(
-                f"{_text(model.get('id'))}｜"
-                f"{_text(model.get('model_form'))}｜"
-                f"techniques={model_techniques_text}｜"
-                f"strategy.note={note}"
-            )
-    else:
-        lines.append(vocab.EMPTY_LIST_MARK)
-    connections: list[str] = []
-    for tcov in ctx.tcovs:
-        tcov = _as_dict(tcov)
-        tm_refs: list[str] = []
-        for ref in _as_list(tcov.get("trace_refs")):
-            tm_ref = _text(_as_dict(ref).get("tm_ref"))
-            if tm_ref and tm_ref not in tm_refs:
-                tm_refs.append(tm_ref)
-        if len(tm_refs) >= 2:
-            connections.append(
-                f"{_text(tcov.get('id'))}：" + " ↔ ".join(tm_refs)
-            )
-    lines.append("模型间连接：")
-    lines.extend(
-        connections if connections else ["（无跨模型 trace 连接）"]
-    )
+    lines.extend(["", *brief_tables.risk_variant_table_section(ctx)])
+    lines.extend(["", *brief_tables.technique_combo_section(ctx)])
     return lines
 
 
@@ -2983,455 +2523,23 @@ def _host_tps_text(
 
 
 def _group7_tp_tc_context_section(ctx: _Context) -> list[str]:
-    lines = ["### g7-tp-tc-context", ""]
-    host_map = _tc_host_tps(ctx)
-    lines.append("TP：")
-    if ctx.procs:
-        for proc in ctx.procs:
-            proc = _as_dict(proc)
-            tp_id = _text(proc.get("id"))
-            successors = [
-                _text(_as_dict(other).get("id"))
-                for other in ctx.procs
-                if tp_id in _str_list(_as_dict(other).get("pre_tp_refs"))
-            ]
-            ordered = [
-                f"{pos}:{tc_id}"
-                for pos, tc_id in enumerate(
-                    _str_list(proc.get("ordered_tc_refs")), start=1
-                )
-            ]
-            lines.append(
-                f"- {tp_id}｜goal={_text(proc.get('goal'))}｜"
-                f"executor={_text(proc.get('executor'))}｜"
-                f"change_scope={_text(proc.get('change_scope'))}｜"
-                f"startup={_text(proc.get('startup'))}｜"
-                f"stop_and_teardown={_text(proc.get('stop_and_teardown'))}｜"
-                f"relation={_text(proc.get('relation'))}｜"
-                f"pre_tp_refs={_list_text(_str_list(proc.get('pre_tp_refs')))}｜"
-                f"direct_successors={_list_text(successors)}｜"
-                f"data_refs={_list_text(_str_list(proc.get('data_refs')))}｜"
-                f"env_refs={_list_text(_str_list(proc.get('env_refs')))}｜"
-                f"ordered_tc_refs={_list_text(ordered)}"
-            )
-    else:
-        lines.append(vocab.EMPTY_LIST_MARK)
-    lines.append("")
-    lines.append("TC：")
-    if ctx.cases:
-        for case in ctx.cases:
-            case = _as_dict(case)
-            tc_id = _text(case.get("id"))
-            lines.append(
-                f"- {tc_id}｜goal={_text(case.get('goal'))}｜"
-                f"preconditions={_text(case.get('preconditions'))}｜"
-                f"input={_text(case.get('input'))}｜"
-                f"expected={_text(case.get('expected'))}｜"
-                f"assertion_layer={_text(case.get('assertion_layer'))}｜"
-                f"data_refs={_list_text(_str_list(case.get('data_refs')))}｜"
-                f"env_refs={_list_text(_str_list(case.get('env_refs')))}｜"
-                f"pre_tc_refs={_list_text(_str_list(case.get('pre_tc_refs')))}｜"
-                f"host_tps={_host_tps_text(host_map, tc_id)}"
-            )
-    else:
-        lines.append(vocab.EMPTY_LIST_MARK)
-    return lines
+    return brief_tables.tp_tc_context_section(ctx)
 
 
 def _group7_state_transition_lines(ctx: _Context) -> list[str]:
-    result: list[str] = []
-    tc_to_tcovs = _tc_to_tcovs(ctx)
-    tcov_by_id: dict[str, Any] = {}
-    for tcov in ctx.tcovs:
-        tcov = _as_dict(tcov)
-        tcov_id = tcov.get("id")
-        if isinstance(tcov_id, str):
-            tcov_by_id.setdefault(tcov_id, tcov)
-    for case in ctx.cases:
-        case = _as_dict(case)
-        tc_id = _text(case.get("id"))
-        for tcov_id in tc_to_tcovs.get(tc_id, []):
-            tcov = tcov_by_id.get(tcov_id)
-            if tcov is None:
-                continue
-            for ref in _as_list(tcov.get("trace_refs")):
-                ref = _as_dict(ref)
-                tm_id = _text(ref.get("tm_ref"))
-                model = _find_model(ctx, tm_id)
-                if (
-                    model is None
-                    or model.get("model_form") != "状态转移"
-                ):
-                    continue
-                for element_id in _str_list(ref.get("element_ids")):
-                    transition = _find_in_list(
-                        _as_list(model.get("transitions")), element_id
-                    )
-                    if transition is None:
-                        continue
-                    transition = _as_dict(transition)
-                    result.append(
-                        f"- {tc_id}｜{tcov_id}｜{tm_id}｜{element_id}："
-                        f"from={_text(transition.get('from'))}，"
-                        f"event={_text(transition.get('event'))}，"
-                        f"to={_text(transition.get('to'))}｜"
-                        f"模型转换参考，非 TC 实际结束状态断言"
-                    )
-    return result if result else [vocab.EMPTY_LIST_MARK]
+    return brief_tables.state_transition_lines(ctx)
 
 
 def _group7_pre_ref_candidates_section(ctx: _Context) -> list[str]:
-    lines = ["### g7-pre-ref-candidates", ""]
-    host_map = _tc_host_tps(ctx)
-    common = _common_preconditions(ctx)
-    lines.append("候选含否定/条件句，必须读原句判断")
-    lines.append("")
-    lines.append("TC 前置提到候选：")
-    if ctx.cases:
-        for case in ctx.cases:
-            case = _as_dict(case)
-            tc_id = _text(case.get("id"))
-            known = set(_str_list(case.get("pre_tc_refs")))
-            sources: list[tuple[str, str]] = [
-                ("preconditions", _text(case.get("preconditions"))),
-                ("common_preconditions", common),
-            ]
-            for tp_id, _executor, _pos in host_map.get(tc_id, []):
-                proc = _as_dict(_find_in_list(ctx.procs, tp_id))
-                sources.append(
-                    (f"{tp_id}.startup", _text(proc.get("startup")))
-                )
-            entries: list[str] = []
-            for source_label, text in sources:
-                for number in sorted(
-                    loader.ref_numbers(text, vocab.PREFIX_TC)
-                ):
-                    candidate = vocab.PREFIX_TC + str(number)
-                    if candidate in known:
-                        continue
-                    clauses = _clauses_for_ref(
-                        text, vocab.PREFIX_TC, number
-                    )
-                    clause_text = (
-                        "；".join(clauses) if clauses else "（未定位分句）"
-                    )
-                    entries.append(
-                        f"  - 候选 {candidate}｜来源={source_label}｜"
-                        f"分句={clause_text}｜候选宿主 TP："
-                        f"{_host_tps_text(host_map, candidate)}"
-                    )
-            lines.append(
-                f"{tc_id}（宿主 TP：{_host_tps_text(host_map, tc_id)}）："
-            )
-            lines.extend(entries if entries else ["  - " + vocab.EMPTY_LIST_MARK])
-    else:
-        lines.append(vocab.EMPTY_LIST_MARK)
-    lines.append("")
-    lines.append("同 TP 相邻顺序对：")
-    adjacent_lines: list[str] = []
-    for proc in ctx.procs:
-        proc = _as_dict(proc)
-        tp_id = _text(proc.get("id"))
-        ordered = _str_list(proc.get("ordered_tc_refs"))
-        for index in range(len(ordered) - 1):
-            first = ordered[index]
-            second = ordered[index + 1]
-            first_case = _as_dict(_find_case(ctx, first))
-            second_case = _as_dict(_find_case(ctx, second))
-            adjacent_lines.append(
-                f"- {tp_id}｜相邻对：{first} → {second}｜"
-                f"{first}.preconditions="
-                f"{_value_text(_text(first_case.get('preconditions')))}｜"
-                f"{second}.preconditions="
-                f"{_value_text(_text(second_case.get('preconditions')))}"
-            )
-    lines.extend(
-        adjacent_lines if adjacent_lines else [vocab.EMPTY_LIST_MARK]
-    )
-    lines.append("")
-    lines.append("状态转移转换参考：")
-    lines.extend(_group7_state_transition_lines(ctx))
-    return lines
+    return brief_tables.pre_ref_candidates_section(ctx)
 
 
 def _group7_tp_pair_matrix_section(ctx: _Context) -> list[str]:
-    lines = ["### g7-tp-pair-matrix", ""]
-    procs = [_as_dict(proc) for proc in ctx.procs]
-    host_map = _tc_host_tps(ctx)
-    cross_pairs: set[frozenset[str]] = set()
-    for case in ctx.cases:
-        case = _as_dict(case)
-        tc_id = _text(case.get("id"))
-        host_tps = [row[0] for row in host_map.get(tc_id, [])]
-        for ref in _str_list(case.get("pre_tc_refs")):
-            ref_hosts = [row[0] for row in host_map.get(ref, [])]
-            for tp_a in host_tps:
-                for tp_b in ref_hosts:
-                    if tp_a != tp_b:
-                        cross_pairs.add(frozenset((tp_a, tp_b)))
-    rows: list[str] = []
-    for index in range(len(procs)):
-        for other_index in range(index + 1, len(procs)):
-            first = procs[index]
-            second = procs[other_index]
-            first_id = _text(first.get("id"))
-            second_id = _text(second.get("id"))
-            if not first_id or not second_id:
-                continue
-            first_text = (
-                _text(first.get("relation"))
-                + "\n"
-                + _text(first.get("startup"))
-            )
-            second_text = (
-                _text(second.get("relation"))
-                + "\n"
-                + _text(second.get("startup"))
-            )
-            first_pre_tps = set(_str_list(first.get("pre_tp_refs")))
-            second_pre_tps = set(_str_list(second.get("pre_tp_refs")))
-            shared_data = _sorted_ids(
-                list(
-                    set(_str_list(first.get("data_refs")))
-                    & set(_str_list(second.get("data_refs")))
-                )
-            )
-            shared_env = _sorted_ids(
-                list(
-                    set(_str_list(first.get("env_refs")))
-                    & set(_str_list(second.get("env_refs")))
-                )
-            )
-            conditions: list[str] = []
-            if (
-                _tail_number(second_id)
-                in loader.ref_numbers(first_text, vocab.PREFIX_TP)
-                or _tail_number(first_id)
-                in loader.ref_numbers(second_text, vocab.PREFIX_TP)
-            ):
-                conditions.append("①")
-            if frozenset((first_id, second_id)) in cross_pairs:
-                conditions.append("②")
-            if (
-                second_id in first_pre_tps
-                or first_id in second_pre_tps
-            ):
-                conditions.append("③")
-            if first_pre_tps & second_pre_tps:
-                conditions.append("④")
-            if shared_data or shared_env:
-                conditions.append("⑤")
-            if not conditions:
-                continue
-            rows.append(
-                f"- {first_id} ↔ {second_id}｜"
-                f"满足条件={'、'.join(conditions)}｜"
-                f"{first_id}.relation="
-                f"{_squash(_text(first.get('relation')))}｜"
-                f"{second_id}.relation="
-                f"{_squash(_text(second.get('relation')))}｜"
-                f"{first_id}.pre_tp_refs="
-                f"{_list_text(_str_list(first.get('pre_tp_refs')))}｜"
-                f"{second_id}.pre_tp_refs="
-                f"{_list_text(_str_list(second.get('pre_tp_refs')))}｜"
-                f"{first_id}.change_scope="
-                f"{_squash(_text(first.get('change_scope')))}｜"
-                f"{second_id}.change_scope="
-                f"{_squash(_text(second.get('change_scope')))}｜"
-                f"{first_id}.startup="
-                f"{_squash(_text(first.get('startup')))}｜"
-                f"{second_id}.startup="
-                f"{_squash(_text(second.get('startup')))}｜"
-                f"共享 data_refs={_list_text(shared_data)}｜"
-                f"共享 env_refs={_list_text(shared_env)}"
-            )
-    lines.extend(rows if rows else [vocab.EMPTY_LIST_MARK])
-    return lines
+    return brief_tables.tp_pair_matrix_section(ctx)
 
 
 def _group7_data_reset_pairs_section(ctx: _Context) -> list[str]:
-    lines = ["### g7-data-reset-pairs", ""]
-    procs = [_as_dict(proc) for proc in ctx.procs]
-    cases = [_as_dict(case) for case in ctx.cases]
-    data_items = [_as_dict(item) for item in ctx.data]
-    if not data_items:
-        lines.append(vocab.EMPTY_LIST_MARK)
-        return lines
-    host_map = _tc_host_tps(ctx)
-    common = _common_preconditions(ctx)
-
-    def text_only_tcs(data_id: str) -> list[str]:
-        result: list[str] = []
-        number = _tail_number(data_id)
-        for case in cases:
-            text = (
-                _text(case.get("input"))
-                + "\n"
-                + _text(case.get("preconditions"))
-            )
-            if (
-                number in loader.ref_numbers(text, vocab.PREFIX_DATA)
-                and data_id not in _str_list(case.get("data_refs"))
-            ):
-                result.append(_text(case.get("id")))
-        return result
-
-    def text_only_tps(data_id: str) -> list[str]:
-        result: list[str] = []
-        number = _tail_number(data_id)
-        for proc in procs:
-            if (
-                number
-                in loader.ref_numbers(
-                    _text(proc.get("startup")), vocab.PREFIX_DATA
-                )
-                and data_id not in _str_list(proc.get("data_refs"))
-            ):
-                result.append(_text(proc.get("id")))
-        return result
-
-    for data in data_items:
-        data_id = _text(data.get("id"))
-        direct = [
-            _text(case.get("id"))
-            for case in cases
-            if data_id in _str_list(case.get("data_refs"))
-        ]
-        via_parts: list[str] = []
-        for proc in procs:
-            if data_id in _str_list(proc.get("data_refs")):
-                via_parts.append(
-                    f"{_text(proc.get('id'))}（"
-                    f"{_list_text(_str_list(proc.get('ordered_tc_refs')))}）"
-                )
-        lines.append(
-            f"{data_id}｜description={_text(data.get('description'))}｜"
-            f"body={_value_text(_text(data.get('body')))}｜"
-            f"reset_requirement={_text(data.get('reset_requirement'))}"
-        )
-        lines.append(f"  - direct TC：{_list_text(direct)}")
-        lines.append(
-            "  - via_tp："
-            + ("；".join(via_parts) if via_parts else vocab.EMPTY_LIST_MARK)
-        )
-        lines.append(
-            f"  - text_only TC：{_list_text(text_only_tcs(data_id))}"
-        )
-        lines.append(
-            f"  - text_only TP：{_list_text(text_only_tps(data_id))}"
-        )
-
-    lines.append("")
-    lines.append("按 TP 位次的复位相邻对照：")
-    any_row = False
-    for data in data_items:
-        data_id = _text(data.get("id"))
-        direct_tcs = {
-            _text(case.get("id"))
-            for case in cases
-            if data_id in _str_list(case.get("data_refs"))
-        }
-        via_tp_ids = {
-            _text(proc.get("id"))
-            for proc in procs
-            if data_id in _str_list(proc.get("data_refs"))
-        }
-        via_tcs: set[str] = set()
-        for proc in procs:
-            if _text(proc.get("id")) in via_tp_ids:
-                via_tcs.update(_str_list(proc.get("ordered_tc_refs")))
-        text_tcs = set(text_only_tcs(data_id))
-        relevant = direct_tcs | via_tcs | text_tcs
-        candidate_tp_ids = set(via_tp_ids)
-        for tc_id in direct_tcs | text_tcs:
-            for tp_id, _executor, _pos in host_map.get(tc_id, []):
-                candidate_tp_ids.add(tp_id)
-        reset_requirement = _text(data.get("reset_requirement"))
-        for proc in procs:
-            proc = _as_dict(proc)
-            tp_id = _text(proc.get("id"))
-            if tp_id not in candidate_tp_ids:
-                continue
-            ordered = _str_list(proc.get("ordered_tc_refs"))
-            for zero_index, tc_id in enumerate(ordered):
-                if tc_id not in relevant:
-                    continue
-                pos = zero_index + 1
-                case = _as_dict(_find_case(ctx, tc_id))
-                parts = [
-                    f"- {data_id}｜{tp_id}｜位次={pos}｜{tc_id}",
-                    f"description={_text(data.get('description'))}",
-                    f"body={_value_text(_text(data.get('body')))}",
-                    f"reset_requirement={reset_requirement}",
-                    f"input={_text(case.get('input'))}",
-                    f"preconditions="
-                    f"{_value_text(_text(case.get('preconditions')))}",
-                    f"expected={_text(case.get('expected'))}",
-                ]
-                if zero_index + 1 < len(ordered):
-                    next_id = ordered[zero_index + 1]
-                    next_case = _as_dict(_find_case(ctx, next_id))
-                    parts.append(
-                        f"紧邻下一条 TC：id={next_id}｜"
-                        f"preconditions="
-                        f"{_value_text(_text(next_case.get('preconditions')))}｜"
-                        f"input={_text(next_case.get('input'))}"
-                    )
-                else:
-                    parts.append("后继：TP 末位")
-                    related: list[str] = []
-                    for number in sorted(
-                        loader.ref_numbers(
-                            _text(proc.get("relation")), vocab.PREFIX_TP
-                        )
-                    ):
-                        related_id = vocab.PREFIX_TP + str(number)
-                        related_proc = _as_dict(
-                            _find_in_list(ctx.procs, related_id)
-                        )
-                        related_ordered = _str_list(
-                            related_proc.get("ordered_tc_refs")
-                        )
-                        if related_ordered:
-                            related.append(
-                                f"{related_id} 首条 {related_ordered[0]}"
-                            )
-                        else:
-                            related.append(
-                                f"{related_id} 首条 "
-                                f"{vocab.EMPTY_LIST_MARK}"
-                            )
-                    parts.append(
-                        "模型待判顺序："
-                        + (
-                            "；".join(related)
-                            if related
-                            else vocab.EMPTY_LIST_MARK
-                        )
-                    )
-                parts.append(
-                    f"common_preconditions={_value_text(common)}"
-                )
-                parts.append(
-                    f"stop_and_teardown="
-                    f"{_text(proc.get('stop_and_teardown'))}"
-                )
-                combined = (
-                    _text(case.get("input"))
-                    + "\n"
-                    + _text(case.get("preconditions"))
-                    + "\n"
-                    + _text(case.get("expected"))
-                )
-                if reset_requirement.strip() == "不需要" and any(
-                    word in combined for word in _G7_CHANGE_WORDS
-                ):
-                    parts.append("text_hint=true")
-                lines.append("｜".join(parts))
-                any_row = True
-    if not any_row:
-        lines.append(vocab.EMPTY_LIST_MARK)
-    return lines
+    return brief_tables.data_reset_pairs_section(ctx)
 
 
 def _group7_ref_diff_owner_lines(
@@ -3440,257 +2548,25 @@ def _group7_ref_diff_owner_lines(
     data_refs: Sequence[str],
     env_refs: Sequence[str],
 ) -> list[str]:
-    m_data = loader.ref_numbers(text, vocab.PREFIX_DATA)
-    r_data = _ref_numbers_from_ids(data_refs, vocab.PREFIX_DATA)
-    m_env = loader.ref_numbers(text, vocab.PREFIX_ENV)
-    r_env = _ref_numbers_from_ids(env_refs, vocab.PREFIX_ENV)
-    lines = [
-        f"- {owner_id}｜"
-        f"M_DATA={_list_text(_ref_ids(m_data, vocab.PREFIX_DATA))}｜"
-        f"R_DATA={_list_text(_ref_ids(r_data, vocab.PREFIX_DATA))}｜"
-        f"M_DATA - R_DATA="
-        f"{_list_text(_ref_ids(m_data - r_data, vocab.PREFIX_DATA))}｜"
-        f"R_DATA - M_DATA="
-        f"{_list_text(_ref_ids(r_data - m_data, vocab.PREFIX_DATA))}｜"
-        f"M_ENV={_list_text(_ref_ids(m_env, vocab.PREFIX_ENV))}｜"
-        f"R_ENV={_list_text(_ref_ids(r_env, vocab.PREFIX_ENV))}｜"
-        f"M_ENV - R_ENV="
-        f"{_list_text(_ref_ids(m_env - r_env, vocab.PREFIX_ENV))}｜"
-        f"R_ENV - M_ENV="
-        f"{_list_text(_ref_ids(r_env - m_env, vocab.PREFIX_ENV))}"
-    ]
-    for number in sorted(m_data - r_data):
-        clauses = _clauses_for_ref(text, vocab.PREFIX_DATA, number)
-        lines.append(
-            f"  - M_DATA - R_DATA 原分句：{vocab.PREFIX_DATA}{number}｜"
-            f"分句={('；'.join(clauses) if clauses else '（未定位分句）')}"
-        )
-    for number in sorted(m_env - r_env):
-        clauses = _clauses_for_ref(text, vocab.PREFIX_ENV, number)
-        lines.append(
-            f"  - M_ENV - R_ENV 原分句：{vocab.PREFIX_ENV}{number}｜"
-            f"分句={('；'.join(clauses) if clauses else '（未定位分句）')}"
-        )
-    return lines
+    return brief_tables.ref_diff_owner_lines(
+        owner_id, text, data_refs, env_refs
+    )
 
 
 def _group7_token_hits(ctx: _Context, text: str) -> list[str]:
-    hits: list[str] = []
-    for item in ctx.data:
-        item = _as_dict(item)
-        item_id = _text(item.get("id"))
-        seen: set[str] = set()
-        for token in _G7_TOKEN_RE.findall(_text(item.get("description"))):
-            if token in seen:
-                continue
-            seen.add(token)
-            if token in text:
-                hits.append(f"{token} → {item_id}")
-    for item in ctx.env:
-        item = _as_dict(item)
-        item_id = _text(item.get("id"))
-        seen = set()
-        for token in _G7_TOKEN_RE.findall(_text(item.get("item_name"))):
-            if token in seen:
-                continue
-            seen.add(token)
-            if token in text:
-                hits.append(f"{token} → {item_id}")
-    return hits
+    return brief_tables.token_hits(ctx, text)
 
 
 def _group7_data_env_ref_diff_section(
     material: _Material,
 ) -> list[str]:
-    ctx = material.ctx
-    lines = ["### g7-data-env-ref-diff", ""]
-    tc_texts: list[tuple[str, str]] = []
-    lines.append("TC：")
-    if ctx.cases:
-        for case in ctx.cases:
-            case = _as_dict(case)
-            tc_id = _text(case.get("id"))
-            text = (
-                _text(case.get("input"))
-                + "\n"
-                + _text(case.get("preconditions"))
-            )
-            tc_texts.append((tc_id, text))
-            lines.extend(
-                _group7_ref_diff_owner_lines(
-                    tc_id,
-                    text,
-                    _str_list(case.get("data_refs")),
-                    _str_list(case.get("env_refs")),
-                )
-            )
-    else:
-        lines.append(vocab.EMPTY_LIST_MARK)
-    lines.append("")
-    tp_texts: list[tuple[str, str]] = []
-    lines.append("TP：")
-    if ctx.procs:
-        for proc in ctx.procs:
-            proc = _as_dict(proc)
-            tp_id = _text(proc.get("id"))
-            text = _text(proc.get("startup"))
-            tp_texts.append((tp_id, text))
-            lines.extend(
-                _group7_ref_diff_owner_lines(
-                    tp_id,
-                    text,
-                    _str_list(proc.get("data_refs")),
-                    _str_list(proc.get("env_refs")),
-                )
-            )
-    else:
-        lines.append(vocab.EMPTY_LIST_MARK)
-    lines.append("")
-    common = _common_preconditions(ctx)
-    lines.append(
-        "common_preconditions｜来源=common_preconditions｜"
-        f"DATA 提及="
-        f"{_list_text(_ref_ids_in_text(common, vocab.PREFIX_DATA))}｜"
-        f"ENV 提及="
-        f"{_list_text(_ref_ids_in_text(common, vocab.PREFIX_ENV))}｜"
-        f"TC 提及="
-        f"{_list_text(_ref_ids_in_text(common, vocab.PREFIX_TC))}"
+    return brief_tables.data_env_ref_diff_section(
+        material.ctx, material.warns
     )
-
-    lines.append("")
-    lines.append("token 候选（文本未提任何 DATA/ENV 编号的 TC/TP）：")
-    token_lines: list[str] = []
-    for owner_id, text in tc_texts + tp_texts:
-        if (
-            loader.ref_numbers(text, vocab.PREFIX_DATA)
-            or loader.ref_numbers(text, vocab.PREFIX_ENV)
-        ):
-            continue
-        hits = _group7_token_hits(ctx, text)
-        token_lines.append(
-            f"- {owner_id}｜文本={_squash(text)}｜命中：{_list_text(hits)}"
-        )
-    lines.extend(token_lines if token_lines else [vocab.EMPTY_LIST_MARK])
-
-    lines.append("")
-    lines.append("反向引用清单：")
-    reverse_lines: list[str] = []
-    cases = [_as_dict(case) for case in ctx.cases]
-    procs = [_as_dict(proc) for proc in ctx.procs]
-    for data in ctx.data:
-        data = _as_dict(data)
-        data_id = _text(data.get("id"))
-        number = _tail_number(data_id)
-        ref_tcs = [
-            _text(case.get("id"))
-            for case in cases
-            if data_id in _str_list(case.get("data_refs"))
-        ]
-        ref_tps = [
-            _text(proc.get("id"))
-            for proc in procs
-            if data_id in _str_list(proc.get("data_refs"))
-        ]
-        text_tcs = [
-            owner_id for owner_id, text in tc_texts
-            if number in loader.ref_numbers(text, vocab.PREFIX_DATA)
-        ]
-        text_tps = [
-            owner_id for owner_id, text in tp_texts
-            if number in loader.ref_numbers(text, vocab.PREFIX_DATA)
-        ]
-        reverse_lines.append(
-            f"- {data_id}｜TC refs 引用：{_list_text(ref_tcs)}｜"
-            f"TP refs 引用：{_list_text(ref_tps)}｜"
-            f"文本提及 TC：{_list_text(text_tcs)}｜"
-            f"文本提及 TP：{_list_text(text_tps)}"
-        )
-    for env in ctx.env:
-        env = _as_dict(env)
-        env_id = _text(env.get("id"))
-        number = _tail_number(env_id)
-        ref_tcs = [
-            _text(case.get("id"))
-            for case in cases
-            if env_id in _str_list(case.get("env_refs"))
-        ]
-        ref_tps = [
-            _text(proc.get("id"))
-            for proc in procs
-            if env_id in _str_list(proc.get("env_refs"))
-        ]
-        text_tcs = [
-            owner_id for owner_id, text in tc_texts
-            if number in loader.ref_numbers(text, vocab.PREFIX_ENV)
-        ]
-        text_tps = [
-            owner_id for owner_id, text in tp_texts
-            if number in loader.ref_numbers(text, vocab.PREFIX_ENV)
-        ]
-        reverse_lines.append(
-            f"- {env_id}｜TC refs 引用：{_list_text(ref_tcs)}｜"
-            f"TP refs 引用：{_list_text(ref_tps)}｜"
-            f"文本提及 TC：{_list_text(text_tcs)}｜"
-            f"文本提及 TP：{_list_text(text_tps)}"
-        )
-    lines.extend(
-        reverse_lines if reverse_lines else [vocab.EMPTY_LIST_MARK]
-    )
-
-    lines.append("")
-    lines.append("机械 warn.txt 中未引用提示（单列附注）：")
-    unused_warns = [
-        issue
-        for issue in material.warns
-        if issue.get("rule") == vocab.RULE_UNUSED_DATA_ENV
-    ]
-    if unused_warns:
-        for issue in unused_warns:
-            lines.append(
-                f"- [{issue.get('level', vocab.LEVEL_WARN)}] "
-                f"{issue.get('rule', '')} {issue.get('file', '')} "
-                f"{issue.get('entry_id') or '-'} "
-                f"{issue.get('field') or '-'}：{issue.get('message', '')}"
-            )
-    else:
-        lines.append(vocab.EMPTY_LIST_MARK)
-    lines.append("仅提示，本身不产生不符合")
-    return lines
 
 
 def _group7_env_and_step0_section(ctx: _Context) -> list[str]:
-    lines = ["### ENV 清单与第 0 步 DEC", ""]
-    lines.append("ENV 清单（按 environment_items 声明顺序）：")
-    if ctx.env:
-        for env in ctx.env:
-            env = _as_dict(env)
-            lines.append(
-                f"- {_text(env.get('id'))}｜"
-                f"item_name={_text(env.get('item_name'))}｜"
-                f"description={_text(env.get('description'))}"
-            )
-    else:
-        lines.append(vocab.EMPTY_LIST_MARK)
-    lines.append("")
-    lines.append("第 0 步 DEC：")
-    step0 = [
-        _as_dict(dec)
-        for dec in ctx.decs
-        if _text(_as_dict(dec).get("step")) == "第 0 步"
-    ]
-    if step0:
-        for dec in step0:
-            lines.append(
-                f"- {_text(dec.get('id'))}｜"
-                f"step={_text(dec.get('step'))}｜"
-                f"source={_text(dec.get('source'))}｜"
-                f"decision={_text(dec.get('decision'))}｜"
-                f"rationale={_text(dec.get('rationale'))}｜"
-                f"alternatives={_text(dec.get('alternatives'))}"
-            )
-    else:
-        lines.append(vocab.EMPTY_LIST_MARK)
-    return lines
+    return brief_tables.env_and_step0_section(ctx)
 
 
 def _group7_attachment(material: _Material) -> list[str]:
@@ -3712,75 +2588,11 @@ def _group7_attachment(material: _Material) -> list[str]:
 
 
 def _group8_chain_section(ctx: _Context) -> list[str]:
-    lines = ["### 订正链末端对照表", ""]
-    chains = _decision_chains(ctx)
-    if not chains:
-        lines.append(vocab.EMPTY_LIST_MARK)
-        return lines
-    for dec_id in sorted(chains, key=_id_sort_key):
-        info = chains[dec_id]
-        chain_text = " → ".join(info["chain"])
-        status = _text(info["status"])
-        tail = _text(info["tail"])
-        tail_entry = _as_dict(info.get("tail_entry"))
-        tail_decision = _squash(_text(tail_entry.get("decision")))
-        lines.append(
-            f"{dec_id}：链 {chain_text}；末端 {tail}（{status}）｜"
-            f"末端 decision={_value_text(tail_decision)}"
-        )
-    return lines
+    return brief_tables.chain_section(ctx)
 
 
 def _group8_reverse_section(ctx: _Context) -> list[str]:
-    lines = ["### DEC 文本互提反向索引", ""]
-    entries: list[dict[str, Any]] = []
-    seen: set[str] = set()
-    for dec in ctx.decs:
-        dec = _as_dict(dec)
-        dec_id = dec.get("id")
-        if isinstance(dec_id, str) and dec_id not in seen:
-            seen.add(dec_id)
-            entries.append(dec)
-    if not entries:
-        lines.append(vocab.EMPTY_LIST_MARK)
-        return lines
-    ordered = sorted(
-        entries, key=lambda item: _id_sort_key(_text(item.get("id")))
-    )
-    for dec in ordered:
-        dec_id = _text(dec.get("id"))
-        match = _DEC_ID_RE.match(dec_id)
-        if match is None:
-            lines.append(f"{dec_id}：{vocab.EMPTY_LIST_MARK}")
-            continue
-        number = int(match.group(1))
-        hits: list[dict[str, Any]] = []
-        for other in ordered:
-            other_id = _text(other.get("id"))
-            other_match = _DEC_ID_RE.match(other_id)
-            if other_match is None:
-                continue
-            if int(other_match.group(1)) <= number:
-                continue
-            texts = [
-                _text(other.get(field))
-                for field in ("decision", "alternatives", "rationale")
-            ]
-            if any(
-                number in loader.ref_numbers(text, vocab.PREFIX_DEC)
-                for text in texts
-            ):
-                hits.append(other)
-        if not hits:
-            lines.append(f"{dec_id}：{vocab.EMPTY_LIST_MARK}")
-            continue
-        lines.append(f"{dec_id}：")
-        for other in hits:
-            lines.append(
-                f"- {dec_id} ← {_text(other.get('id'))}："
-                f"{_squash(_text(other.get('decision')))}"
-            )
-    return lines
+    return brief_tables.reverse_section(ctx)
 
 
 def _group8_baseline_section(material: _Material) -> list[str]:
@@ -3809,10 +2621,33 @@ def _group8_baseline_section(material: _Material) -> list[str]:
     else:
         empty_text = "false"
     lines.append(f"- empty_tree={empty_text}")
+    ctx = material.ctx
+    added = [
+        item for item in baseline.get("dec_added", []) if isinstance(item, str)
+    ]
+    changed = [
+        item
+        for item in baseline.get("dec_changed", [])
+        if isinstance(item, str)
+    ]
+    lines.append(
+        "本轮新增/本轮修改的 DEC（判据 8.1-③a；按 diff.json 的 series.DEC "
+        "结合当前所属数组归类，编号数字升序）："
+    )
+    lines.extend(
+        brief_tables.dec_change_list_lines(
+            ctx, {"added": added, "changed": changed}
+        )
+    )
+    if not baseline.get("has_dec_series", True):
+        lines.append(
+            "注：该 diff 文件未含 series.DEC 明细，以上清单按无编号写「无」。"
+        )
     lines.append(
         "仅为基线以来累计差异，非逐条 DEC 改法记录；"
         "8.1 不得因此要求每条历史 DEC 都能在 diff 中找到对应；"
-        "本轮新增/修改 DEC 清单见该文件，subagent 可按需只读核对"
+        "上面四份清单即 brief 明确标明的本轮新增/修改 DEC，"
+        "逐字段实际变化可再只读上述 diff.json 核对"
     )
     return lines
 
@@ -4129,10 +2964,30 @@ def cmd_prep_review(request: PrepReviewRequest) -> int:
             )
         base_rev = data.get("base_rev")
         empty_tree = data.get("empty_tree")
+        series = data.get("series")
+        dec_series = series.get("DEC") if isinstance(series, dict) else None
+        has_dec_series = isinstance(dec_series, dict)
+        dec_added = (
+            [item for item in dec_series.get("added") if isinstance(item, str)]
+            if has_dec_series and isinstance(dec_series.get("added"), list)
+            else []
+        )
+        dec_changed = (
+            [
+                item
+                for item in dec_series.get("changed")
+                if isinstance(item, str)
+            ]
+            if has_dec_series and isinstance(dec_series.get("changed"), list)
+            else []
+        )
         baseline = {
             "path": path.resolve(),
             "base_rev": base_rev if isinstance(base_rev, str) else None,
             "empty_tree": empty_tree if isinstance(empty_tree, bool) else None,
+            "dec_added": dec_added,
+            "dec_changed": dec_changed,
+            "has_dec_series": has_dec_series,
         }
 
     try:

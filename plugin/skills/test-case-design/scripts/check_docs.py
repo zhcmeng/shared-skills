@@ -21,7 +21,7 @@ USAGE = (
   check_docs.py aggregate-reports --out <临时材料目录>
 退出码：0 成功；1 有机械错误；2 用法、输入或环境错误。
 prep-review 退出码：0 成功；2 用法、输入、环境错误、机械检查未退 0 或规则文件缺失。
-reconcile 退出码：0 全部应审键已核对；1 缺报告、缺已核对段或应审与已核对不一致；2 用法、输入或环境错误。
+reconcile 退出码：0 全部应审键已核对；1 缺报告、报告读不了或不是 UTF-8、缺已核对段或应审与已核对不一致；2 用法、输入或环境错误（含 brief 缺失/读不了/缺应审段/段重复/键非法、报告不是文件或已核对段重复）。
 aggregate-reports 退出码：0 表 A 已生成（未结构化解析只附注）；2 用法、输入、环境错误或 8 组未全部通过对账。
   check_docs.py diff <产出目录> --base <提交> [--head <提交或工作区>] --out <文件>
   check_docs.py prep-rereview <产出目录> --base <FIX_BASE> --out <临时材料目录> --basis <依据文件> [--basis <依据文件> ...] [--src <路径> ...] [--findings <文件>] [--fix-notes <文件>] [--user-summary <文件>]

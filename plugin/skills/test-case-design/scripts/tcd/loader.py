@@ -237,8 +237,14 @@ def iter_string_fields(
 
 @functools.lru_cache(maxsize=None)
 def _ref_patterns(prefix: str) -> tuple[re.Pattern, re.Pattern]:
-    """按前缀编译单点与区间两个正则，供 ref_numbers 复用。"""
-    spelled = re.escape(prefix)
+    """按前缀编译单点与区间两个正则，供 ref_numbers 复用。
+
+    前缀前不得紧邻 ASCII 字母、数字或下划线（中文前导如「见TC-12」可识别，
+    DTC-50 不误中 TC-50、CODEC-12 不误中 DEC-12）；\\d+ 贪婪取完整数字串，
+    保证 TC-5 不作为 TC-50 的子串被提取。
+    """
+    boundary = r"(?<![A-Za-z0-9_])"
+    spelled = boundary + re.escape(prefix)
     single = re.compile(spelled + r"(\d+)")
     span = re.compile(
         spelled + r"(\d+)\s*(?:至|[～~])\s*" + spelled + r"(\d+)"

@@ -124,7 +124,11 @@ RULES = (
         "悬空引用",
         "除 `Decision Basis.json` 外的五份 JSON 文本里引用的 TM、TCOV、TC、"
         "TP、DATA、ENV、DEC 编号须在当前六个 JSON 中有定义；"
-        "`Decision Basis.json` 整份豁免。改成已定义的编号或补齐定义。",
+        "`Decision Basis.json` 整份豁免。编号识别边界：前缀前不得紧邻 ASCII "
+        "字母、数字或下划线（DTC-50 不识别为 TC、CODEC-12 不识别为 DEC，"
+        "中文前导如「见TC-12」正常识别），数字后按完整连续数字取值，"
+        "`TC-5` 不匹配 `TC-50`；`a 至 b` / `a~b` 区间照常展开。"
+        "改成已定义的编号或补齐定义。",
     ),
     (
         RULE_DUPLICATE_ID,
@@ -280,8 +284,13 @@ RULES = (
     (
         RULE_ID_FORMAT,
         LEVEL_ERR,
-        "条目 id 形制",
-        "八个条目数组的 id 须全串匹配「<前缀>-<正整数>」；改成合法编号。",
+        "编号形制",
+        "八个条目数组的 id 须全串匹配「<前缀>-<正整数>」；7 类内部引用数组元素"
+        "只能是纯对应前缀编号（不含动作或说明文本）：tm_refs 匹配 ^TM-[1-9]\\d*$，"
+        "pre_tc_refs、tc_refs、ordered_tc_refs 匹配 ^TC-[1-9]\\d*$，"
+        "pre_tp_refs 匹配 ^TP-[1-9]\\d*$，data_refs 匹配 ^DATA-[1-9]\\d*$，"
+        "env_refs 匹配 ^ENV-[1-9]\\d*$（ordered_tc_refs 里的准备动作写在 startup "
+        "或 preconditions，数组元素只放 TC-<n>；trace_refs 不在此列）。改成合法编号。",
     ),
     (
         RULE_DEC_SEQ,
@@ -700,11 +709,13 @@ REREVIEW_DIFF_SECTION = "## changed_fields 差异表"
 REREVIEW_CONTEXT_SECTION = "## 跨条目上下文表"
 REREVIEW_SCOPE_SECTION = "## 改动锚点口径对照附表"
 REREVIEW_SCOPE_NOTE = (
-    "附表按字面特征聚类，不宣称语义完备；附表内旧 TC 只作只读对照，"
-    "不进 S、不进 ## 已核对条目；只核对本轮改动 TC 与附表中相同输入条件与"
-    "前置状态下旧 TC 是否直接口径矛盾，有则报在本轮改动 TC，判据填 R.1-口径，"
-    "关联条目写旧 TC。"
+    "附表按字面特征聚类，不宣称语义完备；附表内对照旧 TC 均为不在 S 应审键清单内的"
+    "纯对照项，只作只读对照，不进 S、不进 ## 已核对条目（已在 S 内的 TC 全文见"
+    "跨条目上下文表，不重复列为附表对照项）；只核对本轮改动 TC 与附表中相同输入条件"
+    "与前置状态下旧 TC 是否直接口径矛盾，有则报在本轮改动 TC，判据填 R.1-口径，"
+    "关联条目写旧 TC；## 已核对条目 始终按 S 应审键清单填写。"
 )
+REREVIEW_ATTACHMENTS_SECTION = "## 判据附件对照表"
 REROUTE_TO_FULL_LINE = "reroute_to_full: true"
 REROUTE_REASONS_HEADING = "命中原因："
 REROUTE_PRECOND_REASON = "common_preconditions 发生变化"

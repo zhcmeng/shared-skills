@@ -11,7 +11,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any, Optional, Sequence
 
-from . import diff, loader, report, vocab
+from . import brief_tables, diff, loader, report, vocab
 
 CRITERIA_PATH: Path = (
     Path(__file__).resolve().parents[2] / "references" / "review-criteria.md"
@@ -567,11 +567,20 @@ def _render_criteria_section(material: _Material) -> list[str]:
         f"`## 范围外观察`、最后写 `{vocab.CHECKED_HEADING}`；"
         f"`{vocab.CHECKED_HEADING}` 每行一个 `S` 内完整编号，须覆盖 `S` 全集。",
         "- `R.1-口径`：跨条目口径冲突报在本轮改动 TC 上，"
-        "`关联条目` 写对照旧 TC。",
-        "- 工具硬边界：只读六个 JSON、依据文件、brief 给定材料、"
-        "`review-criteria.md`、源码路径与报告路径；不改六个 JSON 与 git 状态；"
-        "不派子代理；不执行被测程序；不运行临时脚本验证被测行为；"
-        "只写自己的报告文件。",
+        "`关联条目` 写对照旧 TC；改动锚点口径对照附表只列不在 `S` 内的"
+        f"纯对照旧 TC（只读对照），`{vocab.CHECKED_HEADING}` 始终按 `S` "
+        "应审键清单填写。",
+        "- 判据附件对照表：本 brief 内附的判据附件对照表已给齐全量判据附件与索引"
+        "（不按 `S` 裁掉上下文行），供对 `S` 内对象核对对应判据使用，"
+        "审查范围仍以 `S` 为准；属于 brief 给定材料，不需也不应去翻旧轮 "
+        "`brief-N.md` 顶替。",
+        "- 工具硬边界：只用 `Read`/`Grep`/`Glob` 只读六个 JSON、依据文件、"
+        "本 brief 给定材料（含本文件内附的判据附件对照表、跨条目上下文表与"
+        "改动锚点口径对照附表，附件已给事实优先读附件）、`review-criteria.md` "
+        "与派单给定的源码路径；六个 JSON 原文亦可按判据核对；"
+        "不改六个 JSON 与 git 状态；不另找旧轮 `brief-N.md`、README 或其它"
+        "历史产物顶替 brief 附件；不派子代理；不执行被测程序；"
+        "不运行临时脚本验证被测行为；只写自己的报告文件。",
     ]
 
 
@@ -618,6 +627,11 @@ def _render_paths_section(material: _Material) -> list[str]:
     lines.append(
         f"- {vocab.REPORT_REREVIEW_MD}（唯一可写文件）："
         f"{(material.out_dir / vocab.REPORT_REREVIEW_MD).resolve()}"
+    )
+    lines.append(
+        "- brief 内附判据附件：本 brief 内「判据附件对照表」节已附齐判据点名的"
+        "各全量对照表与索引（属于本 brief 给定材料，不需也不应翻旧轮 "
+        "brief-N.md 顶替）"
     )
     return lines
 
@@ -1597,6 +1611,7 @@ def _render_scope_section(material: _Material) -> list[str]:
         return [report.safe_text(line) for line in lines]
     tc_cases = _current_tc_cases(index)
     features = {case["id"]: _tc_features(index, case) for case in tc_cases}
+    scope_set = set(material.scope)
     for position, tc_id in enumerate(basis):
         if position:
             lines.append("")
@@ -1609,7 +1624,7 @@ def _render_scope_section(material: _Material) -> list[str]:
         matched: list[list[str]] = []
         for other in tc_cases:
             other_id = other["id"]
-            if other_id == tc_id:
+            if other_id == tc_id or other_id in scope_set:
                 continue
             reasons = _match_reasons(base_features, features[other_id])
             if not reasons:
@@ -1624,8 +1639,174 @@ def _render_scope_section(material: _Material) -> list[str]:
     return [report.safe_text(line) for line in lines]
 
 
+def _render_rereview_dec_changes(
+    material: _Material, ctx: Any
+) -> list[str]:
+    """渲染 8.1-③a 所需本轮新增/本轮修改 DEC 清单（相对 FIX_BASE）。"""
+    diff_result = material.diff_result
+    series = diff_result.get("series")
+    dec_series = series.get("DEC") if isinstance(series, dict) else None
+    base_rev = diff_result.get("base_rev")
+    base_text = (
+        str(base_rev) if isinstance(base_rev, str) else material.request.base
+    )
+    lines = [
+        "### 本轮新增/本轮修改的 DEC 清单",
+        "判据引用名：本轮新增/本轮修改的 DEC（判据 8.1-③a）",
+        "",
+        f"- FIX_BASE（相对基线 base_rev）：{base_text}，对照目标为 HEAD 当前快照",
+    ]
+    lines.extend(brief_tables.dec_change_list_lines(ctx, dec_series))
+    lines.append(
+        "- 8.1-③a 复审修复轮核对「本轮新增 model_decisions」与「本轮修改 user_decisions」"
+        "两项（相对 FIX_BASE）；补充两项按同一 diff 的 added/changed 与当前所属数组列出，空写「无」。"
+    )
+    return lines
+
+
+def _render_rereview_user_summary(material: _Material) -> list[str]:
+    """渲染复审 brief 内附用户输入摘要（供 4.1 豁免与 8.1-② 核对）。"""
+    lines = [
+        "### 用户输入摘要",
+        "判据引用名：brief 所附用户输入摘要（判据用户确认豁免与 8.1-②）",
+        "",
+    ]
+    path = material.user_summary_path
+    if path is None:
+        lines.append(
+            "未附用户输入摘要文本（判据 8.1-②：brief 未给可用用户输入摘要时，"
+            "不因无法核实 source 或用户原话本身报不符合）"
+        )
+        return lines
+    try:
+        text = _read_text(path)
+    except loader.InputError:
+        lines.append(
+            f"摘要文件当前读取失败：{Path(path).resolve()}"
+            "（按未给可用用户输入摘要处理，判据 8.1-② 不因无法核实原话本身报不符合）"
+        )
+        return lines
+    lines.append(f"- 摘要文件路径：{Path(path).resolve()}")
+    lines.append("")
+    lines.extend(_code_block(text))
+    return lines
+
+
+def _render_attachments_section(material: _Material) -> list[str]:
+    """渲染 ## 判据附件对照表：全量内附判据点名依赖的全部附件表与索引。
+
+    所有附件默认给全量版本（不按 S 裁剪上下文行），供对 S 内对象核对判据；
+    放在 ## reconcile 应审键清单 之前，不影响对账键解析。
+    """
+    ctx = brief_tables.build_context(material.new_docs)
+    label = brief_tables.label_section
+    sections: list[list[str]] = [
+        label(
+            brief_tables.risk_variant_table_section(ctx),
+            "有档位三门模型选档对照表",
+            "判据 5.4；脚本内小节名为 有档位模型选档对照表",
+        ),
+        label(
+            brief_tables.risk_dec_tail_section(ctx),
+            "选档 DEC 订正链末端文本",
+            "判据 5.4；含订正链末端 decision 与 rationale",
+        ),
+        label(
+            brief_tables.technique_combo_section(ctx),
+            "全方案技术组合结构表",
+            "判据 5.5；判据中「备料中的全方案技术组合结构表」即本表",
+        ),
+        label(
+            brief_tables.model_trace_expand_section(ctx),
+            "展开对照（5.5 全方案技术组合结构表与展开对照）",
+            "判据 5.5 中「展开对照」对应本小节模型摘要与全部 TCOV 元素展开",
+        ),
+        label(
+            brief_tables.tcov_relation_table_section(ctx),
+            "TCOV 与模型 trace_refs 关系对照（5.5 辅助）",
+            "按 TCOV 汇总 tm_refs 与 model_forms，供核对模型间组合关系",
+        ),
+        label(
+            brief_tables.tp_tc_context_section(ctx),
+            "`TP-TC` 汇总表、`host_tps`（TP-TC 汇总表与 host_tps）",
+            "判据 7.2-a、7.2-c；对应全量备料 g7-tp-tc-context，TP 行亦含 direct_successors",
+        ),
+        label(
+            brief_tables.tp_successor_precondition_section(ctx),
+            "direct_successors 与后继首条前置（判据 7.1-a ②）",
+            "含后继 TP 首条 TC 的 preconditions 与后继 TP 的 startup，并供 7.3-a ② 跨 TP 末位紧邻后继前置推演",
+        ),
+        label(
+            brief_tables.pre_ref_candidates_section(ctx),
+            "备料候选分句（判据 7.1-a ②）",
+            "判据「备料候选分句含否定词是刻意保留的」对应本小节 g7-pre-ref-candidates",
+        ),
+        label(
+            brief_tables.tp_pair_matrix_section(ctx),
+            "跨 TP 两两条件对照（7.1-a、7.3-a relation 顺序参考）",
+            "脚本小节名 g7-tp-pair-matrix",
+        ),
+        label(
+            brief_tables.data_reset_pairs_section(ctx),
+            "`g7-data-reset-pairs` 后继对照表",
+            "判据 7.3-a ②；TP 内紧邻下一条 TC 的 preconditions 在本表，TP 末位跨 TP 后继首条 preconditions 见上方「TP 直接后继与后继首条前置表」",
+        ),
+        label(
+            brief_tables.data_env_ref_diff_section(
+                ctx,
+                (),
+                warn_note=(
+                    "（复审 brief 未复算机械 warn.txt，本附注段不适用；"
+                    "判据 7.3-c 以差集表与原分句为准、不以 warn 清单本身报不符合）"
+                ),
+            ),
+            "`g7-data-env-ref-diff` 差集表与原分句",
+            "判据 7.3-c ③；含 M - R 差集与原分句",
+        ),
+        label(
+            brief_tables.env_and_step0_section(ctx),
+            "`step=\"第 0 步\"` 的 DEC 与 ENV 清单（判据 7.3-b ②）",
+            "判据「brief 附 step=第 0 步 的 DEC」对应本节第 0 步 DEC",
+        ),
+        label(
+            brief_tables.chain_section(ctx),
+            "订正链末端对照表",
+            "判据 8.1-①b、8.1-③b；brief 订正链末端对照表即本表",
+        ),
+        label(
+            brief_tables.reverse_section(ctx),
+            "反向提及索引",
+            "判据 8.1-③b；判据中的「反向提及索引」即本表（脚本小节名 DEC 文本互提反向索引）",
+        ),
+        label(
+            brief_tables.dec_full_table_section(ctx),
+            "全部 DEC 原文与全部后续 DEC（判据 8.1、5.4）",
+            "含每条 DEC 的 source、decision、rationale、alternatives，供核对全部后续 DEC 与 source",
+        ),
+        _render_rereview_dec_changes(material, ctx),
+        brief_tables.label_section(
+            brief_tables.combo_boundary_hint_section(ctx),
+            "Decimal 边界点集与合并参数参考（判据 6.1）",
+            "判据 6.1 提到的边界点集与组合约束参考提示，只作提示不作硬判依据",
+        ),
+        _render_rereview_user_summary(material),
+    ]
+    lines = [
+        vocab.REREVIEW_ATTACHMENTS_SECTION,
+        "",
+        "本表内附各表均为当前六个 JSON 的全量版本（不按 `S` 裁剪上下文行），"
+        "供对 `S` 内对象核对对应判据使用，审查范围仍以 `S` 为准；"
+        "各表属于本 brief 给定材料，附件已提供事实优先读附件，"
+        "不需也不应去翻旧轮 `brief-N.md` 顶替。",
+    ]
+    for section in sections:
+        lines.append("")
+        lines.extend(section)
+    return [report.safe_text(line) for line in lines]
+
+
 def _render_brief(material: _Material) -> str:
-    """渲染复审 brief：判据说明、材料路径、差异表、上下文表与口径对照附表。"""
+    """渲染复审 brief：判据说明、材料路径、判据附件、键清单、差异、上下文与口径附表。"""
     keys_block = [vocab.BRIEF_KEYS_HEADING, ""]
     if material.scope:
         keys_block.extend(material.scope)
@@ -1635,6 +1816,7 @@ def _render_brief(material: _Material) -> str:
         [vocab.REREVIEW_TITLE],
         _render_criteria_section(material),
         _render_paths_section(material),
+        _render_attachments_section(material),
         keys_block,
         _render_diff_section(material),
         _render_context_section(material),

@@ -136,8 +136,14 @@ class ReconcileTests(unittest.TestCase):
 
             r3.write_bytes(b"\xff\xfe\x00bad")
             code, text = run_reconcile(out)
-            self.assertEqual(code, 2)
-            self.assertIn("reconcile 输入错误", text)
+            self.assertEqual(code, 1)
+            self.assertIn(
+                f"组 3：未完成（报告读不了或不是 UTF-8：{r3.resolve()}）",
+                text,
+            )
+            self.assertNotIn("reconcile 输入错误", text)
+            self.assertIn("组 1：通过（应审 1 键）", text)
+            self.assertIn("对账未通过：1 组未完成。", text)
 
             write_file(
                 r3,
@@ -152,14 +158,99 @@ class ReconcileTests(unittest.TestCase):
             self.assertEqual(code, 2)
             self.assertIn("reconcile 输入错误", text)
 
-    def test_reconcile_non_utf8_report_exit_2(self):
+    def test_reconcile_non_utf8_report_exit_1(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = make_out(Path(tmp))
             r1 = out / vocab.REPORT_MD_TEMPLATE.format(1)
             r1.write_bytes(b"\xff\xfe\xfa\x80")
             code, text = run_reconcile(out)
+            self.assertEqual(code, 1)
+            self.assertIn(
+                f"组 1：未完成（报告读不了或不是 UTF-8：{r1.resolve()}）",
+                text,
+            )
+            self.assertNotIn("reconcile 输入错误", text)
+            for n in range(2, 9):
+                self.assertIn(f"组 {n}：通过（应审 1 键）", text)
+            self.assertIn("对账未通过：1 组未完成。", text)
+
+            # GBK 编码的中文报告不是合法 UTF-8，同样归未完成退 1
+            r2 = out / vocab.REPORT_MD_TEMPLATE.format(2)
+            r2.write_bytes(
+                ("测试报告\n" + PASS_TEXT + "\n\n" + vocab.CHECKED_HEADING + "\nTC-2\n").encode(
+                    "gbk"
+                )
+            )
+            code, text = run_reconcile(out)
+            self.assertEqual(code, 1)
+            self.assertIn("组 1：未完成（报告读不了或不是 UTF-8", text)
+            self.assertIn(
+                f"组 2：未完成（报告读不了或不是 UTF-8：{r2.resolve()}）",
+                text,
+            )
+            self.assertIn("对账未通过：2 组未完成。", text)
+
+    def test_reconcile_single_pair_unreadable_report_exit_1(self):
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            brief = write_file(tmp_path / "brief-r.md", make_brief(["TC-9"]))
+            report_path = tmp_path / "report-r.md"
+            report_path.write_bytes(b"\xff\xfe\x81\x80")
+            code, text = run_reconcile(
+                tmp_path, brief=brief, report_path=report_path
+            )
+            self.assertEqual(code, 1)
+            self.assertIn(
+                f"对账：未完成（报告读不了或不是 UTF-8：{report_path.resolve()}）",
+                text,
+            )
+            self.assertIn("对账未通过。", text)
+            self.assertNotIn("reconcile 输入错误", text)
+
+            # 报告存在但读取抛 OSError：同样归未完成退 1，其余组照常处理
+            out = make_out(tmp_path)
+            r4 = out / vocab.REPORT_MD_TEMPLATE.format(4)
+            orig_read_text = Path.read_text
+
+            def fake_read_text(self_path, *args, **kwargs):
+                if self_path == r4:
+                    raise PermissionError("mock 拒绝读取报告")
+                return orig_read_text(self_path, *args, **kwargs)
+
+            with mock.patch.object(Path, "read_text", fake_read_text):
+                code, text = run_reconcile(out)
+            self.assertEqual(code, 1)
+            self.assertIn(
+                f"组 4：未完成（报告读不了或不是 UTF-8：{r4.resolve()}）",
+                text,
+            )
+            self.assertIn("组 1：通过（应审 1 键）", text)
+            self.assertNotIn("reconcile 输入错误", text)
+
+            # brief 非 UTF-8 / 读不了仍属输入错误退 2
+            bad_brief = tmp_path / "bad-brief.md"
+            bad_brief.write_bytes(b"\xff\xfe")
+            code, text = run_reconcile(
+                tmp_path, brief=bad_brief, report_path=report_path
+            )
             self.assertEqual(code, 2)
             self.assertIn("reconcile 输入错误", text)
+
+    def test_aggregate_non_utf8_report_precheck_exit_2(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = make_out(Path(tmp))
+            r1 = out / vocab.REPORT_MD_TEMPLATE.format(1)
+            r1.write_bytes(b"\xff\xfe\xfa\x80")
+            write_file(out / vocab.TABLE_A_MD, "旧表\n")
+            code, text = run_aggregate(out)
+            self.assertEqual(code, 2)
+            self.assertIn("8 组尚未全部通过对账，未生成表 A", text)
+            self.assertIn("报告读不了或不是 UTF-8", text)
+            self.assertEqual(
+                (out / vocab.TABLE_A_MD).read_text(encoding="utf-8"), "旧表\n"
+            )
 
     def test_reconcile_empty_and_pair_keys(self):
         with tempfile.TemporaryDirectory() as tmp:

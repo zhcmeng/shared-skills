@@ -21,7 +21,7 @@ _USAGE_LINES = (
     "  check_docs.py aggregate-reports --out <临时材料目录>",
     "退出码：0 成功；1 有机械错误；2 用法、输入或环境错误。",
     "prep-review 退出码：0 成功；2 用法、输入、环境错误、机械检查未退 0 或规则文件缺失。",
-    "reconcile 退出码：0 全部应审键已核对；1 缺报告、缺已核对段或应审与已核对不一致；2 用法、输入或环境错误。",
+    "reconcile 退出码：0 全部应审键已核对；1 缺报告、报告读不了或不是 UTF-8、缺已核对段或应审与已核对不一致；2 用法、输入或环境错误（含 brief 缺失/读不了/缺应审段/段重复/键非法、报告不是文件或已核对段重复）。",
     "aggregate-reports 退出码：0 表 A 已生成（未结构化解析只附注）；2 用法、输入、环境错误或 8 组未全部通过对账。",
     "  check_docs.py diff <产出目录> --base <提交> [--head <提交或工作区>] --out <文件>",
     "  check_docs.py prep-rereview <产出目录> --base <FIX_BASE> "
@@ -86,6 +86,11 @@ def _render_field(field: schema.Field) -> str:
         parts.append("非空")
     if field.enum is not None:
         parts.append("枚举：" + "、".join(field.enum))
+    ref_prefix = schema.REF_ARRAY_ELEMENT_PREFIX.get(field.name)
+    if field.type == "array" and ref_prefix is not None:
+        parts.append(
+            f"元素=纯 {ref_prefix}<正整数> 编号（^{ref_prefix}[1-9]\\d*$，不含动作文本）"
+        )
     return f"{field.name}（{'；'.join(parts)}）"
 
 

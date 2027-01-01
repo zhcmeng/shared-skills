@@ -1009,7 +1009,7 @@ class MalformedInputTests(unittest.TestCase):
                     "env_refs": [1, 1],
                     "pre_tc_refs": None,
                 },
-                {"id": 5, "data_refs": ["A", "A"]},
+                {"id": 5, "data_refs": ["DATA-1", "DATA-1"]},
             ],
             procedures="not-list",
             coverage_map="not-list",

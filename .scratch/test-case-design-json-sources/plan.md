@@ -8,7 +8,7 @@
 
 - `requirements.md` 与 `nonfunctional-requirements.md` 的 `Status` 均为 `ready`，已在需求环节经用户核对（需求环节提交 `541be6e`）。
 - `requirements.md`「改动项与改动边界」栏中 `skill-judge` 为「进行」、`测评` 为「不进行」：建一个 `skill-judge` 阶段排在全部开发阶段之后；不设测评阶段，不做测试设计、落成与跑测。
-- 版本号：本批修改 `plugin/` 原有内容，版本号抬最后一位、两处保持一致（`plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json`）。制定计划时两处均为 `1.46.22`（原记目标 `1.46.23`）；阶段 6 开工时核实分支基线已含 `1.46.26`、`main` 已到 `1.46.30`，写 `1.46.23` 会降版本，按 `requirements.md`「抬最后一位、两处一致」与仓库 `CLAUDE.md` 版本规则，目标改为 `1.46.31`（高于当前 `main` 的 `1.46.30`）；最终本地合并 `main` 后再复核一次，确保两处一致且高于合并前两边版本。
+- 版本号：本批修改 `plugin/` 原有内容，版本号抬最后一位、两处保持一致（`plugin/.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json`）。制定计划时两处均为 `1.46.22`（原记目标 `1.46.23`）；阶段 6 开工时核实分支基线已含 `1.46.26`、`main` 已到 `1.46.30`，写 `1.46.23` 会降版本，按 `requirements.md`「抬最后一位、两处一致」与仓库 `CLAUDE.md` 版本规则，目标改为 `1.46.31`（高于当前 `main` 的 `1.46.30`）；最终本地合并 `main` 后再复核一次，确保两处一致且高于合并前两边版本。进展补充：阶段 6-2 已将两处抬至 `1.46.31`（提交 `f6f5492`），其后 `main` 被另一会话推进至 `1.46.31`（提交 `a03e501`）；最终本地合并 `main` 前将两处一致抬至高于两边的新版本（计划 `1.46.32`，执行前再查 `main` 版本复核，若 `main` 更高则取两边较高者最后一位 + 1）。
 - 工作区未跟踪目录 `.scratch/test-design-redesign/` 不属于本需求，本计划各阶段本地提交一律排除；只本地提交，不推送到远端。
 
 ## 阶段
@@ -546,7 +546,9 @@
 
 本实施子阶段按 `superpowers:brainstorming` 分档完成确认/设计与实现验证：`python -c` 解析两处 JSON 断言 `version` 相等、严格高于 `1.46.26` 与查询时的 `main` 版本，且差异仅限 `version` 字段（与 `HEAD` 对比 diff）；`README.md` 为一句话作用说明；非 BMP 与 U+FE0F 扫描无命中。
 
-### 阶段 7：skill-judge 审查与修复
+### 阶段 7：skill-judge 审查与修复（已完成）
+
+> 2027-01-01 阶段 7 完成（按用户 `/reload-plugins` 后重载的新版 `coding-workflow` 与 `references/skill-judge-dispatch.md` 规则执行，插件缓存版本 `1.46.31`）：唯一一个 `general-purpose` 子代理（`ae1dabc5b0d7d3175`）负责全部审查与改后复审，加载新版 `shared-skills:skill-judge`（七个组、六条原则，共享参考 `mattpocock-skills:writing-for-agents`）并跑只读 `check_links.py`（0 坏链）；只读审查 worktree 的 `plugin/skills/test-case-design/`（排除 `README.md` 与 `__pycache__/`），问题清单只在对话给出、未建审查报告文件、未写设计或实施计划文档。首轮报 22 项问题（高 2、中 15、低 5），交用户挑选后用户选「中级及以上都修复掉」，修 #1～#17，#18～#22 由用户明确选择不修（按规则不卡完成、不计待定）；改后复审确认 #1～#17 原问题全部修好。后续复审报出的新引入问题与示例残余缺口均先交用户挑选再修：第二轮用户选「都修」修二-1、二-2、一-附；第二轮复审报 1 条新引入中等问题（`DEC-6`/`DEC-7` 的 `rationale` 写入技能参考文件名与节号），用户选「修这 1 项」，修后第三轮复审结论为「用户选中的问题均已修完，且无待定新引入问题：是」。经用户选 #3/#9 批准调整的两处既定约定：`SKILL.md` frontmatter `description` 补「只设计并产出测评方案，不落成可执行测试配置、不执行测试；测试项是技能、规则等给模型使用的内容时，后续落成与跑测用 `/skill-upper`」边界（131 字符）；`reconcile` 报告存在但读不了或非 UTF-8 由 5-4 原设计的退 2 改判该组/该对未完成退 1（brief 缺失/读不了/结构非法等仍退 2），已同步 `review.py`、`SKILL.md`、`异常处理.md` 与测试。#13 保留 `requirements.md` 第 67 行写盘完成标准原句不动，并列补第 0～5 步可观察内容完成条件。其它主要修复：`B28` 扩展 7 类内部引用数组元素纯编号格式校验（未新增或重排 B 编号常量）；`loader.py` `ref_numbers` 单点与区间正则加左边界（中文前导可识别、`TC-5` 不误中 `TC-50`）；复审 brief 新增 `## 判据附件对照表`（抽共用渲染模块 `scripts/tcd/brief_tables.py`）且组 8 brief 明列本轮新增/修改 `DEC` 清单，口径对照附表只收 `S` 外纯对照旧 TC；`review-criteria.md` 对齐复审附件读取依据、`1.2-b` 内联豁免、`8.1-③a` 清单来源与第二段 `条目`/`关联条目` 填写归属；`SKILL.md` 统一第 1/2/3 步建模与选档时间线、补七门之外只告知不建模分支、循环汇总表补齐 8 行且去掉绝对穷举句、终检写含原 `--base` 与 `--legacy-keyword` 原样重跑、回走范围与终止条件对齐；`文档示例.md` 重排 `TP-1`/`TP-2` 顺序与 `pre_tc_refs`、改 `DATA-1.reset_requirement` 与 `ENV-3` 日累计初始化、`TCOV-36` 改可行挂 `TC-30`（45 条全可行）、44 条 `assertion_layer` 统一 `落在输出上`、`TP-2.executor` 为 `脚本`、`DEC` 增至 14 条（第 0 步 3 条、第 1 步恰好 4 条对应四个决定，跨两数组 `1..14` 连号且 `rationale` 不含技能文件名/节号）。新增 `scripts/tcd/brief_tables.py` 与 `tests/test-case-design/test_skill_judge_fixes.py`，`tests/test-case-design/` 共 27 份 `test_*.py`；`checks/verify.sh` 的 `70-version`、`75-include`、`90-test-case-design` 全部通过，`SKILL.md` 14 个二级标题、11 个三级标题与 mermaid 代码块未变，`review-criteria.md` 二级标题集合与顺序未变，全部改动文件非 BMP 与 U+FE0F 字符为 0。按 coding-workflow 总则在本阶段结束时本地提交一次（显式路径 `git add`、提交信息无 AI 署名、不 push、不 `--amend`、不 stash，正常跑 pre-commit 钩子）；本提交之后、合并 `main` 之前再将两处版本号一致抬至高于合并前两边的新版本（计划 `1.46.32`）。
 
 **类型**：skill-judge
 
@@ -560,11 +562,11 @@
 
 **关键实现点**
 
-派单、复审与结束条件照 `plugin/skills/coding-workflow/references/skill-judge-dispatch.md` 执行（到本阶段开始时读该文件与 coding-workflow 第 5 节 skill-judge 段）：用 `Agent` 工具派一个通用子代理负责全部目标，由其通过 Skill 工具加载 `shared-skills:skill-judge` 审各目标出问题清单（只审不改），主代理按清单修复后用 `SendMessage` 交同一个子代理复审，循环直到该子代理判定没有问题；本次新引入与原有旧问题不区分，全部修到没有问题，不交用户挑。本阶段不写设计文档、不写实施计划、不做技术检查、不设状态字段，不调用 `domain-modeling`、`brainstorming`、`writing-plans`、`detailed-design` 或 `criteria-checker`；问题清单只在对话里出，不落盘。
+派单、复审与结束条件照 `plugin/skills/coding-workflow/references/skill-judge-dispatch.md` 执行（本阶段执行时用户已 `/reload-plugins` 并要求重载技能后按新版规则继续，实际执行以缓存 `1.46.31` 的新版 `skill-judge-dispatch.md` 为准）：用 `Agent` 工具派一个 `general-purpose` 子代理负责全部目标，由其通过 Skill 工具加载 `shared-skills:skill-judge` 审各目标出问题清单（只审不改）；拿到首轮问题清单后不自动修改，交用户按编号挑选（可全选、部分选或全不修），只修用户选中的问题；修完用 `SendMessage` 交同一个子代理改后复审，复审报出的新引入问题同样交用户确认再修，直到用户选中的都修完且复审判定没有待定的新引入问题（用户没选的问题不要求修、不卡完成）。本阶段不写设计文档、不写实施计划、不做技术检查、不设状态字段，不调用 `domain-modeling`、`brainstorming`、`writing-plans`、`detailed-design` 或 `criteria-checker`；问题清单只在对话里出，不落盘。
 
 **完成判据**
 
-同一个子代理复审判定全部目标没有问题；本阶段改动已随本阶段结束本地提交（仅本地提交，不推送）。
+同一个子代理复审判定用户选中的问题均已修完且没有待定的新引入问题（按实际执行的新版 `skill-judge-dispatch.md` 结束条件；用户没选的问题不要求修、不卡完成）；本阶段改动已随本阶段结束本地提交（仅本地提交，不推送）。
 
 **补充技能清单**
 
