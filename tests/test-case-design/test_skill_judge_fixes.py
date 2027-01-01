@@ -33,8 +33,7 @@ import check_docs  # noqa: E402
 from tcd import loader, numbering, prepare, report, review, rereview, vocab  # noqa: E402
 from tcd.checks import _rules  # noqa: E402
 
-EXAMPLE_MD = SKILL / "references" / "文档示例.md"
-BLOCK_RE = re.compile(r"```json\r?\n(.*?)\r?\n```", re.S)
+EXAMPLE_DIR = SKILL / "references" / "example"
 
 F_MODEL = loader.FILE_MODEL
 F_CASE = loader.FILE_CASE
@@ -45,22 +44,12 @@ F_DECISION = loader.FILE_DECISION
 
 
 def example_docs() -> dict:
-    """从 references/文档示例.md 还原六份 JSON（每次返回深拷贝）。"""
-    text = EXAMPLE_MD.read_text(encoding="utf-8")
-    lines = text.splitlines()
-    heading_rows = [i for i, line in enumerate(lines) if line.startswith("## ")]
-    sections = {}
-    for pos, start in enumerate(heading_rows):
-        end = heading_rows[pos + 1] if pos + 1 < len(heading_rows) else len(lines)
-        heading = lines[start]
-        for name in loader.SIX_FILES:
-            if f"（{name}）" in heading:
-                body = "\n".join(lines[start + 1:end])
-                blocks = BLOCK_RE.findall(body)
-                if blocks:
-                    sections[name] = json.loads(blocks[0])
-    assert set(sections) == set(loader.SIX_FILES), sections.keys()
-    return copy.deepcopy(sections)
+    """从 references/example/ 读取六份示例 JSON（每次返回深拷贝）。"""
+    docs = {
+        name: json.loads((EXAMPLE_DIR / name).read_text(encoding="utf-8"))
+        for name in loader.SIX_FILES
+    }
+    return copy.deepcopy(docs)
 
 
 def minimal_docs() -> dict:
@@ -568,12 +557,19 @@ class Group8BaselineDecListTests(unittest.TestCase):
     def test_baseline_lists_added_model_and_changed_user_decs(self):
         docs = example_docs()
         dec_doc = docs[F_DECISION]
-        # DEC-12、DEC-13 为新增 model_decisions；DEC-1（user）与 DEC-4（model）为修改
+        # 新增两条 model_decisions，修改一条既有 model_decision 与 DEC-1（user）
+        max_n = max(
+            int(d["id"].split("-")[1])
+            for d in dec_doc["user_decisions"] + dec_doc["model_decisions"]
+        )
+        id1, id2 = f"DEC-{max_n + 1}", f"DEC-{max_n + 2}"
+        model_id = dec_doc["model_decisions"][0]["id"]
+        user_id = dec_doc["user_decisions"][0]["id"]
         m1 = copy.deepcopy(dec_doc["model_decisions"][-1])
-        m1["id"] = "DEC-12"
+        m1["id"] = id1
         m1["decision"] = "补记本轮新增的模型决策一"
         m2 = copy.deepcopy(dec_doc["model_decisions"][-1])
-        m2["id"] = "DEC-13"
+        m2["id"] = id2
         m2["decision"] = "补记本轮新增的模型决策二"
         dec_doc["model_decisions"].extend([m1, m2])
         dec_doc["user_decisions"][0]["decision"] = "用户改定本轮只测主流程"
@@ -583,23 +579,23 @@ class Group8BaselineDecListTests(unittest.TestCase):
             "empty_tree": False,
             "series": {
                 "DEC": {
-                    "added": ["DEC-12", "DEC-13"],
+                    "added": [id1, id2],
                     "deleted": [],
-                    "changed": ["DEC-4", "DEC-1"],
+                    "changed": [model_id, user_id],
                 }
             },
         }
         with tempfile.TemporaryDirectory() as tmp:
             section = self._run_prep(Path(tmp), docs, baseline)
             self.assertIn(
-                "本轮新增 model_decisions 清单：DEC-12、DEC-13", section
+                f"本轮新增 model_decisions 清单：{id1}、{id2}", section
             )
             changed_user_line = next(
                 line for line in section.splitlines()
                 if "本轮修改 user_decisions 清单：" in line
             )
-            self.assertIn("本轮修改 user_decisions 清单：DEC-1", changed_user_line)
-            self.assertNotIn("DEC-4", changed_user_line)
+            self.assertIn(f"本轮修改 user_decisions 清单：{user_id}", changed_user_line)
+            self.assertNotIn(model_id, changed_user_line)
             self.assertIn("本轮新增/本轮修改的 DEC", section)
             self.assertIn("8.1-③a", section)
             self.assertIn("abc1234567890", section)

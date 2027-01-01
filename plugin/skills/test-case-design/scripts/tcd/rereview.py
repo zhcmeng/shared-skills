@@ -558,29 +558,20 @@ def _render_criteria_section(material: _Material) -> list[str]:
         f"- 判据文件：{criteria}。必读 `{vocab.CRITERIA_TOTAL_HEADING}`、"
         f"`{first_group}` 至 `{last_group}`、`{vocab.REREVIEW_CRITERIA_HEADING}`；"
         f"`{vocab.CRITERIA_OVERALL_HEADING}` 只用于整体审查，不适用于复审。",
-        f"- 复审范围：只审 `S` 内每个对象，应用 1～{vocab.GROUP_COUNT} 组全部适用判据；"
-        "机械项一律不查不报；`S` 由脚本机械算出，"
-        f"旧 `TC` 不进 `S` 与 `{vocab.CHECKED_HEADING}`。",
-        f"- 复审报告写到：{report_path}（唯一允许写的文件）；"
-        f"按 `{vocab.REREVIEW_CRITERIA_HEADING}` 的四段结构写："
-        "`## 上轮不符合项复核`、`## 新引入问题与波及核对不符合项`、"
-        f"`## 范围外观察`、最后写 `{vocab.CHECKED_HEADING}`；"
-        f"`{vocab.CHECKED_HEADING}` 每行一个 `S` 内完整编号，须覆盖 `S` 全集。",
-        "- `R.1-口径`：跨条目口径冲突报在本轮改动 TC 上，"
-        "`关联条目` 写对照旧 TC；改动锚点口径对照附表只列不在 `S` 内的"
-        f"纯对照旧 TC（只读对照），`{vocab.CHECKED_HEADING}` 始终按 `S` "
-        "应审键清单填写。",
-        "- 判据附件对照表：本 brief 内附的判据附件对照表已给齐全量判据附件与索引"
-        "（不按 `S` 裁掉上下文行），供对 `S` 内对象核对对应判据使用，"
-        "审查范围仍以 `S` 为准；属于 brief 给定材料，不需也不应去翻旧轮 "
-        "`brief-N.md` 顶替。",
-        "- 工具硬边界：只用 `Read`/`Grep`/`Glob` 只读六个 JSON、依据文件、"
-        "本 brief 给定材料（含本文件内附的判据附件对照表、跨条目上下文表与"
-        "改动锚点口径对照附表，附件已给事实优先读附件）、`review-criteria.md` "
-        "与派单给定的源码路径；六个 JSON 原文亦可按判据核对；"
-        "不改六个 JSON 与 git 状态；不另找旧轮 `brief-N.md`、README 或其它"
-        "历史产物顶替 brief 附件；不派子代理；不执行被测程序；"
-        "不运行临时脚本验证被测行为；只写自己的报告文件。",
+        f"- 复审范围与判据适用：按 `{vocab.REREVIEW_CRITERIA_HEADING}` 的"
+        "「一、复审范围与判据」节执行；本轮应审键清单 `S` 见本 brief 的"
+        "「reconcile 应审键清单」节。",
+        f"- 复审报告写到：{report_path}（唯一允许写的文件）；报告四段结构、"
+        f"各段口径与 `{vocab.CHECKED_HEADING}` 写法按 "
+        f"`{vocab.REREVIEW_CRITERIA_HEADING}` 的「三、复审报告结构」节与 "
+        f"`{vocab.CRITERIA_TOTAL_HEADING}` 第 6 条执行。",
+        f"- 判据材料与窄核对口径：`R.1-口径` 与改动锚点口径对照附表用法按 "
+        f"`{vocab.REREVIEW_CRITERIA_HEADING}` 的窄核对与材料读取说明执行；"
+        f"本 brief 内附的判据附件对照表等附件属判据文件 "
+        f"`{vocab.CRITERIA_TOTAL_HEADING}` 第 4 条的「brief 给定材料」，"
+        "不翻旧轮 `brief-N.md` 顶替。",
+        f"- 工具与只读硬边界：按 `{vocab.CRITERIA_TOTAL_HEADING}` 第 4、5 条执行，"
+        f"唯一允许写的文件为上述复审报告路径（{report_path}）。",
     ]
 
 

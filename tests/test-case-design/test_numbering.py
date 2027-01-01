@@ -17,7 +17,6 @@ from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 SCRIPTS = HERE.parent.parent / "plugin" / "skills" / "test-case-design" / "scripts"
-SKILL_DIR = HERE.parent.parent / "plugin" / "skills" / "test-case-design"
 sys.path.insert(0, str(SCRIPTS))
 from tcd import loader, numbering, vocab  # noqa: E402
 
@@ -61,9 +60,11 @@ class ConfigTests(unittest.TestCase):
         self.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name)
 
-    def test_skill_template_is_empty_extra_series(self):
-        text = (SKILL_DIR / "numbering.json").read_text(encoding="utf-8")
-        self.assertEqual(json.loads(text), {"extra_series": []})
+    def test_explicit_empty_extra_series(self):
+        write_config(self.root, {"extra_series": []})
+        code, out = run_cmd(numbering.cmd_issue, self.root, "TC-", 1)
+        self.assertEqual(code, 0)
+        self.assertEqual(out, "TC-1\n")
 
     def test_config_defaults_and_valid_extra(self):
         code, out = run_cmd(numbering.cmd_issue, self.root, "TC-", 1)

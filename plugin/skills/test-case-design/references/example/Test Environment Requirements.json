@@ -1,0 +1,22 @@
+{
+  "environment_items": [
+    {
+      "id": "ENV-1",
+      "english_name": "test_procedure_host",
+      "item_name": "测试规程运行主机",
+      "description": "本机：运行测试规程的机器，已装 Python 3 与 git。"
+    },
+    {
+      "id": "ENV-2",
+      "english_name": "system_under_test_host",
+      "item_name": "被测侧执行主机",
+      "description": "本机：运行测试项 ATM 模拟器的机器，与测试规程运行主机是同一台本机。"
+    },
+    {
+      "id": "ENV-3",
+      "english_name": "atm_simulator",
+      "item_name": "ATM 模拟器环境",
+      "description": "Python 3.13 的 ATM 模拟器环境：模拟读卡、输入密码、取款金额校验与出钞、账户余额与日累计限额；卡与账户余额按 DATA-1 装入，会话初始化时可把当日累计取款金额设为指定初值（用于构造日累计边界的搭场子数据准备，不属于被测业务取款交易），默认初值为 0 元。"
+    }
+  ]
+}

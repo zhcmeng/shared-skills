@@ -1,0 +1,1355 @@
+{
+  "coverage_items": [
+    {
+      "id": "TCOV-1",
+      "english_name": "transition_t1_insert_card",
+      "description": "有效转换 T1：待机收到插卡事件转为已插卡并读取卡信息",
+      "technique": "状态转移测试",
+      "variant": "全转移",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-1",
+          "element_ids": ["T1"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-2",
+      "english_name": "transition_t2_enter_password",
+      "description": "有效转换 T2：已插卡且卡有效时输入密码转为已验证并显示菜单",
+      "technique": "状态转移测试",
+      "variant": "全转移",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-1",
+          "element_ids": ["T2"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-3",
+      "english_name": "transition_t3_timeout_eject_card",
+      "description": "有效转换 T3：已验证状态超过 60 秒未操作收到超时事件，退卡并回到待机",
+      "technique": "状态转移测试",
+      "variant": "全转移",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-1",
+          "element_ids": ["T3"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-4",
+      "english_name": "transition_t4_confirm_withdraw",
+      "description": "有效转换 T4：已验证状态确认不超过可用余额的取款，进入处理中并扣款出钞",
+      "technique": "状态转移测试",
+      "variant": "全转移",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-1",
+          "element_ids": ["T4"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-5",
+      "english_name": "transition_t5_cash_dispensed",
+      "description": "有效转换 T5：处理中收到出钞完成事件，退卡并回到待机",
+      "technique": "状态转移测试",
+      "variant": "全转移",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-1",
+          "element_ids": ["T5"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-6",
+      "english_name": "transition_t6_idle_enter_password_invalid",
+      "description": "无效转换 T6：待机状态下收到输入密码事件，状态保持待机",
+      "technique": "状态转移测试",
+      "variant": "全转移",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-1",
+          "element_ids": ["T6"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-7",
+      "english_name": "transition_t7_idle_timeout_invalid",
+      "description": "无效转换 T7：待机状态下收到超时事件，状态保持待机",
+      "technique": "状态转移测试",
+      "variant": "全转移",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-1",
+          "element_ids": ["T7"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-8",
+      "english_name": "transition_t8_idle_confirm_withdraw_invalid",
+      "description": "无效转换 T8：待机状态下收到确认取款事件，状态保持待机",
+      "technique": "状态转移测试",
+      "variant": "全转移",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-1",
+          "element_ids": ["T8"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-9",
+      "english_name": "transition_t9_idle_cash_dispensed_invalid",
+      "description": "无效转换 T9：待机状态下收到出钞完成事件，状态保持待机",
+      "technique": "状态转移测试",
+      "variant": "全转移",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-1",
+          "element_ids": ["T9"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-10",
+      "english_name": "transition_t10_card_inserted_insert_card_invalid",
+      "description": "无效转换 T10：已插卡状态下收到插卡事件，状态保持已插卡",
+      "technique": "状态转移测试",
+      "variant": "全转移",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-1",
+          "element_ids": ["T10"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-11",
+      "english_name": "transition_t11_card_inserted_timeout_invalid",
+      "description": "无效转换 T11：已插卡状态下收到超时事件，状态保持已插卡",
+      "technique": "状态转移测试",
+      "variant": "全转移",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-1",
+          "element_ids": ["T11"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-12",
+      "english_name": "transition_t12_card_inserted_confirm_withdraw_invalid",
+      "description": "无效转换 T12：已插卡状态下收到确认取款事件，状态保持已插卡",
+      "technique": "状态转移测试",
+      "variant": "全转移",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-1",
+          "element_ids": ["T12"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-13",
+      "english_name": "transition_t13_card_inserted_cash_dispensed_invalid",
+      "description": "无效转换 T13：已插卡状态下收到出钞完成事件，状态保持已插卡",
+      "technique": "状态转移测试",
+      "variant": "全转移",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-1",
+          "element_ids": ["T13"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-14",
+      "english_name": "transition_t14_verified_insert_card_invalid",
+      "description": "无效转换 T14：已验证状态下收到插卡事件，状态保持已验证",
+      "technique": "状态转移测试",
+      "variant": "全转移",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-1",
+          "element_ids": ["T14"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-15",
+      "english_name": "transition_t15_verified_enter_password_invalid",
+      "description": "无效转换 T15：已验证状态下收到输入密码事件，状态保持已验证",
+      "technique": "状态转移测试",
+      "variant": "全转移",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-1",
+          "element_ids": ["T15"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-16",
+      "english_name": "transition_t16_verified_cash_dispensed_invalid",
+      "description": "无效转换 T16：已验证状态下收到出钞完成事件，状态保持已验证",
+      "technique": "状态转移测试",
+      "variant": "全转移",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-1",
+          "element_ids": ["T16"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-17",
+      "english_name": "transition_t17_processing_insert_card_invalid",
+      "description": "无效转换 T17：处理中状态下收到插卡事件，状态保持处理中",
+      "technique": "状态转移测试",
+      "variant": "全转移",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-1",
+          "element_ids": ["T17"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-18",
+      "english_name": "transition_t18_processing_enter_password_invalid",
+      "description": "无效转换 T18：处理中状态下收到输入密码事件，状态保持处理中",
+      "technique": "状态转移测试",
+      "variant": "全转移",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-1",
+          "element_ids": ["T18"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-19",
+      "english_name": "transition_t19_processing_timeout_invalid",
+      "description": "无效转换 T19：处理中状态下收到超时事件，状态保持处理中",
+      "technique": "状态转移测试",
+      "variant": "全转移",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-1",
+          "element_ids": ["T19"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-20",
+      "english_name": "transition_t20_processing_confirm_withdraw_invalid",
+      "description": "无效转换 T20：处理中状态下收到确认取款事件，状态保持处理中",
+      "technique": "状态转移测试",
+      "variant": "全转移",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-1",
+          "element_ids": ["T20"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-21",
+      "english_name": "rule_r1_withdraw_allowed",
+      "description": "规则 R1：未挂失且未超限额允许出钞",
+      "technique": "判定表测试",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-2",
+          "element_ids": ["R1"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-22",
+      "english_name": "rule_r2_card_lost_rejected",
+      "description": "规则 R2：已挂失合并列拒绝（覆盖金额未超与超限额）",
+      "technique": "判定表测试",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-2",
+          "element_ids": ["R2"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-23",
+      "english_name": "rule_r3_over_limit_rejected",
+      "description": "规则 R3：超单笔限额拒绝交易",
+      "technique": "判定表测试",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-2",
+          "element_ids": ["R3"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-24",
+      "english_name": "leaf_amount_small",
+      "description": "分类树叶节点 L-AMT-S：金额档为小额（<=1000）",
+      "technique": "分类树方法",
+      "variant": "最小化",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-3",
+          "element_ids": ["L-AMT-S"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-25",
+      "english_name": "leaf_amount_medium",
+      "description": "分类树叶节点 L-AMT-M：金额档为中额（1000-50000）",
+      "technique": "分类树方法",
+      "variant": "最小化",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-3",
+          "element_ids": ["L-AMT-M"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-26",
+      "english_name": "leaf_amount_over_limit",
+      "description": "分类树叶节点 L-AMT-L：金额档为超限（>50000）",
+      "technique": "分类树方法",
+      "variant": "最小化",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-3",
+          "element_ids": ["L-AMT-L"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-27",
+      "english_name": "leaf_channel_self",
+      "description": "分类树叶节点 L-CH-SELF：渠道为本行 ATM",
+      "technique": "分类树方法",
+      "variant": "最小化",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-3",
+          "element_ids": ["L-CH-SELF"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-28",
+      "english_name": "leaf_channel_other",
+      "description": "分类树叶节点 L-CH-OTHER：渠道为跨行 ATM",
+      "technique": "分类树方法",
+      "variant": "最小化",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-3",
+          "element_ids": ["L-CH-OTHER"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-29",
+      "english_name": "eqclass_amount_valid",
+      "description": "有效等价类 EC-1：0 < 金额 ≤ 50000",
+      "technique": "等价类划分",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-4",
+          "element_ids": ["EC-1"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-30",
+      "english_name": "eqclass_amount_nonpositive",
+      "description": "无效等价类 EC-2：金额 ≤ 0（零或负数）",
+      "technique": "等价类划分",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-4",
+          "element_ids": ["EC-2"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-31",
+      "english_name": "eqclass_amount_over_limit",
+      "description": "无效等价类 EC-3：金额 > 50000（超单笔限额）",
+      "technique": "等价类划分",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-4",
+          "element_ids": ["EC-3"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-32",
+      "english_name": "combo_self_debit",
+      "description": "组合：渠道=本行，卡种=借记卡",
+      "technique": "组合测试",
+      "variant": "完全组合",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-5",
+          "element_ids": ["渠道=本行", "卡种=借记卡"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-33",
+      "english_name": "combo_self_credit",
+      "description": "组合：渠道=本行，卡种=信用卡",
+      "technique": "组合测试",
+      "variant": "完全组合",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-5",
+          "element_ids": ["渠道=本行", "卡种=信用卡"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-34",
+      "english_name": "combo_other_debit",
+      "description": "组合：渠道=跨行，卡种=借记卡",
+      "technique": "组合测试",
+      "variant": "完全组合",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-5",
+          "element_ids": ["渠道=跨行", "卡种=借记卡"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-35",
+      "english_name": "combo_other_credit",
+      "description": "组合：渠道=跨行，卡种=信用卡",
+      "technique": "组合测试",
+      "variant": "完全组合",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-5",
+          "element_ids": ["渠道=跨行", "卡种=信用卡"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-36",
+      "english_name": "amount_boundary_min_outside_zero",
+      "description": "单笔取款金额下边界外一个步长值 0 元拒绝交易",
+      "technique": "边界值分析",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-6",
+          "element_ids": ["B-MIN"]
+        }
+      ],
+      "infeasible_reason": "",
+      "target_value": 0
+    },
+    {
+      "id": "TCOV-37",
+      "english_name": "amount_boundary_min_100",
+      "description": "单笔取款金额下边界值 100 元可正常出钞",
+      "technique": "边界值分析",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-6",
+          "element_ids": ["B-MIN"]
+        }
+      ],
+      "infeasible_reason": "",
+      "target_value": 100
+    },
+    {
+      "id": "TCOV-38",
+      "english_name": "amount_boundary_max_50000",
+      "description": "单笔取款金额上边界值 50000 元可正常出钞",
+      "technique": "边界值分析",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-6",
+          "element_ids": ["B-MAX"]
+        }
+      ],
+      "infeasible_reason": "",
+      "target_value": 50000
+    },
+    {
+      "id": "TCOV-39",
+      "english_name": "amount_boundary_max_outside_50100",
+      "description": "单笔取款金额上边界外一个步长值 50100 元拒绝交易",
+      "technique": "边界值分析",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-6",
+          "element_ids": ["B-MAX"]
+        }
+      ],
+      "infeasible_reason": "",
+      "target_value": 50100
+    },
+    {
+      "id": "TCOV-40",
+      "english_name": "scenario_normal_withdraw_flow",
+      "description": "场景 SC-1（主场景）：正常取款主流程",
+      "technique": "场景测试",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-7",
+          "element_ids": ["SC-1"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-41",
+      "english_name": "scenario_wrong_password_eject",
+      "description": "场景 SC-2（备选场景）：密码错误退卡",
+      "technique": "场景测试",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-7",
+          "element_ids": ["SC-2"]
+        }
+      ],
+      "infeasible_reason": ""
+    },
+    {
+      "id": "TCOV-42",
+      "english_name": "daily_boundary_min_outside_zero",
+      "description": "日累计取款金额下边界外一个步长值 0 元（当日尚未取款）",
+      "technique": "边界值分析",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-8",
+          "element_ids": ["B-DAY-MIN"]
+        }
+      ],
+      "infeasible_reason": "",
+      "target_value": 0
+    },
+    {
+      "id": "TCOV-43",
+      "english_name": "daily_boundary_min_100",
+      "description": "日累计取款金额下边界值 100 元可正常计入累计",
+      "technique": "边界值分析",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-8",
+          "element_ids": ["B-DAY-MIN"]
+        }
+      ],
+      "infeasible_reason": "",
+      "target_value": 100
+    },
+    {
+      "id": "TCOV-44",
+      "english_name": "daily_boundary_max_200000",
+      "description": "日累计取款金额上边界值 200000 元可正常出钞",
+      "technique": "边界值分析",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-8",
+          "element_ids": ["B-DAY-MAX"]
+        }
+      ],
+      "infeasible_reason": "",
+      "target_value": 200000
+    },
+    {
+      "id": "TCOV-45",
+      "english_name": "daily_boundary_max_outside_200100",
+      "description": "日累计取款金额上边界外一个步长值 200100 元拒绝交易",
+      "technique": "边界值分析",
+      "variant": "",
+      "trace_refs": [
+        {
+          "tm_ref": "TM-8",
+          "element_ids": ["B-DAY-MAX"]
+        }
+      ],
+      "infeasible_reason": "",
+      "target_value": 200100
+    }
+  ],
+  "cases": [
+    {
+      "id": "TC-1",
+      "english_name": "insert_card_enters_card_inserted_state",
+      "goal": "验证状态转换 T1：待机状态下插卡，ATM 进入已插卡状态并读取卡信息。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡；先执行 TC-9，其结束后 ATM 仍处未插卡的待机状态。",
+      "input": "在待机状态插入 DATA-1 的测试卡。",
+      "expected": "ATM 进入已插卡状态，读出卡信息并在屏幕提示输入密码。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": ["TC-9"]
+    },
+    {
+      "id": "TC-2",
+      "english_name": "enter_correct_password_enters_verified_state",
+      "goal": "验证状态转换 T2：已插卡状态输入正确密码，ATM 进入已验证状态并显示功能菜单。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡；先执行 TC-13，ATM 仍处于已插卡状态。",
+      "input": "在已插卡状态输入正确密码。",
+      "expected": "ATM 进入已验证状态，屏幕显示功能菜单。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": ["TC-13"]
+    },
+    {
+      "id": "TC-3",
+      "english_name": "verified_timeout_ejects_card_to_idle",
+      "goal": "验证状态转换 T3：已验证状态超过 60 秒未操作，ATM 退卡并回到待机状态。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡（前一条跑完后余额已复位为 50000 元、日累计已复位为 0 元）；前一条用例完成后已退卡回到待机，本条输入前先插入该测试卡并输入正确密码，使 ATM 进入已验证状态并显示功能菜单。",
+      "input": "在已验证状态等待超过 60 秒不进行任何操作。",
+      "expected": "ATM 退回待机状态并退卡，屏幕提示超时。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-4",
+      "english_name": "confirmed_withdraw_enters_processing_state",
+      "goal": "验证状态转换 T4：已验证状态确认不超过可用余额的取款金额，ATM 进入处理中状态并扣款出钞。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡（前一条跑完后余额已复位为 50000 元、日累计已复位为 0 元，卡状态保持未挂失）；本条输入前确保 ATM 处于已验证状态：若当前未插卡、卡片已退出或未处于已验证状态，先插入该测试卡并输入正确密码，使 ATM 进入已验证状态并显示功能菜单。",
+      "input": "在已验证状态输入 1000 元并确认。",
+      "expected": "ATM 进入处理中状态，扣款并出钞 1000 元。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-5",
+      "english_name": "cash_dispensed_ejects_card_to_idle",
+      "goal": "验证状态转换 T5：处理中状态出钞完成后，ATM 退卡并回到待机状态。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡；先执行 TC-20，ATM 仍处于处理中状态。",
+      "input": "在处理中状态等待出钞完成。",
+      "expected": "ATM 退卡并回到待机状态。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": ["TC-20"]
+    },
+    {
+      "id": "TC-6",
+      "english_name": "idle_enter_password_keeps_idle",
+      "goal": "验证无效转换 T6：待机状态下收到输入密码事件，ATM 状态保持待机。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡；规程启动后 ATM 处于未插卡的待机状态。",
+      "input": "在待机状态触发输入密码事件。",
+      "expected": "ATM 状态保持待机，不进入其他状态。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-7",
+      "english_name": "idle_timeout_keeps_idle",
+      "goal": "验证无效转换 T7：待机状态下收到超时事件，ATM 状态保持待机。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡；先执行 TC-6，其结束后 ATM 仍处未插卡的待机状态。",
+      "input": "在待机状态触发超时事件。",
+      "expected": "ATM 状态保持待机，不进入其他状态。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": ["TC-6"]
+    },
+    {
+      "id": "TC-8",
+      "english_name": "idle_confirm_withdraw_keeps_idle",
+      "goal": "验证无效转换 T8：待机状态下收到确认取款事件，ATM 状态保持待机。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡；先执行 TC-7，其结束后 ATM 仍处未插卡的待机状态。",
+      "input": "在待机状态触发确认取款事件。",
+      "expected": "ATM 状态保持待机，不进入其他状态。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": ["TC-7"]
+    },
+    {
+      "id": "TC-9",
+      "english_name": "idle_cash_dispensed_keeps_idle",
+      "goal": "验证无效转换 T9：待机状态下收到出钞完成事件，ATM 状态保持待机。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡；先执行 TC-8，其结束后 ATM 仍处未插卡的待机状态。",
+      "input": "在待机状态触发出钞完成事件。",
+      "expected": "ATM 状态保持待机，不进入其他状态。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": ["TC-8"]
+    },
+    {
+      "id": "TC-10",
+      "english_name": "card_inserted_insert_card_keeps_state",
+      "goal": "验证无效转换 T10：已插卡状态下收到插卡事件，ATM 状态保持已插卡。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡；先执行 TC-1，ATM 处于已插卡状态。",
+      "input": "在已插卡状态再次触发插卡事件。",
+      "expected": "ATM 状态保持已插卡，不进入其他状态。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": ["TC-1"]
+    },
+    {
+      "id": "TC-11",
+      "english_name": "card_inserted_timeout_keeps_state",
+      "goal": "验证无效转换 T11：已插卡状态下收到超时事件，ATM 状态保持已插卡。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡；先执行 TC-10，ATM 仍处于已插卡状态。",
+      "input": "在已插卡状态触发超时事件。",
+      "expected": "ATM 状态保持已插卡，不进入其他状态。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": ["TC-10"]
+    },
+    {
+      "id": "TC-12",
+      "english_name": "card_inserted_confirm_withdraw_keeps_state",
+      "goal": "验证无效转换 T12：已插卡状态下收到确认取款事件，ATM 状态保持已插卡。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡；先执行 TC-11，ATM 仍处于已插卡状态。",
+      "input": "在已插卡状态触发确认取款事件。",
+      "expected": "ATM 状态保持已插卡，不进入其他状态。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": ["TC-11"]
+    },
+    {
+      "id": "TC-13",
+      "english_name": "card_inserted_cash_dispensed_keeps_state",
+      "goal": "验证无效转换 T13：已插卡状态下收到出钞完成事件，ATM 状态保持已插卡。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡；先执行 TC-12，ATM 仍处于已插卡状态。",
+      "input": "在已插卡状态触发出钞完成事件。",
+      "expected": "ATM 状态保持已插卡，不进入其他状态。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": ["TC-12"]
+    },
+    {
+      "id": "TC-14",
+      "english_name": "verified_insert_card_keeps_state",
+      "goal": "验证无效转换 T14：已验证状态下收到插卡事件，ATM 状态保持已验证。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡；先执行 TC-2，ATM 处于已验证状态。",
+      "input": "在已验证状态触发插卡事件。",
+      "expected": "ATM 状态保持已验证，不进入其他状态。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": ["TC-2"]
+    },
+    {
+      "id": "TC-15",
+      "english_name": "verified_enter_password_keeps_state",
+      "goal": "验证无效转换 T15：已验证状态下收到输入密码事件，ATM 状态保持已验证。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡；先执行 TC-14，ATM 仍处于已验证状态。",
+      "input": "在已验证状态再次触发输入密码事件。",
+      "expected": "ATM 状态保持已验证，不进入其他状态。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": ["TC-14"]
+    },
+    {
+      "id": "TC-16",
+      "english_name": "verified_cash_dispensed_keeps_state",
+      "goal": "验证无效转换 T16：已验证状态下收到出钞完成事件，ATM 状态保持已验证。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡；先执行 TC-15，ATM 仍处于已验证状态。",
+      "input": "在已验证状态触发出钞完成事件。",
+      "expected": "ATM 状态保持已验证，不进入其他状态。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": ["TC-15"]
+    },
+    {
+      "id": "TC-17",
+      "english_name": "processing_insert_card_keeps_state",
+      "goal": "验证无效转换 T17：处理中状态下收到插卡事件，ATM 状态保持处理中。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡；先执行 TC-4，ATM 处于处理中状态。",
+      "input": "在处理中状态触发插卡事件。",
+      "expected": "ATM 状态保持处理中，不进入其他状态。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": ["TC-4"]
+    },
+    {
+      "id": "TC-18",
+      "english_name": "processing_enter_password_keeps_state",
+      "goal": "验证无效转换 T18：处理中状态下收到输入密码事件，ATM 状态保持处理中。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡；先执行 TC-17，ATM 仍处于处理中状态。",
+      "input": "在处理中状态触发输入密码事件。",
+      "expected": "ATM 状态保持处理中，不进入其他状态。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": ["TC-17"]
+    },
+    {
+      "id": "TC-19",
+      "english_name": "processing_timeout_keeps_state",
+      "goal": "验证无效转换 T19：处理中状态下收到超时事件，ATM 状态保持处理中。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡；先执行 TC-18，ATM 仍处于处理中状态。",
+      "input": "在处理中状态触发超时事件。",
+      "expected": "ATM 状态保持处理中，不进入其他状态。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": ["TC-18"]
+    },
+    {
+      "id": "TC-20",
+      "english_name": "processing_confirm_withdraw_keeps_state",
+      "goal": "验证无效转换 T20：处理中状态下收到确认取款事件，ATM 状态保持处理中。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡；先执行 TC-19，ATM 仍处于处理中状态。",
+      "input": "在处理中状态再次触发确认取款事件。",
+      "expected": "ATM 状态保持处理中，不进入其他状态。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": ["TC-19"]
+    },
+    {
+      "id": "TC-21",
+      "english_name": "rule_r1_withdraw_allowed_case",
+      "goal": "验证判定表规则 R1：卡未挂失且单笔金额未超限额时允许出钞。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡（前一条跑完后余额已复位为 50000 元、日累计已复位为 0 元）；前一条用例完成后已退卡回到待机，本条输入前先插入该测试卡并输入正确密码，使 ATM 进入已验证状态并显示功能菜单。",
+      "input": "在已验证状态输入未超单笔限额的取款金额 1000 元并确认。",
+      "expected": "卡未挂失且单笔金额未超限额，ATM 允许出钞 1000 元，完成后退卡回到待机。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-22",
+      "english_name": "rule_r2_lost_card_rejected_case",
+      "goal": "验证判定表规则 R2：卡已挂失时拒绝交易并提示原因（覆盖金额未超限额与超限额两种组合）。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡；先执行 TC-16，ATM 仍处于已验证状态。",
+      "input": "在已验证状态把 DATA-1 测试卡置为已挂失，分别输入金额 1000 元、50100 元并确认。",
+      "expected": "两次都拒绝交易，屏幕提示卡已挂失，不出钞。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": ["TC-16"]
+    },
+    {
+      "id": "TC-23",
+      "english_name": "rule_r3_over_limit_rejected_case",
+      "goal": "验证判定表规则 R3：卡未挂失但单笔金额超过限额时拒绝交易。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好测试卡（前一条跑完后卡状态已由数据复位恢复为未挂失、账户余额恢复为 50000 元、当日累计恢复为 0 元）；本条输入前确保 ATM 处于已验证状态：若当前未插卡、卡片已退出或未处于已验证状态，先插入该测试卡并输入正确密码，使 ATM 进入已验证状态并显示功能菜单。",
+      "input": "在已验证状态输入超单笔限额的取款金额 50100 元并确认。",
+      "expected": "ATM 拒绝交易，屏幕提示超过单笔限额，不出钞。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-24",
+      "english_name": "leaf_amount_small_case",
+      "goal": "验证分类树叶节点 L-AMT-S：小额档（<=1000）取款按小额档处理。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡（前一条跑完后余额已复位为 50000 元、日累计已复位为 0 元，卡状态保持未挂失）；本条输入前确保 ATM 处于已验证状态：若当前未插卡、卡片已退出或未处于已验证状态，先插入该测试卡并输入正确密码，使 ATM 进入已验证状态并显示功能菜单。",
+      "input": "在已验证状态、本行 ATM 渠道下输入小额档金额 1000 元并确认。",
+      "expected": "ATM 按小额档受理取款，进入处理中状态并出钞 1000 元，完成后退卡回到待机。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-25",
+      "english_name": "leaf_amount_medium_case",
+      "goal": "验证分类树叶节点 L-AMT-M：中额档（1000-50000）取款按中额档处理。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡（前一条跑完后余额已复位为 50000 元、日累计已复位为 0 元）；前一条用例完成后已退卡回到待机，本条输入前先插入该测试卡并输入正确密码，使 ATM 重新进入已验证状态并显示功能菜单。",
+      "input": "在已验证状态、本行 ATM 渠道下输入中额档金额 5000 元并确认。",
+      "expected": "ATM 按中额档受理取款，进入处理中状态并出钞 5000 元，完成后退卡回到待机。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-26",
+      "english_name": "leaf_amount_over_limit_case",
+      "goal": "验证分类树叶节点 L-AMT-L：超限档（>50000）金额的取款被拒绝。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡（前一条跑完后余额已复位为 50000 元、日累计已复位为 0 元，卡状态保持未挂失）；本条输入前确保 ATM 处于已验证状态：若当前未插卡、卡片已退出或未处于已验证状态，先插入该测试卡并输入正确密码，使 ATM 进入已验证状态并显示功能菜单。",
+      "input": "在已验证状态、本行 ATM 渠道下输入超限金额 60000 元并确认。",
+      "expected": "ATM 拒绝交易，屏幕提示超过单笔限额，不出钞。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-27",
+      "english_name": "leaf_channel_self_case",
+      "goal": "验证分类树叶节点 L-CH-SELF：本行 ATM 渠道的取款按本行渠道处理。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡（前一条跑完后余额已复位为 50000 元、日累计已复位为 0 元）；前一条用例完成后已退卡回到待机，本条输入前先插入该测试卡并输入正确密码，使 ATM 重新进入已验证状态并显示功能菜单。",
+      "input": "在已验证状态选择本行 ATM 渠道，输入 1000 元并确认。",
+      "expected": "ATM 按本行 ATM 渠道受理取款，进入处理中状态并出钞 1000 元，完成后退卡回到待机。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-28",
+      "english_name": "leaf_channel_other_case",
+      "goal": "验证分类树叶节点 L-CH-OTHER：跨行 ATM 渠道的取款按跨行渠道处理。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡（前一条跑完后余额已复位为 50000 元、日累计已复位为 0 元）；前一条用例完成后已退卡回到待机，本条输入前先插入该测试卡并输入正确密码，使 ATM 重新进入已验证状态并显示功能菜单。",
+      "input": "在已验证状态选择跨行 ATM 渠道，输入 1000 元并确认。",
+      "expected": "ATM 按跨行 ATM 渠道受理取款，进入处理中状态并出钞 1000 元，完成后退卡回到待机。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-29",
+      "english_name": "valid_amount_withdraw_success",
+      "goal": "验证有效等价类 EC-1：取款金额满足 0 < 金额 ≤ 50000 时取款成功。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡（前一条跑完后余额已复位为 50000 元、日累计已复位为 0 元）；前一条用例完成后已退卡回到待机，本条输入前先插入该测试卡并输入正确密码，使 ATM 重新进入已验证状态并显示功能菜单。",
+      "input": "在已验证状态输入取款金额 1000 元并确认。",
+      "expected": "取款成功，ATM 进入处理中状态并出钞 1000 元，完成后退卡回到待机。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-30",
+      "english_name": "zero_or_negative_amount_rejected",
+      "goal": "验证无效等价类 EC-2 与单笔金额下边界外点 0 元：输入 0 元（≤0 且低于 100 元下限）取款被拒绝。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡（前一条跑完后余额已复位为 50000 元、日累计已复位为 0 元）；前一条用例退卡后 ATM 处于未插卡待机状态，本条输入前先插入该测试卡并输入正确密码，使 ATM 进入已验证状态并显示功能菜单。",
+      "input": "在已验证状态输入取款金额 0 元并确认。",
+      "expected": "ATM 拒绝交易，屏幕提示金额无效，不出钞。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-31",
+      "english_name": "amount_over_single_limit_rejected",
+      "goal": "验证无效等价类 EC-3：取款金额 > 50000（超单笔限额）时被拒绝。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡（前一条跑完后余额已复位为 50000 元、日累计已复位为 0 元，卡状态保持未挂失）；本条输入前确保 ATM 处于已验证状态：若当前未插卡、卡片已退出或未处于已验证状态，先插入该测试卡并输入正确密码，使 ATM 进入已验证状态并显示功能菜单。",
+      "input": "在已验证状态输入取款金额 50100 元并确认。",
+      "expected": "ATM 拒绝交易，屏幕提示超过单笔限额，不出钞。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-32",
+      "english_name": "self_debit_withdraw_case",
+      "goal": "验证组合（渠道=本行，卡种=借记卡）：本行 ATM 使用借记卡取款成功。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡（前一条跑完后余额已复位为 50000 元、日累计已复位为 0 元）；前一条用例完成后已退卡回到待机，本条输入前先插入该测试卡并输入正确密码，使 ATM 重新进入已验证状态并显示功能菜单。",
+      "input": "在已验证状态选择本行 ATM 渠道，用借记卡取款 1000 元并确认。",
+      "expected": "本行渠道借记卡取款成功，ATM 进入处理中状态并出钞 1000 元，完成后退卡回到待机。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-33",
+      "english_name": "self_credit_withdraw_case",
+      "goal": "验证组合（渠道=本行，卡种=信用卡）：本行 ATM 使用信用卡取款成功。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡（前一条跑完后余额已复位为 50000 元、日累计已复位为 0 元）；前一条用例完成后已退卡回到待机，本条输入前先插入该测试卡并输入正确密码，使 ATM 重新进入已验证状态并显示功能菜单。",
+      "input": "在已验证状态选择本行 ATM 渠道，用信用卡取款 1000 元并确认。",
+      "expected": "本行渠道信用卡取款成功，ATM 进入处理中状态并出钞 1000 元，完成后退卡回到待机。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-34",
+      "english_name": "other_debit_withdraw_case",
+      "goal": "验证组合（渠道=跨行，卡种=借记卡）：跨行 ATM 使用借记卡取款成功。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡（前一条跑完后余额已复位为 50000 元、日累计已复位为 0 元）；前一条用例完成后已退卡回到待机，本条输入前先插入该测试卡并输入正确密码，使 ATM 重新进入已验证状态并显示功能菜单。",
+      "input": "在已验证状态选择跨行 ATM 渠道，用借记卡取款 1000 元并确认。",
+      "expected": "跨行渠道借记卡取款成功，ATM 进入处理中状态并出钞 1000 元，完成后退卡回到待机。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-35",
+      "english_name": "other_credit_withdraw_case",
+      "goal": "验证组合（渠道=跨行，卡种=信用卡）：跨行 ATM 使用信用卡取款成功。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡（前一条跑完后余额已复位为 50000 元、日累计已复位为 0 元）；前一条用例完成后已退卡回到待机，本条输入前先插入该测试卡并输入正确密码，使 ATM 重新进入已验证状态并显示功能菜单。",
+      "input": "在已验证状态选择跨行 ATM 渠道，用信用卡取款 1000 元并确认。",
+      "expected": "跨行渠道信用卡取款成功，ATM 进入处理中状态并出钞 1000 元，完成后退卡回到待机。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-36",
+      "english_name": "amount_boundary_100_withdraw",
+      "goal": "验证单笔取款金额下边界值 100 元：取款成功并出钞 100 元。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡（前一条跑完后余额已复位为 50000 元、日累计已复位为 0 元）；前一条用例完成后已退卡回到待机，本条输入前先插入该测试卡并输入正确密码，使 ATM 重新进入已验证状态并显示功能菜单。",
+      "input": "在已验证状态输入取款金额 100 元并确认。",
+      "expected": "ATM 接受取款，进入处理中状态并出钞 100 元，完成后退卡回到待机。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-37",
+      "english_name": "amount_boundary_50000_withdraw",
+      "goal": "验证单笔取款金额上边界值 50000 元：取款成功并出钞 50000 元。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡（前一条跑完后余额已复位为 50000 元、日累计已复位为 0 元）；前一条用例完成后已退卡回到待机，本条输入前先插入该测试卡并输入正确密码，使 ATM 重新进入已验证状态并显示功能菜单。",
+      "input": "在已验证状态输入取款金额 50000 元并确认。",
+      "expected": "ATM 接受取款，进入处理中状态并出钞 50000 元，完成后退卡回到待机。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-38",
+      "english_name": "amount_boundary_50100_rejected",
+      "goal": "验证单笔取款金额上边界外一个步长值 50100 元：取款被拒绝。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡（前一条跑完后余额已复位为 50000 元、日累计已复位为 0 元，卡状态保持未挂失）；本条输入前确保 ATM 处于已验证状态：若当前未插卡、卡片已退出或未处于已验证状态，先插入该测试卡并输入正确密码，使 ATM 进入已验证状态并显示功能菜单。",
+      "input": "在已验证状态输入取款金额 50100 元并确认。",
+      "expected": "ATM 拒绝交易，屏幕提示超过单笔限额，不出钞。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-39",
+      "english_name": "normal_withdraw_main_flow_case",
+      "goal": "验证主场景 SC-1 正常取款主流程：插卡、输入密码、输入取款金额并确认、扣款出钞并退卡。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡（账户余额 50000 元、当日累计取款金额 0 元）；规程启动后 ATM 处于未插卡的待机状态。",
+      "input": "在待机状态插入 DATA-1 的测试卡，输入正确密码，在菜单输入取款金额 1000 元并确认。",
+      "expected": "ATM 提示输入密码，密码验证通过后显示功能菜单，扣款并出钞 1000 元，最后退卡并回到待机状态。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-40",
+      "english_name": "wrong_password_eject_flow_case",
+      "goal": "验证备选场景 SC-2 密码错误退卡：插卡后输入错误密码，ATM 提示密码错误并退卡。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡；先执行 TC-39，其完成后已退卡回到待机，ATM 处于未插卡的待机状态。",
+      "input": "在待机状态插入 DATA-1 的测试卡，输入错误密码。",
+      "expected": "ATM 提示密码错误并退卡，回到待机状态，不出钞。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": ["TC-39"]
+    },
+    {
+      "id": "TC-41",
+      "english_name": "daily_boundary_zero_case",
+      "goal": "验证日累计取款金额下边界外点值 0 元：当日尚未取款（日累计 0 元）时取款 100 元成功并计入累计。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡（前一条跑完后余额已复位为 50000 元、日累计已复位为 0 元）；前一条用例完成后已退卡回到待机，本条输入前先插入该测试卡并输入正确密码，使 ATM 进入已验证状态并显示功能菜单。当日尚未取款，日累计取款金额为 0 元。",
+      "input": "在已验证状态输入取款金额 100 元并确认。",
+      "expected": "ATM 出钞 100 元，日累计取款金额变为 100 元，完成后退卡回到待机。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-42",
+      "english_name": "daily_boundary_100_case",
+      "goal": "验证日累计取款金额下边界值 100 元：当日已累计取款 100 元时再取 100 元，可正常计入累计。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位；测试卡按 DATA-1 装入且复位后卡状态未挂失、账户余额 50000 元、日累计 0 元，ATM 处于未插卡待机状态。本条输入前先插入该测试卡并输入正确密码，完成一笔 100 元取款并出钞退卡（此笔后日累计为 100 元、账户余额为 49900 元），随后再次插入该测试卡并输入正确密码，使 ATM 重新进入已验证状态并显示功能菜单；此时当日已累计取款 100 元，账户余额 49900 元足以再取 100 元。",
+      "input": "在已验证状态输入取款金额 100 元并确认。",
+      "expected": "ATM 出钞 100 元，日累计取款金额变为 200 元，完成后退卡回到待机。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-43",
+      "english_name": "daily_boundary_200000_case",
+      "goal": "验证日累计取款金额上边界值 200000 元：当日已累计取款 199900 元时再取 100 元，累计达到 200000 元并成功出钞。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡（前一条跑完后余额已复位为 50000 元）；前一条用例完成后已退卡回到待机，本条输入前先按 ENV-3 初始化口径将当日累计取款金额设为 199900 元，再插入该测试卡并输入正确密码，使 ATM 进入已验证状态并显示功能菜单。当日已累计取款 199900 元。",
+      "input": "在已验证状态输入取款金额 100 元并确认。",
+      "expected": "ATM 出钞 100 元，日累计取款金额达到 200000 元，完成后退卡回到待机。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": []
+    },
+    {
+      "id": "TC-44",
+      "english_name": "daily_boundary_200100_case",
+      "goal": "验证日累计取款金额上边界外点值 200100 元：当日已累计取款 200000 元时再取 100 元，超过日累计限额被拒绝。",
+      "preconditions": "ENV-1、ENV-2、ENV-3 就位，按 DATA-1 备好未挂失的测试卡（前一条跑完后余额已复位为 50000 元）；前一条用例完成后已退卡回到待机，本条输入前先按 ENV-3 初始化口径将当日累计取款金额设为 200000 元，再插入该测试卡并输入正确密码，使 ATM 进入已验证状态并显示功能菜单。当日已累计取款 200000 元。",
+      "input": "在已验证状态输入取款金额 100 元并确认。",
+      "expected": "ATM 拒绝交易，屏幕提示超过日累计限额，不出钞，日累计取款金额保持 200000 元。",
+      "assertion_layer": "落在输出上",
+      "data_refs": ["DATA-1"],
+      "env_refs": ["ENV-1", "ENV-2", "ENV-3"],
+      "pre_tc_refs": []
+    }
+  ],
+  "common_preconditions": "ENV-1、ENV-2、ENV-3 就位，测试卡按 DATA-1 装入且卡号与持卡人不变；各条用例输入前的会话状态、卡挂失状态、账户余额与日累计由所在规程 startup、DATA-1 复位要求、前序用例结束状态与本条 preconditions 的准备动作共同保证。",
+  "coverage_map": [
+    {
+      "tcov": "TCOV-1",
+      "tc_refs": ["TC-1"]
+    },
+    {
+      "tcov": "TCOV-2",
+      "tc_refs": ["TC-2"]
+    },
+    {
+      "tcov": "TCOV-3",
+      "tc_refs": ["TC-3"]
+    },
+    {
+      "tcov": "TCOV-4",
+      "tc_refs": ["TC-4"]
+    },
+    {
+      "tcov": "TCOV-5",
+      "tc_refs": ["TC-5"]
+    },
+    {
+      "tcov": "TCOV-6",
+      "tc_refs": ["TC-6"]
+    },
+    {
+      "tcov": "TCOV-7",
+      "tc_refs": ["TC-7"]
+    },
+    {
+      "tcov": "TCOV-8",
+      "tc_refs": ["TC-8"]
+    },
+    {
+      "tcov": "TCOV-9",
+      "tc_refs": ["TC-9"]
+    },
+    {
+      "tcov": "TCOV-10",
+      "tc_refs": ["TC-10"]
+    },
+    {
+      "tcov": "TCOV-11",
+      "tc_refs": ["TC-11"]
+    },
+    {
+      "tcov": "TCOV-12",
+      "tc_refs": ["TC-12"]
+    },
+    {
+      "tcov": "TCOV-13",
+      "tc_refs": ["TC-13"]
+    },
+    {
+      "tcov": "TCOV-14",
+      "tc_refs": ["TC-14"]
+    },
+    {
+      "tcov": "TCOV-15",
+      "tc_refs": ["TC-15"]
+    },
+    {
+      "tcov": "TCOV-16",
+      "tc_refs": ["TC-16"]
+    },
+    {
+      "tcov": "TCOV-17",
+      "tc_refs": ["TC-17"]
+    },
+    {
+      "tcov": "TCOV-18",
+      "tc_refs": ["TC-18"]
+    },
+    {
+      "tcov": "TCOV-19",
+      "tc_refs": ["TC-19"]
+    },
+    {
+      "tcov": "TCOV-20",
+      "tc_refs": ["TC-20"]
+    },
+    {
+      "tcov": "TCOV-21",
+      "tc_refs": ["TC-21"]
+    },
+    {
+      "tcov": "TCOV-22",
+      "tc_refs": ["TC-22"]
+    },
+    {
+      "tcov": "TCOV-23",
+      "tc_refs": ["TC-23"]
+    },
+    {
+      "tcov": "TCOV-24",
+      "tc_refs": ["TC-24"]
+    },
+    {
+      "tcov": "TCOV-25",
+      "tc_refs": ["TC-25"]
+    },
+    {
+      "tcov": "TCOV-26",
+      "tc_refs": ["TC-26"]
+    },
+    {
+      "tcov": "TCOV-27",
+      "tc_refs": ["TC-27"]
+    },
+    {
+      "tcov": "TCOV-28",
+      "tc_refs": ["TC-28"]
+    },
+    {
+      "tcov": "TCOV-29",
+      "tc_refs": ["TC-29"]
+    },
+    {
+      "tcov": "TCOV-30",
+      "tc_refs": ["TC-30"]
+    },
+    {
+      "tcov": "TCOV-31",
+      "tc_refs": ["TC-31"]
+    },
+    {
+      "tcov": "TCOV-32",
+      "tc_refs": ["TC-32"]
+    },
+    {
+      "tcov": "TCOV-33",
+      "tc_refs": ["TC-33"]
+    },
+    {
+      "tcov": "TCOV-34",
+      "tc_refs": ["TC-34"]
+    },
+    {
+      "tcov": "TCOV-35",
+      "tc_refs": ["TC-35"]
+    },
+    {
+      "tcov": "TCOV-36",
+      "tc_refs": ["TC-30"]
+    },
+    {
+      "tcov": "TCOV-37",
+      "tc_refs": ["TC-36"]
+    },
+    {
+      "tcov": "TCOV-38",
+      "tc_refs": ["TC-37"]
+    },
+    {
+      "tcov": "TCOV-39",
+      "tc_refs": ["TC-38"]
+    },
+    {
+      "tcov": "TCOV-40",
+      "tc_refs": ["TC-39"]
+    },
+    {
+      "tcov": "TCOV-41",
+      "tc_refs": ["TC-40"]
+    },
+    {
+      "tcov": "TCOV-42",
+      "tc_refs": ["TC-41"]
+    },
+    {
+      "tcov": "TCOV-43",
+      "tc_refs": ["TC-42"]
+    },
+    {
+      "tcov": "TCOV-44",
+      "tc_refs": ["TC-43"]
+    },
+    {
+      "tcov": "TCOV-45",
+      "tc_refs": ["TC-44"]
+    }
+  ]
+}
