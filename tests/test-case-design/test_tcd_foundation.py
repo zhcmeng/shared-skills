@@ -6,6 +6,7 @@
 """
 
 import contextlib
+import importlib
 import io
 import json
 import sys
@@ -446,6 +447,22 @@ class LoaderTests(unittest.TestCase):
         docs_list = loader.load(list_root)
         for prefix in ("TC-", "DEC-", "TM-"):
             self.assertEqual(loader.decision_text_numbers(docs_list, prefix), set())
+
+
+class ModuleLayoutTests(unittest.TestCase):
+    def test_modules_importable_and_old_script_removed(self):
+        # 旧脚本名拼接构造，免得全仓搜旧脚本名时测试文件本身也命中。
+        old_script = SCRIPTS / ("review" + "_prep.py")
+        self.assertFalse(old_script.exists())
+        diff_module = importlib.import_module("tcd.diff")
+        rereview_module = importlib.import_module("tcd.rereview")
+        self.assertFalse(hasattr(diff_module, "vocab"))
+        self.assertIsNotNone(rereview_module)
+
+    def test_rereview_has_no_forbidden_module_bindings(self):
+        rereview_module = importlib.import_module("tcd.rereview")
+        for name in ("prepare", "checks", "review", "numbering"):
+            self.assertFalse(hasattr(rereview_module, name), name)
 
 
 if __name__ == "__main__":
