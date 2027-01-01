@@ -7,6 +7,7 @@ import re
 import tempfile
 from collections import deque
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any, Optional, Sequence
 
@@ -114,6 +115,27 @@ def _ids_in_text(text: str) -> set[str]:
             if valid.match(candidate):
                 found.add(candidate)
     return found
+
+
+_WHITESPACE_RE = re.compile(r"\s+")
+_MISSING_MARK = "（未找到）"
+
+
+def _as_dict(value: Any) -> dict[str, Any]:
+    return value if isinstance(value, dict) else {}
+
+
+def _as_list(value: Any) -> list[Any]:
+    return value if isinstance(value, list) else []
+
+
+def _text(value: Any) -> str:
+    return value if isinstance(value, str) else ""
+
+
+def _squash(text: str) -> str:
+    """压缩连续空白为一个空格并去首尾。"""
+    return _WHITESPACE_RE.sub(" ", text).strip()
 
 
 def _dict_items(value: Any, key: Optional[str]) -> list[dict[str, Any]]:
@@ -677,8 +699,707 @@ def _render_diff_section(material: _Material) -> list[str]:
     return lines
 
 
+def _find_in_list(
+    items: Sequence[Any], identifier: str
+) -> Optional[dict[str, Any]]:
+    for item in items:
+        if isinstance(item, dict) and item.get("id") == identifier:
+            return item
+    return None
+
+
+def _decimal_of(value: Any) -> Optional[Decimal]:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    try:
+        return Decimal(str(value))
+    except InvalidOperation:
+        return None
+
+
+def _num_text(value: Any) -> str:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return _text(value)
+    try:
+        return format(Decimal(str(value)), "f")
+    except InvalidOperation:
+        return str(value)
+
+
+def _variant_of(model: Any) -> Optional[str]:
+    """按 model_form 与 strategy.variant 取档位；非法返回 None。
+
+    组合取 strength（且要求 variant 为空串）；分类树取 variant；
+    状态转移取合法 variant；其余四门要求 variant 为空串。
+    """
+    if not isinstance(model, dict):
+        return None
+    form = model.get("model_form")
+    if not isinstance(form, str) or form not in vocab.MODEL_FORMS:
+        return None
+    strategy = model.get("strategy")
+    if not isinstance(strategy, dict):
+        return None
+    variant = strategy.get("variant")
+    if form == "状态转移":
+        if isinstance(variant, str) and vocab.STATE_VARIANT_RE.fullmatch(
+            variant
+        ):
+            return variant
+        return None
+    if form == "分类树":
+        if isinstance(variant, str) and variant in vocab.TREE_VARIANTS:
+            return variant
+        return None
+    if form == "组合":
+        if not (isinstance(variant, str) and variant == ""):
+            return None
+        strength = model.get("strength")
+        if isinstance(strength, str) and strength in vocab.STRENGTHS:
+            return strength
+        return None
+    if isinstance(variant, str) and variant == "":
+        return ""
+    return None
+
+
+def _boundary_points(
+    boundary: Any, cls: Any, method: str
+) -> list[str]:
+    """用 Decimal(str(x)) 计算边界点值（二值/三值规则），返回字符串列表。"""
+    boundary_dict = _as_dict(boundary)
+    cls_dict = _as_dict(cls)
+    low = _decimal_of(cls_dict.get("min"))
+    high = _decimal_of(cls_dict.get("max"))
+    step = _decimal_of(cls_dict.get("step"))
+    if low is None or high is None or step is None:
+        return []
+    side = boundary_dict.get("side")
+    if side == "lower":
+        if method == vocab.BOUNDARY_TERTIARY:
+            values = [low - step, low, low + step]
+        elif method == vocab.BOUNDARY_BINARY:
+            values = [low, low - step]
+        else:
+            return []
+    elif side == "upper":
+        if method == vocab.BOUNDARY_TERTIARY:
+            values = [high - step, high, high + step]
+        elif method == vocab.BOUNDARY_BINARY:
+            values = [high, high + step]
+        else:
+            return []
+    else:
+        return []
+    return [format(value, "f") for value in dict.fromkeys(values)]
+
+
+def _tree_path(
+    node: Any, target_id: str
+) -> Optional[list[tuple[str, str]]]:
+    """沿分类树父链找目标节点，返回 [(节点 id, label), ...]；找不到返回 None。"""
+    node_dict = _as_dict(node)
+    node_id = node_dict.get("id")
+    if not isinstance(node_id, str):
+        return None
+    label = _text(node_dict.get("label"))
+    if node_id == target_id:
+        return [(node_id, label)]
+    for child in _as_list(node_dict.get("children")):
+        sub = _tree_path(child, target_id)
+        if sub is not None:
+            return [(node_id, label)] + sub
+    return None
+
+
+def _expand_element(model: Any, element_id: str) -> str:
+    """按所属 model_form 与档位展开单个元素 id（5-4 设计同规则私有实现）。"""
+    model_dict = _as_dict(model)
+    form = model_dict.get("model_form")
+    if form == "状态转移":
+        if _variant_of(model_dict) == vocab.STATE_VARIANT_ALL:
+            return f"状态「{element_id}」"
+        transition = _find_in_list(
+            _as_list(model_dict.get("transitions")), element_id
+        )
+        if transition is None:
+            return f"{element_id}（未找到转换）"
+        guard = _text(transition.get("guard")) or "（空）"
+        valid = transition.get("valid")
+        if valid is True:
+            valid_text = "true"
+        elif valid is False:
+            valid_text = "false"
+        else:
+            valid_text = "（非布尔值）"
+        return (
+            f"{element_id}: from={_text(transition.get('from'))}，"
+            f"event={_text(transition.get('event'))}，"
+            f"guard={guard}，"
+            f"to={_text(transition.get('to'))}，"
+            f"action={_text(transition.get('action'))}，"
+            f"valid={valid_text}"
+        )
+    if form == "判定表":
+        rule = _find_in_list(_as_list(model_dict.get("rules")), element_id)
+        if rule is None:
+            return f"{element_id}（未找到规则）"
+        condition_stubs = [
+            stub
+            for stub in _as_list(model_dict.get("condition_stubs"))
+            if isinstance(stub, dict)
+        ]
+        action_stubs = [
+            stub
+            for stub in _as_list(model_dict.get("action_stubs"))
+            if isinstance(stub, dict)
+        ]
+        conditions = _as_dict(rule.get("conditions"))
+        actions = _as_dict(rule.get("actions"))
+        condition_parts: list[str] = []
+        condition_tuple: list[str] = []
+        for stub in condition_stubs:
+            stub_id = _text(stub.get("id"))
+            stub_name = _text(stub.get("name"))
+            value = conditions.get(stub_id)
+            value_text = value if isinstance(value, str) else "（缺）"
+            condition_parts.append(f"{stub_id}/{stub_name}={value_text}")
+            condition_tuple.append(value_text)
+        action_parts: list[str] = []
+        for stub in action_stubs:
+            stub_id = _text(stub.get("id"))
+            stub_name = _text(stub.get("name"))
+            value = actions.get(stub_id)
+            value_text = value if isinstance(value, str) else "（缺）"
+            action_parts.append(f"{stub_id}/{stub_name}={value_text}")
+        reason = _text(rule.get("infeasible_reason")) or "（空）"
+        merged = _text(rule.get("merged_note")) or "（空）"
+        return (
+            f"规则 {element_id}：条件[{'，'.join(condition_parts)}]；"
+            f"动作[{'，'.join(action_parts)}]；"
+            f"infeasible_reason={reason}；"
+            f"merged_note={merged}；"
+            f"条件元组=({', '.join(condition_tuple)})"
+        )
+    if form == "分类树":
+        path = _tree_path(model_dict.get("tree"), element_id)
+        if path is None:
+            return f"{element_id}（未找到节点）"
+        return " > ".join(f"{node_id}({label})" for node_id, label in path)
+    if form == "等价类":
+        cls = _find_in_list(
+            _as_list(model_dict.get("classes")), element_id
+        )
+        if cls is None:
+            return f"{element_id}（未找到等价类）"
+        return (
+            f"{element_id}（{_text(cls.get('kind'))}／"
+            f"{_text(cls.get('stage'))}／{_text(cls.get('group'))}）："
+            f"{_text(cls.get('condition'))}"
+        )
+    if form == "组合":
+        name, sep, value = element_id.partition(vocab.COMBO_PAIR_SEP)
+        if sep:
+            return name + vocab.COMBO_PAIR_SEP + value
+        return element_id
+    if form == "边界值":
+        boundary = _find_in_list(
+            _as_list(model_dict.get("boundaries")), element_id
+        )
+        if boundary is None:
+            return f"{element_id}（未找到边界）"
+        class_id = _text(boundary.get("class_id"))
+        cls = _find_in_list(_as_list(model_dict.get("classes")), class_id)
+        cls_dict = _as_dict(cls)
+        method = _text(model_dict.get("boundary_method"))
+        points = _boundary_points(boundary, cls_dict, method)
+        point_text = ", ".join(points) if points else vocab.EMPTY_LIST_MARK
+        return (
+            f"{element_id}：param={_text(cls_dict.get('param'))}，"
+            f"class={class_id}/{_text(cls_dict.get('name'))}，"
+            f"range=[{_num_text(cls_dict.get('min'))}, "
+            f"{_num_text(cls_dict.get('max'))}]，"
+            f"step={_num_text(cls_dict.get('step'))}，"
+            f"side={_text(boundary.get('side'))}，"
+            f"value={_num_text(boundary.get('value'))}；"
+            f"点值集={{{point_text}}}"
+        )
+    if form == "场景":
+        scenario = _find_in_list(
+            _as_list(model_dict.get("scenarios")), element_id
+        )
+        if scenario is None:
+            return f"{element_id}（未找到场景）"
+        actors: dict[str, str] = {}
+        for actor in _as_list(model_dict.get("actors")):
+            if isinstance(actor, dict) and isinstance(actor.get("id"), str):
+                actors[actor["id"]] = _text(actor.get("name"))
+        steps: dict[str, dict[str, Any]] = {}
+        for step in _as_list(model_dict.get("steps")):
+            if isinstance(step, dict) and isinstance(step.get("id"), str):
+                steps[step["id"]] = step
+        step_texts: list[str] = []
+        for step_id in _str_list(scenario.get("step_ids")):
+            step = steps.get(step_id)
+            if step is None:
+                step_texts.append(f"{step_id}（未找到步骤）")
+                continue
+            actor_id = _text(step.get("actor"))
+            actor_text = actors.get(actor_id) or actor_id
+            step_texts.append(
+                f"{step_id}｜{actor_text}：{_text(step.get('action'))}"
+            )
+        return (
+            f"{element_id}（{_text(scenario.get('kind'))}）："
+            f"{_text(scenario.get('title'))}；步骤："
+            + (
+                "；".join(step_texts)
+                if step_texts
+                else vocab.EMPTY_LIST_MARK
+            )
+        )
+    return f"{element_id}（未知形态）"
+
+
+def _expand_elements(model: Any, element_ids: Sequence[str]) -> str:
+    form = _text(_as_dict(model).get("model_form"))
+    expanded = [
+        _expand_element(model, element_id) for element_id in element_ids
+    ]
+    if form == "状态转移" and _variant_of(model) != vocab.STATE_VARIANT_ALL:
+        return " → ".join(expanded)
+    return "、".join(expanded)
+
+
+def _expand_tcov(index: _Index, tcov: Any) -> list[str]:
+    """展开一条 TCOV：头行、infeasible_reason、trace_refs 与 target_value。"""
+    tcov_dict = _as_dict(tcov)
+    tcov_id = _text(tcov_dict.get("id"))
+    lines = [
+        f"{tcov_id}｜{_text(tcov_dict.get('technique'))}｜"
+        f"{_text(tcov_dict.get('variant'))}｜"
+        f"{_text(tcov_dict.get('description'))}"
+    ]
+    reason = _text(tcov_dict.get("infeasible_reason"))
+    if reason:
+        lines.append(f"infeasible_reason：{reason}")
+    for ref in _as_list(tcov_dict.get("trace_refs")):
+        ref_dict = _as_dict(ref)
+        tm_ref = _text(ref_dict.get("tm_ref"))
+        element_ids = _str_list(ref_dict.get("element_ids"))
+        ids_text = (
+            "、".join(element_ids) if element_ids else vocab.EMPTY_LIST_MARK
+        )
+        model = _find_in_list(index.models, tm_ref)
+        if model is None:
+            lines.append(f"trace_ref：{tm_ref}（缺失） → {ids_text}")
+            continue
+        expanded = (
+            _expand_elements(model, element_ids) or vocab.EMPTY_LIST_MARK
+        )
+        lines.append(f"trace_ref：{tm_ref} → {ids_text}：{expanded}")
+    target = tcov_dict.get("target_value")
+    if target is not None and not isinstance(target, bool):
+        lines.append(f"target_value={_num_text(target)}")
+    return lines
+
+
+def _pre_closure(cases: list[Any], tc_id: str) -> list[str]:
+    """pre_tc_refs 传递闭包：不含自身、防环，按 TC 数字升序。"""
+    edges: dict[str, list[str]] = {}
+    for case in cases:
+        case_dict = _as_dict(case)
+        case_id = case_dict.get("id")
+        if isinstance(case_id, str):
+            edges[case_id] = _str_list(case_dict.get("pre_tc_refs"))
+    visited: set[str] = set()
+    queue: deque[str] = deque()
+    for ref in edges.get(tc_id, []):
+        if ref != tc_id and ref not in visited:
+            visited.add(ref)
+            queue.append(ref)
+    while queue:
+        current = queue.popleft()
+        for ref in edges.get(current, []):
+            if ref != tc_id and ref not in visited:
+                visited.add(ref)
+                queue.append(ref)
+    return _sort_ids(list(visited))
+
+
+def _tc_summary(case: dict[str, Any]) -> str:
+    """TC 摘要行：`TC-x：goal=…；input=…；expected=…`（压缩空白）。"""
+    return (
+        f"{_text(case.get('id'))}：goal={_squash(_text(case.get('goal')))}；"
+        f"input={_squash(_text(case.get('input')))}；"
+        f"expected={_squash(_text(case.get('expected')))}"
+    )
+
+
+def _tc_pre_summary(case: dict[str, Any]) -> str:
+    """前置 TC 摘要行：`TC-x：goal=…；preconditions=…；input=…；expected=…`。"""
+    return (
+        f"{_text(case.get('id'))}：goal={_squash(_text(case.get('goal')))}；"
+        f"preconditions={_squash(_text(case.get('preconditions')))}；"
+        f"input={_squash(_text(case.get('input')))}；"
+        f"expected={_squash(_text(case.get('expected')))}"
+    )
+
+
+def _subsection(title: str, body: Sequence[str]) -> list[str]:
+    """四级小节：标题、空行、内容（空写（无））、空行。"""
+    return [f"#### {title}", ""] + (
+        list(body) if body else [vocab.EMPTY_LIST_MARK]
+    ) + [""]
+
+
+def _object_ref_lines(
+    items: Sequence[Any], refs: Sequence[str]
+) -> list[str]:
+    """按引用顺序列完整对象：找到给标签与 JSON 代码块，找不到写（未找到）。"""
+    lines: list[str] = []
+    for ref in refs:
+        obj = _find_in_list(items, ref)
+        if obj is None:
+            lines.append(f"{ref}{_MISSING_MARK}")
+            continue
+        if lines:
+            lines.append("")
+        lines.append(ref)
+        lines.append("")
+        lines.extend(
+            _code_block(json.dumps(obj, ensure_ascii=False, indent=2))
+        )
+    return lines
+
+
+def _tcov_ids_for_tc(index: _Index, tc_id: str) -> list[str]:
+    """coverage_map 中覆盖该 TC 的 TCOV，按声明顺序去重保序。"""
+    result: list[str] = []
+    for row in index.coverage_map:
+        tcov_id = row.get("tcov")
+        if not isinstance(tcov_id, str):
+            continue
+        if tc_id in _str_list(row.get("tc_refs")) and tcov_id not in result:
+            result.append(tcov_id)
+    return result
+
+
+def _tcs_for_tcov(index: _Index, tcov_id: str) -> list[str]:
+    """coverage_map 中该 TCOV 对应的 TC，按声明顺序去重保序。"""
+    result: list[str] = []
+    for row in index.coverage_map:
+        if row.get("tcov") != tcov_id:
+            continue
+        for tc_id in _str_list(row.get("tc_refs")):
+            if tc_id not in result:
+                result.append(tc_id)
+    return result
+
+
+def _current_dec_map(index: _Index) -> dict[str, dict[str, Any]]:
+    return {dec["id"]: dec for dec in _current_decs(index)}
+
+
+def _dec_line(dec: dict[str, Any]) -> str:
+    """相关 DEC 摘录行：`DEC-n｜step｜decision｜rationale`（压缩空白）。"""
+    return (
+        f"{_text(dec.get('id'))}｜{_squash(_text(dec.get('step')))}｜"
+        f"{_squash(_text(dec.get('decision')))}｜"
+        f"{_squash(_text(dec.get('rationale')))}"
+    )
+
+
+def _dec_ref_line(dec: dict[str, Any]) -> str:
+    """DEC 关联行：`DEC-n｜decision`（压缩空白）。"""
+    return (
+        f"{_text(dec.get('id'))}｜{_squash(_text(dec.get('decision')))}"
+    )
+
+
+def _dec_mention_lines(index: _Index, tc_id: str) -> list[str]:
+    """decision/alternatives/rationale 提到该 TC 的当前 DEC 摘录。"""
+    tail = tc_id[len(vocab.PREFIX_TC):]
+    if not tail.isdigit():
+        return []
+    number = int(tail)
+    dec_map = _current_dec_map(index)
+    lines: list[str] = []
+    for dec_id in _sort_ids(list(dec_map)):
+        text = _dec_text(dec_map[dec_id], include_alternatives=True)
+        if number in loader.ref_numbers(text, vocab.PREFIX_TC):
+            lines.append(_dec_line(dec_map[dec_id]))
+    return lines
+
+
+def _render_tc_context(
+    index: _Index, tc_id: str, case: Optional[dict[str, Any]]
+) -> list[str]:
+    case_dict = _as_dict(case)
+    lines = _subsection(
+        "引用的 DATA 原文",
+        _object_ref_lines(
+            index.data_items, _str_list(case_dict.get("data_refs"))
+        ),
+    )
+    lines.extend(
+        _subsection(
+            "引用的 ENV 原文",
+            _object_ref_lines(
+                index.environment_items,
+                _str_list(case_dict.get("env_refs")),
+            ),
+        )
+    )
+    closure_lines: list[str] = []
+    for ref in _pre_closure(index.cases, tc_id):
+        ref_case = _find_in_list(index.cases, ref)
+        if ref_case is None:
+            closure_lines.append(f"{ref}{_MISSING_MARK}")
+        else:
+            closure_lines.append(_tc_pre_summary(ref_case))
+    lines.extend(
+        _subsection("pre_tc_refs 传递闭包前置 TC 摘要", closure_lines)
+    )
+    tcov_lines: list[str] = []
+    for tcov_id in _tcov_ids_for_tc(index, tc_id):
+        tcov = _find_in_list(index.tcovs, tcov_id)
+        if tcov is None:
+            tcov_lines.append(f"{tcov_id}{_MISSING_MARK}")
+            continue
+        if tcov_lines:
+            tcov_lines.append("")
+        tcov_lines.append(tcov_id)
+        tcov_lines.append("")
+        tcov_lines.extend(
+            _code_block(json.dumps(tcov, ensure_ascii=False, indent=2))
+        )
+        tcov_lines.append("")
+        tcov_lines.extend(_expand_tcov(index, tcov))
+    lines.extend(_subsection("覆盖的 TCOV 与模型元素展开", tcov_lines))
+    host_lines: list[str] = []
+    for proc in index.procedures:
+        proc_id = _text(proc.get("id"))
+        for position, ref in enumerate(
+            _str_list(proc.get("ordered_tc_refs")), start=1
+        ):
+            if ref != tc_id:
+                continue
+            if host_lines:
+                host_lines.append("")
+            host_lines.append(f"{proc_id}｜位次：{position}")
+            host_lines.append("")
+            host_lines.extend(
+                _code_block(json.dumps(proc, ensure_ascii=False, indent=2))
+            )
+    lines.extend(_subsection("所在 TP 信息", host_lines))
+    lines.extend(
+        _subsection("相关 DEC 摘录", _dec_mention_lines(index, tc_id))
+    )
+    return lines
+
+
+def _render_tcov_context(
+    index: _Index, tcov_id: str, tcov: Optional[dict[str, Any]]
+) -> list[str]:
+    if tcov is None:
+        expand_lines = [f"{tcov_id}{_MISSING_MARK}"]
+    else:
+        expand_lines = _expand_tcov(index, tcov)
+    lines = _subsection("trace_refs 元素展开", expand_lines)
+    tc_lines: list[str] = []
+    for tc_id in _tcs_for_tcov(index, tcov_id):
+        case = _find_in_list(index.cases, tc_id)
+        if case is None:
+            tc_lines.append(f"{tc_id}{_MISSING_MARK}")
+        else:
+            tc_lines.append(_tc_summary(case))
+    lines.extend(_subsection("覆盖它的 TC 摘要", tc_lines))
+    return lines
+
+
+def _render_tp_context(
+    index: _Index, proc: Optional[dict[str, Any]]
+) -> list[str]:
+    proc_dict = _as_dict(proc)
+    tc_lines: list[str] = []
+    for tc_id in _str_list(proc_dict.get("ordered_tc_refs")):
+        case = _find_in_list(index.cases, tc_id)
+        if case is None:
+            tc_lines.append(f"{tc_id}{_MISSING_MARK}")
+        else:
+            tc_lines.append(_tc_summary(case))
+    lines = _subsection("下辖 TC 摘要", tc_lines)
+    lines.extend(
+        _subsection(
+            "引用的 DATA 原文",
+            _object_ref_lines(
+                index.data_items, _str_list(proc_dict.get("data_refs"))
+            ),
+        )
+    )
+    lines.extend(
+        _subsection(
+            "引用的 ENV 原文",
+            _object_ref_lines(
+                index.environment_items,
+                _str_list(proc_dict.get("env_refs")),
+            ),
+        )
+    )
+    return lines
+
+
+def _render_data_env_context(
+    index: _Index, item_id: str, ref_key: str
+) -> list[str]:
+    tc_ids = _sort_ids(
+        [
+            case["id"]
+            for case in index.cases
+            if item_id in _str_list(case.get(ref_key))
+        ]
+    )
+    tc_lines: list[str] = []
+    for tc_id in tc_ids:
+        case = _find_in_list(index.cases, tc_id)
+        if case is not None:
+            tc_lines.append(_tc_summary(case))
+    tp_ids: list[str] = []
+    for proc in index.procedures:
+        proc_id = _text(proc.get("id"))
+        if proc_id and item_id in _str_list(proc.get(ref_key)):
+            if proc_id not in tp_ids:
+                tp_ids.append(proc_id)
+    tp_lines = ["、".join(tp_ids)] if tp_ids else []
+    lines = _subsection("引用它的 TC 摘要", tc_lines)
+    lines.extend(_subsection("引用它的 TP 编号", tp_lines))
+    return lines
+
+
+def _render_tm_context(index: _Index, tm_id: str) -> list[str]:
+    lines: list[str] = []
+    for tcov in index.tcovs:
+        if tm_id not in _trace_tm_refs(tcov):
+            continue
+        tcov_id = _text(tcov.get("id"))
+        if lines:
+            lines.append("")
+        lines.append(tcov_id)
+        lines.append("")
+        lines.extend(
+            _code_block(json.dumps(tcov, ensure_ascii=False, indent=2))
+        )
+        lines.append("")
+        lines.extend(_expand_tcov(index, tcov))
+    return _subsection("引用它的 TCOV 与展开", lines)
+
+
+def _render_dec_context(index: _Index, dec_id: str) -> list[str]:
+    dec_map = _current_dec_map(index)
+    adjacent: set[str] = set()
+    dec = dec_map.get(dec_id)
+    if dec is not None:
+        decision = _text(dec.get("decision"))
+        match = vocab.DEC_CORRECTION_RE.match(
+            decision
+        ) or vocab.DEC_REVOKE_RE.match(decision)
+        if match is not None:
+            target = f"{vocab.PREFIX_DEC}{match.group(1)}"
+            if target in dec_map and target != dec_id:
+                adjacent.add(target)
+    for other_id, other in dec_map.items():
+        decision = _text(other.get("decision"))
+        match = vocab.DEC_CORRECTION_RE.match(
+            decision
+        ) or vocab.DEC_REVOKE_RE.match(decision)
+        if match is None:
+            continue
+        target = f"{vocab.PREFIX_DEC}{match.group(1)}"
+        if target == dec_id and other_id != dec_id:
+            adjacent.add(other_id)
+    adjacent_lines = [
+        _dec_ref_line(dec_map[did]) for did in _sort_ids(list(adjacent))
+    ]
+
+    mentioned: set[str] = set()
+    if dec is not None:
+        numbers = loader.ref_numbers(
+            _dec_text(dec, include_alternatives=True), vocab.PREFIX_DEC
+        )
+        for number in numbers:
+            candidate = f"{vocab.PREFIX_DEC}{number}"
+            if candidate in dec_map:
+                mentioned.add(candidate)
+    mention_lines = [
+        _dec_ref_line(dec_map[did]) for did in _sort_ids(list(mentioned))
+    ]
+    lines = _subsection("订正链直接相邻 DEC", adjacent_lines)
+    lines.extend(_subsection("文本提及的 DEC", mention_lines))
+    return lines
+
+
+def _render_context_entry(index: _Index, entry_id: str) -> list[str]:
+    lines = [f"### {entry_id}", ""]
+    raw = index.raw_by_id.get(entry_id)
+    if raw is None:
+        lines.append(_MISSING_MARK)
+    else:
+        lines.extend(
+            _code_block(json.dumps(raw, ensure_ascii=False, indent=2))
+        )
+    lines.append("")
+    if entry_id.startswith(vocab.PREFIX_TCOV):
+        lines.extend(
+            _render_tcov_context(
+                index, entry_id, _find_in_list(index.tcovs, entry_id)
+            )
+        )
+    elif entry_id.startswith(vocab.PREFIX_TC):
+        lines.extend(
+            _render_tc_context(
+                index, entry_id, _find_in_list(index.cases, entry_id)
+            )
+        )
+    elif entry_id.startswith(vocab.PREFIX_TP):
+        lines.extend(
+            _render_tp_context(
+                index, _find_in_list(index.procedures, entry_id)
+            )
+        )
+    elif entry_id.startswith(vocab.PREFIX_DATA):
+        lines.extend(
+            _render_data_env_context(index, entry_id, "data_refs")
+        )
+    elif entry_id.startswith(vocab.PREFIX_ENV):
+        lines.extend(
+            _render_data_env_context(index, entry_id, "env_refs")
+        )
+    elif entry_id.startswith(vocab.PREFIX_TM):
+        lines.extend(_render_tm_context(index, entry_id))
+    elif entry_id.startswith(vocab.PREFIX_DEC):
+        lines.extend(_render_dec_context(index, entry_id))
+    while lines and lines[-1] == "":
+        lines.pop()
+    return lines
+
+
+def _render_context_section(material: _Material) -> list[str]:
+    """渲染 ## 跨条目上下文表：按 S 逐条列原文与类型对应的直接关联上下文。"""
+    lines = [vocab.REREVIEW_CONTEXT_SECTION, ""]
+    if not material.scope:
+        lines.append(vocab.EMPTY_LIST_MARK)
+        return [report.safe_text(line) for line in lines]
+    index = material.new_index
+    for position, entry_id in enumerate(material.scope):
+        if position:
+            lines.append("")
+        lines.extend(_render_context_entry(index, entry_id))
+    return [report.safe_text(line) for line in lines]
+
+
 def _render_brief(material: _Material) -> str:
-    """渲染复审 brief；本任务写判据说明、材料路径与差异表三节，其余两节占位。"""
+    """渲染复审 brief；本任务写判据说明、材料路径、差异表与上下文表，附表占位。"""
     keys_block = [vocab.BRIEF_KEYS_HEADING, ""]
     if material.scope:
         keys_block.extend(material.scope)
@@ -690,7 +1411,7 @@ def _render_brief(material: _Material) -> str:
         _render_paths_section(material),
         keys_block,
         _render_diff_section(material),
-        [vocab.REREVIEW_CONTEXT_SECTION, "", vocab.EMPTY_LIST_MARK],
+        _render_context_section(material),
         [vocab.REREVIEW_SCOPE_SECTION, "", vocab.EMPTY_LIST_MARK],
     ]
     text = "\n\n".join("\n".join(block) for block in blocks) + "\n"

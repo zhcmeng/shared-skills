@@ -112,6 +112,21 @@ def brief_section(text: str, heading: str) -> list[str]:
     return result
 
 
+def entry_block(text: str, entry_id: str) -> str:
+    """取 ## 跨条目上下文表 中 ### <id> 到下一个 ### / ## 标题之间的原文。"""
+    lines = text.splitlines()
+    marker = "### " + entry_id
+    if marker not in lines:
+        raise AssertionError("缺少条目块：" + marker)
+    start = lines.index(marker) + 1
+    result = []
+    for line in lines[start:]:
+        if line.startswith("### ") or line.startswith("## "):
+            break
+        result.append(line)
+    return "\n".join(result)
+
+
 def stdout_reasons(text: str) -> list[str]:
     lines = text.splitlines()
     start = lines.index(vocab.REROUTE_REASONS_HEADING)
@@ -1360,6 +1375,625 @@ class BriefStaticSectionsTests(RereviewTestBase):
         idx_top = section2.index("### 顶层字段变化")
         self.assertEqual(section2[idx_fields + 1:idx_cov], ["（无）"])
         self.assertEqual(section2[idx_cov + 1:idx_top], ["（无）"])
+
+
+class ContextSectionTests(RereviewTestBase):
+    def _material_from(self, base, head, name):
+        repo, base_sha = make_repo(self.tmp, base, head, name=name)
+        out = make_out(self.tmp, "out-" + name)
+        request = simple_request(repo, out, base_sha, make_basis(self.tmp))
+        return rereview._build_material(request)
+
+    def test_context_tc_block(self):
+        def files(goal):
+            return docs_fixture(
+                models=[
+                    {
+                        "id": "TM-1",
+                        "model_form": "状态转移",
+                        "goal": "订单支付流转",
+                        "strategy": {
+                            "techniques": ["状态转移测试"],
+                            "note": "note",
+                            "variant": "全转移",
+                        },
+                        "states": ["待支付", "已支付"],
+                        "events": ["支付"],
+                        "transitions": [
+                            {
+                                "id": "T1",
+                                "from": "待支付",
+                                "event": "支付",
+                                "guard": "",
+                                "to": "已支付",
+                                "action": "写支付记录",
+                                "valid": True,
+                            }
+                        ],
+                    }
+                ],
+                tcovs=[
+                    {
+                        "id": "TCOV-1",
+                        "technique": "状态转移测试",
+                        "variant": "全转移",
+                        "description": "支付转换",
+                        "trace_refs": [
+                            {"tm_ref": "TM-1", "element_ids": ["T1"]}
+                        ],
+                        "infeasible_reason": "",
+                    }
+                ],
+                cases=[
+                    {
+                        "id": "TC-1",
+                        "goal": goal,
+                        "preconditions": "前置一",
+                        "input": "输入一",
+                        "expected": "预期一",
+                        "data_refs": ["DATA-1"],
+                        "env_refs": ["ENV-1"],
+                        "pre_tc_refs": ["TC-2"],
+                    },
+                    {
+                        "id": "TC-2",
+                        "goal": "目标  二\n续行",
+                        "preconditions": "前置二",
+                        "input": "输入二",
+                        "expected": "预期二",
+                        "pre_tc_refs": ["TC-3"],
+                    },
+                    {
+                        "id": "TC-3",
+                        "goal": "目标三",
+                        "preconditions": "前置三",
+                        "input": "输入三",
+                        "expected": "预期三",
+                        "pre_tc_refs": ["TC-2"],
+                    },
+                ],
+                procedures=[
+                    {"id": "TP-1", "ordered_tc_refs": ["TC-1"]},
+                    {"id": "TP-2", "ordered_tc_refs": ["TC-2", "TC-1"]},
+                ],
+                data_items=[
+                    {
+                        "id": "DATA-1",
+                        "item_name": "数据一",
+                        "reset_requirement": "旧重置",
+                    }
+                ],
+                environment_items=[
+                    {"id": "ENV-1", "item_name": "环境一"},
+                ],
+                user_decisions=[
+                    {
+                        "id": "DEC-1",
+                        "step": "第 1 步",
+                        "decision": "约定 TC-1 的输入",
+                        "rationale": "理由一",
+                    },
+                    {
+                        "id": "DEC-9",
+                        "step": "第 1 步",
+                        "decision": "约定 TC-10 的输入",
+                        "rationale": "理由九",
+                    },
+                ],
+                coverage_map=[
+                    {"tcov": "TCOV-1", "tc_refs": ["TC-1"]},
+                ],
+            )
+
+        material = self._material_from(
+            files("旧目标一"), files("新目标一"), "ctx-tc"
+        )
+        self.assertIn("TC-1", material.scope)
+        brief = rereview._render_brief(material)
+        block = entry_block(brief, "TC-1")
+
+        self.assertIn('"id": "TC-1"', block)
+        self.assertIn('"goal": "新目标一"', block)
+        self.assertIn('"data_refs"', block)
+        self.assertIn('"id": "DATA-1"', block)
+        self.assertIn('"item_name": "数据一"', block)
+        self.assertIn('"id": "ENV-1"', block)
+        self.assertIn('"item_name": "环境一"', block)
+
+        closure2 = (
+            "TC-2：goal=目标 二 续行；preconditions=前置二；"
+            "input=输入二；expected=预期二"
+        )
+        closure3 = (
+            "TC-3：goal=目标三；preconditions=前置三；"
+            "input=输入三；expected=预期三"
+        )
+        self.assertIn(closure2, block)
+        self.assertIn(closure3, block)
+        self.assertEqual(block.count("TC-2：goal="), 1)
+
+        self.assertIn('"id": "TCOV-1"', block)
+        self.assertIn("from=待支付", block)
+        self.assertIn("event=支付", block)
+        self.assertIn("to=已支付", block)
+
+        self.assertIn('"id": "TP-1"', block)
+        self.assertIn('"id": "TP-2"', block)
+        self.assertIn("TP-1｜位次：1", block)
+        self.assertIn("TP-2｜位次：2", block)
+
+        self.assertIn("DEC-1｜第 1 步｜约定 TC-1 的输入｜理由一", block)
+        self.assertNotIn("DEC-9", block)
+
+    def test_context_other_types(self):
+        files = docs_fixture(
+            models=[
+                {
+                    "id": "TM-1",
+                    "model_form": "状态转移",
+                    "goal": "订单流转",
+                    "strategy": {
+                        "techniques": ["状态转移测试"],
+                        "note": "note",
+                        "variant": "全转移",
+                    },
+                    "states": ["待支付", "已支付"],
+                    "events": ["支付"],
+                    "transitions": [
+                        {
+                            "id": "T1",
+                            "from": "待支付",
+                            "event": "支付",
+                            "guard": "",
+                            "to": "已支付",
+                            "action": "写记录",
+                            "valid": True,
+                        }
+                    ],
+                }
+            ],
+            tcovs=[
+                {
+                    "id": "TCOV-1",
+                    "technique": "状态转移测试",
+                    "variant": "全转移",
+                    "description": "支付转换",
+                    "trace_refs": [{"tm_ref": "TM-1", "element_ids": ["T1"]}],
+                    "infeasible_reason": "",
+                }
+            ],
+            cases=[
+                {
+                    "id": "TC-1",
+                    "goal": "目标一",
+                    "input": "输入一",
+                    "expected": "预期一",
+                    "data_refs": ["DATA-1"],
+                    "env_refs": ["ENV-1"],
+                },
+                {
+                    "id": "TC-2",
+                    "goal": "目标二",
+                    "input": "输入二",
+                    "expected": "预期二",
+                    "data_refs": ["DATA-1"],
+                    "env_refs": ["ENV-1"],
+                },
+            ],
+            procedures=[
+                {
+                    "id": "TP-1",
+                    "ordered_tc_refs": ["TC-2", "TC-1"],
+                    "data_refs": ["DATA-1"],
+                    "env_refs": ["ENV-1"],
+                }
+            ],
+            data_items=[{"id": "DATA-1", "item_name": "数据一"}],
+            environment_items=[{"id": "ENV-1", "item_name": "环境一"}],
+            user_decisions=[
+                {
+                    "id": "DEC-1",
+                    "step": "第 1 步",
+                    "decision": "订正 DEC-2：改口径",
+                    "rationale": "理由一",
+                },
+                {
+                    "id": "DEC-2",
+                    "step": "第 1 步",
+                    "decision": "原决定二",
+                    "rationale": "理由二",
+                },
+                {
+                    "id": "DEC-3",
+                    "step": "第 2 步",
+                    "decision": "撤销 DEC-1：作废",
+                    "rationale": "理由三",
+                },
+                {
+                    "id": "DEC-4",
+                    "step": "第 2 步",
+                    "decision": "决定四",
+                    "rationale": "参见 DEC-5",
+                },
+                {
+                    "id": "DEC-5",
+                    "step": "第 3 步",
+                    "decision": "决定五",
+                    "rationale": "理由五",
+                },
+            ],
+            coverage_map=[
+                {"tcov": "TCOV-1", "tc_refs": ["TC-1", "TC-2"]},
+            ],
+        )
+        material = self._material_from(files, files, "ctx-other")
+        material.scope = tuple(
+            rereview._sort_ids(
+                [
+                    "TM-1",
+                    "TCOV-1",
+                    "TC-1",
+                    "TC-2",
+                    "TP-1",
+                    "DATA-1",
+                    "ENV-1",
+                    "DEC-1",
+                    "DEC-2",
+                    "DEC-3",
+                    "DEC-4",
+                    "DEC-5",
+                ]
+            )
+        )
+        brief = rereview._render_brief(material)
+
+        line_tc1 = "TC-1：goal=目标一；input=输入一；expected=预期一"
+        line_tc2 = "TC-2：goal=目标二；input=输入二；expected=预期二"
+        expand = (
+            "trace_ref：TM-1 → T1：T1: from=待支付，event=支付，"
+            "guard=（空），to=已支付，action=写记录，valid=true"
+        )
+
+        tcov_block = entry_block(brief, "TCOV-1")
+        self.assertIn('"id": "TCOV-1"', tcov_block)
+        self.assertIn("#### trace_refs 元素展开", tcov_block)
+        self.assertIn(expand, tcov_block)
+        self.assertIn("#### 覆盖它的 TC 摘要", tcov_block)
+        self.assertIn(line_tc1, tcov_block)
+        self.assertIn(line_tc2, tcov_block)
+        self.assertLess(tcov_block.index(line_tc1), tcov_block.index(line_tc2))
+
+        tp_block = entry_block(brief, "TP-1")
+        self.assertIn('"id": "TP-1"', tp_block)
+        self.assertIn("#### 下辖 TC 摘要", tp_block)
+        self.assertIn(line_tc2, tp_block)
+        self.assertIn(line_tc1, tp_block)
+        self.assertLess(tp_block.index(line_tc2), tp_block.index(line_tc1))
+        self.assertIn('"id": "DATA-1"', tp_block)
+        self.assertIn('"id": "ENV-1"', tp_block)
+
+        data_block = entry_block(brief, "DATA-1")
+        self.assertIn('"id": "DATA-1"', data_block)
+        self.assertIn("#### 引用它的 TC 摘要", data_block)
+        self.assertIn(line_tc1, data_block)
+        self.assertIn(line_tc2, data_block)
+        self.assertIn("#### 引用它的 TP 编号", data_block)
+        self.assertIn("TP-1", data_block)
+
+        env_block = entry_block(brief, "ENV-1")
+        self.assertIn('"id": "ENV-1"', env_block)
+        self.assertIn(line_tc1, env_block)
+        self.assertIn(line_tc2, env_block)
+        self.assertIn("TP-1", env_block)
+
+        tm_block = entry_block(brief, "TM-1")
+        self.assertIn('"id": "TM-1"', tm_block)
+        self.assertIn("#### 引用它的 TCOV 与展开", tm_block)
+        self.assertIn('"id": "TCOV-1"', tm_block)
+        self.assertIn(expand, tm_block)
+
+        dec1_block = entry_block(brief, "DEC-1")
+        self.assertIn('"id": "DEC-1"', dec1_block)
+        self.assertIn("#### 订正链直接相邻 DEC", dec1_block)
+        self.assertIn("DEC-2｜原决定二", dec1_block)
+        self.assertIn("DEC-3｜撤销 DEC-1：作废", dec1_block)
+        self.assertIn("#### 文本提及的 DEC", dec1_block)
+        self.assertNotIn("DEC-5", dec1_block)
+
+        dec4_block = entry_block(brief, "DEC-4")
+        self.assertIn("DEC-5｜决定五", dec4_block)
+
+    def test_context_missing_refs_and_non_bmp(self):
+        def files(goal):
+            return docs_fixture(
+                cases=[
+                    {
+                        "id": "TC-1",
+                        "goal": goal,
+                        "data_refs": ["DATA-99"],
+                        "env_refs": ["ENV-99"],
+                    }
+                ],
+            )
+
+        base = files("旧目标")
+        head = files("新目标" + chr(0x1F600))
+        material = self._material_from(base, head, "ctx-missing")
+        self.assertEqual(list(material.scope), ["TC-1"])
+        brief = rereview._render_brief(material)
+        block = entry_block(brief, "TC-1")
+        self.assertIn("DATA-99（未找到）", block)
+        self.assertIn("ENV-99（未找到）", block)
+        self.assertGreaterEqual(block.count(vocab.EMPTY_LIST_MARK), 4)
+        self.assertIn("<U+1F600>", brief)
+        self.assertNotIn(chr(0x1F600), brief)
+
+        empty_material = self._material_from(base, base, "ctx-empty")
+        self.assertEqual(empty_material.scope, ())
+        empty_brief = rereview._render_brief(empty_material)
+        self.assertEqual(
+            brief_section(empty_brief, vocab.REREVIEW_CONTEXT_SECTION),
+            [vocab.EMPTY_LIST_MARK],
+        )
+
+        missing_entry_material = self._material_from(
+            base, base, "ctx-missing-entry"
+        )
+        missing_entry_material.scope = ("TC-404",)
+        missing_entry_brief = rereview._render_brief(missing_entry_material)
+        self.assertIn(
+            "（未找到）", entry_block(missing_entry_brief, "TC-404")
+        )
+
+        out = make_out(self.tmp, "out-ctx-empty-run")
+        (out / vocab.FINDINGS_MD).write_text("", encoding="utf-8")
+        repo, base_sha = make_repo(
+            self.tmp, base, base, name="ctx-empty-run"
+        )
+        code, text = run_rereview(
+            simple_request(repo, out, base_sha, make_basis(self.tmp))
+        )
+        self.assertEqual(code, report.EXIT_OK, msg=text)
+        written = (out / vocab.REREVIEW_BRIEF_MD).read_text(encoding="utf-8")
+        self.assertEqual(
+            brief_section(written, vocab.REREVIEW_CONTEXT_SECTION),
+            [vocab.EMPTY_LIST_MARK],
+        )
+
+    def test_element_expansions(self):
+        state_model = {
+            "id": "TM-1",
+            "model_form": "状态转移",
+            "strategy": {
+                "techniques": ["状态转移测试"],
+                "note": "note",
+                "variant": "全转移",
+            },
+            "states": ["待支付", "已支付"],
+            "events": ["支付"],
+            "transitions": [
+                {
+                    "id": "T1",
+                    "from": "待支付",
+                    "event": "支付",
+                    "guard": "",
+                    "to": "已支付",
+                    "action": "写记录",
+                    "valid": True,
+                }
+            ],
+        }
+        transition_text = rereview._expand_element(state_model, "T1")
+        self.assertIn("from=待支付", transition_text)
+        self.assertIn("event=支付", transition_text)
+        self.assertIn("to=已支付", transition_text)
+        self.assertIn("valid=true", transition_text)
+        self.assertIn(
+            "未找到转换", rereview._expand_element(state_model, "T9")
+        )
+
+        state_all = dict(
+            state_model,
+            strategy={
+                "techniques": ["状态转移测试"],
+                "note": "note",
+                "variant": "全状态",
+            },
+        )
+        self.assertEqual(
+            rereview._expand_element(state_all, "待支付"), "状态「待支付」"
+        )
+
+        table_model = {
+            "id": "TM-2",
+            "model_form": "判定表",
+            "strategy": {
+                "techniques": ["判定表测试"],
+                "note": "note",
+                "variant": "",
+            },
+            "condition_stubs": [
+                {"id": "C1", "name": "客户等级", "values": ["普通", "VIP"]}
+            ],
+            "action_stubs": [{"id": "A1", "name": "给折扣"}],
+            "rules": [
+                {
+                    "id": "R1",
+                    "conditions": {"C1": "VIP"},
+                    "actions": {"A1": "Y"},
+                    "infeasible_reason": "该组合不成立",
+                    "merged_note": "",
+                }
+            ],
+        }
+        table_text = rereview._expand_element(table_model, "R1")
+        self.assertIn("条件[", table_text)
+        self.assertIn("动作[", table_text)
+        self.assertIn("infeasible_reason=该组合不成立", table_text)
+        self.assertIn(
+            "未找到规则", rereview._expand_element(table_model, "R9")
+        )
+
+        tree_model = {
+            "id": "TM-3",
+            "model_form": "分类树",
+            "strategy": {
+                "techniques": ["分类树方法"],
+                "note": "note",
+                "variant": "最小化",
+            },
+            "tree": {
+                "id": "ROOT",
+                "label": "订单",
+                "children": [
+                    {
+                        "id": "C1",
+                        "label": "新客",
+                        "children": [
+                            {"id": "L1", "label": "首单", "children": []},
+                        ],
+                    }
+                ],
+            },
+        }
+        tree_text = rereview._expand_element(tree_model, "L1")
+        self.assertIn("ROOT(订单)", tree_text)
+        self.assertIn("首单", tree_text)
+        self.assertIn(
+            "未找到节点", rereview._expand_element(tree_model, "NOPE")
+        )
+
+        equiv_model = {
+            "id": "TM-4",
+            "model_form": "等价类",
+            "strategy": {
+                "techniques": ["等价类划分"],
+                "note": "note",
+                "variant": "",
+            },
+            "classes": [
+                {
+                    "id": "EQ-1",
+                    "stage": "输入处理",
+                    "group": "金额",
+                    "kind": "有效",
+                    "condition": "金额 > 0",
+                }
+            ],
+        }
+        equiv_text = rereview._expand_element(equiv_model, "EQ-1")
+        self.assertIn("有效", equiv_text)
+        self.assertIn("输入处理", equiv_text)
+        self.assertIn("金额 > 0", equiv_text)
+
+        combo_model = {
+            "id": "TM-5",
+            "model_form": "组合",
+            "strategy": {
+                "techniques": ["组合测试"],
+                "note": "note",
+                "variant": "",
+            },
+            "strength": "成对",
+            "parameters": [{"id": "P1", "name": "A", "values": ["x", "y"]}],
+            "constraints": [],
+        }
+        self.assertEqual(
+            rereview._expand_element(combo_model, "A=x"), "A=x"
+        )
+
+        boundary_model = {
+            "id": "TM-6",
+            "model_form": "边界值",
+            "strategy": {
+                "techniques": ["边界值分析"],
+                "note": "note",
+                "variant": "",
+            },
+            "boundary_method": "三值边界",
+            "classes": [
+                {
+                    "id": "CL-1",
+                    "name": "金额区间",
+                    "min": 0.1,
+                    "max": 0.3,
+                    "step": 0.1,
+                    "param": "金额",
+                }
+            ],
+            "boundaries": [
+                {"id": "B1", "class_id": "CL-1", "side": "lower", "value": 0.1},
+                {"id": "B2", "class_id": "CL-1", "side": "upper", "value": 0.3},
+            ],
+        }
+        lower_text = rereview._expand_element(boundary_model, "B1")
+        self.assertIn("点值集={0.0, 0.1, 0.2}", lower_text)
+        self.assertIn("0.2", lower_text)
+        self.assertNotIn("0.30000000000000004", lower_text)
+        self.assertNotIn("0.10000000000000001", lower_text)
+        upper_text = rereview._expand_element(boundary_model, "B2")
+        self.assertIn("点值集={0.2, 0.3, 0.4}", upper_text)
+        self.assertIn(
+            "未找到边界", rereview._expand_element(boundary_model, "B9")
+        )
+
+        scenario_model = {
+            "id": "TM-7",
+            "model_form": "场景",
+            "strategy": {
+                "techniques": ["场景测试"],
+                "note": "note",
+                "variant": "",
+            },
+            "actors": [{"id": "ACT-1", "name": "用户"}],
+            "steps": [{"id": "S1", "actor": "ACT-1", "action": "提交订单"}],
+            "scenarios": [
+                {
+                    "id": "SC-1",
+                    "kind": "主场景",
+                    "title": "下单",
+                    "step_ids": ["S1"],
+                }
+            ],
+        }
+        scenario_text = rereview._expand_element(scenario_model, "SC-1")
+        self.assertIn("用户", scenario_text)
+        self.assertIn("提交订单", scenario_text)
+
+        index = rereview._Index(
+            ids=set(),
+            raw_by_id={},
+            models=[
+                state_model,
+                table_model,
+                tree_model,
+                equiv_model,
+                combo_model,
+                boundary_model,
+                scenario_model,
+            ],
+            tcovs=[],
+            cases=[],
+            procedures=[],
+            data_items=[],
+            environment_items=[],
+            user_decs=[],
+            model_decs=[],
+            coverage_map=[],
+        )
+        tcov = {
+            "id": "TCOV-1",
+            "technique": "边界值分析",
+            "variant": "",
+            "description": "金额下界",
+            "trace_refs": [{"tm_ref": "TM-6", "element_ids": ["B1"]}],
+            "infeasible_reason": "",
+            "target_value": 0.2,
+        }
+        expanded = "\n".join(rereview._expand_tcov(index, tcov))
+        self.assertIn("target_value=0.2", expanded)
+        self.assertIn("B1", expanded)
+        self.assertIn("0.0", expanded)
 
 
 if __name__ == "__main__":
