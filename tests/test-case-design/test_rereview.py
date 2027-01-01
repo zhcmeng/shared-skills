@@ -1996,5 +1996,372 @@ class ContextSectionTests(RereviewTestBase):
         self.assertIn("0.0", expanded)
 
 
+class ScopeSectionTests(RereviewTestBase):
+    """## 改动锚点口径对照附表：基准集合、特征提取、匹配规则与只读对照。"""
+
+    TC10_INPUT = "echo  start\n  hello   world"
+    TC10_PRECHECK = "先备好  数据\n第二行  续"
+    TC10_EXPECTED = "退出码 2 错误码 E_TEN\n最后  一行"
+
+    def _material_from(self, base, head, name):
+        repo, base_sha = make_repo(self.tmp, base, head, name=name)
+        out = make_out(self.tmp, "out-" + name)
+        request = simple_request(repo, out, base_sha, make_basis(self.tmp))
+        return rereview._build_material(request)
+
+    def _scope_block(self, brief, tc_id):
+        """取附表中 ### <TC-id> 基准块（到下一个 ### / ## 标题为止）。"""
+        lines = brief.splitlines()
+        start = lines.index(vocab.REREVIEW_SCOPE_SECTION)
+        marker = "### " + tc_id
+        try:
+            offset = lines.index(marker, start)
+        except ValueError:
+            raise AssertionError("附表中缺少基准块：" + marker)
+        end = len(lines)
+        for index in range(offset + 1, len(lines)):
+            line = lines[index]
+            if line.startswith("### ") or line.startswith("## "):
+                end = index
+                break
+        return "\n".join(lines[offset + 1:end])
+
+    def _models(self):
+        def model(tm_id, transition_id, goal):
+            return {
+                "id": tm_id,
+                "model_form": "状态转移",
+                "goal": goal,
+                "strategy": {
+                    "techniques": ["状态转移测试"],
+                    "note": "note",
+                    "variant": "全转移",
+                },
+                "states": ["S1", "S2"],
+                "events": ["E1"],
+                "transitions": [
+                    {
+                        "id": transition_id,
+                        "from": "S1",
+                        "event": "E1",
+                        "guard": "",
+                        "to": "S2",
+                        "action": "写记录",
+                        "valid": True,
+                    }
+                ],
+            }
+
+        return [
+            model("TM-1", "T1", "状态目标一"),
+            model("TM-2", "T2", "状态目标二"),
+        ]
+
+    def _tcovs(self):
+        return [
+            {
+                "id": "TCOV-1",
+                "technique": "状态转移测试",
+                "variant": "全转移",
+                "description": "主转换",
+                "trace_refs": [{"tm_ref": "TM-1", "element_ids": ["T1"]}],
+                "infeasible_reason": "",
+            },
+            {
+                "id": "TCOV-2",
+                "technique": "状态转移测试",
+                "variant": "全转移",
+                "description": "次转换",
+                "trace_refs": [{"tm_ref": "TM-2", "element_ids": ["T2"]}],
+                "infeasible_reason": "",
+            },
+        ]
+
+    def _old_cases(self, tc10_expected):
+        return [
+            {
+                "id": "TC-10",
+                "goal": "旧用例十",
+                "preconditions": self.TC10_PRECHECK,
+                "input": self.TC10_INPUT,
+                "expected": tc10_expected,
+                "data_refs": ["DATA-1"],
+            },
+            {
+                "id": "TC-11",
+                "goal": "旧用例十一",
+                "preconditions": "前置十一",
+                "input": "run-pay --dry-run",
+                "expected": "退出码 7 错误码 E_ELEVEN",
+            },
+            {
+                "id": "TC-12",
+                "goal": "旧用例十二",
+                "preconditions": "前置十二",
+                "input": "run-pay",
+                "expected": "退出码 0 错误码 E_TWELVE",
+            },
+            {
+                "id": "TC-13",
+                "goal": "旧用例十三",
+                "preconditions": "前置十三",
+                "input": "run-pay",
+                "expected": "退出码 5 错误码 E_THIRTEEN",
+                "data_refs": ["DATA-4"],
+            },
+            {"id": "TC-20", "goal": "填充二十", "input": "echo", "expected": "完成"},
+            {"id": "TC-21", "goal": "填充二十一", "input": "echo", "expected": "完成"},
+            {"id": "TC-22", "goal": "填充二十二", "input": "echo", "expected": "完成"},
+            {"id": "TC-23", "goal": "填充二十三", "input": "echo", "expected": "完成"},
+        ]
+
+    def _docs(
+        self,
+        *,
+        tc1_input,
+        tc1_expected,
+        tc2_expected,
+        tc4_goal,
+        tcov2_refs,
+        include_deleted,
+        with_old=False,
+        tc10_expected=None,
+    ):
+        cases = [
+            {
+                "id": "TC-1",
+                "goal": "目标一",
+                "preconditions": "前置一",
+                "input": tc1_input,
+                "expected": tc1_expected,
+                "data_refs": ["DATA-1"],
+            },
+            {
+                "id": "TC-2",
+                "goal": "目标二",
+                "preconditions": "前置二",
+                "input": "输入二",
+                "expected": tc2_expected,
+            },
+            {
+                "id": "TC-3",
+                "goal": "目标三",
+                "preconditions": "前置三",
+                "input": "输入三",
+                "expected": "预期三",
+            },
+            {
+                "id": "TC-4",
+                "goal": tc4_goal,
+                "preconditions": "前置四",
+                "input": "输入四",
+                "expected": "预期四",
+            },
+            {
+                "id": "TC-5",
+                "goal": "目标五",
+                "input": "输入五",
+                "expected": "预期五",
+            },
+        ]
+        if include_deleted:
+            cases.append(
+                {
+                    "id": "TC-6",
+                    "goal": "目标六",
+                    "input": "输入六",
+                    "expected": "预期六",
+                }
+            )
+        if with_old:
+            cases.extend(
+                self._old_cases(tc10_expected or self.TC10_EXPECTED)
+            )
+        tcov1_refs = ["TC-1", "TC-2"]
+        if with_old:
+            tcov1_refs.append("TC-12")
+        return docs_fixture(
+            models=self._models(),
+            tcovs=self._tcovs(),
+            cases=cases,
+            procedures=[{"id": "TP-1", "ordered_tc_refs": ["TC-1"]}],
+            data_items=[
+                {
+                    "id": "DATA-1",
+                    "item_name": "数据一",
+                    "reset_requirement": "重置",
+                }
+            ],
+            environment_items=[],
+            user_decisions=[
+                {
+                    "id": "DEC-1",
+                    "step": "第 1 步",
+                    "decision": "决定一",
+                    "rationale": "理由一",
+                }
+            ],
+            coverage_map=[
+                {"tcov": "TCOV-1", "tc_refs": tcov1_refs},
+                {"tcov": "TCOV-2", "tc_refs": list(tcov2_refs)},
+            ],
+            common_preconditions="公共前置 A",
+            model_trace=[{"tm_refs": ["TM-1", "TM-2"], "note": "追踪"}],
+        )
+
+    def _basis_pair(
+        self,
+        *,
+        with_old=False,
+        tc1_input="run-pay --dry-run --user=alice",
+        tc1_expected="退出码 0 错误码 E_AUTH 标记 `RESET-OK`",
+        tc10_expected=None,
+    ):
+        base = self._docs(
+            tc1_input="旧输入一",
+            tc1_expected="旧预期一",
+            tc2_expected="旧预期二",
+            tc4_goal="旧目标四",
+            tcov2_refs=[],
+            include_deleted=True,
+            with_old=with_old,
+            tc10_expected=tc10_expected,
+        )
+        head = self._docs(
+            tc1_input=tc1_input,
+            tc1_expected=tc1_expected,
+            tc2_expected="新预期二",
+            tc4_goal="新目标四",
+            tcov2_refs=["TC-3"],
+            include_deleted=False,
+            with_old=with_old,
+            tc10_expected=tc10_expected,
+        )
+        return base, head
+
+    def test_scope_basis_and_features(self):
+        base, head = self._basis_pair()
+        material = self._material_from(base, head, "scope-basis")
+        self.assertEqual(
+            rereview._scope_basis(
+                material.new_index, material.diff_result
+            ),
+            ["TC-1", "TC-2", "TC-3"],
+        )
+        brief = rereview._render_brief(material)
+        section = brief_section(brief, vocab.REREVIEW_SCOPE_SECTION)
+        for header in ("### TC-1", "### TC-2", "### TC-3"):
+            self.assertIn(header, section)
+        for header in ("### TC-4", "### TC-5", "### TC-6"):
+            self.assertNotIn(header, section)
+
+        block = self._scope_block(brief, "TC-1")
+        for text in (
+            "run-pay",
+            "--dry-run",
+            "--user",
+            "DATA-1",
+            "E_AUTH",
+            "RESET-OK",
+            "TM-1",
+        ):
+            self.assertIn(text, block)
+        self.assertIn("- 退出码：0", block)
+        self.assertIn("- 旗标：--dry-run、--user", block)
+        self.assertIn("- data_refs：DATA-1", block)
+        self.assertIn("- 所属 TM：TM-1", block)
+
+        tc2_block = self._scope_block(brief, "TC-2")
+        self.assertIn("- 引号字面量：（无）", tc2_block)
+
+    def test_scope_match_rules(self):
+        base, head = self._basis_pair(with_old=True)
+        repo, base_sha = make_repo(
+            self.tmp, base, head, name="scope-match"
+        )
+        out = make_out(self.tmp, "out-scope-match")
+        (out / vocab.FINDINGS_MD).write_text("", encoding="utf-8")
+        code, stdout = run_rereview(
+            simple_request(repo, out, base_sha, make_basis(self.tmp))
+        )
+        self.assertEqual(code, report.EXIT_OK, msg=stdout)
+        brief = (out / vocab.REREVIEW_BRIEF_MD).read_text(encoding="utf-8")
+
+        block = self._scope_block(brief, "TC-1")
+        self.assertIn("TC-10", block)
+        self.assertIn("data_refs 交集：DATA-1", block)
+        self.assertIn("TC-11", block)
+        self.assertIn("旗标交集：--dry-run", block)
+        self.assertIn("TC-12", block)
+        self.assertIn("同 TM=TM-1 且代码交集：", block)
+        self.assertNotIn("TC-13", block)
+        self.assertIn(self.TC10_INPUT, block)
+        self.assertIn(self.TC10_PRECHECK, block)
+        self.assertIn(self.TC10_EXPECTED, block)
+
+        scope = scope_from(repo, base_sha, "")
+        self.assertEqual(scope, ["TC-1", "TC-2", "TC-3", "TC-4"])
+        keys = brief_section(brief, vocab.BRIEF_KEYS_HEADING)
+        self.assertEqual(keys, scope)
+        for other in ("TC-10", "TC-11", "TC-12"):
+            self.assertNotIn(other, keys)
+        self.assertIn(f"S 共 {len(scope)} 键", stdout)
+
+    def test_scope_note_and_empty_and_non_bmp(self):
+        non_bmp = chr(0x1F600)
+        tc10_expected = self.TC10_EXPECTED + " " + non_bmp
+        base, head = self._basis_pair(
+            with_old=True,
+            tc1_input="run-pay\n  --dry-run    --user=alice",
+            tc10_expected=tc10_expected,
+        )
+        material = self._material_from(base, head, "scope-note")
+        brief = rereview._render_brief(material)
+        section = brief_section(brief, vocab.REREVIEW_SCOPE_SECTION)
+        self.assertEqual(section[0], vocab.REREVIEW_SCOPE_NOTE)
+        self.assertIn("<U+1F600>", brief)
+        self.assertNotIn(non_bmp, brief)
+
+        block = self._scope_block(brief, "TC-1")
+        self.assertIn("- 命令主词：run-pay", block)
+        self.assertIn("- 旗标：--dry-run、--user", block)
+        self.assertIn(self.TC10_INPUT, block)
+        self.assertIn(self.TC10_PRECHECK, block)
+        self.assertIn(self.TC10_EXPECTED + " <U+1F600>", block)
+
+        def plain():
+            return self._docs(
+                tc1_input="旧输入一",
+                tc1_expected="旧预期一",
+                tc2_expected="旧预期二",
+                tc4_goal="旧目标四",
+                tcov2_refs=[],
+                include_deleted=True,
+            )
+
+        empty_base = plain()
+        empty_head = plain()
+        empty_material = self._material_from(
+            empty_base, empty_head, "scope-empty"
+        )
+        empty_brief = rereview._render_brief(empty_material)
+        self.assertEqual(
+            brief_section(empty_brief, vocab.REREVIEW_SCOPE_SECTION),
+            [vocab.REREVIEW_SCOPE_NOTE, vocab.EMPTY_LIST_MARK],
+        )
+
+        goal_base = plain()
+        goal_head = plain()
+        goal_head[loader.FILE_MODEL]["models"][0]["goal"] = "新状态目标"
+        goal_material = self._material_from(
+            goal_base, goal_head, "scope-goal"
+        )
+        goal_brief = rereview._render_brief(goal_material)
+        self.assertEqual(
+            brief_section(goal_brief, vocab.REREVIEW_SCOPE_SECTION),
+            [vocab.REREVIEW_SCOPE_NOTE, vocab.EMPTY_LIST_MARK],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

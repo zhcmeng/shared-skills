@@ -1398,8 +1398,239 @@ def _render_context_section(material: _Material) -> list[str]:
     return [report.safe_text(line) for line in lines]
 
 
+# 改动锚点口径对照附表：特征提取正则（与 5-4 特征同口径）。
+_SCOPE_CMD_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_.-]*$")
+_SCOPE_FLAG_RE = re.compile(r"(?:^|\s)--?[A-Za-z][\w-]*")
+_SCOPE_EXIT_RES = (
+    re.compile(r"退出码[为是]?\s*(\d+)"),
+    re.compile(r"exit(?:\s+code)?\s*[=:]?\s*(\d+)"),
+    re.compile(r"exit\s+(\d+)"),
+)
+_SCOPE_ERROR_CODE_RE = re.compile(r"\b[A-Z][A-Z0-9_]{2,}\b")
+_SCOPE_LITERAL_RES = tuple(
+    re.compile(pattern) for pattern in vocab.LITERAL_PATTERNS
+)
+
+
+@dataclass(frozen=True)
+class _TcFeatures:
+    """一个当前 TC 的七项字面特征；只在内存中使用，不序列化。"""
+
+    tc_id: str
+    command: str
+    flags: tuple[str, ...]
+    data_refs: tuple[str, ...]
+    exit_codes: tuple[str, ...]
+    error_codes: tuple[str, ...]
+    literals: tuple[str, ...]
+    tm_ids: tuple[str, ...]
+
+
+def _positional_unique(
+    matches: Sequence[tuple[int, str]],
+) -> tuple[str, ...]:
+    """按出现位置排序去重保序；空串忽略。"""
+    seen: set[str] = set()
+    result: list[str] = []
+    for _position, value in sorted(matches, key=lambda item: item[0]):
+        if not value or value in seen:
+            continue
+        seen.add(value)
+        result.append(value)
+    return tuple(result)
+
+
+def _tc_features(index: _Index, tc: Any) -> _TcFeatures:
+    """提取当前 TC 的七项字面特征：命令主词、旗标、data_refs、退出码、
+    错误码、引号字面量、所属 TM。"""
+    tc_dict = _as_dict(tc)
+    tc_id = _text(tc_dict.get("id"))
+    input_text = _text(tc_dict.get("input"))
+    expected = _text(tc_dict.get("expected"))
+
+    command = ""
+    for token in _squash(input_text).split(" "):
+        if token and _SCOPE_CMD_RE.fullmatch(token):
+            command = token
+            break
+    flags = tuple(
+        sorted({match.strip() for match in _SCOPE_FLAG_RE.findall(input_text)})
+    )
+    data_refs = tuple(dict.fromkeys(_str_list(tc_dict.get("data_refs"))))
+    exit_codes = _positional_unique(
+        [
+            (match.start(), match.group(1))
+            for pattern in _SCOPE_EXIT_RES
+            for match in pattern.finditer(expected)
+        ]
+    )
+    error_codes = _positional_unique(
+        [
+            (match.start(), match.group(0))
+            for match in _SCOPE_ERROR_CODE_RE.finditer(expected)
+        ]
+    )
+    literals = _positional_unique(
+        [
+            (match.start(), match.group(0)[1:-1])
+            for pattern in _SCOPE_LITERAL_RES
+            for match in pattern.finditer(expected)
+        ]
+    )
+    tm_refs: set[str] = set()
+    for tcov_id in _tcov_ids_for_tc(index, tc_id):
+        tcov = _find_in_list(index.tcovs, tcov_id)
+        if tcov is not None:
+            tm_refs.update(_trace_tm_refs(tcov))
+    return _TcFeatures(
+        tc_id=tc_id,
+        command=command,
+        flags=flags,
+        data_refs=data_refs,
+        exit_codes=exit_codes,
+        error_codes=error_codes,
+        literals=literals,
+        tm_ids=tuple(_sort_ids(list(tm_refs))),
+    )
+
+
+def _current_tc_cases(index: _Index) -> list[dict[str, Any]]:
+    """全库当前 TC 条目（合法 TC 编号，同 id 先出现者为准，数字升序）。"""
+    seen: set[str] = set()
+    cases: list[dict[str, Any]] = []
+    for case in index.cases:
+        case_id = case.get("id")
+        if not isinstance(case_id, str) or case_id in seen:
+            continue
+        if not case_id.startswith(vocab.PREFIX_TC):
+            continue
+        if case_id not in index.ids:
+            continue
+        seen.add(case_id)
+        cases.append(case)
+    cases.sort(key=lambda item: _id_sort_key(item["id"]))
+    return cases
+
+
+def _scope_basis(index: _Index, diff_result: dict[str, Any]) -> list[str]:
+    """基准 TC：当前 TC 中 changed_fields 含 input/expected 或属 cov_changed_tcs。"""
+    changed_fields = diff_result.get("changed_fields", {})
+    cov_changed = set(diff_result.get("cov_changed_tcs", []))
+    basis: list[str] = []
+    for tc_id in _current_ids(index, vocab.PREFIX_TC):
+        fields = changed_fields.get(tc_id, {})
+        if tc_id in cov_changed or "input" in fields or "expected" in fields:
+            basis.append(tc_id)
+    return _sort_ids(basis)
+
+
+def _match_reasons(base: _TcFeatures, other: _TcFeatures) -> list[str]:
+    """按 data_refs 交集、旗标交集、同 TM 且代码交集的固定顺序判命中。"""
+    reasons: list[str] = []
+
+    other_data = set(other.data_refs)
+    shared_data = list(
+        dict.fromkeys(ref for ref in base.data_refs if ref in other_data)
+    )
+    if shared_data:
+        reasons.append("data_refs 交集：" + "、".join(shared_data))
+
+    other_flags = set(other.flags)
+    shared_flags = [flag for flag in base.flags if flag in other_flags]
+    if base.flags and other.flags and shared_flags:
+        reasons.append("旗标交集：" + "、".join(shared_flags))
+
+    common_tm = set(base.tm_ids) & set(other.tm_ids)
+    if common_tm:
+        exit_shared = sorted(
+            set(base.exit_codes) & set(other.exit_codes),
+            key=lambda value: (int(value), value),
+        )
+        error_shared = sorted(
+            set(base.error_codes) & set(other.error_codes)
+        )
+        codes = list(dict.fromkeys(list(exit_shared) + error_shared))
+        if codes:
+            tm_text = _sort_ids(list(common_tm))[0]
+            reasons.append(
+                f"同 TM={tm_text} 且代码交集：" + "、".join(codes)
+            )
+    return reasons
+
+
+def _scope_feature_lines(features: _TcFeatures) -> list[str]:
+    """渲染一条基准 TC 的七项特征；列表空写（无）。"""
+
+    def joined(values: tuple[str, ...]) -> str:
+        return "、".join(values) if values else vocab.EMPTY_LIST_MARK
+
+    return [
+        "- 命令主词：" + (features.command or vocab.EMPTY_LIST_MARK),
+        "- 旗标：" + joined(features.flags),
+        "- data_refs：" + joined(features.data_refs),
+        "- 退出码：" + joined(features.exit_codes),
+        "- 错误码：" + joined(features.error_codes),
+        "- 引号字面量：" + joined(features.literals),
+        "- 所属 TM：" + joined(features.tm_ids),
+    ]
+
+
+def _render_scope_other(
+    other: dict[str, Any], reasons: Sequence[str]
+) -> list[str]:
+    """渲染一条对照 TC：命中特征与 id/input/preconditions/expected 原文。"""
+    other_id = _text(other.get("id"))
+    lines = [
+        f"#### 对照 {other_id}",
+        "",
+        "命中特征：" + "；".join(reasons),
+    ]
+    for field in ("id", "input", "preconditions", "expected"):
+        value = other_id if field == "id" else _text(other.get(field))
+        lines.extend(["", f"{field}：", ""])
+        lines.extend(_code_block(value))
+    return lines
+
+
+def _render_scope_section(material: _Material) -> list[str]:
+    """渲染 ## 改动锚点口径对照附表：附注、基准特征与只读对照 TC。"""
+    lines = [vocab.REREVIEW_SCOPE_SECTION, "", vocab.REREVIEW_SCOPE_NOTE, ""]
+    index = material.new_index
+    basis = _scope_basis(index, material.diff_result)
+    if not basis:
+        lines.append(vocab.EMPTY_LIST_MARK)
+        return [report.safe_text(line) for line in lines]
+    tc_cases = _current_tc_cases(index)
+    features = {case["id"]: _tc_features(index, case) for case in tc_cases}
+    for position, tc_id in enumerate(basis):
+        if position:
+            lines.append("")
+        lines.append(f"### {tc_id}")
+        lines.append("")
+        base_features = features.get(tc_id)
+        if base_features is None:
+            base_features = _tc_features(index, {"id": tc_id})
+        lines.extend(_scope_feature_lines(base_features))
+        matched: list[list[str]] = []
+        for other in tc_cases:
+            other_id = other["id"]
+            if other_id == tc_id:
+                continue
+            reasons = _match_reasons(base_features, features[other_id])
+            if not reasons:
+                continue
+            matched.append(_render_scope_other(other, reasons))
+        if not matched:
+            lines.append("")
+            lines.append(vocab.EMPTY_LIST_MARK)
+        for block_lines in matched:
+            lines.append("")
+            lines.extend(block_lines)
+    return [report.safe_text(line) for line in lines]
+
+
 def _render_brief(material: _Material) -> str:
-    """渲染复审 brief；本任务写判据说明、材料路径、差异表与上下文表，附表占位。"""
+    """渲染复审 brief：判据说明、材料路径、差异表、上下文表与口径对照附表。"""
     keys_block = [vocab.BRIEF_KEYS_HEADING, ""]
     if material.scope:
         keys_block.extend(material.scope)
@@ -1412,7 +1643,7 @@ def _render_brief(material: _Material) -> str:
         keys_block,
         _render_diff_section(material),
         _render_context_section(material),
-        [vocab.REREVIEW_SCOPE_SECTION, "", vocab.EMPTY_LIST_MARK],
+        _render_scope_section(material),
     ]
     text = "\n\n".join("\n".join(block) for block in blocks) + "\n"
     text = text.replace("\r\n", "\n").replace("\r", "\n")
