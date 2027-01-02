@@ -118,7 +118,7 @@
 
 本组 reconcile 应审对象：全部 `TP-n` ∪ 全部 `TC-n` ∪ 全部 `DATA-n` ∪ 全部 `ENV-n`。
 
-组 7 说明：`batches` 顶层键已废除，落成分流全看 `executor`，语义组只审 `TP`/`TC`/`DATA`/`ENV` 对象；`TP.relation`、`startup`、`change_scope` 等问题 `条目` 写该 `TP-n`；`TC` 字段问题 `条目` 写 `TC-n`；`DATA`/`ENV` 问题 `条目` 写对应 `DATA-n`/`ENV-n`。同一根因在组 7 内部只出一条不符合块（如 `executor` 与 `assertion_layer` 两栏同错合并在 `7.2-a` 下说明两栏改法，不在 `7.2-c` 再报一次）。词表边界：脚本模糊词只作用 `expected`、固定转述只作用 `input`，子代理在 `DATA.description`/`ENV.description` 里见到类似字眼不按机械词表报，只有确实导致摆不出确定数据/环境时才按 7.3 语义判。环境禁用词硬约束：任何改法**不得要求或建议写入 `WSL2`、`Docker`、`本机 Windows`**（它们是脚本硬报错禁用词；按 `文档模板.md` 第七节 `environment_items` 填写口径写「本机」或写清该项管的范围，并区分软件自身版本号如 `Python 3.12` 与被禁环境名）。
+组 7 说明：落成分流全看 `executor`，语义组只审 `TP`/`TC`/`DATA`/`ENV` 对象；`TP.relation`、`startup`、`change_scope` 等问题 `条目` 写该 `TP-n`；`TC` 字段问题 `条目` 写 `TC-n`；`DATA`/`ENV` 问题 `条目` 写对应 `DATA-n`/`ENV-n`。同一根因在组 7 内部只出一条不符合块（如 `executor` 与 `assertion_layer` 两栏同错合并在 `7.2-a` 下说明两栏改法，不在 `7.2-c` 再报一次）。词表边界：脚本模糊词只作用 `expected`、固定转述只作用 `input`，子代理在 `DATA.description`/`ENV.description` 里见到类似字眼不按机械词表报，只有确实导致摆不出确定数据/环境时才按 7.3 语义判。环境禁用词硬约束：任何改法**不得要求或建议写入 `WSL2`、`Docker`、`本机 Windows`**（它们是脚本硬报错禁用词；按 `文档模板.md` 第七节 `environment_items` 填写口径写「本机」或写清该项管的范围，并区分软件自身版本号如 `Python 3.12` 与被禁环境名）。
 
 - **`7.1-a` 规程顺序下前置条件与跨规程停止收尾可成立**：
   - **第一款：规程内顺序下前置条件成立**。按各 TP `ordered_tc_refs` 的实际顺序、`relation`/`pre_tp_refs` 给出的跨规程先后顺序（跨 TP 顺序文本不明时如实写明所假设的顺序），结合 `TP.startup`、`common_preconditions` 和已声明的 `pre_tc_refs`，核对每条 TC 的 `preconditions` 在其轮到执行时能否成立：若某 TC 实际依赖前序另一条 TC 留下的状态（状态机状态、文件内容、登录/服务状态等），而当前执行顺序、`startup`、随后用例 `preconditions` 中的准备动作或公共前置不能保证该状态已经摆好，报不符合。改法三选一并写清：把前置用例补进 `pre_tc_refs` 并调整顺序使之前置先行、把摆状态动作写进 `startup` 或本条 `preconditions`、或说明该状态实际不依赖前例（修正多余前置描述）。

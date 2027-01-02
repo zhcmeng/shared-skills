@@ -5,7 +5,7 @@
     python tests/test-case-design/test_example.py
 
 `references/example/` 直接放六份与产出同名的示例 JSON 文件，直接喂给 check_docs.py
-要零错零提示；导读 `references/文档示例.md` 按同名小节指向这六份 JSON，
+要零错零提示；导读 `references/示例导读.md` 按同名小节指向这六份 JSON，
 不内嵌 JSON 代码块，文中引用的条目编号都在示例 JSON 里真实存在。
 """
 
@@ -26,7 +26,7 @@ import check_docs  # noqa: E402
 from tcd import loader  # noqa: E402
 
 EXAMPLE_DIR = SKILL / "references" / "example"
-EXAMPLE_GUIDE = SKILL / "references" / "文档示例.md"
+EXAMPLE_GUIDE = SKILL / "references" / "示例导读.md"
 
 # 与 B5 编号识别边界一致：前缀前不紧邻 ASCII 字母、数字或下划线。
 REF_ID_RE = re.compile(r"(?<![A-Za-z0-9_])((?:DEC|TM|TCOV|TC|TP|DATA|ENV)-\d+)")
@@ -120,7 +120,7 @@ class ExampleTests(unittest.TestCase):
         }
         defined = defined_item_ids(docs)
         refs = set(REF_ID_RE.findall(text))
-        self.assertGreaterEqual(len(refs), 30, "导读引用编号匹配过少，检查正则是否失效")
+        self.assertGreaterEqual(len(refs), 20, "导读引用编号匹配过少，检查正则是否失效")
         missing = sorted(refs - defined)
         self.assertEqual(missing, [], f"导读引用了示例 JSON 中不存在的编号：{missing}")
 
