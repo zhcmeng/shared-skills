@@ -9,6 +9,7 @@ from . import (
     coverage,
     cross,
     decisions,
+    directory,
     legacy,
     model_boundary,
     model_common,
@@ -44,6 +45,7 @@ def cmd_check(
             report.emit(str(exc))
             return report.EXIT_USAGE
     rep = report.Report()
+    directory.run(root, rep)
     try:
         schema.run(docs, rep)
         numbering_check.run(root, rep)

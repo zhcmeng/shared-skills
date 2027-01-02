@@ -295,14 +295,14 @@ class RulesTextTests(unittest.TestCase):
         self.assertIn(
             "check_docs.py 机械检查规则与词表（与检查同一份常量）", text
         )
-        self.assertEqual(len(vocab.RULES), 59)
+        self.assertEqual(len(vocab.RULES), 60)
         for rule_id, level, title, _description in vocab.RULES:
             self.assertIn(rule_id, text)
             self.assertIn(title, text)
             self.assertEqual(
                 level, vocab.LEVEL_WARN if rule_id == "W1" else vocab.LEVEL_ERR
             )
-        for marker in ("B30", "B58", "W1"):
+        for marker in ("B30", "B58", "B59", "W1"):
             self.assertIn(marker, text)
         self.assertIn(r"N_SWITCH_RE：^[1-9]\d*-switch$", text)
         self.assertIn(

@@ -440,6 +440,8 @@ class EntryUsageTests(unittest.TestCase):
         data[CASE_FILE]["cases"][0]["goal"] = "旧词甲 prior keyword"
         data[CASE_FILE]["cases"][0]["input"] = "旧词乙"
         write_docs(self.tmp, data)
+        out_tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(out_tmp.cleanup)
 
         code, out = run_main(
             str(self.tmp), "--legacy-keyword", "旧词甲", "旧词乙"
@@ -448,7 +450,7 @@ class EntryUsageTests(unittest.TestCase):
         self.assertEqual(out.count("[err] B26"), 2)
 
         # 关键词列表在 --json-report 前结束
-        report_path = self.tmp / "legacy-report.json"
+        report_path = Path(out_tmp.name) / "legacy-report.json"
         code, out = run_main(
             "--legacy-keyword", "旧词甲",
             "--json-report", str(report_path),
@@ -461,7 +463,7 @@ class EntryUsageTests(unittest.TestCase):
         self.assertEqual(payload["issues"][0]["rule"], "B26")
 
         # 同一词传两次只报一条（JSON 报告 issues 计数）
-        dup_path = self.tmp / "legacy-dup.json"
+        dup_path = Path(out_tmp.name) / "legacy-dup.json"
         code, out = run_main(
             str(self.tmp), "--legacy-keyword", "旧词甲", "旧词甲",
             "--json-report", str(dup_path),
@@ -534,7 +536,9 @@ class EntryUsageTests(unittest.TestCase):
         data[CASE_FILE]["cases"][0]["input"] = "待定"
         write_docs(self.tmp, data)
 
-        report_path = self.tmp / "report.json"
+        out_tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(out_tmp.cleanup)
+        report_path = Path(out_tmp.name) / "report.json"
         code, out = run_main(
             str(self.tmp), "--json-report", str(report_path)
         )
@@ -1142,6 +1146,26 @@ class DiffAndRereviewEntryTests(unittest.TestCase):
         self.assertEqual(code, 3, text)
         self.assertIn("reroute_to_full: true", text)
         self.assertEqual(brief_path.read_bytes(), brief_bytes)
+
+
+class DirectoryWhitelistEntryTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.tmp = Path(self._tmp.name)
+
+    def test_extra_entry_exits_1_and_git_is_ignored(self):
+        write_docs(self.tmp, minimal_docs())
+        (self.tmp / "extra.txt").write_text("x", encoding="utf-8")
+        code, out, _err = run_main_capture(str(self.tmp))
+        self.assertEqual(code, 1, out)
+        self.assertIn("[err] B59", out)
+        self.assertIn("extra.txt", out)
+
+        (self.tmp / "extra.txt").unlink()
+        (self.tmp / ".git").mkdir()
+        code, out, _err = run_main_capture(str(self.tmp))
+        self.assertEqual(code, 0, out)
 
 
 if __name__ == "__main__":

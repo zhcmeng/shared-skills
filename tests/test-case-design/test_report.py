@@ -191,7 +191,7 @@ class VocabTests(unittest.TestCase):
     def test_rules_registry_matches_constants(self):
         self.assertEqual(
             [r[0] for r in vocab.RULES],
-            [f"B{i}" for i in range(1, 59)] + ["W1"],
+            [f"B{i}" for i in range(1, 60)] + ["W1"],
         )
         for record in vocab.RULES:
             self.assertEqual(len(record), 4)
@@ -262,6 +262,7 @@ class VocabTests(unittest.TestCase):
             "RULE_EXECUTOR_LAYER": "B56",
             "RULE_MUTEX_MOUNT": "B57",
             "RULE_MODEL_TRACE": "B58",
+            "RULE_DIR_EXTRA": "B59",
             "RULE_UNUSED_DATA_ENV": "W1",
         }
         for name, rule_id in expected.items():
@@ -271,8 +272,8 @@ class VocabTests(unittest.TestCase):
             for name, value in vars(vocab).items()
             if name.startswith("RULE_") and isinstance(value, str)
         ]
-        self.assertEqual(len(rule_values), 59)
-        self.assertEqual(len(set(rule_values)), 59)
+        self.assertEqual(len(rule_values), 60)
+        self.assertEqual(len(set(rule_values)), 60)
         self.assertEqual(set(rule_values), {r[0] for r in vocab.RULES})
         self.assertEqual(vocab.LEVEL_ERR, "err")
         self.assertEqual(vocab.LEVEL_WARN, "warn")

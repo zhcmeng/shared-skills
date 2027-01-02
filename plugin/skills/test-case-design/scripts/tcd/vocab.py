@@ -86,6 +86,7 @@ RULE_PRE_TC = "B55"
 RULE_EXECUTOR_LAYER = "B56"
 RULE_MUTEX_MOUNT = "B57"
 RULE_MODEL_TRACE = "B58"
+RULE_DIR_EXTRA = "B59"
 RULE_UNUSED_DATA_ENV = "W1"
 
 RULES = (
@@ -518,6 +519,14 @@ RULES = (
         "模型追踪覆盖",
         "每个模型须被 model_trace 中某一行的 tm_refs 引用，否则报错；"
         "补上 model_trace。",
+    ),
+    (
+        RULE_DIR_EXTRA,
+        LEVEL_ERR,
+        "产出目录顶层多余条目",
+        "产出目录顶层只允许六个固定 JSON 文件、numbering.json 与 .git；"
+        "出现其他文件或目录报错，本次写入的临时产物删掉，"
+        "用户原有的文件请用户处理、不自行删。",
     ),
     (
         RULE_UNUSED_DATA_ENV,
